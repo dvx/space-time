@@ -1,0 +1,267 @@
+@font-face {
+  font-family: Space;
+  src: url(/assets/fonts/space-grotesk-latin-wght-normal.woff2) format('woff2');
+  font-weight: 300 700;
+}
+@font-face {
+  font-family: Barlow;
+  src: url(/assets/fonts/barlow.woff2);
+  font-weight: 700;
+}
+@font-face {
+  font-family: League;
+  src: url(/assets/fonts/league.woff2);
+}
+@font-face {
+  font-family: Share;
+  src: url(/assets/fonts/share.woff2);
+}
+@font-face {
+  font-family: Shippori;
+  src: url(/assets/fonts/shippori.ttf);
+  font-weight: 800;
+}
+:root {
+  color-scheme: dark;
+  --eva-telop: Barlow;
+  --eva-display: League;
+  --eva-mono: Share;
+  --eva-mincho: Shippori;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.eu-shell {
+  --line: #26606c;
+  --cyan: #6de4f3;
+  --green: #7defcd;
+  --muted: #94a4b7;
+  --pink: #fd5992;
+  --gold: #ffbe6b;
+  --tile: 48px;
+  --target-size: 120px;
+  --rim: #192c3ab8;
+  background: #010407;
+  color: #e3f0f9;
+  font:
+    500 13px/1.35 Space,
+    system-ui,
+    sans-serif;
+}
+button {
+  cursor: pointer;
+  line-height: 1;
+  white-space: nowrap;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+button:focus-visible,
+input:focus-visible,
+dialog:focus-visible {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: default;
+}
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #000204;
+}
+#chamber,
+#loading {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#chamber {
+  outline: none;
+  cursor: grab;
+}
+#loading {
+  display: grid;
+  place-items: center;
+  background: #03070b;
+  color: var(--cyan);
+  font: 400 13px Share;
+  letter-spacing: 0.04em;
+}
+body.eu-shell {
+  touch-action: none;
+  --edge: #92543060;
+  --mono: Share, monospace;
+}
+#labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#labels .marker {
+  position: absolute;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+#labels .pickup {
+  cursor: grab;
+}
+body.dragging #labels .marker,
+#labels.locked .marker {
+  pointer-events: none;
+}
+#chamber {
+  touch-action: none;
+}
+#dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(466px, 85vw);
+  max-height: 88vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  color: #eddcce;
+  background: #100c0bfa;
+  border: 1px solid #693b25;
+  padding: 0;
+}
+#dialog::backdrop {
+  background: #0104068c;
+  backdrop-filter: blur(5px);
+}
+#dialog .eu-dialog-inner {
+  padding: 20px;
+}
+.dialogTop,
+.choice,
+#dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dialogTop {
+  margin: 0 0 12px;
+}
+#dialog h2 {
+  font: 700 22px Barlow;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  margin: 0;
+  color: #ffae5b;
+}
+#dialog h3 {
+  font: 14px Share;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 14px 0 2px;
+  color: #ffbe82;
+}
+#dialog p {
+  font: 14px/1.45 Space;
+  margin: 5px 0 11px;
+  color: #c6b6aa;
+}
+#dialog strong {
+  color: #ffdfbe;
+}
+#dialog button {
+  color: #ffbe81;
+  font: 15px/1.25 Share;
+  min-height: 31px;
+  padding: 4px 7px;
+}
+#dialog button:hover {
+  background: #59331a80;
+  color: white;
+}
+#dialog .primary {
+  color: #ff996d;
+}
+#dialog a,
+#dialog label {
+  color: #d1bcac;
+}
+#dialog label {
+  margin: 6px 0;
+}
+#dialog input {
+  accent-color: var(--gold);
+}
+#dialog .credit {
+  font: 12px Space;
+  color: #a79585;
+  margin-top: 10px;
+}
+#dialog .eq {
+  font:
+    17px/1.38 'DejaVu Sans',
+    sans-serif;
+  color: white;
+}
+#dialog .formulaRow {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+  align-items: center;
+  color: #c3ac9b;
+}
+#dialog .choice {
+  font: 15px Share;
+  text-align: left;
+  gap: 13px;
+  padding: 8px;
+  width: 100%;
+  border-bottom: 1px solid var(--edge);
+  white-space: normal;
+  justify-content: flex-start;
+}
+.choice img {
+  width: 44px;
+  mix-blend-mode: screen;
+}
+.choice small {
+  display: block;
+  color: #bea690;
+  font: 12px Space;
+  margin-top: 3px;
+}
+#dialog .choice.active {
+  color: white;
+}
+#dialog .group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 8px;
+}
+#dialog #sound[aria-pressed='true'] {
+  font-size: 0;
+}
+#dialog #sound[aria-pressed='true']::after {
+  content: 'Unmute';
+  font: 14px Share;
+}

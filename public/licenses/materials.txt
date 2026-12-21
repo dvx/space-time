@@ -1,0 +1,36 @@
+Chamber lighting and material sources
+
+Studio Small 08 by Sergej Majboroda for Poly Haven
+https://polyhaven.com/a/studio_small_08
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr
+CC0 1.0 Universal — https://polyhaven.com/license
+Original equirectangular HDR, 1K
+
+ambientCG materials
+CC0 1.0 Universal — https://docs.ambientcg.com/license/
+Original 1K JPEG maps from the following texture sets.
+
+Metal 059 A — clean titanium
+https://ambientcg.com/a/Metal059A
+https://ambientcg.com/get?file=Metal059A_1K-JPG.zip
+
+Metal 046 A — dark metal
+https://ambientcg.com/a/Metal046A
+https://ambientcg.com/get?file=Metal046A_1K-JPG.zip
+
+Metal 051 A — circular brushed aluminum
+https://ambientcg.com/a/Metal051A
+https://ambientcg.com/get?file=Metal051A_1K-JPG.zip
+
+Metal Plates 017 A — hexagonal panels
+https://ambientcg.com/a/MetalPlates017A
+https://ambientcg.com/get?file=MetalPlates017A_1K-JPG.zip
+
+Reference previews from ambientCG
+https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal059A.png
+https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal046A.png
+https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/Metal051A.png
+https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-PNG/MetalPlates017A.png
+
+CC0 1.0 Universal public domain dedication
+https://creativecommons.org/publicdomain/zero/1.0/

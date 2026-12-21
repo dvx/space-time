@@ -1,0 +1,221 @@
+// Effect credits are in assets/audio/lab/sources.txt. Music is credited in the Guide.
+const clips: Record<string, number> = {
+  'carry-low': 0.08,
+  'enter-low': 0.17,
+  'leave-low': 0.156,
+  'settle-low': 0.25,
+  'drift-low': 0.21,
+  contact: 0.21,
+  launch: 0.37,
+  impact: 0.74,
+  annihilation: 0.76,
+  extract: 0.25,
+  'spin-up': 0.225,
+  'spin-down': 0.184,
+  'slide-up': 0.31,
+  'slide-down': 0.3,
+}
+interface Voice {
+  stop(): void
+  adjust?(): void
+}
+const buffers = new Map<string, AudioBuffer>(),
+  channels = new Map<string, Voice>(),
+  voices = new Set<Voice>()
+const url = (id: string) => '/assets/audio/lab/' + id + '.ogg'
+const control = document.querySelector<HTMLButtonElement>('#sound')!,
+  slider = document.querySelector<HTMLInputElement>('#volume')!
+const score = document.querySelector<HTMLAudioElement>('#score')!,
+  musicSlider = document.querySelector<HTMLInputElement>('#musicVolume')!
+let audio: AudioContext,
+  effects: GainNode,
+  muted = false
+let volume = slider.valueAsNumber,
+  musicVolume = musicSlider.valueAsNumber
+function savedVolume(key: string, fallback: number) {
+  const value = localStorage.getItem(key)
+  return value !== null && Number(value) >= 0 && Number(value) <= 100 ? Number(value) : fallback
+}
+try {
+  muted = localStorage.getItem('spacetime.muted') === 'true'
+  volume = savedVolume('spacetime.volume', volume)
+  musicVolume = savedVolume('spacetime.musicVolume', musicVolume)
+} catch {}
+const gainFor = (value: number) => (muted ? 0 : (value / 100) ** 1.6)
+const level = () => gainFor(volume)
+
+// One streaming player outlives every level, experiment and scene. Only
+// the first three seconds of actual playback get the power-up fade.
+let interacted = false,
+  fade = 0,
+  fadeFrame = 0
+function fadeIn() {
+  fadeFrame = 0
+  if (score.paused || fade === 1) return
+  fade = Math.min(1, score.currentTime / 3)
+  score.volume = fade * gainFor(musicVolume)
+  if (fade < 1) fadeFrame = requestAnimationFrame(fadeIn)
+}
+score.onplaying = () => {
+  musicSlider.title = 'Tears in Rain · Scott Buckley'
+  if (!fadeFrame) fadeIn()
+}
+function syncScore() {
+  if (!interacted || document.hidden || muted || !musicVolume) {
+    if (!score.paused) score.pause()
+    return
+  }
+  score.volume = fade * gainFor(musicVolume)
+  // Some browsers require another gesture when the game resumes.
+  if (score.paused) score.play().catch(() => {})
+}
+document.addEventListener('visibilitychange', syncScore)
+window.addEventListener('pagehide', () => score.pause())
+window.addEventListener('pageshow', syncScore)
+function prepare() {
+  if (muted) return
+  if (!audio) {
+    if (!window.AudioContext) return
+    audio = new AudioContext()
+    effects = audio.createGain()
+    effects.gain.value = level()
+    effects.connect(audio.destination)
+    for (const id of Object.keys(clips)) {
+      fetch(url(id))
+        .then((r) => r.arrayBuffer())
+        .then((b) => audio.decodeAudioData(b))
+        .then((b) => buffers.set(id, b))
+        .catch(() => {})
+    }
+  }
+  if (audio.state === 'suspended') audio.resume().catch(() => {})
+}
+function unlock() {
+  interacted = true
+  prepare()
+  if (score.paused) syncScore()
+}
+document.addEventListener('pointerdown', unlock, true)
+document.addEventListener('keydown', unlock, true)
+function display() {
+  control.title = muted ? 'Unmute all audio' : 'Mute all audio'
+  control.setAttribute('aria-pressed', String(muted))
+  for (const [input, value] of [
+    [slider, volume],
+    [musicSlider, musicVolume],
+  ] as const) {
+    input.value = String(value)
+    input.style.setProperty('--fill', value + '%')
+    input.setAttribute('aria-valuetext', value + '%' + (muted ? ', muted' : ''))
+  }
+}
+function setLevel() {
+  prepare()
+  if (effects) effects.gain.setTargetAtTime(level(), audio.currentTime, 0.008)
+  syncScore()
+  for (const voice of voices) {
+    if (muted) voice.stop()
+    else voice.adjust?.()
+  }
+  display()
+  try {
+    localStorage.setItem('spacetime.muted', String(muted))
+    localStorage.setItem('spacetime.volume', String(volume))
+    localStorage.setItem('spacetime.musicVolume', String(musicVolume))
+  } catch {}
+}
+control.onclick = () => {
+  muted = !muted
+  setLevel()
+  if (!muted) dropParticle(true)
+}
+slider.oninput = () => {
+  volume = slider.valueAsNumber
+  setLevel()
+}
+musicSlider.oninput = () => {
+  musicVolume = musicSlider.valueAsNumber
+  setLevel()
+}
+slider.onchange = () => dropParticle(true)
+display()
+export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.81 : 1) {
+  if (muted || !volume) return
+  // The edge sweeps can reverse while the underlying field keeps humming.
+  const loop = id === 'carry-low'
+  const channel =
+    id === 'enter-low' || id === 'leave-low'
+      ? 'edge'
+      : id === 'settle-low' || id === 'drift-low'
+        ? 'release'
+        : id.split('-')[0]
+  const exclusive = loop || ['spin', 'slide', 'contact', 'edge', 'release'].includes(channel)
+  if (exclusive) channels.get(channel)?.stop()
+  let voice: Voice
+  function ended() {
+    voices.delete(voice)
+    if (channels.get(channel) === voice) channels.delete(channel)
+  }
+  if (buffers.has(id)) {
+    const player = audio.createBufferSource(),
+      mix = audio.createGain()
+    player.buffer = buffers.get(id)!
+    player.playbackRate.value = rate
+    player.loop = loop
+    const start = audio.currentTime
+    const attack = loop ? 0.082 : 0
+    if (loop) {
+      mix.gain.setValueAtTime(0, start)
+      mix.gain.linearRampToValueAtTime(gain, start + attack)
+    } else mix.gain.value = gain
+    player.connect(mix).connect(effects)
+    voice = {
+      stop() {
+        const t = audio.currentTime,
+          dt = loop ? 0.082 : 0.035
+        // A quick drop can happen midway through the attack.
+        const now = loop ? gain * Math.min(1, (t - start) / attack) : gain
+        mix.gain.cancelScheduledValues(t)
+        mix.gain.setValueAtTime(now, t)
+        mix.gain.linearRampToValueAtTime(0, t + dt)
+        player.stop(t + dt + 0.005)
+        ended()
+      },
+    }
+    player.onended = ended
+    player.start(start, loop ? Math.random() * player.buffer.duration : 0)
+  } else {
+    // Handle the first action while the Web Audio buffers are decoding.
+    const clip = new Audio(url(id))
+    clip.loop = loop
+    clip.preservesPitch = false
+    clip.playbackRate = rate
+    voice = {
+      stop() {
+        clip.pause()
+        ended()
+      },
+      adjust() {
+        clip.volume = gain * level()
+      },
+    }
+    voice.adjust!()
+    clip.onended = ended
+    clip.play().catch(ended)
+  }
+  voices.add(voice)
+  if (exclusive) channels.set(channel, voice)
+}
+export function holdParticle() {
+  sound('carry-low')
+}
+export function hoverDrop(inside: boolean) {
+  sound(inside ? 'enter-low' : 'leave-low')
+}
+export function releaseParticle() {
+  channels.get('carry')?.stop()
+  channels.get('edge')?.stop()
+}
+export function dropParticle(inside: boolean) {
+  sound(inside ? 'settle-low' : 'drift-low', undefined, 0.96 + Math.random() * 0.08)
+}

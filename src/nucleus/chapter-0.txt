@@ -1,0 +1,17 @@
+# Theoretical physics
+# Reference ; name ; samples ; model or target (successive models separated by /) ; law ; prerequisite ; lesson ; starting models
+ ; First principles ; ; ~~A ; ; ; inversion ; A
+ ; Hypothesis ; ; ~~A ; ; ; hypothesis
+# The accelerator
+ ; First light ; A ; ~~A ; ; ; beam
+ ; Double inversion ; ~~A ; A ; dn ; ; reversal
+# Particle structure
+ ; Resonance ; ; A->B ; ; ; satellite ; A->B
+ ; Bond ; ; A&B ; ; ; bond ; A->B
+ ; Superposition ; ; A|B ; ; ; superposition ; A&B
+ ; Internal structure ; ; (~A)->B / ~(A->B) / (A&B)->C ; ; ; structure ; A->B / A->B / A&B
+# Experiments
+ ; Separation ; A&B ; B ; ; ; separation
+ ; Resonant transfer ; A, A->B ; B
+ ; Resolution ; A|B, ~A ; B
+ ; Isolation ; A&C, A->~B, B|D ; D

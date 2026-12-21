@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090607" />
+    <title>Spacetime · Chain Reaction</title>
+    <link rel="icon" href="/assets/orbit.svg" />
+    <link rel="author" href="/sources.txt" />
+    <link rel="stylesheet" href="/styles/evangelion.css" />
+    <link rel="stylesheet" href="/styles/evangelion-sync.css" />
+    <link rel="stylesheet" href="./temporal.css" />
+    <link rel="preload" href="/assets/paramak.glb" as="fetch" crossorigin />
+    <link rel="preload" href="/assets/studio_small_08_1k.hdr" as="fetch" crossorigin />
+  </head>
+  <body class="eu-shell" data-theme="amber">
+    <main id="stage">
+      <canvas
+        id="chamber"
+        tabindex="0"
+        aria-label="Tokamak. Scroll or drag horizontally to follow the derivation."
+      ></canvas>
+      <div id="labels" hidden></div>
+      <div id="loading" role="status">Loading chamber</div>
+    </main>
+    <dialog id="dialog" class="eu-dialog" aria-labelledby="modalTitle">
+      <div class="eu-dialog-inner">
+        <div class="dialogTop">
+          <h2 id="modalTitle" class="eu-dialog-title"></h2>
+          <button id="close">Close</button>
+        </div>
+        <div id="dialogBody"></div>
+      </div>
+    </dialog>
+    <div id="settings" hidden>
+      <label>Effects<input type="range" id="volume" min="0" max="100" value="73" /></label>
+      <label>Music<input type="range" id="musicVolume" min="0" max="100" value="14" /></label>
+      <button id="sound" aria-label="Toggle sound">Mute</button>
+    </div>
+    <audio id="score" src="/assets/audio/music/sb_tearsinrain.mp3" preload="none" loop></audio>
+    <script type="module" src="./chamber.ts"></script>
+  </body>
+</html>

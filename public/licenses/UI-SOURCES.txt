@@ -1,0 +1,54 @@
+INTERFACE
+
+Evangelion UI (EVA-UI) — Soham Waychal, MIT
+https://www.ff.bio/ui/evangelion
+https://www.ff.bio/ui/evangelion/docs/installation
+https://www.ff.bio/r/eva-ui.json
+https://www.ff.bio/r/eva-sync-styles.json
+https://www.ff.bio/ui/evangelion/blocks/sync-block
+https://www.ff.bio/r/eva-sync-block.json
+https://www.ff.bio/r/eva-stat-tile.json
+https://www.ff.bio/r/eva-status-plate.json
+https://www.ff.bio/ui/evangelion/components/dialog
+https://www.ff.bio/r/eva-hex-field.json
+https://www.ff.bio/r/eva-waveform.json
+The console adapts the controlled Sync Block example. Its header, Status
+Plate and four Stat Tile slots use the library's amber theme and CSS.
+The tiles show the palette, loaded particles, predicted result and target.
+The experiment menu uses the Dialog styles.
+The Hex Field and Waveform canvas renderers are adapted to the palette and
+beam timing, with the original theme colors and interactive ripples.
+
+Barlow Condensed — The Barlow Project Authors, SIL OFL 1.1
+https://fontsource.org/fonts/barlow-condensed
+
+League Gothic — The League Gothic Project Authors, SIL OFL 1.1
+https://fontsource.org/fonts/league-gothic
+
+Share Tech Mono — Carrois Type Design, Ralph du Carrois, SIL OFL 1.1
+https://fontsource.org/fonts/share-tech-mono
+
+Shippori Mincho B1 — The Shippori Mincho Project Authors, SIL OFL 1.1
+https://fonts.google.com/specimen/Shippori+Mincho+B1
+
+Rajdhani — Indian Type Foundry, SIL OFL 1.1
+https://fontsource.org/fonts/rajdhani
+https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/files/rajdhani-latin-700-normal.woff2
+https://cdn.jsdelivr.net/npm/@fontsource/rajdhani@5/LICENSE
+
+Lucide Orbit favicon, 0.468.0 — Lucide Contributors and Cole Bemis, ISC and MIT (see lucide-LICENSE.txt and feather-LICENSE.txt)
+https://lucide.dev/
+https://registry.npmjs.org/lucide-static/-/lucide-static-0.468.0.tgz
+https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js
+https://lucide.dev/license
+https://raw.githubusercontent.com/feathericons/feather/main/LICENSE
+
+Space Grotesk — The Space Grotesk Project Authors, SIL OFL 1.1 (see space-grotesk-LICENSE.txt)
+https://fontsource.org/fonts/space-grotesk
+https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5.3.0/files/space-grotesk-latin-wght-normal.woff2
+https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5.3.0/LICENSE
+
+IBM Plex Mono — IBM Corp., SIL OFL 1.1 (see ibm-plex-mono-LICENSE.txt)
+https://fontsource.org/fonts/ibm-plex-mono
+https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.1/files/ibm-plex-mono-latin-500-normal.woff2
+https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5.3.0/LICENSE

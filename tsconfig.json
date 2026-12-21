@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@audio/*": ["./src/audio/*"],
+      "@ui/*": ["./src/ui/*"],
+      "@render/*": ["./src/render/*"],
+      "@logic/*": ["./src/logic/*"],
+      "@game/*": ["./src/game/*"]
+    },
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": ["src", "prototypes"]
+}

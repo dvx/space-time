@@ -1,0 +1,22 @@
+{
+  "name": "space-time",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "fitch-js": "1.2.0",
+    "three": "0.174.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.174.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

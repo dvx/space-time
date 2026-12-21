@@ -1,0 +1,205 @@
+import { checkProof, RULES, type Formula as FitchFormula, type ProofLine } from 'fitch-js'
+import { isFormula, parts, toFitchFormula, type Formula } from './formula'
+
+export { isFormula as formula } from './formula'
+
+export interface VerificationOptions {
+  open?: Formula | readonly Formula[] | null
+  unlocks?: ReadonlySet<string> | null
+}
+
+const directRules = new Map([
+  ['mp', RULES.COND_ELIM],
+  ['mt', RULES.MT],
+  ['mtp', RULES.DS],
+  ['adj', RULES.CONJ_INTRO],
+  ['s', RULES.CONJ_ELIM],
+  ['add', RULES.DISJ_INTRO],
+  ['dm', RULES.DEM],
+])
+const contradiction: FitchFormula = { type: 'splat' }
+type Scope = {
+  location: number[]
+  assumptions: Map<Formula, number>
+  compiled: Map<object, number>
+}
+
+function requireProof(condition: unknown): asserts condition {
+  if (!condition) throw new Error('Malformed derivation')
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Translate the game's proof graph to numbered Fitch lines and subproof citations. */
+class FitchDerivation {
+  readonly lines: ProofLine[] = []
+  readonly root: Scope = { location: [], assumptions: new Map(), compiled: new Map() }
+  readonly given = new Map<Formula, number>()
+  readonly usedOpen = new Set<number>()
+  private visiting = new Set<object>()
+  private formulas = new Map<Formula, FitchFormula>()
+
+  constructor(private unlocks: ReadonlySet<string> | null) {}
+
+  decode(key: Formula): FitchFormula {
+    const cached = this.formulas.get(key)
+    if (cached) return cached
+    const formula = toFitchFormula(key)
+    this.formulas.set(key, formula)
+    return formula
+  }
+
+  line(
+    scope: Scope,
+    f: Formula | FitchFormula,
+    rule: string,
+    citations: number[] = [],
+    range?: [number, number],
+  ): number {
+    const lineNum = this.lines.length + 1
+    this.lines.push({
+      lineNum,
+      formula: typeof f === 'string' ? this.decode(f) : f,
+      rule,
+      citations,
+      subproofs: range ? [{ start: range[0], end: range[1] }] : [],
+      depth: scope.location.length,
+      location: scope.location,
+      issues: [],
+    })
+    return lineNum
+  }
+
+  private branch(parent: Scope, assumption: Formula): { scope: Scope; start: number } {
+    const scope: Scope = {
+      location: [...parent.location, this.lines.length + 1],
+      assumptions: new Map(parent.assumptions),
+      compiled: new Map(),
+    }
+    const start = this.line(scope, assumption, RULES.HYPOTHESIS)
+    scope.assumptions.set(assumption, start)
+    return { scope, start }
+  }
+
+  private introduceDoubleNegation(parent: Scope, f: Formula, input: number): number {
+    const { scope, start } = this.branch(parent, f + '~')
+    const end = this.line(scope, contradiction, RULES.CONTRA_INTRO, [input, start])
+    return this.line(parent, f + '~~', RULES.NEG_INTRO, [], [start, end])
+  }
+
+  private contraposition(parent: Scope, source: Formula, target: Formula, input: number): number {
+    requireProof(source.endsWith('>') && target.endsWith('>'))
+    const [antecedent, consequent] = parts(source)
+    const [assumption, result] = parts(target)
+    const { scope, start } = this.branch(parent, assumption)
+    const negated =
+      assumption === consequent + '~'
+        ? start
+        : this.introduceDoubleNegation(scope, assumption, start)
+    const mt = this.line(scope, antecedent + '~', RULES.MT, [input, negated])
+    const end = result === antecedent + '~' ? mt : this.line(scope, result, RULES.DNE, [mt])
+    return this.line(parent, target, RULES.COND_INTRO, [], [start, end])
+  }
+
+  private discharge(
+    parent: Scope,
+    rule: 'cd' | 'id',
+    target: Formula,
+    assumption: Formula,
+    args: unknown[],
+  ): number {
+    requireProof(args.length === (rule === 'cd' ? 1 : 2))
+    const { scope, start } = this.branch(parent, assumption)
+    const citations = args.map((argument) => this.compile(argument, scope))
+    if (rule === 'id') {
+      const end = this.line(scope, contradiction, RULES.CONTRA_INTRO, citations)
+      const method = target === assumption + '~' ? RULES.NEG_INTRO : RULES.IP
+      return this.line(parent, target, method, [], [start, end])
+    }
+    let end = citations[0]
+    const result = this.lines[end - 1]
+    // A borrowed result must appear at the end of the cited subproof.
+    if (result.location !== scope.location || end !== this.lines.length) {
+      requireProof(result.formula)
+      end = this.line(scope, result.formula, RULES.REIT, [end])
+    }
+    return this.line(parent, target, RULES.COND_INTRO, [], [start, end])
+  }
+
+  private translate(node: Record<string, unknown>, scope: Scope): number {
+    const { f, rule, args = [], assume } = node
+    requireProof(typeof f === 'string' && typeof rule === 'string' && Array.isArray(args))
+    if (rule === 'cd' || rule === 'id') {
+      requireProof(typeof assume === 'string')
+      return this.discharge(scope, rule, f, assume, args)
+    }
+    requireProof(assume === undefined)
+
+    if (rule === 'pr' || rule === 'ass') {
+      requireProof(args.length === 0)
+      const line = (rule === 'pr' ? this.given : scope.assumptions).get(f)
+      requireProof(line !== undefined)
+      if (rule === 'ass' && line === this.root.assumptions.get(f)) this.usedOpen.add(line)
+      return line
+    }
+
+    const citations = args.map((argument) => this.compile(argument, scope))
+    if (rule === 'dn' || rule === 'cp') {
+      requireProof(args.length === 1 && record(args[0]) && typeof args[0].f === 'string')
+      const premise = args[0].f
+      if (rule === 'cp') {
+        requireProof(!this.unlocks || this.unlocks.has('mt'))
+        return this.contraposition(scope, premise, f, citations[0])
+      }
+      if (f === premise + '~~') return this.introduceDoubleNegation(scope, premise, citations[0])
+      return this.line(scope, f, RULES.DNE, citations)
+    }
+
+    requireProof(rule !== 'dm' || !this.unlocks || this.unlocks.has('dm'))
+    const fitchRule = directRules.get(rule)
+    requireProof(fitchRule)
+    return this.line(scope, f, fitchRule, citations)
+  }
+
+  compile(node: unknown, scope = this.root): number {
+    requireProof(record(node) && !this.visiting.has(node))
+    const cached = scope.compiled.get(node)
+    if (cached !== undefined) return cached
+    this.visiting.add(node)
+    const line = this.translate(node, scope)
+    this.visiting.delete(node)
+    scope.compiled.set(node, line)
+    return line
+  }
+}
+
+export function verify(
+  tree: unknown,
+  premises: readonly Formula[],
+  goal: Formula,
+  { open = null, unlocks = null }: VerificationOptions = {},
+): boolean {
+  try {
+    if (!record(tree) || tree.f !== goal || !Array.isArray(premises)) return false
+    const expected = typeof open === 'string' ? [open] : (open ?? [])
+    if (!Array.isArray(expected) || new Set(expected).size !== expected.length) return false
+    const proof = new FitchDerivation(unlocks)
+    for (const premise of new Set(premises)) {
+      if (!isFormula(premise)) return false
+      proof.given.set(premise, proof.line(proof.root, premise, RULES.PREMISE))
+    }
+    // Open dependencies are premises of this partial derivation.
+    for (const hypothesis of expected) {
+      if (!isFormula(hypothesis)) return false
+      proof.root.assumptions.set(hypothesis, proof.line(proof.root, hypothesis, RULES.PREMISE))
+    }
+    const numPremises = proof.lines.length
+    proof.compile(tree)
+    if (proof.usedOpen.size !== expected.length) return false
+    return checkProof({ lines: proof.lines, numPremises, conclusion: proof.decode(goal) }).isValid
+  } catch {
+    return false
+  }
+}

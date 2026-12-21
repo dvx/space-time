@@ -1,0 +1,19 @@
+All audio below is by Kenney, CC0 1.0. The Ogg files are unchanged except for filename.
+
+Sci-Fi Sounds 1.0
+https://kenney.nl/assets/sci-fi-sounds
+https://opengameart.org/content/sci-fi-sounds
+https://opengameart.org/sites/default/files/sci-fi_sounds.zip
+inject.ogg         laserSmall_001.ogg
+collision.ogg      lowFrequency_explosion_001.ogg
+
+Interface Sounds 1.0
+https://kenney.nl/assets/interface-sounds
+https://opengameart.org/content/interface-sounds
+https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip
+miss.ogg           error_006.ogg
+complete.ogg       confirmation_001.ogg
+portal.ogg         maximize_006.ogg
+exit.ogg           minimize_006.ogg
+tick.ogg           tick_001.ogg
+pickup.ogg         pluck_001.ogg

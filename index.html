@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090607" />
+    <title>Spacetime · Theoretical physics</title>
+    <meta
+      name="description"
+      content="Build a particle model. Run the tokamak and find your target in ATLAS."
+    />
+    <link rel="icon" href="/assets/orbit.svg" />
+    <link rel="author" href="/sources.txt" />
+    <link rel="stylesheet" href="/styles/evangelion.css" />
+    <link rel="stylesheet" href="/styles/evangelion-sync.css" />
+
+    <link rel="stylesheet" href="/src/nucleus/study.css" />
+    <link rel="stylesheet" href="/src/nucleus/virtual.css" />
+    <link rel="stylesheet" href="/src/nucleus/scopes.css" />
+    <link rel="preload" href="/assets/paramak.glb" as="fetch" crossorigin />
+    <link rel="preload" href="/assets/studio_small_08_1k.hdr" as="fetch" crossorigin />
+  </head>
+  <body class="eu-shell" data-theme="amber">
+    <main id="stage">
+      <canvas
+        id="chamber"
+        tabindex="0"
+        aria-label="Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom."
+      ></canvas>
+      <aside id="phasePanel" aria-label="Particle zoom" hidden>
+        <div class="eu-sync-ro eu-sync-part">
+          <span class="eu-sync-ro-k" id="particleName"></span>
+        </div>
+        <svg
+          class="eu-sync-svg eu-sync-part eu-sync-phase"
+          viewBox="-3 -4 496 274"
+          aria-hidden="true"
+        ></svg>
+        <div id="aim" hidden><span></span></div>
+      </aside>
+      <div id="notice" class="eu-toast" role="status" hidden>
+        <span class="eu-toast-msg"></span>
+      </div>
+      <section id="warning" class="eu-alert" data-variant="emergency" role="alert" hidden>
+        <div class="eu-alert-hazard"></div>
+        <div class="eu-alert-body">
+          <div class="eu-alert-head">
+            <span id="warningTitle" class="eu-alert-title"></span>
+            <span id="warningJP" class="eu-alert-jp" lang="ja"></span>
+          </div>
+          <p id="warningText" class="eu-alert-desc"></p>
+        </div>
+      </section>
+      <div id="loading" role="status">Loading chamber</div>
+    </main>
+    <nav id="modes" aria-label="Experimental methods" hidden>
+      <div id="activeMethod" aria-live="polite"></div>
+      <button id="cd" class="eu-btn">Virtual</button>
+      <button id="id" class="eu-btn"><i class="eclipse" aria-hidden="true"></i>Annihilation</button>
+    </nav>
+    <div id="goal">
+      <span id="targetLabel">Target</span>
+      <div id="clock" aria-label="Experiment countdown">
+        <div id="digits" aria-hidden="true"></div>
+      </div>
+      <div
+        id="eventTarget"
+        hidden
+        title="Collide any particle with a copy that has one more inversion."
+      >
+        <i class="eclipse" aria-hidden="true"></i>Annihilation
+      </div>
+      <div id="target"></div>
+      <span id="targetName"></span>
+      <span id="method" hidden></span>
+      <div id="targetActions" hidden>
+        <button
+          id="addTarget"
+          aria-controls="builder"
+          title="Use the Synth to set an intermediate target"
+        >
+          + Target
+        </button>
+        <button id="back" title="Cancel the current target">Back</button>
+      </div>
+      <div id="targetStack" hidden></div>
+    </div>
+    <section id="compare" hidden>
+      <button id="vcr">Use VCR</button>
+      <button id="matrix">Use Matrix</button>
+      <button id="compareClose">Close</button>
+    </section>
+    <aside id="rack" aria-label="Particle collection">
+      <div id="palette" class="eu-check-group"></div>
+    </aside>
+    <button id="collect" class="eu-btn" data-variant="emergency" hidden>Extract</button>
+    <footer id="deck">
+      <div id="full" hidden></div>
+      <nav id="toolbar">
+        <button id="menu" popovertarget="gameMenu" title="Game menu" aria-label="Game menu">
+          <span aria-hidden="true"></span>
+        </button>
+        <div id="gameMenu" popover>
+          <button id="book">Discoveries</button>
+          <button id="guide">Guide</button>
+          <div class="audioMix">
+            <label for="volume">Effects</label>
+            <input
+              type="range"
+              id="volume"
+              class="eu-slider-ctrl"
+              min="0"
+              max="100"
+              step="1"
+              value="100"
+            />
+            <label for="musicVolume">Music</label>
+            <input
+              type="range"
+              id="musicVolume"
+              class="eu-slider-ctrl"
+              min="0"
+              max="100"
+              step="1"
+              value="20"
+            />
+            <button id="sound" aria-label="Mute all audio" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 8a5 5 0 0 1 0 8m2.7-11a9 9 0 0 1 0 14M6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l3.5-4.5A.8.8 0 0 1 11 5v14a.8.8 0 0 1-1.5.5z"
+                /></svg
+              ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602A5 5 0 0 1 15 16m2.7-11a9 9 0 0 1 2.362 11.086m-1.676 2.299A9 9 0 0 1 17.7 19M9.069 5.054L9.5 4.5A.8.8 0 0 1 11 5v2m0 4v8a.8.8 0 0 1-1.5.5L6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l1.294-1.664M3 3l18 18"
+                />
+              </svg>
+            </button>
+          </div>
+          <button id="restart">Restart level</button>
+        </div>
+        <button id="levels" title="Levels" aria-label="Levels" aria-haspopup="dialog">
+          <span id="number"></span><span id="title"></span>
+        </button>
+      </nav>
+      <nav id="buildActions" hidden>
+        <button id="editUndo">Undo</button>
+        <button id="editClear">Reset</button>
+        <button id="cancelTarget">Close Synth</button>
+        <button id="saveModel">Save model</button>
+        <button id="draftFormula">Check formula</button>
+        <button id="commitTarget" class="primary">Set target</button>
+      </nav>
+      <div id="actions">
+        <button id="creator" hidden>Synth</button>
+        <button id="undo" hidden>Undo</button>
+        <button id="clear" hidden>Clear</button>
+        <button id="exit" hidden>Leave experiment</button>
+        <button class="primary" id="run" disabled>Run <span lang="ja">実行</span></button>
+        <button class="primary" id="next" hidden>Next level</button>
+      </div>
+      <nav id="inspect" aria-label="Inspect particle" hidden>
+        <button id="inspectTarget" class="primary" hidden>Set target</button>
+        <button id="check" aria-expanded="false" aria-controls="full">Check formula</button>
+      </nav>
+    </footer>
+    <dialog id="dialog" class="eu-dialog" aria-labelledby="modalTitle">
+      <div class="eu-dialog-inner">
+        <div class="dialogHead">
+          <h2 id="modalTitle" class="eu-dialog-title"></h2>
+          <button id="close">Close</button>
+        </div>
+        <div id="modalBody"></div>
+        <div class="eu-dialog-actions" id="modalActions"></div>
+      </div>
+    </dialog>
+    <aside id="lesson" class="eu-popover" hidden aria-live="polite">
+      <button id="dismiss" aria-label="Dismiss">×</button>
+      <strong class="eu-pop-title"></strong>
+      <div></div>
+    </aside>
+    <section id="builder" aria-label="Synth" hidden>
+      <aside id="modelLibrary" hidden>
+        <h3>Saved models</h3>
+        <div id="models"></div>
+      </aside>
+      <header id="synthHead"><strong>Synth</strong><span id="synthPurpose"></span></header>
+      <div id="draftName"></div>
+      <div id="emptyField" hidden></div>
+      <div id="chooseShape"></div>
+      <div id="draftTools">
+        <button id="parentModel" hidden>Up one level</button>
+        <button id="wholeModel" hidden>Whole model</button>
+      </div>
+      <div id="formCue" hidden><strong></strong><span></span></div>
+      <aside id="arrange" hidden role="dialog" tabindex="-1" aria-describedby="arrangePair">
+        <div id="arrangePair"></div>
+        <div id="arrangeChoices"></div>
+      </aside>
+      <div id="partName"></div>
+      <div id="trayLabels"></div>
+      <nav id="trayPages" hidden>
+        <button id="prevPart">Previous</button><span></span><button id="nextPart">Next</button>
+      </nav>
+    </section>
+    <audio id="score" src="/assets/audio/music/sb_tearsinrain.mp3" preload="none" loop></audio>
+    <template id="musicCredit">
+      <div class="count musicCredit">
+        <a
+          href="https://www.scottbuckley.com.au/library/tears-in-rain/"
+          target="_blank"
+          rel="noopener"
+          >Tears in Rain</a
+        >
+        by
+        <a href="https://www.scottbuckley.com.au/" target="_blank" rel="noopener">Scott Buckley</a>
+        ·
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+          >CC BY 4.0</a
+        >
+      </div>
+    </template>
+    <script type="module" src="/src/nucleus/study.ts"></script>
+  </body>
+</html>

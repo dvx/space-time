@@ -1,0 +1,102 @@
+Spacetime audio credits
+Source samples released under Creative Commons Zero 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Freesound field recordings
+Kinoton, Big Firecracker
+https://freesound.org/people/Kinoton/sounds/414515/
+Rudmer_Rotteveel, Sharp Explosion Weird_Natural_reverb
+https://freesound.org/people/Rudmer_Rotteveel/sounds/336009/
+Rudmer_Rotteveel, Sharp Explosion 4 (of 5)
+https://freesound.org/people/Rudmer_Rotteveel/sounds/336011/
+
+Freesound sound design
+Qvantor, Synthesized Explosion
+https://freesound.org/people/Qvantor/sounds/879282/
+
+Kenney, Sci-Fi Sounds, v1.0
+https://kenney.nl/assets/sci-fi-sounds
+https://opengameart.org/content/sci-fi-sounds
+https://opengameart.org/sites/default/files/sci-fi_sounds.zip
+
+Kenney, Interface Sounds, v1.0
+https://kenney.nl/assets/interface-sounds
+https://opengameart.org/content/interface-sounds
+https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip
+
+These Ogg Vorbis stereo mixes are edits of the following source files. Processing includes trims, fades, filtering, speed and pitch changes, sample reversal, stereo panning, layering and dynamics.
+
+launch.ogg
+  Freesound: 336009
+  Sci-Fi Sounds: impactMetal_004, impactMetal_002, laserLarge_001, engineCircular_001, spaceEngineSmall_001, thrusterFire_002, spaceEngineLarge_004
+impact.ogg
+  Freesound: 336009, 336011, 414515, 879282
+  Sci-Fi Sounds: impactMetal_002, laserLarge_004
+annihilation.ogg
+  Freesound: 336009, 336011, 414515, 879282
+  Sci-Fi Sounds: impactMetal_002, laserLarge_004, impactMetal_004, forceField_003, spaceEngineLarge_004
+  Interface Sounds: bong_001, glass_001
+extract.ogg
+  Sci-Fi Sounds: impactMetal_003
+  Interface Sounds: click_001, bong_001, pluck_002, glass_006, glass_001, pluck_001
+slide-up.ogg
+  Freesound: 94986, 448407, 454375, 816652
+  Sci-Fi Sounds: impactMetal_004
+slide-down.ogg
+  Freesound: 448407, 454375, 816650
+  Sci-Fi Sounds: impactMetal_003, impactMetal_002
+contact.ogg
+  Freesound: 816650
+  Sci-Fi Sounds: impactMetal_004
+  Interface Sounds: switch_002
+spin-up.ogg
+  Freesound: 816650, 667277, 774235, 454375
+  Sci-Fi Sounds: impactMetal_003, spaceEngineLarge_004, engineCircular_000, impactMetal_002
+spin-down.ogg
+  Freesound: 94986, 667277, 774235, 454375, 816652
+  Sci-Fi Sounds: impactMetal_002, engineCircular_000, spaceEngineLarge_004
+
+Freesound mechanical recordings, CC0 1.0
+LordForklift, Metal Slide 8
+https://freesound.org/people/LordForklift/sounds/448407/
+j1987, cabinet.wav
+https://freesound.org/people/j1987/sounds/94986/
+AudioPapkin, Closing the metal drawer 004 and 006
+https://freesound.org/people/AudioPapkin/sounds/816650/
+https://freesound.org/people/AudioPapkin/sounds/816652/
+kyles, window shade open close with servo motor in room echo1 roomy.flac
+https://freesound.org/people/kyles/sounds/454375/
+Allan Legemaate (alegemaate), Fan Start and Stop
+https://freesound.org/people/alegemaate/sounds/667277/
+loganzsound, fan_garage
+https://freesound.org/people/loganzsound/sounds/774235/
+
+Earlier cues retained for compatibility with open sessions
+synth.ogg
+  Interface Sounds: click_001, bong_001, pluck_002, glass_006
+mode.ogg
+  Sci-Fi Sounds: impactMetal_003, impactMetal_002, engineCircular_000, spaceEngineLarge_004, spaceEngineSmall_001, impactMetal_004, forceField_001
+
+Particle handling (mono Ogg Vorbis, Kenney Sci-Fi Sounds 1.0, CC0)
+field-hum.ogg — filtered, layered and crossfaded for a continuous loop
+  spaceEngineLow_003, engineCircular_002
+The following four releases are trimmed, layered, filtered and pitch bent.
+zap-1.ogg
+  laserSmall_000, laserLarge_000, forceField_001
+zap-2.ogg
+  laserSmall_003, laserLarge_002, forceField_002
+zap-3.ogg
+  laserSmall_001, laserLarge_004, forceField_000
+zap-4.ogg
+  laserSmall_002, laserLarge_001, forceField_004
+
+Low particle handling cues (Kenney Sci-Fi Sounds 1.0, CC0)
+https://kenney.nl/assets/sci-fi-sounds
+carry-low.ogg — looped and crossfaded low engine harmonics
+  spaceEngineSmall_000, spaceEngineLow_003, spaceEngineLow_001
+enter-low.ogg, leave-low.ogg — rising and falling filtered engine sweeps
+  spaceEngineLow_003, spaceEngineLow_001
+settle-low.ogg — pitch-shaped magnetic pulse
+  forceField_000, spaceEngineLow_003, thrusterFire_002
+drift-low.ogg — filtered exhaust and engine tail
+  spaceEngineLow_003, thrusterFire_002

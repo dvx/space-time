@@ -1,0 +1,68 @@
+/* EVA-UI by Soham Waychal, MIT. Excerpts for the phase plot and stat tile. See licenses/eva-ui.txt. */
+/* tokens live on the block and on every part, so a part works on its own */
+.eu-sync,
+.eu-sync-part {
+  --sy-frame: var(--eu-accent, #f08724);
+  --sy-frame-soft: rgba(240, 135, 36, 0.34);
+  --sy-grid: rgba(240, 135, 36, 0.2);
+  --sy-ink: #f4e8dc;
+  --sy-muted: rgba(244, 232, 220, 0.58);
+  --sy-bg: #060405;
+  --sy-ref: #f4e8dc;
+  --sy-lock: #f3d76a;
+  --sy-drift: #f08724;
+  --sy-out: #e31c18;
+  --sy-out-ink: #3a0603;
+  --sy-mint: #5ee39b;
+  --sy-band: rgba(94, 227, 155, 0.1);
+  --sy-band-edge: rgba(94, 227, 155, 0.55);
+  --sy-label: var(--eva-telop), "Barlow Condensed", sans-serif;
+  --sy-num: var(--eva-display), "League Gothic", sans-serif;
+  --sy-mono: var(--eva-mono), monospace;
+  --sy-jp: var(--eva-mincho), serif;
+}
+.eu-sync-part { font-family: var(--sy-label); }
+.eu-sync-ro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  min-width: 0;
+}
+.eu-sync-readouts > .eu-sync-ro + .eu-sync-ro { border-left: 1px solid var(--sy-frame-soft); }
+.eu-sync-ro-k {
+  color: var(--sy-frame);
+  font: 700 12px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.eu-sync-ro-k i { margin-left: 5px; font: 800 10px/1 var(--sy-jp); font-style: normal; color: var(--sy-muted); }
+.eu-sync-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.eu-sync-svg text { fill: var(--sy-muted); }
+.eu-sync-cap {
+  fill: var(--sy-frame) !important;
+  font: 700 12px var(--sy-label);
+  letter-spacing: 0.1em;
+}
+.eu-sync-cap-jp { font: 800 10px var(--sy-jp); letter-spacing: 0.04em; }
+.eu-sync-lbl { fill: var(--sy-ink) !important; font: 700 12px var(--sy-label); letter-spacing: 0.06em; }
+.eu-sync-num { font: 400 11px var(--sy-mono); }
+.eu-sync-num[data-zero] { fill: var(--sy-ink) !important; }
+.eu-sync-unit { font: 700 10px var(--sy-label); letter-spacing: 0.1em; }
+
+.eu-sync-axis { stroke: var(--sy-frame); stroke-width: 2; }
+.eu-sync-tick { stroke: var(--sy-frame); stroke-width: 1.2; }
+.eu-sync-tick[data-zero] { stroke: var(--sy-ink); stroke-width: 2; }
+.eu-sync-band { fill: var(--sy-band); }
+.eu-sync-limit { stroke: var(--sy-band-edge); stroke-width: 1.5; }
+.eu-sync-trace,
+.eu-sync-fan,
+.eu-sync-hist { fill: none; stroke: var(--sy-lock); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.eu-sync-end { fill: var(--sy-lock); }
+.eu-sync-trace[data-state="drift"],
+.eu-sync-fan-row[data-state="drift"] .eu-sync-fan { stroke: var(--sy-drift); stroke-width: 1.5; }
+.eu-sync-fan-row[data-state="drift"] .eu-sync-end { fill: var(--sy-drift); }
+.eu-sync-trace[data-state="out"],
+.eu-sync-fan-row[data-state="out"] .eu-sync-fan { stroke: var(--sy-out); stroke-width: 1.8; }
+.eu-sync-fan-row[data-state="out"] .eu-sync-end { fill: var(--sy-out); }
+.eu-sync-fan-row[data-state="out"] .eu-sync-lbl { fill: var(--sy-out) !important; }

@@ -1,0 +1,240 @@
+Spacetime · Chapter I
+
+The Chapter I exercise references and theorem numbers follow the UCLA Logic
+2010 derivation bank, notation 2. The order, fictional physics, introductory
+experiments and re-use of theorems as shortcuts are game design choices.
+https://github.com/motiwalam/logic2010/blob/main/data/syntax2/derivation-problems.rec
+https://github.com/motiwalam/logic2010/blob/main/data/syntax2/theorems.list
+
+ATLAS places the products of each reaction in a new 3D event. The cones,
+tracks and debris vary on every run. Phase plot labels are fictional.
+The proof checker verifies derivations, including open assumptions. Discovered
+laws expand to elementary proof steps before a particle enters the collection.
+
+Computer event display references
+ATLAS Collaboration, candidate four-top-quark event, Run 304008, Event 1533145462
+https://atlas.cern/updates/briefing/observation-4tops/
+CMS Collaboration, iSpy WebGL
+https://github.com/cms-outreach/ispy-webgl
+
+Logic background
+https://logiclx.humnet.ucla.edu/
+https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf
+Chapter I sections 4–10 inform the teaching sequence, terminology and worked examples.
+
+See licenses.txt and licenses/ for copyright and license notices.
+
+CHAMBER
+
+Paramak Submersion Tokamak — Jonathan Shimwell, MIT
+https://space.stellarera.net/resources/paramak-submersion-tokamak-3d-model
+https://space.stellarera.net/api/object-assets/paramak-submersion-tokamak/paramak-submersion-tokamak.glb
+https://github.com/fusion-energy/paramak
+The half model's first wall, shielding, coils, casing and divertors are reused, scaled,
+refitted and textured at runtime. Rotated copies complete the other half of the ring.
+The play area is a fictional arrangement of the original components.
+
+Chamber lighting and material sources
+
+Studio Small 08 by Sergej Majboroda for Poly Haven
+https://polyhaven.com/a/studio_small_08
+https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr
+CC0 1.0 Universal — https://polyhaven.com/license
+Original equirectangular HDR, 1K
+
+ambientCG materials
+CC0 1.0 Universal — https://docs.ambientcg.com/license/
+Original 1K JPEG maps from the following texture sets.
+
+Metal 059 A — clean titanium
+https://ambientcg.com/a/Metal059A
+https://ambientcg.com/get?file=Metal059A_1K-JPG.zip
+
+Metal 051 A — circular brushed aluminum
+https://ambientcg.com/a/Metal051A
+https://ambientcg.com/get?file=Metal051A_1K-JPG.zip
+
+Metal Plates 002 and 003 — riveted steel
+https://ambientcg.com/a/MetalPlates002
+https://ambientcg.com/a/MetalPlates003
+https://ambientcg.com/get?file=MetalPlates002_1K-JPG.zip
+https://ambientcg.com/get?file=MetalPlates003_1K-JPG.zip
+
+RENDERING AND SHADERS
+
+Three.js r174 — Three.js authors, MIT
+https://github.com/mrdoob/three.js/tree/r174/src/renderers/shaders
+https://registry.npmjs.org/three/-/three-0.174.0.tgz
+Built-in standard, Phong, basic and sprite shaders, HDR reflections and ACES filmic tone mapping.
+Includes GLTFLoader, RGBELoader and BufferGeometryUtils.
+
+PARTICLES AND REACTIONS
+
+Kenney Particle Pack — Kenney, CC0 1.0
+https://kenney.nl/assets/particle-pack
+https://github.com/Calinou/kenney-particle-pack/tree/ab7086639ee73be31abd87feb21bf1402d4e8144/addons/kenney_particle_pack
+The beam, collision and nucleus effects use circle_01, circle_05, light_02, light_03 and star_06.
+Three.js materials render the luminous particles in the tokamak.
+
+PixelFX — Patch and Hugo Duprez, MIT
+https://github.com/patch-gg/pixelfx/tree/5294518ce7c72e48b6100a744596e0acf57f2826/src/fx
+https://www.spritefusion.com/pixel-art-vfx
+Stock animations exported to transparent sprite sheets with the PixelFX renderer at 30 fps.
+The collision flash uses plasma-explosion.
+
+Lucide Orbit favicon, 0.468.0 — Lucide Contributors and Cole Bemis, ISC and MIT (see lucide-LICENSE.txt and feather-LICENSE.txt)
+https://lucide.dev/
+https://registry.npmjs.org/lucide-static/-/lucide-static-0.468.0.tgz
+https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js
+https://lucide.dev/license
+https://raw.githubusercontent.com/feathericons/feather/main/LICENSE
+
+Space Grotesk — The Space Grotesk Project Authors, SIL OFL 1.1 (see space-grotesk-LICENSE.txt)
+https://fontsource.org/fonts/space-grotesk
+https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5.3.0/files/space-grotesk-latin-wght-normal.woff2
+https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5.3.0/LICENSE
+
+SOUND
+
+Kenney and Freesound source clips, CC0 1.0. The current in-game mixes are credited in assets/audio/lab/sources.txt.
+
+Sci-Fi Sounds 1.0
+https://kenney.nl/assets/sci-fi-sounds
+https://opengameart.org/content/sci-fi-sounds
+https://opengameart.org/sites/default/files/sci-fi_sounds.zip
+inject.ogg         laserSmall_001.ogg
+collision.ogg      lowFrequency_explosion_001.ogg
+
+Interface Sounds 1.0
+https://kenney.nl/assets/interface-sounds
+https://opengameart.org/content/interface-sounds
+https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip
+complete.ogg       confirmation_001.ogg
+
+Negative shells · Visual reference for the oscillating gold stream
+https://evrimagaci.org/sicim-teorisi-nedir-neden-10-veya-11-boyuta-ihtiyac-duyar-bu-ust-boyutlar-nerede-8092
+The existing three-dimensional particle effect follows the contours of a closed string.
+
+INTERFACE
+
+Evangelion UI (EVA-UI) — Soham Waychal, MIT
+https://www.ff.bio/ui/evangelion
+https://www.ff.bio/ui/evangelion/docs/installation
+https://www.ff.bio/r/eva-ui.json
+https://www.ff.bio/ui/evangelion/components/dialog
+https://www.ff.bio/ui/evangelion/components/countdown
+https://www.ff.bio/ui/evangelion/components/alert
+https://www.ff.bio/ui/evangelion/components/button
+https://www.ff.bio/ui/evangelion/components/phase-plot#ex-shared-model-with-a-tile-and-a-plate
+https://www.ff.bio/ui/evangelion/components/stat-tile
+The zoom gauge adapts the EVA-UI Phase Plot and Stat Tile to the camera’s
+zoom progress. Their styles are excerpted in lib/evangelion-sync.css.
+The ATLAS warning and Extract button use the emergency alert and button variants.
+The particle collection uses EVA-UI’s check row layout and bilingual typography
+with the live particle in place of the checkbox.
+The clock adapts the segment profiles of the published EVA-UI countdown.
+The level and discovery menus use the dialog styles. See licenses/eva-ui.txt.
+
+Baffle 0.3.6 — Cam Wiegert, MIT
+https://github.com/camwiegert/baffle
+The phase display uses Baffle’s character mask to reveal the particle name
+as the camera moves closer. See licenses/baffle.txt.
+
+Barlow Condensed — The Barlow Project Authors, SIL OFL 1.1
+https://fontsource.org/fonts/barlow-condensed
+
+League Gothic — The League Gothic Project Authors, SIL OFL 1.1
+https://fontsource.org/fonts/league-gothic
+
+Share Tech Mono — Carrois Type Design, Ralph du Carrois, SIL OFL 1.1
+https://fontsource.org/fonts/share-tech-mono
+
+Shippori Mincho B1 — The Shippori Mincho Project Authors, SIL OFL 1.1
+https://fonts.google.com/specimen/Shippori+Mincho+B1
+
+VIRTUAL PARTICLES
+
+The virtual particle shader combines the column brightness and timing from
+Rezmason's Matrix raindrop pass with horizontal distortion and RGB Shift
+from Felix Turner's Bad TV shader. The game samples the 3D nucleus in its
+own render pass. Its illuminated dust supplies the rain mask in place of text.
+No film images, character artwork, glyph atlases or game assets are used.
+
+https://github.com/Rezmason/matrix/blob/5ba90490453ceceb6812d6b1bc658a99a92411d0/shaders/glsl/rainPass.raindrop.frag.glsl
+https://github.com/felixturner/bad-tv-shader/blob/6d279ebb6d0962c7d409d801424a3b7303efeec9/BadTVShader.js
+https://github.com/felixturner/bad-tv-shader/blob/6d279ebb6d0962c7d409d801424a3b7303efeec9/example/lib/shaders/RGBShiftShader.js
+RGB Shift by Felix Turner after Tom Butterworth.
+Simplex noise from https://github.com/ashima/webgl-noise.
+See licenses/phase.txt for the MIT licenses.
+
+Digital displacement and channel shift adapted from Keijiro Takahashi's
+KinoGlitch. https://github.com/keijiro/KinoGlitch
+
+ATLAS ANNIHILATION
+
+Orange disintegration in tracks/dissolve.js adapts Jatin Chopra's emissive
+dissolve technique to the detector's 3D jets and paths. The surface and
+sparks share a radial noise threshold. Simplex noise uses the same Ashima
+shader as virtual particles (see licenses/phase.txt).
+https://tympanus.net/codrops/2025/02/17/implementing-a-dissolve-effect-with-shaders-and-particles-in-three-js/
+https://github.com/JatinChopra/emissive-dissolve-effect
+https://tympanus.net/codrops/licensing/
+
+TRAINING AND SOUND
+The instructional writing is original. Tone and pacing references
+Portal 2, introductory chamber instructions
+https://theportalwiki.com/wiki/Announcer_voice_lines
+Zachtronics, TIS-100 reference manual, examples and debugger
+https://www.zachtronics.com/images/TIS-100P%20Reference%20Manual.pdf
+Launch, impact, annihilation, mode changes, extraction and Synth mixes
+Kenney, Sci-Fi Sounds and Interface Sounds. Freesound recordings and sound
+design by Kinoton, Rudmer_Rotteveel and Qvantor. All sources CC0.
+See assets/audio/lab/sources.txt for individual credits and source links.
+
+
+SYNTH
+
+The work surface reuses the ambientCG steel textures, Kenney glow texture
+and Three.js geometry and materials credited above. The spatial separation
+of parts and assembly was informed by the following games by Zachtronics.
+https://www.zachtronics.com/opus-magnum/
+https://www.zachtronics.com/spacechem/
+No game artwork was imported.
+
+Synth field
+Three.js Attractors Particles, MIT. Adapted the attraction, spin and
+velocity damping for WebGL2 and Kenney particles on moving field lines.
+https://github.com/mrdoob/three.js/blob/dev/examples/webgpu_tsl_compute_attractors_particles.html
+https://threejs.org/examples/webgpu_tsl_compute_attractors_particles.html
+Dipole field line geometry, NASA CCMC (visualization adapted for play)
+https://ccmc.gsfc.nasa.gov/static/files/Dipole.pdf
+Visual reference, Kuldeep Singh, Magnetic Fields in Blender
+https://blenderartists.org/t/magnetic-fields-in-blender-and-they-look-beautiful/1616931
+
+SYNTH TILE ARCS
+Three.js LightningStrike and SimplexNoise, r150, MIT
+https://github.com/mrdoob/three.js/blob/r150/examples/jsm/geometries/LightningStrike.js
+https://github.com/mrdoob/three.js/blob/r150/examples/jsm/math/SimplexNoise.js
+See licenses/three-lightning.txt. The joint glows use Kenney Particle Pack.
+
+Mechanical audio
+The two lamp sweeps, sliding tray and part sounds use CC0 recordings by
+LordForklift, j1987, AudioPapkin, kyles, Allan Legemaate, loganzsound and Kenney.
+See assets/audio/lab/sources.txt for individual credits and the mix notes.
+
+Particle handling
+Kenney Sci-Fi Sounds, CC0. See assets/audio/lab/sources.txt for all layers.
+Volume and Volume Off icons by Paweł Kuna, Tabler Icons via Iconify.
+https://tabler.io/icons/icon/volume
+https://tabler.io/icons/icon/volume-off
+MIT license in licenses/tabler.txt.
+
+Spiky eclipse by Lorc, via Game-icons.net and Iconify. White mask with in-game tint.
+https://game-icons.net/1x1/lorc/spiky-eclipse.html
+Creative Commons Attribution 3.0 Unported https://creativecommons.org/licenses/by/3.0/
+
+Music
+'Tears In Rain' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+https://www.scottbuckley.com.au/library/tears-in-rain/
+https://creativecommons.org/licenses/by/4.0/
+Original MP3, played on a loop with an initial volume fade.
