@@ -1,12 +1,34 @@
-Spacetime · Chapter I
+Spacetime · Experiments
 
-The Chapter I exercise references and theorem numbers follow the UCLA Logic
-2010 derivation bank, notation 2. The order, fictional physics, introductory
-experiments and re-use of theorems as shortcuts are game design choices.
+forallx: Calgary, Open Logic Project
+https://forallx.openlogicproject.org/html/Ch1.html
+https://forallx.openlogicproject.org/html/Ch4.html
+https://forallx.openlogicproject.org/html/Ch5.html
+https://forallx.openlogicproject.org/html/Ch6.html
+Premises and conclusions, elementary sentences, connectives and scope.
+https://forallx.openlogicproject.org/html/Ch8.html
+https://forallx.openlogicproject.org/html/Ch9.html
+https://forallx.openlogicproject.org/html/Ch11.html
+Metaparticles, characteristic truth tables and evaluating nested expressions.
+https://forallx.openlogicproject.org/html/Ch16.html
+https://forallx.openlogicproject.org/html/Ch17.html
+https://forallx.openlogicproject.org/html/Ch20.html
+From truth tables to deduction, subproofs and theorems. Borrowed matter
+and Relay follow the two conditional introduction examples in section 17.4.
+
+QED, Terence Tao
+https://teorth.github.io/QED/
+Exercises 1.1, 2.1, 2.2(a) and 3.1(a) inform the Bond, substitution
+and Superposition problems.
+The distinction between models and available samples, and the use of
+proved laws in later exercises, follow QED's approach.
+
+Numbered exercise references and theorem numbers follow the UCLA Logic
+2010 derivation bank, notation 2.
 https://github.com/motiwalam/logic2010/blob/main/data/syntax2/derivation-problems.rec
 https://github.com/motiwalam/logic2010/blob/main/data/syntax2/theorems.list
 
-ATLAS places the products of each reaction in a new 3D event. The cones,
+BOOM places the products of each reaction in a new 3D event. The cones,
 tracks and debris vary on every run. Phase plot labels are fictional.
 The proof checker verifies derivations, including open assumptions. Discovered
 laws expand to elementary proof steps before a particle enters the collection.
@@ -20,9 +42,12 @@ https://github.com/cms-outreach/ispy-webgl
 Logic background
 https://logiclx.humnet.ucla.edu/
 https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf
-Chapter I sections 4–10 inform the teaching sequence, terminology and worked examples.
 
 See licenses.txt and licenses/ for copyright and license notices.
+
+React, React DOM and Scheduler — Meta Platforms, Inc. and affiliates, MIT
+https://github.com/facebook/react
+See licenses/react.txt.
 
 CHAMBER
 
@@ -238,3 +263,11 @@ Music
 https://www.scottbuckley.com.au/library/tears-in-rain/
 https://creativecommons.org/licenses/by/4.0/
 Original MP3, played on a loop with an initial volume fade.
+
+Wildcard particles
+The Spirit by Edan Kwan, MIT. See licenses/spirit.txt.
+https://github.com/edankwan/The-Spirit/tree/c2ed239be0d7ed4ba28acf42dae42de994d37b8a
+Adapted the curl field, particle lifetimes and autonomous movement for Three.js.
+Alternating triangle particles by Simo Santavirta.
+http://www.simppa.fi/blog/the-new-particle/
+Simplex noise by Ashima Arts and Stefan Gustavson, MIT. See licenses/phase.txt.

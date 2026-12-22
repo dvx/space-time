@@ -13,7 +13,10 @@ type ButtonId =
   | 'cd'
   | 'id'
   | 'addTarget'
-  | 'back'
+  | 'parentPart'
+  | 'stageSample'
+  | 'superpose'
+  | 'viewExperiment'
   | 'vcr'
   | 'matrix'
   | 'compareClose'
@@ -59,4 +62,18 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   if (text) e.textContent = text
   if (cls) e.className = cls
   return e
+}
+
+export function lessonParagraph(line: string) {
+  const paragraph = element('p')
+  line.split('**').forEach((part, i) => {
+    const target = i % 2 ? element('b') : paragraph
+    if (target !== paragraph) paragraph.append(target)
+    for (const word of part.split(/\b(UP|DOWN)\b/)) {
+      if (word === 'UP' || word === 'DOWN')
+        target.append(element('span', word, 'spin-' + word.toLowerCase()))
+      else target.append(word)
+    }
+  })
+  return paragraph
 }

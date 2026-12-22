@@ -10,8 +10,13 @@ export interface PlacedModel extends Point {
   start: number
   before: ReturnType<ParticleModel['positions']>
 }
-export function createModelView(scene: T.Scene, fx: WorkbenchTextures, f: string): PlacedModel {
-  const model = makeModel(f, fx)
+export function createModelView(
+  scene: T.Scene,
+  fx: WorkbenchTextures,
+  f: string,
+  wildcardPath?: string,
+): PlacedModel {
+  const model = makeModel(f, fx, wildcardPath)
   if (f === '~')
     model.root.traverse((o) => {
       if (o instanceof T.Points && o.material instanceof T.PointsMaterial)

@@ -143,7 +143,7 @@ button:disabled {
   overflow: hidden;
   isolation: isolate;
 }
-.tile img {
+.tile canvas {
   display: block;
   position: absolute;
   width: 100%;
@@ -173,7 +173,7 @@ button:disabled {
     background-color 0.16s,
     border-color 0.16s;
 }
-#palette .tile :is(img, canvas) {
+#palette .tile canvas {
   position: static;
   width: 37px;
   height: 37px;
@@ -189,14 +189,6 @@ button:disabled {
 }
 #palette .eu-check-jp {
   justify-self: end;
-}
-#palette .tile.virtual small {
-  display: block;
-  color: #f68ca6;
-  margin-top: 2px;
-  font: 11px/1 Share;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 #palette .tile.chosen {
   background: #0a1c25ec;
@@ -326,17 +318,35 @@ button:disabled {
 #actions {
   justify-content: flex-end;
 }
-#notice {
+#notice,
+#completion {
   position: absolute;
   left: 50%;
-  translate: -50% 0;
-  top: 8%;
   pointer-events: none;
   grid-template-columns: auto;
   border-width: 1px;
 }
+#notice {
+  translate: -50% 0;
+  top: 8%;
+}
 #notice .eu-toast-msg {
   font-size: 14px;
+}
+#completion {
+  top: 50%;
+  translate: -50% -50%;
+  color: var(--green);
+  border-color: var(--green);
+}
+#phasePanel:not([hidden]) ~ #completion {
+  visibility: hidden;
+}
+#completion .eu-toast-msg {
+  color: inherit;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 #clock {
   width: 56px;
@@ -513,16 +523,29 @@ button:disabled {
 #phasePanel .eu-sync-unit {
   fill: #cbbcb1;
 }
-#collect {
+#resultActions {
+  display: grid;
+  gap: 8px;
   position: absolute;
   top: 50%;
   right: calc(50% + var(--offset, 22vh));
   translate: 0 -50%;
   pointer-events: auto;
+}
+#destination {
+  font: 16px/1 var(--eva-mono), monospace;
+  text-align: center;
+  text-shadow: 0 1px 3px black;
+}
+#resultActions button {
   font-size: 20px;
   min-width: 138px;
   padding: 14px 22px;
   animation: reveal 0.2s ease-out;
+}
+#resultActions button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
 }
 #warning {
   position: absolute;
@@ -562,7 +585,7 @@ button:disabled {
 }
 @media (prefers-reduced-motion: reduce) {
   #phasePanel,
-  #collect,
+  #resultActions button,
   #warning {
     animation: none;
   }
@@ -587,6 +610,10 @@ button:disabled {
   user-select: text;
   background: #050f1ad9;
   border-bottom: 1px solid var(--line);
+}
+/* Keep Check formula clear of the Synth shelf. */
+body.building #full {
+  bottom: calc(100% + 25vh);
 }
 #full i {
   color: var(--gold);
@@ -684,7 +711,7 @@ body.carrying #chamber {
   color: var(--cyan);
   font: 400 12px Share;
 }
-.example img {
+.example canvas {
   height: 62px;
   width: 62px;
   mix-blend-mode: screen;
@@ -712,7 +739,7 @@ body.carrying #chamber {
   font: 400 13px/1.25 Share;
   margin-top: 5px;
 }
-#full .details img {
+#full .details canvas {
   width: 31px;
   height: 31px;
   mix-blend-mode: screen;
@@ -776,7 +803,7 @@ body.carrying #chamber {
   background: linear-gradient(90deg, #030b14, transparent);
   margin: 10px 0;
 }
-.lawBanner img {
+.lawBanner canvas {
   width: 94px;
   height: 94px;
   mix-blend-mode: screen;
@@ -840,18 +867,6 @@ body.carrying #chamber {
 }
 #dialog .vChoices button:enabled:hover {
   background: #112940;
-}
-#dialog button.vShape img {
-  mix-blend-mode: screen;
-}
-.tile canvas {
-  display: block;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  mix-blend-mode: screen;
-  pointer-events: none;
 }
 #dialog .level small {
   white-space: normal;

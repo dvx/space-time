@@ -1,3 +1,5 @@
+import { matter } from './matter'
+import { materialField } from './material-field'
 // The Synth has its own work surface. Parts and models use the same
 // geometry, materials and perspective camera as particle inspection.
 import * as T from 'three'
@@ -5,7 +7,7 @@ import type { ParticleModel, ParticleRegion } from '@render/nucleus'
 import { formula } from '@logic/verification'
 import { constituents, weight } from '@logic/formula'
 import { pos, spacing } from '@render/orbits'
-import { workbench, insideField, type WorkbenchTextures } from './workbench'
+import { workbench, insideField, shelfCenter, type WorkbenchTextures } from './workbench'
 import type { FieldInput } from './field'
 import type { Level } from './levels'
 import { createModelView, placeModel, type Point, type PlacedModel } from './model-view'
@@ -21,6 +23,7 @@ interface SelectedPart {
   path: string
   f: string
   peel: boolean
+  whole: boolean
   hit: ReturnType<ParticleModel['pickPart']>
   part: ParticleRegion | undefined
   editPath: string
@@ -48,48 +51,33 @@ export interface SynthProposal {
 interface ConstructionOptions {
   level: Level
   inventory: ReadonlyMap<string, { f: string }>
-  goal: string
   fx: WorkbenchTextures
-  canShow(f: string): boolean
+  material?: import('./boom').Material
+  allowed(f: string): boolean
   templates?: string[]
-  includeGoal?: boolean
 }
 
 export function construction({
   level,
   inventory,
-  goal,
   fx,
-  canShow,
+  allowed,
+  material,
   templates = [],
-  includeGoal = true,
 }: ConstructionOptions) {
   const bench = workbench(fx),
     scene = bench.scene
-  const training = level.workshop,
-    lesson = level.control
+  const frame = material && materialField(scene, fx, material)
+  const center = { x: 0, y: 0 }
+  let bedRadius = 0
+  const training = level.workshop
   const initial = level.seed || ''
-  const initialTour = lesson === 'satellite' ? 'orbit' : ''
-  let tour = '',
-    fieldRadius = 0
-  const kit: Record<string, string> = {
-    inversion: '',
-    satellite: 'B',
-    hypothesis: 'A',
-    bond: 'AB',
-    superposition: 'AB',
-    structure: 'ABC',
-  }
-  const rail = new Set(training ? kit[lesson] : level.atoms)
-  const tools = training && ['satellite', 'bond', 'superposition'].includes(lesson) ? [] : ['~']
-  const lessonLinks: Record<string, string> = {
-    satellite: '>',
-    bond: '>&',
-    superposition: '>&|',
-    structure: '>&|',
-  }
-  const links = training ? lessonLinks[lesson] || '' : '>&|'
-  const history: { full: string; address: string; tour: string }[] = []
+  let fieldRadius = 0
+  const lesson = matter[level.control]
+  const rail = new Set(lesson?.shelf ?? level.atoms)
+  const tools = !lesson || lesson.invert ? ['~'] : []
+  const links = lesson?.forms ?? '>&|'
+  const history: { full: string; address: string }[] = []
   let full = '',
     address = '',
     page = 0,
@@ -128,10 +116,7 @@ export function construction({
       for (const part of constituents(f)) rail.add(part)
     }
   }
-  if (includeGoal) {
-    addParts(goal)
-    addParts(level.goal)
-  }
+  // The target is a reference. Only samples and saved models supply extra parts.
   for (const p of inventory.values()) addParts(p.f)
   for (const f of templates) addParts(f)
   function cancelPreview() {
@@ -155,20 +140,20 @@ export function construction({
   function set(f: string, save = true, path = '') {
     error = f ? problem(f) : ''
     if (error) return false
-    if (save && (f !== full || tour || address !== path)) history.push({ full, address, tour })
+    if (save && (f !== full || address !== path)) history.push({ full, address })
     full = f
     view(path)
     return true
   }
   function reset(save = false) {
     set(initial, save)
-    tour = initialTour
     page = 0
   }
   function ready() {
-    return !!full && canShow(full)
+    return !!full && allowed(full)
   }
   function inField(x: number, y: number) {
+    if (frame) return frame.accepts(x, y)
     return insideField(x, y, width, height, fieldRadius * 1.12)
   }
   // Each branch may be wrapped in inversions. Include them in its edit
@@ -180,7 +165,7 @@ export function construction({
     if (!camera) return null
     const tray = choices.find((p) => p.hit && Math.hypot(x - p.x, y - p.y) < p.hit)
     if (tray) return tray
-    if (!draft) return null
+    if (!draft || (frame && !frame.accepts(x, y))) return null
     const hit = draft.model.pickPart(x, y, camera, width, height, true)
     if (!hit && !inField(x, y)) return null
     // Treat a wrapped atom as one unit. Grabbing the gold rim itself
@@ -192,10 +177,12 @@ export function construction({
     // A drag takes the exact part. A click edits the smallest arrangement
     // containing that point. Identical atoms in different pairs stay distinct.
     const editPath = link(f) ? path : parent(path)
-    return { path, f, peel, fromModel: true, hit, part, editPath }
+    const whole =
+      !!material && !address && !path && !peel && Math.hypot(x - draft.x, y - draft.y) <= draft.r
+    return { path, f, peel, whole, fromModel: true, hit, part, editPath }
   }
   function pairAt(x: number, y: number, item = hover(x, y)) {
-    if (links.length < 2 || !draft || tour) return null
+    if (!draft) return null
     if (!item?.fromModel || (!item.hit && Math.hypot(x - draft.x, y - draft.y) > draft.r + 20))
       return null
     const path = item.editPath
@@ -223,8 +210,9 @@ export function construction({
     if (!source) return null
     const dest = hover(x, y)
     if (source.fromModel) {
-      if (!draft || (!source.peel && !source.path)) return null
-      if (inField(x, y)) return null
+      if (!draft || inField(x, y) || frame?.contains(x, y)) return null
+      if (source.whole) return { f: '', removed: source }
+      if (!source.peel && !source.path) return null
       // Removing a branch collapses only its immediate bond.
       const value = source.peel ? source.f.slice(0, -1) : ''
       return { f: replaceAt(draft.f, source.path, value), removed: source }
@@ -236,11 +224,6 @@ export function construction({
       return { f: piece }
     }
     if (!dest?.fromModel) return null
-    if (lesson === 'hypothesis' && piece !== '~')
-      return { error: 'Rho is in place. Drag Invert onto it.' }
-    if (lesson === 'hypothesis' && draft.f === level.goal)
-      return { error: 'Select Set target to use Rho-2.' }
-    if (lesson === 'satellite' && draft.f !== 'A') return { error: 'Delta is already in orbit.' }
     const path = dest.path
     if (piece === '~') {
       const target = formulaAt(draft.f, path),
@@ -250,6 +233,7 @@ export function construction({
     }
     // No persistent "next" mode. An unchosen attachment just identifies
     // the two operands. Preview and commit use that exact occurrence.
+    if (!links) return { error: 'Start with just Rho.' }
     if (links.length === 1) return form(path, links, piece)
     const check = form(path, links[0], piece)
     return check?.error ? check : { path, target: dest.f, piece, stationary: true }
@@ -276,6 +260,7 @@ export function construction({
           ? (from?.model.positions(p?.path ?? '') ?? null)
           : null
       cancelPreview()
+      if (draft && p?.removed?.whole) draft.model.root.visible = false
       if (p?.f && !p.stationary && p.f !== draft?.f) {
         preview = createModelView(scene, fx, p.f)
         preview.start = performance.now()
@@ -324,15 +309,21 @@ export function construction({
     resetChoices(w)
     const t = still ? 0 : now * 0.001
     const z = -pos(az, 0, local).applyMatrix4(eye.matrixWorldInverse).z
-    const s = Math.min(h * 0.151, w * 0.113)
-    fieldRadius = s * 1.48
-    signal.mouse = mouse
-    signal.empty = !draft && !preview
+    const size = Math.min(h * 0.151, w * 0.113)
+    bedRadius = size * 1.48
+    signal.empty = (!draft && !preview) || !!proposed?.removed?.whole
+    const edit = frame?.draw(eye, w, h, size, z, t, signal.empty)
+    const s = edit?.radius ?? size
+    center.x = edit?.x ?? w / 2
+    center.y = edit?.y ?? h * 0.391
+    fieldRadius = s * (material?.fork ? 1.18 : 1.48)
+    signal.center = center
+    signal.mouse = frame && !proposed ? center : mouse
     signal.attachment = null
     if (draft) {
       const u = still ? 1 : T.MathUtils.clamp((now - born) / 240, 0, 1)
       settlePair(draft, now, still)
-      placeModel(draft, eye, w, h, w / 2, h * 0.391, s * (1 - 0.15 * (1 - u) ** 3), z, t)
+      placeModel(draft, eye, w, h, center.x, center.y, s * (1 - 0.15 * (1 - u) ** 3), z, t)
     }
     // Keep the original targets in place until release. Focus the field
     // on the selected region without changing its size or hit geometry.
@@ -341,8 +332,8 @@ export function construction({
       if (region) {
         region.g.getWorldPosition(targetPosition).project(eye)
         signal.attachment = targetPosition.set(
-          (targetPosition.x * w * 0.5) / fieldRadius,
-          ((targetPosition.y * 0.5 - 0.109) * h) / fieldRadius,
+          ((1 + targetPosition.x) * w * 0.5 - center.x) / fieldRadius,
+          (center.y - (1 - targetPosition.y) * h * 0.5) / fieldRadius,
           0,
         )
       }
@@ -350,7 +341,7 @@ export function construction({
     if (preview && proposed) {
       settlePair(preview, now, still)
       const u = still || proposed.join ? 1 : T.MathUtils.clamp((now - preview.start) / 130, 0, 1)
-      placeModel(preview, eye, w, h, w / 2, h * 0.391, s * (1 - 0.08 * (1 - u) ** 2), z, t)
+      placeModel(preview, eye, w, h, center.x, center.y, s * (1 - 0.08 * (1 - u) ** 2), z, t)
       const p = proposed.path != null && preview.model.region(proposed.path)
       if (p) {
         // A new satellite can appear far from the drop point. Resolve
@@ -364,8 +355,8 @@ export function construction({
         part.g.getWorldPosition(targetPosition)
         const depth = -targetPosition.applyMatrix4(eye.matrixWorldInverse).z
         targetPosition.applyMatrix4(eye.projectionMatrix)
-        let x = (targetPosition.x * w * 0.5) / fieldRadius
-        let y = ((targetPosition.y * 0.5 - 0.109) * h) / fieldRadius
+        let x = ((1 + targetPosition.x) * w * 0.5 - center.x) / fieldRadius
+        let y = (center.y - (1 - targetPosition.y) * h * 0.5) / fieldRadius
         if (proposed.shell) {
           // Gather at the nearest point on the new gold rim so the
           // enclosing shell stays distinct from the particle inside.
@@ -375,8 +366,8 @@ export function construction({
               h *
               eye.projectionMatrix.elements[5]) /
             (2 * depth * fieldRadius)
-          const dx = (mouse.x - w * 0.5) / fieldRadius - x,
-            dy = (h * 0.391 - mouse.y) / fieldRadius - y
+          const dx = (mouse.x - center.x) / fieldRadius - x,
+            dy = (center.y - mouse.y) / fieldRadius - y
           const d = Math.hypot(dx, dy)
           if (d > 0.04) {
             x += (radius * dx) / d
@@ -388,6 +379,7 @@ export function construction({
     }
     const step = Math.min(110, (w - 160) / (choices.length + 0.45), h * 0.14)
     const gap = choices.length > tools.length && tools.length ? 0.42 : 0
+    const y = shelfCenter(h)
     for (const [i, p] of choices.entries()) {
       p.model.root.visible = showTray
       if (!p.model.root.visible) {
@@ -397,7 +389,6 @@ export function construction({
       const dx = (i - (choices.length - 1) / 2 + (p.tool ? 0.5 : -0.5) * gap) * step
       const angle = Math.atan2(dx * 2 * z, h * eye.projectionMatrix.elements[5] * 3.12)
       const depth = -pos(az + angle, -spacing, local).applyMatrix4(eye.matrixWorldInverse).z
-      const y = h * 0.754
       const r = Math.min(34, step * 0.305)
       p.hit = Math.min(step * 0.495, r + 19)
       const grow = Math.hypot(mouse.x - w / 2 - dx, mouse.y - y) < p.hit ? 1.18 : 1
@@ -406,6 +397,7 @@ export function construction({
     hot = hover(mouse.x, mouse.y)
   }
   function dispose() {
+    frame?.dispose()
     bench.dispose()
     cancelPreview()
     draft?.model.dispose()
@@ -421,7 +413,7 @@ export function construction({
     signal.dragging = !!dragging
     signal.valid = !!proposed && !proposed.error
     signal.invalid = !!proposed?.error
-    bench.draw(renderer, eye, width, height, fieldRadius, choices, hot, signal, now, still)
+    bench.draw(renderer, eye, width, height, bedRadius, signal, now, still, fieldRadius)
   }
   return {
     draw,
@@ -436,14 +428,8 @@ export function construction({
     dropAt,
     accept,
     cancelPreview,
-    get tour() {
-      return tour
-    },
-    set tour(value) {
-      tour = value
-    },
     get changed() {
-      return full !== initial || tour !== initialTour || !!address
+      return full !== initial || !!address
     },
     get proposed() {
       return proposed
@@ -472,7 +458,6 @@ export function construction({
       if (history.length) {
         const entry = history.pop()!
         set(entry.full, false, entry.address)
-        tour = entry.tour
       }
     },
     turn(d: number) {

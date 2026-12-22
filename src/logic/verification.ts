@@ -1,14 +1,16 @@
 import { checkProof, RULES, type Formula as FitchFormula, type ProofLine } from 'fitch-js'
 import { isFormula, parts, toFitchFormula, type Formula } from './formula'
+import { assumptionKey, type Dependency } from './inference'
 
 export { isFormula as formula } from './formula'
 
 export interface VerificationOptions {
-  open?: Formula | readonly Formula[] | null
+  open?: Formula | readonly (Dependency | Formula)[] | null
   unlocks?: ReadonlySet<string> | null
 }
 
 const directRules = new Map([
+  ['r', RULES.REIT],
   ['mp', RULES.COND_ELIM],
   ['mt', RULES.MT],
   ['mtp', RULES.DS],
@@ -20,7 +22,7 @@ const directRules = new Map([
 const contradiction: FitchFormula = { type: 'splat' }
 type Scope = {
   location: number[]
-  assumptions: Map<Formula, number>
+  assumptions: Map<string, number>
   compiled: Map<object, number>
 }
 
@@ -72,14 +74,15 @@ class FitchDerivation {
     return lineNum
   }
 
-  private branch(parent: Scope, assumption: Formula): { scope: Scope; start: number } {
+  private branch(parent: Scope, assumption: Formula, track?: number) {
     const scope: Scope = {
       location: [...parent.location, this.lines.length + 1],
       assumptions: new Map(parent.assumptions),
       compiled: new Map(),
     }
     const start = this.line(scope, assumption, RULES.HYPOTHESIS)
-    scope.assumptions.set(assumption, start)
+    // A previous result from this track has its own copy of the assumption.
+    scope.assumptions.set(assumptionKey(assumption, track), start)
     return { scope, start }
   }
 
@@ -109,9 +112,10 @@ class FitchDerivation {
     target: Formula,
     assumption: Formula,
     args: unknown[],
+    track?: number,
   ): number {
     requireProof(args.length === (rule === 'cd' ? 1 : 2))
-    const { scope, start } = this.branch(parent, assumption)
+    const { scope, start } = this.branch(parent, assumption, track)
     const citations = args.map((argument) => this.compile(argument, scope))
     if (rule === 'id') {
       const end = this.line(scope, contradiction, RULES.CONTRA_INTRO, citations)
@@ -120,8 +124,8 @@ class FitchDerivation {
     }
     let end = citations[0]
     const result = this.lines[end - 1]
-    // A borrowed result must appear at the end of the cited subproof.
-    if (result.location !== scope.location || end !== this.lines.length) {
+    // Repeat the hypothesis or an inherited line as the local conclusion.
+    if (end === start || result.location !== scope.location || end !== this.lines.length) {
       requireProof(result.formula)
       end = this.line(scope, result.formula, RULES.REIT, [end])
     }
@@ -129,19 +133,24 @@ class FitchDerivation {
   }
 
   private translate(node: Record<string, unknown>, scope: Scope): number {
-    const { f, rule, args = [], assume } = node
+    const { f, rule, args = [], assume, track } = node
     requireProof(typeof f === 'string' && typeof rule === 'string' && Array.isArray(args))
+    requireProof(
+      track === undefined ||
+        (typeof track === 'number' && Number.isSafeInteger(track) && track > 0),
+    )
     if (rule === 'cd' || rule === 'id') {
       requireProof(typeof assume === 'string')
-      return this.discharge(scope, rule, f, assume, args)
+      return this.discharge(scope, rule, f, assume, args, track)
     }
-    requireProof(assume === undefined)
+    requireProof(assume === undefined && (rule === 'ass' || track === undefined))
 
     if (rule === 'pr' || rule === 'ass') {
       requireProof(args.length === 0)
-      const line = (rule === 'pr' ? this.given : scope.assumptions).get(f)
+      const key = assumptionKey(f, track)
+      const line = rule === 'pr' ? this.given.get(f) : scope.assumptions.get(key)
       requireProof(line !== undefined)
-      if (rule === 'ass' && line === this.root.assumptions.get(f)) this.usedOpen.add(line)
+      if (rule === 'ass' && line === this.root.assumptions.get(key)) this.usedOpen.add(line)
       return line
     }
 
@@ -184,7 +193,7 @@ export function verify(
   try {
     if (!record(tree) || tree.f !== goal || !Array.isArray(premises)) return false
     const expected = typeof open === 'string' ? [open] : (open ?? [])
-    if (!Array.isArray(expected) || new Set(expected).size !== expected.length) return false
+    if (!Array.isArray(expected)) return false
     const proof = new FitchDerivation(unlocks)
     for (const premise of new Set(premises)) {
       if (!isFormula(premise)) return false
@@ -192,8 +201,12 @@ export function verify(
     }
     // Open dependencies are premises of this partial derivation.
     for (const hypothesis of expected) {
-      if (!isFormula(hypothesis)) return false
-      proof.root.assumptions.set(hypothesis, proof.line(proof.root, hypothesis, RULES.PREMISE))
+      const { f, track }: Dependency =
+        typeof hypothesis === 'string' ? { f: hypothesis } : hypothesis
+      if (!isFormula(f)) return false
+      const key = assumptionKey(f, track)
+      if (proof.root.assumptions.has(key)) return false
+      proof.root.assumptions.set(key, proof.line(proof.root, f, RULES.PREMISE))
     }
     const numPremises = proof.lines.length
     proof.compile(tree)

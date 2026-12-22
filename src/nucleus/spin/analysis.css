@@ -1,0 +1,183 @@
+﻿/* Arrangement of the existing SYNTH, EVA-UI, and Nucleus panels. */
+:root {
+  --spin-up: #55f0b1;
+  --spin-down: #ff4b3a;
+}
+.spin-up {
+  color: var(--spin-up);
+}
+.spin-down {
+  color: var(--spin-down);
+}
+.spin-ui {
+  --spacing: clamp(192px, 28.5vh, 312px);
+
+  .outcome,
+  .inputs {
+    position: fixed;
+    left: 50%;
+    translate: -50% -50%;
+  }
+  .outcome {
+    top: 64.3vh;
+  }
+  .inputs {
+    top: calc(75vh - 34.5px);
+    bottom: 46px;
+    display: flex;
+    translate: -50% 0;
+  }
+  .inputs > div {
+    width: var(--spacing);
+  }
+  .outcome .eu-sync-plate {
+    --sy-mint: var(--spin-up);
+    --sy-drift: var(--spin-down);
+    background: var(--sy-bg);
+    font-size: 17px;
+    padding: 6px 14px;
+    border-width: 1px;
+  }
+  .inputs .trayHit {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    gap: 6px;
+    height: 100%;
+    padding-bottom: clamp(10px, 2vh, 28px);
+    font: 15px/1.1 Share;
+    color: #e1dedc;
+  }
+  .trayHit:hover,
+  .trayHit[aria-pressed='true'] {
+    color: var(--green);
+  }
+  .trayHit[data-invert] {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .trayHit[data-invert]:active {
+    cursor: grabbing;
+  }
+  /* EvaConnectors uses 1000-unit walls. Crop to just the spin columns. */
+  .readings {
+    --eu-accent: #fa923a;
+    --sy-frame: #73441d;
+    --sy-frame-soft: #4a2d14;
+    --sy-bg: transparent;
+    --bank: clamp(396px, 36vw, 480px);
+    --column: calc(var(--bank) * 0.129);
+    --record: calc(var(--column) * var(--channels));
+    position: fixed;
+    top: 39.1vh;
+    translate: 0 -50%;
+    /* SYNTH's label gap, measured from the outer field line. */
+    left: min(calc(50% + min(39vh, 26vw) + 16px), calc(100% - var(--record) - 24px));
+    width: var(--record);
+    border: 0;
+    background: transparent;
+    mix-blend-mode: screen;
+  }
+  .readings .eu-sync-head {
+    padding: 5px 2px;
+    gap: 4px;
+    border-bottom-width: 1px;
+  }
+  .readings .eu-sync-source {
+    font-size: 12px;
+    letter-spacing: 0.07em;
+    color: var(--eu-accent);
+  }
+  .readings .eu-sync-plate {
+    font: 12px/1 Share;
+    border: 0;
+    padding: 0;
+    letter-spacing: 0;
+    --sy-mint: var(--spin-up);
+    --sy-muted: #e8902f;
+  }
+  .readings .eu-sync-readouts,
+  .readings .eu-sync-readouts > .eu-sync-ro + .eu-sync-ro {
+    border: 0;
+  }
+  .readings .eu-sync-ro {
+    align-items: center;
+    padding: 6px 0 3px;
+    gap: 0;
+  }
+  .readings .eu-sync-ro-k {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  .readings .eu-sync-readouts > div:hover {
+    cursor: crosshair;
+    filter: brightness(1.5);
+  }
+  .readings .eu-cb-wrap {
+    height: calc(var(--bank) * (0.054 * var(--rows) + 0.016));
+    overflow: clip;
+    pointer-events: none;
+    background: transparent;
+  }
+  .readings .eu-cb-track {
+    width: calc(var(--bank) * 1.06);
+  }
+  .readings .eu-cb-trace {
+    stroke-width: 0.7;
+    opacity: 0.6;
+  }
+  .readings .eu-cb-bar[data-live='true'] {
+    outline: 1px solid #fff4d0;
+    outline-offset: 1px;
+  }
+  .readings .eu-cb[data-variant='coupling'] .eu-cb-bar[data-engaged='false'][data-live='true'] {
+    outline-offset: 3px;
+  }
+  .readings[data-channels='2'] .eu-sync-source {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .readings[data-channels='2'] .eu-sync-head {
+    padding-inline: 5px;
+  }
+  .readings[data-channels='2'] .eu-sync-plate {
+    font-size: 10px;
+  }
+}
+
+body.analyzing #deck {
+  background: #090909;
+  border-top-color: #292929;
+  --cyan: #e6a567;
+}
+body.analyzing #builder > :not(#synthHead, #draftName),
+body.analyzing #rack,
+body.analyzing #goal,
+body.analyzing #actions > :not(#next) {
+  display: none;
+}
+.spin-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.spin-ui :is(.inputs, .readings) {
+  pointer-events: auto;
+}
+.spin-ui .trayHit {
+  border: 0;
+  background: none;
+}
+.spin-ui button.trayHit {
+  cursor: pointer;
+}
+body.analyzing #next {
+  min-width: 140px;
+}
+@media (max-width: 1150px) {
+  body.analyzing #lesson[data-side='editor'] {
+    width: 24.5vw;
+  }
+}

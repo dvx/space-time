@@ -46,7 +46,7 @@ function material(color: T.ColorRepresentation, opacity = 1) {
   return new T.MeshBasicMaterial({ ...beam, color, opacity })
 }
 
-function pointBuffer(
+export function pointBuffer(
   parent: T.Object3D,
   n: number,
   texture: T.Texture,

@@ -13,13 +13,5 @@ export default defineConfig({
       '@render': path('./src/render'),
     },
   },
-  build: {
-    target: 'es2022',
-    rollupOptions: {
-      input: {
-        game: path('./index.html'),
-        derivation: path('./prototypes/derivation/index.html'),
-      },
-    },
-  },
+  build: { target: 'es2022' },
 })

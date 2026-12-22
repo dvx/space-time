@@ -7,6 +7,7 @@ const clips: Record<string, number> = {
   'drift-low': 0.21,
   contact: 0.21,
   launch: 0.37,
+  blackout: 0.56,
   impact: 0.74,
   annihilation: 0.76,
   extract: 0.25,
@@ -29,7 +30,7 @@ const score = document.querySelector<HTMLAudioElement>('#score')!,
   musicSlider = document.querySelector<HTMLInputElement>('#musicVolume')!
 let audio: AudioContext,
   effects: GainNode,
-  muted = false
+  muted = true
 let volume = slider.valueAsNumber,
   musicVolume = musicSlider.valueAsNumber
 function savedVolume(key: string, fallback: number) {
@@ -37,7 +38,6 @@ function savedVolume(key: string, fallback: number) {
   return value !== null && Number(value) >= 0 && Number(value) <= 100 ? Number(value) : fallback
 }
 try {
-  muted = localStorage.getItem('spacetime.muted') === 'true'
   volume = savedVolume('spacetime.volume', volume)
   musicVolume = savedVolume('spacetime.musicVolume', musicVolume)
 } catch {}
@@ -119,7 +119,6 @@ function setLevel() {
   }
   display()
   try {
-    localStorage.setItem('spacetime.muted', String(muted))
     localStorage.setItem('spacetime.volume', String(volume))
     localStorage.setItem('spacetime.musicVolume', String(musicVolume))
   } catch {}

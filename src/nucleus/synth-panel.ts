@@ -9,12 +9,13 @@ import type { Point } from './inspection'
 import type { Level } from './levels'
 import type { Collection } from './scopes'
 
-export type EditorPurpose = 'target' | 'lesson' | 'law' | 'model'
+import { pairedModel, type Material } from './boom'
+export type EditorPurpose = 'lesson' | 'law' | 'model' | 'materialize'
 export type Builder = ReturnType<typeof construction> & {
-  intro: boolean
   help: string
   law: LawChoice | null
   purpose: EditorPurpose
+  material?: Material
 }
 const toolNames: Record<string, string> = { '~': 'Invert' }
 export const forms: Record<string, string> = { '>': 'Resonance', '&': 'Bond', '|': 'Superposition' }
@@ -50,8 +51,6 @@ const libraryKey = (f: Formula) => f.replace(/[PQRST]/g, (k) => 'ABEDC'['PQRST'.
 export const fromLibrary = (f: Formula, atoms: string) =>
   atoms === 'ABCDE' ? f : f.replace(/[ABCDE]/g, (k) => 'PQTSR'['ABCDE'.indexOf(k)])
 export const savedModels = () => (campaign.models ??= [])
-export const fitsLesson = (f: Formula, build: Builder, level: Level) =>
-  !!f && !build.tour && (level.control === 'inversion' ? /^A~{2,}$/.test(f) : f === level.goal)
 export function rememberModel(f: Formula) {
   const key = libraryKey(f)
   if (savedModels().includes(key)) return
@@ -65,16 +64,11 @@ export function explainModelPart(build: Builder, level: Level, p: SynthItem) {
   if (!build.key())
     text = tool
       ? 'Start by dragging a particle into the field.'
-      : 'Drag ' + name + ' into the field to start a model.'
+      : 'Drag ' + name + (build.material ? ' onto the cloud.' : ' into the field to start a model.')
   else if (p.f === '~')
     text = 'Drag Invert onto a particle. Pull a ring away to remove one inversion.'
-  else if (level.workshop && level.control === 'hypothesis')
-    text = 'Rho is in place. Drag Invert onto it.'
-  else if (level.workshop && level.control === 'satellite' && build.key() === level.goal)
-    text = 'Delta is already in orbit. Drag it away to detach it.'
-  else if (build.links.length > 1)
-    text = 'Drag ' + name + ' onto a particle and choose how they connect.'
-  else text = 'Drag ' + name + ' into the field.'
+  else if (level.workshop && build.key() === level.goal) text = 'The model matches the reference.'
+  else text = 'Drag ' + name + ' onto a particle and choose how they connect.'
   build.help = text
 }
 function updateDraftName(build: Builder) {
@@ -94,11 +88,22 @@ interface EditorControls {
   dismiss(): void
   workshopTip(f: Formula): void
 }
+function modelPrompt(build: Builder, ok: boolean) {
+  if (build.error) return build.error
+  if (build.law) return laws[build.law.id].prompt ?? ''
+  if (!build.material) return ''
+  const f = build.key()
+  if (f && !ok) return 'This model is too large.'
+  const fork = build.material.fork
+  if (!fork) return f ? 'New track · ' + particleName(f) : ''
+  const base = particleName(fork.base.f),
+    other = f ? particleName(f) : '未確定'
+  return fork.side ? base + ' + ' + other : other + ' + ' + base
+}
 export function renderEditorControls({
   build,
   level,
   state,
-  inventory,
   setFormula,
   dismiss,
   workshopTip,
@@ -106,70 +111,53 @@ export function renderEditorControls({
   build.help = ''
   const f = build.key(),
     training = level.workshop
-  const targetTask = level.control === 'hypothesis'
-  const tour = build.tour,
-    viewing = !!tour
-  const ok = training ? fitsLesson(f, build, level) : build.ready()
+  const editing = !!build.material
+  const ok = training ? f === level.goal : build.ready()
   const saved = !!f && savedModels().includes(libraryKey(f))
   const complete = training && state.solved
   updateDraftName(build)
-  $('synthPurpose').textContent = build.law
-    ? laws[build.law.id].name
-    : targetTask || build.purpose === 'target'
-      ? 'Target model'
-      : 'Particle model'
-  $('emptyField').hidden = !!f
-  $('emptyField').textContent = targetTask ? 'Drag Rho here' : 'Drag a particle here'
+  const titles: Record<EditorPurpose, string> = {
+    materialize: 'Materialize',
+    law: build.law ? laws[build.law.id].name : 'Law',
+    lesson: level.chapterTitle,
+    model: 'Particle model',
+  }
+  $('synthPurpose').textContent = titles[build.purpose]
+  $('emptyField').hidden = editing || !!f
+  $('emptyField').textContent =
+    level.control === 'build-atom' ? 'Drag Rho here' : 'Drag a particle here'
   $('parentModel').hidden = !build.parent
   $('wholeModel').hidden = !build.address
   $('wholeModel').textContent = build.address ? 'Whole model · ' + particleName(f) : ''
-  const prompt = $('chooseShape')
-  prompt.textContent =
-    build.error ||
-    (build.law
-      ? (laws[build.law.id].prompt ?? '')
-      : !f
-        ? ''
-        : !training && !build.ready() && level.show
-          ? Array.from(inventory.values()).some((p) => p.f === f)
-            ? 'Already in your collection'
-            : 'Already a target'
-          : '')
+  $('chooseShape').textContent = modelPrompt(build, ok)
   $('buildActions').classList.toggle('practice', training)
   $('editUndo').disabled = complete || !build.canUndo
+  $('editUndo').hidden = training && (complete || !build.canUndo)
+  $('editClear').hidden = training && !build.changed && !complete
   $('editClear').disabled = !complete && !build.changed
   $('editClear').title = training
     ? 'Restore the starting model for this lesson'
     : 'Clear the workbench'
   $('draftFormula').disabled = !f
   $('draftFormula').textContent = 'Check formula'
-  $('draftFormula').hidden = training && level.number < 5
+  $('draftFormula').hidden = training
   $('cancelTarget').hidden = training
-  $('saveModel').hidden = training && (targetTask || complete)
-  $('saveModel').classList.toggle('primary', training)
-  $('saveModel').disabled = training ? !ok : !f || saved
-  $('saveModel').textContent =
-    !training && saved
-      ? 'Saved'
-      : training && (state.stage || 0) + 1 < level.references.length
-        ? 'Save & continue'
-        : 'Save model'
-  $('commitTarget').hidden = training ? !complete && !targetTask : !level.show
-  $('commitTarget').disabled = !complete && !ok
-  $('commitTarget').textContent = complete
-    ? 'Next experiment'
-    : build.law
-      ? 'Apply law'
-      : 'Set target'
-  if (build.law) {
-    $('commitTarget').hidden = false
-    $('commitTarget').disabled = !f
-  }
+  $('cancelTarget').textContent = editing ? 'Back to BOOM' : 'Close Synth'
+  $('saveModel').hidden = training || editing
+  $('saveModel').disabled = !f || saved
+  $('saveModel').textContent = saved ? 'Saved' : 'Save model'
+  const commit = $('commitTarget')
+  commit.hidden = !training && !build.law && !editing
+  commit.disabled = build.law ? !f : !complete && !ok
+  if (training) commit.textContent = $('next').textContent
+  else commit.textContent = editing ? 'Materialize' : 'Apply law'
   $('full').hidden = true
-  if (f) setFormula(build.law ? lawResult(build.law, f) : f)
-  $('builder').classList.toggle('pointing', !!viewing || complete)
+  if (f) {
+    const fork = build.material?.fork
+    setFormula(fork ? pairedModel(fork, f) : build.law ? lawResult(build.law, f) : f)
+  }
+  $('builder').classList.toggle('pointing', complete)
   if (training) {
-    $('goal').hidden = level.number < 5 || !!viewing
     if (build.address && !complete) dismiss()
     else workshopTip(f)
   }
@@ -221,8 +209,9 @@ export function renderPreview({
         : 'default'
   const status = $('partName')
   let hint = ''
-  $('emptyField').hidden = !!build.key() || !!proposed?.f
+  $('emptyField').hidden = !!build.material || !!build.key() || !!proposed?.f
   if (proposed?.error) hint = proposed.error
+  else if (proposed?.removed?.whole) hint = 'Clear model'
   else if (proposed?.removed && proposed.f !== undefined)
     hint =
       (proposed.removed.peel ? 'Remove inversion' : 'Detach ' + particleName(proposed.removed.f)) +
@@ -249,7 +238,7 @@ export function renderPreview({
   }
   const tray = $('trayLabels'),
     items = build.visible
-  const id = items.map((p) => p.f).join(',') + '-' + w + '-' + h + '-' + build.tour
+  const id = items.map((p) => p.f).join(',') + '-' + w + '-' + h
   if (tray.dataset.key !== id || !tray.children.length) {
     tray.dataset.key = id
     tray.replaceChildren(

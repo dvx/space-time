@@ -1,5 +1,10 @@
 import type { Textures } from '@render/orbits'
+import * as T from 'three'
+
 export interface FieldInput {
+  // Omit flow for normal SYNTH, use zero for unassigned metaparticles.
+  flow?: number
+  center?: { x: number; y: number }
   mouse: { x: number; y: number }
   dragging: boolean
   valid: boolean
@@ -7,17 +12,15 @@ export interface FieldInput {
   empty: boolean
   attachment: T.Vector3 | null
 }
-import * as T from 'three'
 
 // A dipole's field lines have r = L sin²(theta). In the Synth they form
 // two loose sprays of open arcs. The gaps keep shells and orbits legible.
 // See sources.txt for the dipole geometry and Three.js attractor example.
 const tau = 2 * Math.PI
 const smooth = T.MathUtils.smoothstep
-const strands = 54,
-  steps = 56,
-  followers = 39
-const count = strands * followers
+const fraction = (n: number) => n - Math.floor(n)
+const mint = new T.Color(0x55f0b1),
+  vermilion = new T.Color(0xff3626)
 const poles = new T.Color(0x70e7d7),
   outer = new T.Color(0x5399ea)
 const common = {
@@ -47,7 +50,13 @@ function buffer<M extends T.Material>(group: T.Group, n: number, material: M, is
   }
 }
 
-export function magneticField(scene: T.Scene, fx: Textures) {
+export function magneticField(scene: T.Scene, fx: Textures, compact = false) {
+  const strands = compact ? 28 : 54,
+    steps = compact ? 36 : 56,
+    followers = compact ? 20 : 39
+  const count = strands * followers
+  const arcColor = new T.Color(),
+    beadColor = new T.Color()
   const root = new T.Group()
   root.name = 'Synth magnetic field'
   scene.add(root)
@@ -94,6 +103,7 @@ export function magneticField(scene: T.Scene, fx: Textures) {
     axis = new T.Vector3(0.12, 0.37, 0.92).normalize()
   const line = new Float32Array((steps + 1) * 4)
   let last: number | null = null,
+    travel = 0,
     time = 0,
     pull = 0,
     catchLight = 0,
@@ -138,15 +148,23 @@ export function magneticField(scene: T.Scene, fx: Textures) {
     const dt = still ? 0 : Math.min(0.05, Math.max(0, (now - (last ?? now)) * 0.001))
     last = now
     time += dt
+    const analysis = input.flow !== undefined
+    const flow = input.flow || 1
+    // Preserve particle positions when the direction reverses.
+    travel += dt * flow
     pulse = still ? 1 : Math.min(1, pulse + dt * 1.9)
     const depth = 1.94,
       unit = (2 * depth) / (h * eye.projectionMatrix.elements[5])
     root.scale.setScalar(unit * r)
-    root.position.copy(local.set(0, h * 0.109 * unit, -depth).applyMatrix4(eye.matrixWorld))
+    const cx = input.center?.x ?? w * 0.5,
+      cy = input.center?.y ?? h * 0.391
+    root.position.copy(
+      local.set((cx - w * 0.5) * unit, (h * 0.5 - cy) * unit, -depth).applyMatrix4(eye.matrixWorld),
+    )
     root.quaternion.copy(eye.quaternion)
     // Only the dust moves under the pointer. The underlying part being
     // picked stays in place, including small satellites inside a compound.
-    cursor.set((mouse.x - 0.5 * w) / r, (0.391 * h - mouse.y) / r, 0.06)
+    cursor.set((mouse.x - cx) / r, (cy - mouse.y) / r, 0.06)
     const distance = cursor.length()
     const strength = invalid
       ? 0
@@ -164,15 +182,20 @@ export function magneticField(scene: T.Scene, fx: Textures) {
     const ripple = Math.sin(pulse * Math.PI),
       wake = reverse ? 1 - pulse : pulse
     const damping = Math.pow(0.9, dt * 60)
-    const brightness = (empty ? 1.72 : 1.38) + pull * 0.65 + catchLight * 0.3
+    const brightness =
+      (compact ? 3.65 : empty ? 1.72 : analysis ? 2.04 : 1.38) + pull * 0.65 + catchLight * 0.3
+    const highlight = flow < 0 ? mint : vermilion
+    const speed = analysis ? 1.95 : 1
     const angle = 0.1 + 0.052 * Math.sin(time * 0.39)
     const co = Math.cos(angle),
       si = Math.sin(angle)
     dust.material.size = unit * r * 0.032 * eye.projectionMatrix.elements[5]
     sparks.material.size = unit * r * 0.085 * eye.projectionMatrix.elements[5]
     for (let i = 0; i < strands; i++) {
-      const path = paths[i],
-        c = path.tint
+      const path = paths[i]
+      arcColor.copy(path.tint).lerp(highlight, input.flow ? 0.96 : 0)
+      beadColor.copy(path.tint).lerp(highlight, input.flow ? 0.98 : 0)
+      const crest = still ? 0.5 : fraction(travel * 0.39 + 0.5 + 0.026 * Math.sin(path.phase))
       const az = path.azimuth + 0.17 * Math.sin(time * 0.31 + path.phase) + time * 0.043
       const u = Math.cos(az),
         v = Math.sin(az)
@@ -196,27 +219,30 @@ export function magneticField(scene: T.Scene, fx: Textures) {
         y += (focus.y - y) * bend
         z += (focus.z - z) * bend
         const fade = smooth(t, 0.015, 0.2) * (1 - smooth(t, 0.8, 0.985))
-        const energy = fade * level * (brightness + 3.5 * wave + 1.8 * bend)
+        const peak = input.flow ? Math.exp(-330 * (t - crest) ** 2) : 0
+        const energy = fade * level * (brightness + 3.5 * wave + 1.8 * bend + 3.15 * peak)
         const j = k * 4
         line[j] = x
         line[j + 1] = y
         line[j + 2] = z
         line[j + 3] = energy
-        const a = energy * (0.086 + 0.069 * Math.sin(time * 1.55 + path.phase + t * 9))
+        const flicker = Math.sin(time * 1.55 + path.phase + t * 9)
+        const a = energy * (analysis ? 0.186 + 0.079 * flicker : 0.086 + 0.069 * flicker)
         const n = (i * steps + k) * 2
         if (k) {
           arcs.pos.setXYZ(n - 1, x, y, z)
-          arcs.rgba.setXYZW(n - 1, c.r, c.g, c.b, a)
+          arcs.rgba.setXYZW(n - 1, arcColor.r, arcColor.g, arcColor.b, a)
         }
         if (k < steps) {
           arcs.pos.setXYZ(n, x, y, z)
-          arcs.rgba.setXYZW(n, c.r, c.g, c.b, a)
+          arcs.rgba.setXYZW(n, arcColor.r, arcColor.g, arcColor.b, a)
         }
       }
       for (let j = 0; j < followers; j++) {
         const id = i * followers + j,
           b = beads[id]
-        const t = ((b.offset + time * path.rate * b.speed) % 1) * steps
+        const progress = fraction(b.offset + travel * path.rate * b.speed * speed)
+        const t = progress * steps
         const k = Math.floor(t),
           f = t - k,
           m = k * 4
@@ -230,9 +256,16 @@ export function magneticField(scene: T.Scene, fx: Textures) {
         z += b.offset3.z
         const glow = a * (0.86 + 0.26 * Math.sin(b.phase + time * 2.8) + b.velocity.length() * 0.47)
         dust.pos.setXYZ(id, x, y, z)
-        dust.rgba.setXYZW(id, c.r + 0.15, c.g + 0.08, c.b + 0.11, glow)
         sparks.pos.setXYZ(id, x, y, z)
-        sparks.rgba.setXYZW(id, c.r, c.g, c.b, 0.18 * glow)
+        const { r: red, g, b: blue } = beadColor
+        if (analysis) {
+          const pole = input.flow ? smooth(flow * (progress - 0.5), -0.06, 0.18) : 0
+          dust.rgba.setXYZW(id, red + 0.03, g + 0.03, blue + 0.04, glow * (1 + pole * 0.42))
+          sparks.rgba.setXYZW(id, red, g, blue, (0.23 + 0.3 * pole) * glow)
+        } else {
+          dust.rgba.setXYZW(id, red + 0.15, g + 0.08, blue + 0.11, glow)
+          sparks.rgba.setXYZW(id, red, g, blue, 0.18 * glow)
+        }
       }
     }
     arcs.update()
@@ -248,5 +281,12 @@ export function magneticField(scene: T.Scene, fx: Textures) {
       }
     }
   }
-  return { draw, release, dispose }
+  return {
+    draw,
+    release,
+    dispose,
+    visible(value: boolean) {
+      root.visible = value
+    },
+  }
 }

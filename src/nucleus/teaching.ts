@@ -1,217 +1,173 @@
+import { matter } from './matter'
 import { parts, type Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
 import type { Progress } from './campaign'
-import { arrangement, lessons } from './chapter'
-import { $, element } from './dom'
 import type { Level } from './levels'
-import type { Change, Collection, Frame, Run } from './scopes'
+import { explainBranch, explainReading } from './experiment-lessons'
+import type { Outcome, EventRow } from './boom'
+import type { Change, Collection, Experiment } from './scopes'
 
 export type LessonEvent =
-  'enter' | 'resume' | 'inspect' | 'result' | 'fork' | 'stage' | 'atlas' | 'move'
+  'enter' | 'resume' | 'inspect' | 'result' | 'stage' | 'boom' | 'move' | 'focus'
 export type Tip = (
   id: string,
   side: string,
   title: string,
   body: string | string[],
   again?: boolean,
-) => void
-interface Guidance {
+) => boolean
+export interface Guidance {
   level: Level
   state: Progress
   tip: Tip
   dismiss: () => void
   inventory: Collection
   actors: { key: string }[]
-  reading: { row: Run } | null
+  reading: { row: EventRow; outcomes: Outcome[]; selection?: { outcome: Outcome } } | null
   look: { item: { key: string }; source: string } | null
-  frame: Frame
+  proof: Experiment
 }
-interface Workshop {
-  canUndo: boolean
-  intro: boolean
-  tour: string
+export function explainWorkshop({ level, tip }: Guidance, f: Formula) {
+  const lesson = matter[level.control]
+  let text: string
+  if (f === level.goal) text = lesson.result
+  else if (f === (level.seed ?? '')) text = lesson.prompt
+  else if (f === lesson.next?.model) text = lesson.next.prompt
+  else if (level.control === 'build-atom' && f === 'B')
+    text =
+      'This is Delta. Rho is the red particle on the shelf. Choose Undo and drag Rho into the field.'
+  else if (level.control === 'build-inner' && f === 'AB&')
+    text = 'This Bond joins Rho and Delta. Choose **Undo** and put a shell around Rho first.'
+  else if (level.control === 'build-outer' && f === 'A~')
+    text = 'This is Rho-1. Choose **Undo** and form the Bond first.'
+  else if (level.control === 'build-outer' && (f === 'A~B&' || f === 'AB~&'))
+    text = 'Choose **Undo**. Drop the ring on the outer edge of the Bond to enclose the whole pair.'
+  else
+    text =
+      'Compare the model with the particle on the right. Choose Undo to change the last step, or Reset to start again.'
+  tip('bench', 'editor', level.title, text, true)
 }
 
-// Keep training tied to the current equipment and samples. A cancelled
-// experiment can be resumed without reading through a sequence of dialogs.
-export function explainWorkshop(
-  { level, state, tip, dismiss }: Guidance,
-  build: Workshop,
-  f: Formula,
-  introducePion: () => void,
-) {
-  const callout = $('lesson')
-  const say = (title: string, body: string | string[]) => tip('bench', 'editor', title, body, true)
-  const action = level.control
-  const name = f ? particleName(f) : ''
-  if (state.solved) {
-    if (action === 'satellite' || action === 'bond') return dismiss()
-    const result: Record<string, string | string[]> = {
-      inversion: 'Your model is on file. Now let’s use the Synth to plan an experiment.',
-      hypothesis:
-        'Look for Rho-2 at the upper right of the chamber. That’s the particle we’re after.',
-      superposition: arrangement.recap,
-      structure:
-        'The entire Bond now acts as one nucleus. Let’s take a sample back to the accelerator.',
-    }
-    return say(action === 'hypothesis' ? 'Target set' : 'Model saved', result[action])
-  }
-  if (action === 'inversion') {
-    const count = f.length - 1
-    if (!count && build.canUndo)
-      return say('Rho', 'Back to the original polarity. Try two inversions this time.')
-    if (!count)
-      return say(
-        'Synth',
-        'Welcome back, Doctor. The Synth is holding a model of Rho in the field. Drag the ring marked Invert onto Rho.',
-      )
-    if (count === 1)
-      return say(
-        'Rho-1',
-        'One inversion reverses the polarity. The ring marks the change. Try it again and watch the name.',
-      )
-    if (count === 2)
-      return say(
-        'Rho-2',
-        'Back to Rho’s polarity. See the two rings? You can pull one away, try another inversion, or select Save model.',
-      )
-    if (count === 12)
-      return say(name, 'That’s the limit of the field. Pull a ring off, or save your model.')
-    return say(
-      name,
-      'The number counts inversions around the whole particle. The polarity now matches ' +
-        (count % 2 ? 'Rho-1' : 'Rho') +
-        '. Save the model when you’re ready.',
-    )
-  }
-  if (action === 'hypothesis') {
-    if (!f)
-      return say(
-        'Hypothesis',
-        'We think a trip through the accelerator will give Rho two inversions. Let’s model what we expect to find. Drag Rho into the field.',
-      )
-    if (f === 'A')
-      return say(
-        'Rho',
-        'Our target is the particle we expect to recover. We’re looking for Rho-2. Drag Invert onto Rho.',
-      )
-    if (f === 'A~') return say('Rho-1', 'One more inversion should do it.')
-    return say(
-      'Rho-2',
-      'Select Set target. We’ll take this model into the chamber so we can compare it with the results.',
-    )
-  }
-  if (action === 'satellite') {
-    if (build.intro && build.tour) {
-      say('The three forms of matter', arrangement.intro)
-      const begin = element('button', 'Let’s start with resonance.', 'startResonance')
-      begin.onclick = introducePion
-      callout.querySelector('div')!.append(begin)
-      return
-    }
-    if (build.tour) return say('Resonance', arrangement.satellite)
-    if (f === level.goal) return say('Pion', arrangement.reattached)
-    return say('Nucleus', arrangement.detached)
-  }
-  if (action === 'structure') {
-    const n = state.stage || 0
-    if (f === level.goal)
-      return say(
-        name,
-        [
-          'Only the nucleus has changed. Save this model and we’ll compare it with another.',
-          'This time the ring surrounds Pion itself. That’s why the name reads Pion-1. Save this model.',
-          'Sigma circles both particles together. The Bond is the nucleus. Select Save model.',
-        ][n],
-      )
-    if (f !== level.seed)
-      return say(
-        'Check the reference',
-        'Compare the two structures. Undo takes you back one step. Reset restores this model’s starting point.',
-      )
-    if (!n)
-      return say(
-        'Inside Pion',
-        'The reference on the right has one inversion. Put it on Rho alone. Watch where the ring forms before you release it.',
-      )
-    if (n === 1)
-      return say(
-        'The whole particle',
-        'Here’s a fresh Pion. Drag Invert to the outside edge of its orbit. This time the ring should surround both Rho and Delta.',
-      )
-    return say(
-      'A larger nucleus',
-      'Drag Sigma to the rim of the Bond and choose **Resonance**. Sigma should circle both particles together.',
-    )
-  }
-  if (f === level.goal)
-    return action === 'bond'
-      ? say('Bond', arrangement.bonded)
-      : say('Superposition', arrangement.superposed)
-  if (f !== 'AB>' && f !== 'AB&')
-    return say(
-      'Check the reference',
-      'We need one Rho and one Delta. Undo reverses a change. Reset brings back the original model.',
-    )
-  if (action === 'bond') return say('Bond', arrangement.bond)
-  return say('Superposition', arrangement.superposition)
-}
 export function explainCompletion({ tip, level }: Guidance, change: Change) {
   const say = (title: string, body: string | string[]) =>
     tip('complete', 'finish', title, body, true)
+  if (level.title === 'Echo symmetry')
+    return say(
+      'Echo symmetry',
+      'If we have Rho, we can recover Rho. That’s what Gamma records. The virtual Rho stays on its own track.',
+    )
   if (level.unlock) {
     if (level.title === 'Cascade transfer')
       say(
-        'Recertification complete',
-        'That concludes your recertification, Doctor. The accelerator is yours.',
+        'Cascade transfer',
+        'The two Resonances give us a third. We can use this law whenever the satellite of the first matches the nucleus of the second.',
       )
     return
   }
   switch (level.title) {
     case 'First light':
-      return say('Rho-2', 'Exactly as predicted. You’ll find the sample in your collection.')
+      return
+    case 'Recirculation':
+      return say('Recirculation', 'You can recover any particle unchanged. Even a whole Bond.')
+    case 'Reversal of a reaction':
+      return say(
+        'Reversal',
+        'We started with Rho-2 and recovered Rho. We can run this reaction in either direction.',
+      )
+    case 'Successive reactions':
+      return say(
+        'Two runs',
+        'The first run gave us Rho-2. From that sample we produced Rho-4. Both runs were part of one experiment.',
+      )
+    case 'Another sample':
+      return say(
+        'Rho and Delta',
+        'Adding two shells worked for both Rho and Delta. Could we describe both reactions with a single rule?',
+      )
+    case 'Making a Bond':
+      return say(
+        'Bond',
+        'From Rho and Delta we obtained their Bond. What can we get back from the Bond alone?',
+      )
+    case 'Rearrangement':
+      return say(
+        'Rearrangement',
+        'We separated the two particles and then bonded them in the opposite order.',
+      )
+    case 'Making a Superposition':
+      return say('Superposition', 'Rho was enough to produce the Superposition.')
     case 'Separation':
       return say(
         'Separation',
-        'Both parts of the Bond reached ATLAS. You extracted Delta. The Bond itself is still in your collection.',
+        'Both parts of the Bond reached BOOM. You extracted Delta. The Bond itself is still in your collection.',
       )
     case 'Resonant transfer':
       return say(
         'Resonant transfer',
-        'Rho matched the nucleus exactly and released Delta. Rho-2 would have the right polarity but the wrong structure.',
+        'Rho matched the nucleus of Pion exactly. Rho-2 has two extra shells, so it wouldn’t match.',
       )
     case 'Resolution':
       return say('Resolution', 'Rho-1 ruled out Rho. That left Delta as the only possibility.')
     case 'Isolation':
       return say(
         'Tau',
-        'You isolated Tau. Next we’ll try striking a satellite to see what happens to its nucleus.',
+        'You obtained Tau by applying several rules in succession. Each particle you obtain can be used just like one you were given.',
       )
     case 'Backscatter':
       return say(
         'Backscatter',
         'One extra inversion on the incoming Delta, one extra inversion on the outgoing Rho. Remember that symmetry.',
       )
+    case 'The missing Bond':
+      return say(
+        'Sigma',
+        `The Bond of Rho and Delta matched the nucleus of ${particleName('AB&C>')}. The collision released Sigma.`,
+      )
+    case 'Under the hypothesis':
+      return say(
+        particleName('BAB&>'),
+        'We’ve shown that if we have Delta, we can make the Bond of Rho and Delta. That’s the Resonance we brought back. Delta itself stays on the lower track.',
+      )
     case 'Relay':
+      if (change.node?.law === 't4')
+        return say(
+          'Cascade transfer',
+          'The satellite of Pion is the nucleus of Kaon. That gave us Muon in one collision.',
+        )
       return say(
         'Muon',
-        'We started with a virtual Rho and produced Lambda. That establishes the complete Muon. The temporary samples have cleared.',
+        'Starting with Rho, we produced Lambda. That’s the reaction Muon represents. Only Muon returns to the upper track.',
       )
     case 'Virtual backscatter':
-      return say(
-        'Virtual backscatter!',
-        'Virtual particles have the same valence as their physical counterparts. I’m sure you remember that from elementary dimensional physics.',
-      )
+      return say('Kappa', 'Delta-1 released Rho-1. Those are the nucleus and satellite of Kappa.')
     case 'Instability':
+      // forallx §17.8. Discharge the assumption that led to the contradiction.
       return say(
         'Annihilation',
-        'And out comes Rho-1. Remember, Virtual needs an exposed nucleus and satellite. Annihilation works on any target.',
+        'Suppose we have Rho. We can then obtain both Delta and Delta-1. Since this leads to a contradiction, we can conclude Rho-1.',
+      )
+    case 'An open experiment':
+      return say(
+        'Sigma',
+        'The Kappa you made on the lower track worked just like any other sample.',
+      )
+    case 'A second satellite':
+      return say(
+        'Two Resonances',
+        'Pion and Beta share a nucleus. The same virtual Rho worked for both.',
+      )
+    case 'Containment':
+      return say(
+        'Two returns',
+        'Annihilation gave us Rho-1 on the middle track. There we used it as the satellite of Zeta.',
       )
   }
-  if (change.node && change.closed.some((p) => p.assumption))
+  if (change.node && change.closed)
     say(
       'Experiment complete',
-      'We’ve recovered ' + particleName(change.node.f) + '. The temporary samples have cleared.',
+      'We’ve recovered ' +
+        particleName(change.node.f) +
+        '. Click a finished track to review the experiment.',
     )
 }
 // Only compare charges when the two shells enclose this entire pair.
@@ -221,60 +177,191 @@ export function doubleShellPair(f?: Formula | null) {
 export function enclosedExplanation(f: Formula) {
   return (
     particleName(f) +
-    ' has the same polarity as ' +
+    ' has the same spin as ' +
     particleName(f.slice(0, -2)) +
-    '. Both inversions surround the entire Resonance, so Virtual mode can’t reach the nucleus.'
+    '. Both inversions surround the whole Resonance. Remove them to expose the nucleus.'
   )
 }
-export function explainExperiment(
-  { level, inventory, actors, reading, look, tip, frame: fr }: Guidance,
-  event: LessonEvent,
-  again = false,
-) {
+function firstLight(event: LessonEvent, tip: Tip, look: Guidance['look']) {
+  switch (event) {
+    case 'enter':
+      return tip(
+        'enter',
+        'modes',
+        'Our first experiment',
+        [
+          'Phew. Glad to be out of that stuffy Synth. Now this baby, the **Core**, is where we run **real** experiments.',
+          'On the left, our **samples**. At the top right, our **target**. How we get from one to the other is the experiment.',
+          'Click any particle for a closer look.',
+        ],
+        true,
+      )
+    case 'inspect':
+      return look?.source === 'target'
+        ? tip(
+            'target',
+            'inspect',
+            'Our target',
+            'See the two shells around Rho? That’s **Rho-2**. Click outside the particle to go back.',
+            true,
+          )
+        : tip(
+            'sample',
+            'inspect',
+            'Our sample',
+            'Here’s **Rho**. No shells yet. Click outside the particle to go back.',
+            true,
+          )
+    case 'resume':
+    case 'stage': {
+      // A player can load the accelerator without inspecting either particle.
+      const loaded = event === 'stage'
+      const action = loaded
+        ? 'Let’s see if it works. Press **Run**.'
+        : 'Let’s see if it works. Drag **Rho** onto the dotted track.'
+      if (
+        tip('hypothesis', 'palette', 'Our hypothesis', [
+          'We hereby hypothesize that **Rho** can turn into **Rho-2** with a bit of elbow grease… and, like, 50 zillion volts.',
+          action,
+        ])
+      )
+        return
+      return loaded
+        ? tip(
+            'loaded',
+            'palette',
+            'The accelerator',
+            'Rho’s in the accelerator. Press **Run**.',
+            true,
+          )
+        : tip(
+            'load',
+            'palette',
+            'The accelerator',
+            'Can we get Rho-2 from Rho? Drag **Rho** onto the dotted track.',
+            true,
+          )
+    }
+    case 'boom':
+      return tip(
+        'detector',
+        'modes',
+        'BOOM',
+        [
+          'The **Branching Outcome Observation Matrix** shows us what came out of the accelerator.',
+          'Did we get Rho-2? Hover over the bright spots to find it, then click it.',
+        ],
+        true,
+      )
+    case 'result':
+      if (look && look.item.key !== 'A~~')
+        return tip(
+          'other',
+          'inspect',
+          particleName(look.item.key),
+          'We’re looking for Rho-2. Click outside the particle and inspect the other track.',
+          true,
+        )
+      return tip(
+        'result',
+        'inspect',
+        'Rho-2',
+        'Two shells. There’s our **Rho-2**. Select **Extract** to bring it back to the Core.',
+        true,
+      )
+    case 'move':
+      return tip(
+        'retry',
+        'palette',
+        'Another run',
+        'We got Rho back. Run it again and look for Rho-2 in BOOM.',
+        true,
+      )
+  }
+}
+
+export function explainExperiment(context: Guidance, event: LessonEvent, again = false) {
+  const { level, proof, inventory, actors, reading, look, tip } = context
+  if (level.control === 'beam') return firstLight(event, tip, look)
   const name = particleName,
-    lesson = level.title
+    lesson = level.title,
+    fr = proof.current()
   const has = (f: Formula) => [...inventory.values()].some((p) => p.f === f)
   const say = (id: string, where: string, title: string, text: string) =>
-    tip(id, where, title, text, again || (event === 'atlas' && level.intro))
+    tip(id, where, title, text, again || (event === 'boom' && level.intro))
   const guide = (title: string, body: string) => say(title, 'palette', title, body)
   const mode = (title: string, body: string) => say(title, look ? 'inspect' : 'modes', title, body)
+  if (reading && explainReading(context, event)) return
+  if (level.virtuals && !reading) return explainBranch(context, event)
   if (lesson === 'Isolation') return
-  if (event === 'fork')
-    return tip(
-      'fork',
-      'modes',
-      'Split track',
-      'Follow the track back to the fork. Select the bright end of the other branch to inspect the whole particle.',
-      true,
+  if (level.control === 'recirculate') {
+    if (event === 'boom')
+      return mode('BOOM', 'Find Rho with no shells. Click it for a closer look.')
+    if (event === 'result' && look)
+      return look.item.key === 'A'
+        ? mode('Rho', 'Just as we left it. Select **Extract**.')
+        : mode(name(look.item.key), 'Click outside the particle and look for Rho with no shells.')
+    if (event === 'stage')
+      return guide('Recirculation', 'Press **Run**. Let’s see if we can get Rho back unchanged.')
+    if (event === 'move')
+      return guide('Another run', 'Run your original Rho again. This time extract Rho itself.')
+    if (!look)
+      return guide(
+        'Recirculation',
+        'Our sample is Rho. Our target is also Rho. This should be a short experiment. Drag Rho onto the track.',
+      )
+    return
+  }
+  if (
+    level.control === 'repeat' &&
+    (event === 'enter' || event === 'move' || event === 'resume') &&
+    has('A~~')
+  )
+    return guide(
+      'The next run',
+      'Rho-2 is now in your collection alongside Rho. You can use any sample you recover in a later run. Drag Rho-2 onto the track.',
     )
-  if (event === 'atlas' && reading) {
+  if (level.control === 'repeat' && event === 'boom')
+    return mode(
+      'BOOM',
+      reading?.row.inputs[0] === 'A~~'
+        ? 'Inspect the bright ends. Which one has four shells?'
+        : 'Extract Rho-2 for the next run.',
+    )
+  if (level.control === 'repeat' && event === 'result' && look)
+    return mode(
+      name(look.item.key),
+      look.item.key === 'A' || look.item.key === reading?.row.inputs[0]
+        ? 'Click outside this particle. Look for Rho-2 on the first run and Rho-4 on the second.'
+        : 'Select **Extract** to add this sample to your collection.',
+    )
+
+  const wanted = lesson === 'The missing Bond' && fr.kind === 'normal' ? 'AB&' : fr.goal
+  const bondChoice =
+    wanted?.endsWith('&') && reading?.row.products.some((p) => p.rule === 'adj' && p.f === wanted)
+      ? wanted
+      : null
+  if (event === 'boom' && reading) {
     if (!reading.row.products.length) return
     if (reading.row.annihilated)
       return mode(
         'Annihilation',
-        'The two particles have annihilated one another. And yet, something remains. Inspect the particle in the middle of ATLAS.',
+        'We obtained a particle and its inversion. That’s a contradiction. Inspect the particle at the centre of BOOM.',
       )
-    if (lesson === 'First light')
+    if (level.control === 'reversal')
       return mode(
-        'ATLAS',
-        'You’re looking at ATLAS, our particle detector. Each track starts at the point of impact. Drag to rotate the display. Click the bright particle at the end of a track.',
-      )
-    if (lesson === 'Double inversion')
-      return mode(
-        'ATLAS',
+        'BOOM',
         'You can recover one particle per run. Inspect the bright ends of the tracks and look for Rho with no inversions.',
       )
-    if (lesson === 'Separation' && reading.row.inputs[0] === 'AB&')
+    if (lesson === 'Separation' && reading.row.mode === 'solo' && reading.row.inputs[0] === 'AB&')
       return mode(
-        'Three readings',
-        'Two tracks carry the separate particles. A fork carries the Bond with two inversions. Inspect as many as you like. You can extract one result.',
+        'Separation',
+        'Look for two tracks carrying the separate particles. Which one carries Delta?',
       )
-    if (reading.row.products.some((p) => parts(p.key.replace(/~+$/, '')).length === 2))
-      return say(
-        'two-ends',
-        'modes',
-        'Forked track',
-        'If a track forks, select both bright ends to inspect the particle.',
+    if (bondChoice && reading.row.products.some((p) => p.rule === 'adj' && p.f !== bondChoice))
+      return mode(
+        'Two Bonds',
+        `Look for the two forks with ${name(parts(bondChoice)[0])} and ${name(parts(bondChoice)[1])}. Hover to check the order. Click either arm of **${name(bondChoice)}**.`,
       )
     return
   }
@@ -287,19 +374,19 @@ export function explainExperiment(
     return mode('Inverted Resonance', enclosedExplanation(look.item.key))
   }
   if (event === 'result' && look && reading) {
-    if (lesson === 'First light')
+    if (bondChoice && look.item.key.endsWith('&') && look.item.key !== bondChoice)
       return mode(
-        'Rho-2',
-        'The name matches our prediction. Select Extract on the left to add the particle to your collection and end the run.',
+        name(look.item.key),
+        `This Bond has ${name(parts(look.item.key)[0])} first. We need ${name(parts(bondChoice)[0])} first. Click outside it and inspect the other fork.`,
       )
-    if (lesson === 'Double inversion')
+    if (level.control === 'reversal')
       return look.item.key === 'A'
         ? mode('Rho', 'Both inversions are gone. Extract Rho to complete the experiment.')
         : mode(
             name(look.item.key),
-            'Same polarity, different structure. Click outside this particle to examine another track.',
+            'We want Rho without any shells. Click outside this particle and look for Rho.',
           )
-    if (lesson === 'Separation')
+    if (lesson === 'Separation' && reading.row.products.some((p) => p.f === 'B'))
       return look.item.key === 'B'
         ? mode('Delta', 'That’s the particle we need. Select Extract to recover it.')
         : mode(
@@ -311,43 +398,40 @@ export function explainExperiment(
     return
   }
   if (event === 'inspect' && look) {
-    if (lesson === 'Relay' && look.source === 'target' && fr.kind === 'normal')
-      return mode('Exposed Resonance', lessons.Relay[0])
-    if (
-      lesson === 'Intermediate targets' &&
-      fr.kind === 'normal' &&
-      look.item.key === level.givens[1] &&
-      !has('B~A~>')
-    )
-      return mode(
-        'Inside the nucleus',
-        'The red and blue particles together form Kappa. Click either one to select the whole nucleus.',
-      )
     if (fr.kind === 'normal' && lesson === 'Resonant transfer' && look.item.key === 'AB>')
       return mode(
         'Pion',
         'To release Delta, bombard Pion with an exact copy of its nucleus, Rho. Click outside the particle to return.',
       )
-    if (lesson === 'First light')
-      return mode(
-        'Inspection',
-        'Click outside the particle or scroll all the way out to return to the chamber.',
-      )
     return
   }
   if (look || reading) return
   if (event === 'stage') {
-    if (lesson === 'Relay' && fr.kind === 'cd' && fr.target === 'PR>' && actors.length === 2) {
+    if (level.control === 'repeat')
       return guide(
-        'Virtual',
-        'Our immediate target is Lambda. The virtual Rho remains available until we finish this experiment. Select Run.',
+        'Successive reactions',
+        actors[0]?.key === 'A~~'
+          ? 'Now we can accelerate Rho-2. Select **Run** and look for Rho-4.'
+          : 'Select **Run** and recover Rho-2.',
       )
+    if (lesson === 'Making a Bond' || lesson === 'Rearrangement') {
+      if (actors.length === 2)
+        return guide('Bond', 'Select **Run**. Look for the Bond that matches the target.')
+      if (actors[0]?.key === 'AB&')
+        return guide(
+          'Separation',
+          'Run the Bond alone. Extract one particle, then run the same Bond again for the other.',
+        )
+      return guide('Two particles', 'Drag the other particle onto the same track.')
     }
-    if (fr.kind !== 'normal') return
-    if (lesson === 'First light')
+    if (lesson === 'Making a Superposition')
       return guide(
-        'Trajectory',
-        'The illuminated line marks the course Rho will take through the chamber. Select Run.',
+        'Superposition',
+        actors.length !== 1
+          ? 'Run one sample on its own to make a Superposition.'
+          : actors[0].key === 'A'
+            ? 'Choose **Run**. Look for a fork with Rho on one arm and a cloud on the other.'
+            : `The forks will use ${name(actors[0].key)}. For ${name(level.goal)}, start with Rho.`,
       )
     if (lesson === 'Resonant transfer') {
       if (actors.length === 1)
@@ -360,179 +444,57 @@ export function explainExperiment(
       if (actors.length === 2 && actors[0].key !== actors[1].key)
         return guide(
           'Collision',
-          'The beams now travel in opposite directions. Select Run. Look for Delta in ATLAS.',
+          'The beams now travel in opposite directions. Select Run. Look for Delta in BOOM.',
         )
     }
     return
   }
-  if (fr.kind === 'show') {
-    if (lesson === 'Intermediate targets' && fr.goal === 'B~A~>')
-      return mode(
-        'Intermediate target',
-        'Kappa is our immediate target. You’ve made one before in Virtual mode. When you recover Kappa we’ll return to Sigma.',
-      )
-    if (fr.goal.endsWith('|'))
-      return mode(
-        'Superposition',
-        'Run either part of ' + name(fr.goal) + ' alone. Look for the complete particle in ATLAS.',
-      )
-    if (fr.goal.endsWith('&'))
-      return mode(
-        'Bond',
-        'To produce ' +
-          name(fr.goal) +
-          ', collide its two parts. Extract the whole particle to return to the earlier experiment.',
-      )
-    if (doubleShellPair(fr.goal)) {
-      const base = fr.goal.slice(0, -2)
-      const next = has(base)
-        ? 'Run ' + name(base) + ' alone to add two inversions.'
-        : 'Produce ' + name(base) + ' first, then run it alone to add two inversions.'
-      return mode('Inverted Resonance', enclosedExplanation(fr.goal) + ' ' + next)
-    }
-    if (fr.goal.endsWith('>~'))
-      return mode(
-        'Inverted Resonance',
-        'An inversion surrounds the whole Resonance. Virtual needs an exposed nucleus and satellite.' +
-          (level.annihilation ? ' Annihilation works on any target.' : ''),
-      )
-    return mode(
-      'Target set',
-      'Produce ' +
-        name(fr.goal) +
-        ' to use it in the previous experiment. Select Back to cancel this target.',
-    )
-  }
-  if (fr.kind === 'cd') {
-    if (lesson === 'Relay' && fr.target === 'PR>') {
-      if (!has('Q'))
-        return guide(
-          'Virtual Rho',
-          'Muon’s nucleus and satellite were exposed, so we could introduce a virtual Rho. See the flicker? It’s temporary. Collide it with Pion first.',
-        )
-      return guide(
-        'Virtual Delta',
-        'Collide Delta with Kaon. Extract Lambda to complete Muon. When the chamber returns to Direct, the virtual samples will disappear.',
-      )
-    }
-    if (lesson === 'Spectator effect') {
-      if (fr.goal === 'BA>')
-        return mode(
-          'Virtual inside Virtual',
-          'The new target also has an exposed satellite. Select Virtual again. Rho will remain available.',
-        )
-      if (fr.goal === 'A')
-        return guide(
-          'Two virtual samples',
-          'The first Rho is still here. Run it alone and extract it unchanged. Delta can sit this one out.',
-        )
-    }
-    if (lesson === 'Containment' && fr.goal === 'A~') {
-      if (!has('AB>'))
-        return guide(
-          'Virtual Sigma',
-          'Use Sigma with Cascade to release Pion. We’ll need it for the next experiment.',
-        )
-      return mode(
-        'Nested experiment',
-        'Select Annihilation to investigate Rho-1. Virtual stays open. You can still use Sigma and Pion.',
-      )
-    }
-    if (lesson === 'Echo symmetry')
-      return guide(
-        'Identical particles',
-        'You already have the satellite. Run the virtual Rho alone. Find it in ATLAS and extract it unchanged to complete the Resonance.',
-      )
-    if (fr.target === 'B~A~>')
-      return guide(
-        'Virtual Delta-1',
-        'The nucleus is inverted. Recover the satellite, Rho-1, to complete Kappa.',
-      )
-    return guide(
-      'Virtual sample',
-      name(fr.assumption.f) +
-        ' is available until you finish this target. Extract ' +
-        name(fr.goal) +
-        ' to complete ' +
-        name(fr.target) +
-        '.',
-    )
-  }
-  if (fr.kind === 'id') {
-    if (has(fr.target))
-      return mode(
-        'Annihilation pending',
-        'You have ' +
-          name(fr.target) +
-          ', but the eclipse marks an event. Collide any particle with a copy that has one extra inversion. Then extract ' +
-          name(fr.target) +
-          ' from the center of ATLAS.',
-      )
-    if (fr.target === 'A~' && lesson === 'Containment' && has('C') && !has('AB>'))
-      return guide(
-        'Two virtual samples',
-        'Sigma is still available. Collide it with Cascade to obtain Pion. Keep Rho for the next run.',
-      )
-    if (
-      fr.target === 'A~' &&
-      (lesson === 'Instability' || (lesson === 'Containment' && has('AB>')))
-    ) {
-      if (has('B') && has('B~'))
-        return guide(
-          'Opposite polarities',
-          'There it is. Delta and Delta-1. That should be… impossible, shouldn’t it? Let’s see what happens when we collide them.',
-        )
-      if (has('B') || has('B~'))
-        return guide(
-          'Second run',
-          'Keep ' +
-            name(has('B') ? 'B' : 'B~') +
-            '. Now collide Rho with ' +
-            name(has('B') ? 'AB~>' : 'AB>') +
-            ' and extract the satellite.',
-        )
-      return guide(
-        'Virtual Rho',
-        'See the eclipse? We need an annihilation. Any particle and its opposite will do. Rho-1 is what the collision will leave behind. First, collide the virtual Rho with Pion.',
-      )
-    }
-    return guide(
-      'Annihilation',
-      'The tokamak supplied ' +
-        name(fr.assumption.f) +
-        '. The eclipse calls for a collision between any particle and its opposite. The two must differ by just one outer inversion.',
-    )
-  }
-  if (lesson === 'Intermediate targets' && has('B~A~>'))
-    return guide(
-      'Target restored',
-      'Kappa is in your collection. Collide it with Meson to release Sigma.',
-    )
   if (event === 'move' && lesson === 'Separation')
     return guide(
       'Another run',
       'You still have the original Bond. Run it alone and follow a different track.',
     )
-  if (event === 'move' && lesson === 'Double inversion')
+  if (event === 'move' && level.control === 'reversal')
     return guide(
       'Another pass',
       'The original Rho-2 is still in your collection. Run it again and look for Rho with no inversions.',
     )
+  // forallx chapters 16–17 and QED 1.1, 2.1 and 3.1(a): form a pair, take it apart, reuse its parts.
   const introductions: Record<string, [string, string, string]> = {
-    'First light': [
+    'Making a Bond': [
       'palette',
-      'The accelerator',
-      'The accelerator sends particles around this chamber at high speed. Our target is at the upper right. Drag Rho from the collection on the left onto the dotted track.',
+      'Bond',
+      'If we have two particles, we can obtain their Bond. Drag Rho and Delta onto the dotted track, one at a time.',
     ],
-    'Double inversion': [
+    Rearrangement: [
       'palette',
-      'Double inversion',
-      'Let’s see whether the process is reversible. This time we’ve supplied Rho-2. Can you recover ordinary Rho?',
+      'Rearrangement',
+      'We have a Bond of Rho and Delta. Can you obtain the Bond of Delta and Rho? You may use a sample as often as you like.',
+    ],
+    'Making a Superposition': [
+      'palette',
+      'Superposition',
+      'We’re given Rho. Can we obtain a Superposition of Rho and Delta from Rho alone? Drag Rho onto the track.',
+    ],
+    'Reversal of a reaction': [
+      'palette',
+      'Reversing the reaction',
+      'We started with Rho and produced Rho-2. Can we reverse the reaction? Drag Rho-2 onto the track and run it alone.',
+    ],
+    'Successive reactions': [
+      'palette',
+      'One experiment, several runs',
+      'This time we start with Rho and our target is Rho-4. We already know how to make Rho-2. Try that first.',
+    ],
+    'Another sample': [
+      'palette',
+      'What about Delta?',
+      'Is there anything special about Rho? Starting with Delta alone, try to produce Delta-2.',
     ],
     Separation: [
       'palette',
       'Separation',
-      'The lab sent us a Bond of Rho and Delta. Our target is Delta on its own. Run the Bond alone and examine the tracks in ATLAS.',
+      'We’re given a Bond of Rho and Delta. Can we obtain Delta on its own? Run the Bond alone and examine the tracks in BOOM.',
     ],
     'Resonant transfer': [
       'palette',
@@ -542,57 +504,12 @@ export function explainExperiment(
     Resolution: [
       'palette',
       'Resolution',
-      'Rho and Delta are in superposition. To isolate Delta, we need to rule out Rho. Which sample has the opposite polarity?',
+      'We’re given a Superposition of Rho and Delta. To isolate Delta, we need to rule out Rho. Which sample is the inversion of Rho?',
     ],
     Backscatter: [
       'palette',
       'Backscatter',
       'What happens if we bombard the satellite instead? Delta-1 has one more inversion than Pion’s satellite. Collide it with Pion and watch the nucleus.',
-    ],
-    Relay: [
-      'modes',
-      'Virtual',
-      'The lab hasn’t supplied a Rho this time. Inspect Muon, your target at the upper right. Can you spot a Rho inside?',
-    ],
-    'Virtual backscatter': [
-      'modes',
-      'Virtual backscatter',
-      'Kappa’s nucleus and satellite are each inverted. The Resonance itself is exposed. Virtual mode will work. Does that nucleus remind you of an earlier experiment?',
-    ],
-    Instability: [
-      'modes',
-      'Annihilation',
-      'Our target is Rho-1. It has no satellite, so Virtual is unavailable. Let’s try Annihilation.',
-    ],
-    'Intermediate targets': [
-      'palette',
-      'Intermediate targets',
-      'We need Sigma. To release it from Meson we’ll need an exact copy of the nucleus. Inspect Meson in your collection.',
-    ],
-    Containment: [
-      'modes',
-      'Nested experiments',
-      'You can run one experiment inside another. Select Virtual to introduce Sigma. Watch the tags above the chamber.',
-    ],
-    'Echo symmetry': [
-      'modes',
-      'Echo symmetry',
-      'Your collection is empty. That’s intentional. A relationship you can establish without any initial samples is a universal law. What if the nucleus and satellite are identical?',
-    ],
-    'Spectator effect': [
-      'modes',
-      'Spectator effect',
-      'A virtual sample remains available when you introduce another. Incidentally, there’s no requirement that you fire every sample.',
-    ],
-    'Resonant capture': [
-      'modes',
-      'Resonant capture',
-      'A whole Pion can serve as a nucleus. I’ll leave this one to you.',
-    ],
-    'Cascade transfer': [
-      'modes',
-      'Cascade transfer',
-      'Your final exercise, Doctor. Produce the target without any initial samples.',
     ],
   }
   const intro = introductions[lesson]

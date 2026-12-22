@@ -1,6 +1,8 @@
 import * as T from 'three'
 
 export const houseLevel = 0.14
+// Leave a short motor tail after the last group of lamps changes.
+export const sweepMs = 1800
 
 export function vesselLighting(
   scene: T.Scene,
@@ -71,10 +73,9 @@ export function vesselLighting(
   const baseColors = emitters.map((l) => l.color.clone())
   const modes: Record<string, readonly number[]> = {
     cd: conditionalLamps,
+    complete: [0x6effb5, 0x29e792],
     id: [0xff907e, 0xff493b],
   }
-  // Leave a short motor tail after the last group of lamps changes.
-  const sweepMs = 1800
   let active: string | undefined
   let shift: { start: number; colors: readonly number[] | undefined; returning: boolean } | null =
     null
@@ -112,7 +113,7 @@ export function vesselLighting(
     }
   }
   function setMode(kind: string, az = 0, still = false) {
-    const next = kind === 'cd' || kind === 'id' ? kind : 'normal'
+    const next = kind === 'cd' || kind === 'id' || kind === 'complete' ? kind : 'normal'
     if (next === active) return false
     const animate = active !== undefined && !still
     active = next

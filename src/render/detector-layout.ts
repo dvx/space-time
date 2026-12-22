@@ -12,7 +12,18 @@ const angular = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), M
 export function positive(k: string) {
   return k.replace(/~+$/, '')
 }
-export function planEvent(products: { key: string }[], solo: boolean, annihilated: boolean) {
+export interface DetectorProduct {
+  key: string
+  parts?: string[]
+  virtual?: boolean
+  destinationColor?: string
+}
+export function endpoints({ key, parts: explicit }: DetectorProduct) {
+  if (explicit) return explicit.length ? explicit : [key]
+  const children = key ? parts(positive(key)) : []
+  return children.length === 2 ? children : [key]
+}
+export function planEvent(products: DetectorProduct[], solo: boolean, annihilated: boolean) {
   const bearing =
     previousBearing === undefined
       ? rand() * TAU
@@ -20,36 +31,41 @@ export function planEvent(products: { key: string }[], solo: boolean, annihilate
   previousBearing = bearing
   // Reserve distinct endpoints for both arms of a product.
   const outgoing = annihilated ? [] : products
-  const constituents = outgoing.map(({ key }) => parts(positive(key)))
-  const crossed =
-    outgoing.length === 2 && constituents.every((pair) => pair.length === 2) && rand() < 0.65
+  const constituents = outgoing.map(endpoints)
   const direction = sign()
   const gap = TAU / Math.max(outgoing.length, 1)
-  const crossing = between(0.32, 0.47)
+  // Superposition can add two forks per result. Give each end an equal arc.
+  const count = constituents.reduce((n, pair) => n + pair.length, 0)
+  const crowded = count >= 7
+  const slot = TAU / Math.max(1, count)
+  let next = bearing
   const paths = constituents.map((pair, i) => {
-    const fork = pair.length === 2,
-      dir = i % 2 ? -direction : direction
-    const base = bearing + gap * (i + (i ? between(-0.16, 0.16) : 0))
-    const angle = crossed ? bearing - crossing * dir : base
-    const span = Math.min(0.66, gap * 0.24) * between(0.48, 1)
-    const flip = sign()
-    const ends = fork
-      ? crossed
-        ? [bearing + dir * between(0.18, 0.32), bearing - dir * between(0.73, 1.08)]
-        : [angle - span, angle + span * between(0.74, 1.22)]
-      : [angle]
-    if (flip < 0) ends.reverse()
+    const dir = i % 2 ? -direction : direction
+    const angle = crowded
+      ? next + slot * (pair.length - 1) * 0.5
+      : bearing + gap * (i + (i ? between(-0.08, 0.08) : 0))
+    const span = crowded ? slot * 0.47 : Math.min(0.66, gap * 0.24) * between(0.68, 1)
+    next += slot * pair.length
+    // Read each pair left to right in the initial view, or top to bottom near vertical.
+    const side = Math.abs(Math.sin(angle)) < 0.25 ? Math.cos(angle) : Math.sin(angle)
+    const flip = side > 0 ? -1 : 1
+    const ends = pair.length === 2 ? [angle - flip * span, angle + flip * span] : [angle]
     return { angle, ends, dir, flip }
   })
   // Keep showers varied but away from the branches that need to be traced.
   const jetAxes: [number, number, number, number, number][] = []
-  const jetCount = pick((solo ? [3, 4, 5, 6] : [4, 5, 6, 7]).filter((n) => n !== previousCount))
+  const jetCounts = crowded ? [3, 4] : solo ? [3, 4, 5, 6] : [4, 5, 6, 7]
+  const jetCount = pick(jetCounts.filter((n) => n !== previousCount))
   previousCount = jetCount
   const targets = paths.flatMap((p) => [p.angle, ...p.ends])
   const cold = [0x3dd3e7, 0x49ccde, 0x47cfdf],
     warm = [0xded75e, 0xfce87a]
   for (let i = 0; i < jetCount; i++) {
-    const width = i === 0 ? between(0.135, 0.205) : between(0.055, 0.155)
+    const width = crowded
+      ? between(0.055, 0.095)
+      : i === 0
+        ? between(0.135, 0.205)
+        : between(0.055, 0.155)
     let angle = 0,
       best = -Infinity
     // In a crowded event use the clearest of a bounded set of directions.
@@ -78,5 +94,5 @@ export function planEvent(products: { key: string }[], solo: boolean, annihilate
     return result
   }
 
-  return { bearing, paths, constituents, crossed, jetAxes, signal }
+  return { bearing, paths, constituents, jetAxes, signal }
 }

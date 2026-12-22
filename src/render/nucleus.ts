@@ -2,6 +2,7 @@ import { layout, type Shape } from './particle-layout'
 import type { assets } from './orbits'
 import * as T from 'three'
 import { plasma } from './plasma'
+import { spirit } from './spirit'
 import { parts, top } from '@logic/formula'
 
 const colors: Record<string, number> = {
@@ -53,7 +54,7 @@ interface PairLayout {
   points: { x: number; y: number; unit: number }[]
 }
 export type ParticleModel = ReturnType<typeof makeModel>
-export function makeModel(key: string, tex: ReturnType<typeof assets>) {
+export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardPath?: string) {
   const field = plasma(tex),
     root = new T.Group(),
     inside = group(root)
@@ -119,6 +120,13 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>) {
     render(open, n, depth, path)
   }
   function render(g: T.Group, n: Shape, depth: number, path = '') {
+    if (path === wildcardPath) {
+      const wildcard = spirit(tex.aura)
+      wildcard.scale.setScalar(n.r * 2)
+      g.add(wildcard)
+      regions.push({ g, r: n.r, key: '', path })
+      return
+    }
     // Empty fields used by the Synth are visual parts, never samples.
     if (n.key === '~') {
       shell(g, n, path)

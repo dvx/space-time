@@ -26,6 +26,21 @@ https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip
 
 These Ogg Vorbis stereo mixes are edits of the following source files. Processing includes trims, fades, filtering, speed and pitch changes, sample reversal, stereo panning, layering and dynamics.
 
+blackout.ogg
+  Freesound field recordings, CC0, with a reversed tail from impact.ogg
+  jessepash, Switch.Big.Power.wav
+  https://freesound.org/people/jessepash/sounds/139970/
+  therover, etincelle-spark.wav
+  https://freesound.org/people/therover/sounds/549878/
+  The_Chemical_Workshop, Taser/High Voltage discharge
+  https://freesound.org/people/The_Chemical_Workshop/sounds/403252/
+  kyles, electric crackle buzz high tension powerline hydro dam.flac
+  https://freesound.org/people/kyles/sounds/637511/
+  Sclolex, highvoltagearc.wav
+  https://freesound.org/people/Sclolex/sounds/210878/
+  el_boss, Zapping - High Voltage Electricity Buzz Isolated
+  https://freesound.org/people/el_boss/sounds/740198/
+
 launch.ogg
   Freesound: 336009
   Sci-Fi Sounds: impactMetal_004, impactMetal_002, laserLarge_001, engineCircular_001, spaceEngineSmall_001, thrusterFire_002, spaceEngineLarge_004

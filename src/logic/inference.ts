@@ -2,14 +2,25 @@ import { parts, top, type Formula } from './formula'
 
 /** Rule identifiers are stored in saved derivations. */
 export type Rule =
-  'pr' | 'ass' | 'dn' | 's' | 'add' | 'adj' | 'mp' | 'mt' | 'mtp' | 'dm' | 'cp' | 'cd' | 'id'
+  'pr' | 'ass' | 'r' | 'dn' | 's' | 'add' | 'adj' | 'mp' | 'mt' | 'mtp' | 'dm' | 'cp' | 'cd' | 'id'
+
+// Distinct tracks may suppose the same formula. Local theorem proofs use no track.
+export interface Dependency {
+  f: Formula
+  track?: number
+}
+
+export function assumptionKey(f: Formula, track?: number) {
+  return track === undefined ? f : track + ':' + f
+}
 
 export interface ProofNode {
   f: Formula
   rule: Rule
   args: ProofNode[]
   assume?: Formula
-  deps: Formula[]
+  track?: number
+  deps: Dependency[]
 }
 
 export function derive(
@@ -17,32 +28,42 @@ export function derive(
   rule: Rule,
   args: ProofNode[] = [],
   assume?: Formula,
+  track?: number,
 ): ProofNode {
-  const dependencies = new Set(rule === 'ass' ? [f] : args.flatMap((node) => node.deps))
-  if (assume !== undefined) dependencies.delete(assume)
-  return { f, rule, args, assume, deps: [...dependencies].sort() }
+  const dependencies = new Map<string, Dependency>()
+  for (const arg of args)
+    for (const dep of arg.deps) dependencies.set(assumptionKey(dep.f, dep.track), dep)
+  if (rule === 'ass') dependencies.set(assumptionKey(f, track), { f, track })
+  if (assume !== undefined) dependencies.delete(assumptionKey(assume, track))
+  const deps = [...dependencies.values()].sort((a, b) => (a.track ?? 0) - (b.track ?? 0))
+  return { f, rule, args, assume, track, deps }
 }
 
-export function assume(formula: Formula): ProofNode {
-  return derive(formula, 'ass')
+export function assume(formula: Formula, track?: number): ProofNode {
+  return derive(formula, 'ass', [], undefined, track)
 }
 
-export function conditionalProof(assumption: Formula, result: ProofNode): ProofNode {
-  return derive(assumption + result.f + '>', 'cd', [result], assumption)
+export function conditionalProof(
+  assumption: Formula,
+  result: ProofNode,
+  track?: number,
+): ProofNode {
+  return derive(assumption + result.f + '>', 'cd', [result], assumption, track)
 }
 
 export function modusPonens(conditional: ProofNode, antecedent: ProofNode): ProofNode {
   return derive(parts(conditional.f)[1], 'mp', [conditional, antecedent])
 }
 
-export type BinaryRule = 'mp' | 'mt' | 'mtp'
+export type BinaryRule = 'mp' | 'mt' | 'mtp' | 'adj'
 
-/** These rules require one compound premise and one matching operand. */
+/** Conclusions for one ordering of the two samples. */
 export function binaryConclusions(
   rule: BinaryRule,
   compound: Formula,
   operand: Formula,
 ): Formula[] {
+  if (rule === 'adj') return [compound + operand + '&']
   if (rule === 'mtp') {
     if (top(compound) !== '|') return []
     const [left, right] = parts(compound)

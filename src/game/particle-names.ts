@@ -2,8 +2,7 @@
 const aliases: Record<string, string> = { P: 'A', Q: 'B', R: 'E', S: 'D', T: 'C' }
 const species: Record<string, string> = { A: 'Rho', B: 'Delta', C: 'Sigma', D: 'Tau', E: 'Lambda' }
 
-// Familiar lab names belong to structures, never to a particular lesson.
-// Keys are postfix. Shells inside a compound are part of its identity.
+// Name generation based on internal structure
 const catalogue: Record<string, string> = {
   'AB>': 'Pion',
   'BE>': 'Kaon',

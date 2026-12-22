@@ -313,6 +313,7 @@ export async function installVessel(
   scene.add(rig, bands, survey, lighting)
   return {
     soft,
+    steelwork: rig,
     power,
     steel: textures[9],
     setMode,

@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#090607" />
-    <title>Spacetime · Theoretical physics</title>
+    <title>Spacetime</title>
     <meta
       name="description"
-      content="Build a particle model. Run the tokamak and find your target in ATLAS."
+      content="Build a particle model. Run the tokamak and find your target in BOOM."
     />
     <link rel="icon" href="/assets/orbit.svg" />
     <link rel="author" href="/sources.txt" />
@@ -41,6 +41,9 @@
       <div id="notice" class="eu-toast" role="status" hidden>
         <span class="eu-toast-msg"></span>
       </div>
+      <div id="completion" class="eu-toast" role="status" hidden>
+        <span class="eu-toast-msg">Experiment complete</span>
+      </div>
       <section id="warning" class="eu-alert" data-variant="emergency" role="alert" hidden>
         <div class="eu-alert-hazard"></div>
         <div class="eu-alert-body">
@@ -53,11 +56,6 @@
       </section>
       <div id="loading" role="status">Loading chamber</div>
     </main>
-    <nav id="modes" aria-label="Experimental methods" hidden>
-      <div id="activeMethod" aria-live="polite"></div>
-      <button id="cd" class="eu-btn">Virtual</button>
-      <button id="id" class="eu-btn"><i class="eclipse" aria-hidden="true"></i>Annihilation</button>
-    </nav>
     <div id="goal">
       <span id="targetLabel">Target</span>
       <div id="clock" aria-label="Experiment countdown">
@@ -68,21 +66,10 @@
         hidden
         title="Collide any particle with a copy that has one more inversion."
       >
-        <i class="eclipse" aria-hidden="true"></i>Annihilation
+        <i class="annihilationIcon" aria-hidden="true"></i>Annihilation
       </div>
       <div id="target"></div>
       <span id="targetName"></span>
-      <span id="method" hidden></span>
-      <div id="targetActions" hidden>
-        <button
-          id="addTarget"
-          aria-controls="builder"
-          title="Use the Synth to set an intermediate target"
-        >
-          + Target
-        </button>
-        <button id="back" title="Cancel the current target">Back</button>
-      </div>
       <div id="targetStack" hidden></div>
     </div>
     <section id="compare" hidden>
@@ -93,7 +80,11 @@
     <aside id="rack" aria-label="Particle collection">
       <div id="palette" class="eu-check-group"></div>
     </aside>
-    <button id="collect" class="eu-btn" data-variant="emergency" hidden>Extract</button>
+    <div id="resultActions" hidden>
+      <span id="destination" hidden></span>
+      <button id="materialize" class="eu-btn" hidden>Materialize</button>
+      <button id="collect" class="eu-btn" data-variant="emergency">Extract</button>
+    </div>
     <footer id="deck">
       <div id="full" hidden></div>
       <nav id="toolbar">
@@ -124,7 +115,7 @@
               step="1"
               value="20"
             />
-            <button id="sound" aria-label="Mute all audio" aria-pressed="false">
+            <button id="sound" aria-label="Mute all audio" aria-pressed="true">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
                 <path
                   fill="none"
@@ -158,18 +149,20 @@
         <button id="cancelTarget">Close Synth</button>
         <button id="saveModel">Save model</button>
         <button id="draftFormula">Check formula</button>
-        <button id="commitTarget" class="primary">Set target</button>
+        <button id="commitTarget" class="primary">Confirm</button>
       </nav>
       <div id="actions">
         <button id="creator" hidden>Synth</button>
         <button id="undo" hidden>Undo</button>
         <button id="clear" hidden>Clear</button>
-        <button id="exit" hidden>Leave experiment</button>
+        <button id="exit" hidden>Leave BOOM</button>
         <button class="primary" id="run" disabled>Run <span lang="ja">実行</span></button>
         <button class="primary" id="next" hidden>Next level</button>
       </div>
       <nav id="inspect" aria-label="Inspect particle" hidden>
-        <button id="inspectTarget" class="primary" hidden>Set target</button>
+        <button id="parentPart" hidden>Up one level</button>
+        <button id="stageSample" hidden>Stage sample</button>
+        <button id="viewExperiment" hidden>View experiment</button>
         <button id="check" aria-expanded="false" aria-controls="full">Check formula</button>
       </nav>
     </footer>

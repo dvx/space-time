@@ -1,6 +1,6 @@
 # Spacetime
 
-- Nucleus is the game. Work on the experimental derivation interaction in `prototypes/derivation/`.
+- Nucleus and its nested derivations live in `src/nucleus/`.
 - Reuse established libraries for capabilities they provide. See `src/logic/verification.ts` for the game adapter to `fitch-js`.
 - Inspect the running game manually in a landscape browser. Mute the inspection session before interacting.
 - Design for landscape with a mouse and keyboard as the primary controls. Phones may use the same layout. Never optimize for, preview, or test in portrait orientation. Never create a portrait layout. Do not add phone-specific designs.

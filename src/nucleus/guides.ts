@@ -1,6 +1,7 @@
 // The three paths are in vessel coordinates. The count of loaded particles
 // determines which channels light up. The vessel hides the far arc.
 import * as T from 'three'
+import { fadeBehindColumn } from './beam'
 import { pos, tint, approach, spacing, type Textures } from '@render/orbits'
 export interface Placement {
   key: string
@@ -86,6 +87,8 @@ export function makeGuides(scene: T.Scene, fx: Textures) {
   }
   // Track count follows the gesture. Keep the incoming sample, guide dots
   // and the existing sample at the same height throughout the split.
+  let showRings = true
+  let fadeAt: number | null = null
   let receiving: number | null = null,
     tracks: Placement[] = [],
     impact: number | null = null,
@@ -113,6 +116,19 @@ export function makeGuides(scene: T.Scene, fx: Textures) {
     render()
   }
   function animate(now: number, still: boolean) {
+    if (fadeAt !== null) {
+      const fade = still ? 1 : T.MathUtils.smoothstep(now - fadeAt, 0, 380)
+      if (fade === 1) {
+        fadeAt = null
+        showRings = false
+      }
+      render()
+      for (const { line, dots } of lanes) {
+        line.material.opacity *= 1 - fade
+        dots.material.opacity *= 1 - fade
+      }
+      return true
+    }
     if (!transition || !root.visible) return false
     const t = still ? 1 : T.MathUtils.smoothstep(now - transition.at, 0, 240)
     y = transition.start.map((from, i) => T.MathUtils.lerp(from, tracks[i]?.lane || 0, t))
@@ -130,7 +146,7 @@ export function makeGuides(scene: T.Scene, fx: Textures) {
     for (const { lane, line, dots } of lanes) {
       const o = items.find((s) => s.lane === lane)
       const entry = lane === receiving
-      line.visible = dots.visible = entry || (b ? lane !== 0 : lane === 0)
+      line.visible = dots.visible = showRings && (entry || (b ? lane !== 0 : lane === 0))
       line.position.y = dots.position.y =
         entry && lane === 0 ? 0 : (y[lane < 0 ? 1 : 0] - lane) * spacing
       const c = entry ? (preview >= 0 ? 0xa2faff : muted) : o ? tint(o.key) : muted
@@ -154,8 +170,19 @@ export function makeGuides(scene: T.Scene, fx: Textures) {
     })
     pos(target, 0, flash.position)
   }
+  fadeBehindColumn(root)
   show()
   return {
+    rings(visible: boolean) {
+      fadeAt = null
+      showRings = visible
+      render()
+    },
+    finish(still: boolean) {
+      if (!showRings) return
+      fadeAt = performance.now()
+      if (still) animate(fadeAt, true)
+    },
     show,
     animate,
     height(lane: number) {

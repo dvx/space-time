@@ -4,6 +4,9 @@ import experiments from './chapter-1.txt?raw'
 
 export interface Level {
   chapter: number
+  chapterTitle: string
+  analysis: boolean
+  superposition: boolean
   number: number
   section: string
   ref: string
@@ -15,24 +18,33 @@ export interface Level {
   atoms: string
   control: string
   workshop: boolean
-  references: Formula[]
-  seeds: Formula[]
   seed?: Formula
   intro: boolean
   virtuals: boolean
-  show: boolean
   annihilation: boolean
 }
 
-// Each row is an exercise. A workshop can have several successive references.
-// A later chapter can reuse a control after its introductory exercise.
+export function isExperiment(level: Level) {
+  return !level.workshop && !level.analysis
+}
+
+// Later exercises inherit the controls introduced in earlier chapters.
 export const levels: Level[] = []
 const controls = new Set<string>()
-for (const [chapter, source] of [introduction, experiments].entries()) {
-  let section = '',
-    number = 0
+let chapter = 0,
+  chapterTitle = '',
+  section = '',
+  number = 0
+for (const source of [introduction, experiments]) {
   for (const line of source.split(/\r?\n/).map((s) => s.trim())) {
     if (!line || line.startsWith('# Reference')) continue
+    if (line.startsWith('## ')) {
+      chapter++
+      chapterTitle = line.slice(3)
+      section = ''
+      number = 0
+      continue
+    }
     if (line.startsWith('#')) {
       section = line.slice(1).trim()
       continue
@@ -41,14 +53,14 @@ for (const [chapter, source] of [introduction, experiments].entries()) {
       .split(';')
       .map((s) => s.trim())
     const givens = inputs ? inputs.split(',').map(parse) : []
-    const references = target.split('/').map(parse),
-      goal = references[0]
-    const seeds = initial ? initial.split('/').map(parse) : []
+    const goal = parse(target)
     const atoms = /[A-E]/.test(goal + givens.join('')) ? 'ABCDE' : 'PQRST'
     if (control) controls.add(control)
-    const workshop = !!seeds.length || control === 'hypothesis'
     levels.push({
       chapter,
+      chapterTitle,
+      analysis: control.startsWith('spin-') || control.startsWith('meta-'),
+      superposition: controls.has('addition'),
       number: ++number,
       section,
       ref,
@@ -59,12 +71,10 @@ for (const [chapter, source] of [introduction, experiments].entries()) {
       requires,
       atoms,
       control,
-      workshop,
-      references,
-      seeds,
-      intro: chapter === 0,
+      workshop: control.startsWith('build-'),
+      seed: initial ? parse(initial) : undefined,
+      intro: !controls.has('virtual'),
       virtuals: controls.has('virtual'),
-      show: chapter === 1,
       annihilation: controls.has('annihilation'),
     })
   }

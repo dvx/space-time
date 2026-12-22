@@ -1,24 +1,26 @@
 # Reference ; name ; givens ; target ; discovery ; required law ; new control
-# Direct
-1.0001 ; Backscatter ; ~B, A->B ; ~A
-
-# Virtual
-1.002  ; Relay ; P->Q, Q->R ; P->R ; ; ; virtual
+## Virtual experiments
+1.101 T1 ; Echo symmetry ; ; A->A ; t1 ; ; virtual
+       ; Under the hypothesis ; A ; B->(A&B)
+1.002  ; Relay ; P->Q, Q->R ; P->R
        ; Virtual backscatter ; A->B ; ~B->~A
 
 # Annihilation
        ; Instability ; A->B, A->~B ; ~A ; ; ; annihilation
 
+# Open experiments
+       ; An open experiment ; A->B, (~B->~A)->C ; C
+       ; A second satellite ; B, C ; (A->B)&(A->C)
+
 # Nested experiments
-       ; Intermediate targets ; A->B, (~B->~A)->C ; C ; ; ; show
        ; Containment ; C->(A->B), A->~B ; C->~A
 
-# Theorems
-1.101 T1 ; Echo symmetry ; ; A->A ; t1
+## Discoveries
 1.102 T2 ; Spectator effect ; ; A->(B->A) ; t2
 1.103 T3 ; Resonant capture ; ; A->((A->B)->B) ; t3
 1.104 T4 ; Cascade transfer ; ; (A->B)->((B->C)->(A->C)) ; t4
 
+## Optional challenges
 # Optional challenges
 1.0002 ; Double reversal ; ~~(P->Q), P ; Q
 1.0003 ; Countercharge ; P, R->~Q, P->Q ; ~R
@@ -26,3 +28,6 @@
 1.001 ; Reversal ; ~Q ; (P->Q)->~P
 1.022 ; Cold injection ; (P->~R)->Q, ~R ; Q ; ; t2
 1.033 ; Long baseline ; Q->P, R->~S, P->R ; Q->~S ; ; t4
+       ; Chain Reaction ; A->B, B->(C->D), C->~D, (B&~C)->E ; A->E
+       ; Feedback ; A->B, B->(C->D), C->~D, (B&~C)->(B->E) ; A->E
+       ; The missing Bond ; A, A->B, (A&B)->C ; C

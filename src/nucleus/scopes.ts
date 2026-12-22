@@ -1,145 +1,311 @@
-// A frame owns its temporary collection. Only the proof of its target can
-// cross the boundary back into the previous experiment.
+// The saved steps rebuild the whole tree. Only the selected path drives the lab.
 import { parts, opposite, isFormula, type Formula } from '@logic/formula'
-import { identity as tag, type Lab, type Particle } from '@game/reactions'
+import { identity as tag, type Lab, type Particle, type ReactionFrame } from '@game/reactions'
 import type { Level } from './levels'
 
 export type Collection = Map<string, Particle>
 export type RunMode = 'solo' | 'collision'
+type Method = 'id' | 'cd'
+export interface Suggestion {
+  kind: Method
+  f: Formula
+  target: Formula
+}
+
 export type Step =
-  | ['mode', 'id' | 'cd']
-  | ['show', Formula]
+  | ['focus', number]
+  | ['reopen']
+  | ['mode', Method]
+  | ['assume', Formula]
+  | ['return', string]
   | [RunMode, string, string | null, string]
+  | ['add', string, Formula, 0 | 1]
   | ['t1' | 't2' | 't3', string | null, Formula]
 
 interface FrameInfo {
+  id: number
+  parent: number | null
+  children: Branch[]
+  depth: number
   target: Formula
-  at: number
-  prior: Collection
+  result?: Particle
+  returns: { node: Particle; end: number }[]
+  samples: Collection
+  archived: boolean
+  // Unwrapped degrees along the orbit.
+  start: number
+  head: number
+  end: number | null
 }
-type Branch = FrameInfo &
-  (
-    | { kind: 'show'; goal: Formula; assumption: null }
-    | { kind: 'id'; goal: null; assumption: Particle }
-    | { kind: 'cd'; goal: Formula; assumption: Particle }
-  )
-type Root = { kind: 'normal'; goal: Formula; target: Formula; assumption: null; at?: never }
+type Condition =
+  | { kind: 'id'; goal: null; assumption: Particle }
+  | { kind: 'cd'; goal: Formula; assumption: Particle; openEnded?: boolean }
+type Branch = FrameInfo & { at: number; parent: number } & Condition
+type Root = FrameInfo & { kind: 'normal'; goal: Formula; assumption: null; at?: never }
 export type Frame = Root | Branch
 
 export interface Change {
   opened?: Branch
-  closed: Branch[]
+  focused?: boolean
+  closed?: Branch
   node: Particle | null
-  product?: Particle
   duplicate?: boolean
 }
 
+export const bend = 4
+const free = (frame: Frame) => frame.kind === 'cd' && !!frame.openEnded
+
+function subtree(top: Frame) {
+  const pending = [top]
+  for (const frame of pending) {
+    for (const child of frame.children) if (!child.archived) pending.push(child)
+  }
+  return pending
+}
+
 export function experiment(level: Level, lab: Lab, inventory: Collection) {
-  const frames: Frame[] = [
-    { kind: 'normal', goal: level.goal, target: level.goal, assumption: null },
-  ]
+  const root: Root = {
+    kind: 'normal',
+    goal: level.goal,
+    target: level.goal,
+    assumption: null,
+    id: 0,
+    parent: null,
+    children: [],
+    returns: [],
+    depth: 0,
+    start: 0,
+    head: 0,
+    end: null,
+    archived: false,
+    samples: new Map(lab.starting.map((p) => [tag(p), p])),
+  }
+  const tracks: Frame[] = [root]
+  const frames: Frame[] = [root]
   const current = () => frames[frames.length - 1]
-  const complete = () => frames.length === 1 && inventory.has(level.goal)
-  function restore(source: Iterable<[string, Particle]>) {
+  // A sample can itself be the target. Only extraction finishes the experiment.
+  const complete = () => !!root.result
+
+  // Keep the collection object shared with the palette and discoveries panel.
+  function restore() {
     inventory.clear()
-    for (const [id, p] of source) inventory.set(id, p)
+    for (const [id, sample] of current().samples) inventory.set(id, sample)
   }
-  restore(lab.starting.map((p) => [tag(p), p]))
-  function canShow(f: Formula) {
-    return (
-      level.show &&
-      isFormula(f) &&
-      lab.fits(f) &&
-      !frames.some((fr) => fr.goal === f) &&
-      ![...inventory.values()].some((p) => p.f === f)
-    )
+  restore()
+
+  function focus(id: number): Change | null {
+    if (!Number.isInteger(id)) return null
+    const selected = tracks[id]
+    if (!selected || selected.archived) return null
+    frames.length = 0
+    let frame = selected
+    while (frame.parent !== null) {
+      frames.push(frame)
+      frame = tracks[frame.parent]
+    }
+    frames.push(root)
+    frames.reverse()
+    restore()
+    return { focused: true, node: null }
   }
-  function open(kind: Branch['kind'], shape: Formula | null, at: number): Change | null {
-    const target = kind === 'show' ? shape : current().goal
-    if (!target) return null
-    const scope = { target, at, prior: new Map(inventory) }
-    let frame: Branch
-    if (kind === 'cd' && level.virtuals && target.endsWith('>')) {
-      const [x, goal] = parts(target)
-      const assumption = lab.assume(x)
-      if (!assumption) return null
-      frame = { ...scope, kind, goal, assumption }
-    } else if (kind === 'id' && level.annihilation) {
-      const assumption = lab.assume(opposite(target))
-      if (!assumption) return null
-      frame = { ...scope, kind, goal: null, assumption }
-    } else if (kind === 'show' && canShow(target)) {
-      frame = { ...scope, kind, goal: target, assumption: null }
-    } else return null
+
+  // An empty run suggests assumptions for the current target. The player
+  // can also supply any formula and choose its consequence later.
+  function empty(): Suggestion[] {
+    const frame = current()
+    const target = frame.goal
+    if (!level.virtuals || complete() || !target || free(frame)) return []
+    const suggestions: Suggestion[] = []
+    if (target.endsWith('>')) suggestions.push({ kind: 'cd', f: parts(target)[0], target })
+    if (level.annihilation && lab.fits(opposite(target)))
+      suggestions.push({ kind: 'id', f: opposite(target), target })
+    return suggestions
+  }
+
+  function canAssume(f: Formula) {
+    // Reserve space for at least a single-particle satellite.
+    return !complete() && level.virtuals && isFormula(f) && lab.fits(f, true)
+  }
+
+  function fork(mode: Condition, target: Formula, at: number): Change {
+    const parent = current()
+    const frame: Branch = {
+      ...mode,
+      id: tracks.length,
+      parent: parent.id,
+      children: [],
+      returns: [],
+      depth: frames.length,
+      target,
+      at,
+      start: parent.head,
+      head: parent.head + bend + 1,
+      end: null,
+      archived: false,
+      samples: new Map(inventory),
+    }
+    parent.head = frame.head
+    parent.children.push(frame)
+    tracks.push(frame)
     frames.push(frame)
     const { assumption } = frame
-    if (assumption) inventory.set(tag(assumption), assumption)
-    return { opened: frame, closed: [], node: assumption }
+    frame.samples.set(tag(assumption), assumption)
+    restore()
+    return { opened: frame, node: assumption }
   }
+
+  function open(kind: Method, at: number) {
+    const suggestion = empty().find((entry) => entry.kind === kind)
+    if (!suggestion) return null
+    const { f, target } = suggestion
+    const assumption = lab.assume(f, tracks.length)
+    if (!assumption) return null
+    return kind === 'cd'
+      ? fork({ kind, goal: parts(target)[1], assumption }, target, at)
+      : fork({ kind, goal: null, assumption }, target, at)
+  }
+
+  // A visit leaves the old join intact until work resumes on that path.
+  function reopen() {
+    let changed = false
+    for (const frame of frames) {
+      if (frame.end === null) continue
+      frame.head = frame.end + 1
+      frame.end = null
+      changed = true
+    }
+    return changed ? { node: null } : null
+  }
+
+  function resonance(id: string) {
+    const frame = current()
+    const sample = inventory.get(id)
+    if (complete() || !frame.assumption || !sample) return null
+    return lab.close(frame.assumption, sample)
+  }
+
+  function canSuperpose(base: Particle) {
+    return (
+      !complete() &&
+      level.superposition &&
+      inventory.get(tag(base)) === base &&
+      lab.fits(base.f, true)
+    )
+  }
+
+  function superpose(base: Particle, model: Formula, side: 0 | 1) {
+    return canSuperpose(base) ? lab.superpose(base, model, side) : null
+  }
+
   function react(method: RunMode, a: string, b?: string | null) {
-    // The detector sees every distinct product, even on a repeated run.
-    const result = lab.react(inventory.get(a), b ? inventory.get(b) : undefined, method, current())
+    const frame = current()
+    let reaction: ReactionFrame | undefined
+    if (frame.kind === 'id') reaction = frame
+    else if (level.annihilation && frame.kind === 'cd') {
+      const target = opposite(frame.assumption.f)
+      if (lab.fits(target)) reaction = { kind: 'id', assumption: frame.assumption, target }
+    }
+    const result = lab.react(inventory.get(a), b ? inventory.get(b) : undefined, method, reaction)
     return { ...result, mode: method, inputs: b ? [a, b] : [a] }
   }
-  // Validate the entire return path before mutating the active collection.
-  function accept(
-    product: Particle | null | undefined,
-    annihilated = false,
-    extracted = false,
-  ): Change | null {
-    if (!product) return null
-    let node = product
-    const closed: Branch[] = []
-    for (let i = frames.length - 1; i > 0; i--) {
-      const fr = frames[i]
-      if (fr.kind === 'normal') break
-      if (fr.kind === 'id') {
-        if (
-          !annihilated ||
-          node.rule !== 'id' ||
-          node.f !== fr.target ||
-          node.assume !== fr.assumption.f
-        )
-          break
-      } else if (fr.goal !== node.f) break
-      annihilated = false
-      if (fr.kind === 'cd') {
-        const result = lab.close(fr.assumption, node)
-        if (!result) return null
-        node = result
-      }
-      closed.push(fr)
+
+  // Share an established result only with tracks below its destination.
+  function publish(node: Particle) {
+    const recipient = current()
+    const id = tag(node)
+    if (recipient === root && node.f === level.goal) root.result = node
+    for (const frame of subtree(recipient)) {
+      if (!frame.samples.has(id)) frame.samples.set(id, node)
     }
-    // Extracting a known result spends the run without replacing its proof.
-    // Check this last so repetition can still close a Virtual experiment.
+    restore()
+  }
+
+  function accept(node: Particle | null | undefined): Change | null {
+    if (!node) return null
     const prior = inventory.get(tag(node))
-    if (!closed.length && prior) {
-      return extracted ? { node: prior, product, closed, duplicate: true } : null
-    }
-    if (closed.length) {
-      frames.splice(-closed.length)
-      restore(closed[closed.length - 1].prior)
-    }
-    inventory.set(tag(node), node)
-    return { node, product, closed }
+    if (prior && (current() !== root || node.f !== level.goal))
+      return { node: prior, duplicate: true }
+    reopen()
+    current().head += 2
+    publish(node)
+    return { node }
   }
-  function apply(step: Step, at: number): Change | null {
-    if (complete()) return null
-    const [op, a, b, id] = step
-    if (op === 'mode') return open(a, null, at)
-    if (op === 'show') return open('show', a, at)
-    if (op === 'solo' || op === 'collision') {
-      const row = react(op, a, b)
-      return accept(
-        row.products.find((p) => tag(p) === id),
-        row.annihilated,
-        true,
+
+  // A single discharge crosses exactly one fork, even if it meets another goal.
+  function discharge(node: Particle | null): Change | null {
+    const frame = current()
+    if (!node || !frame.assumption || node.track !== frame.id) return null
+    if (
+      !node.deps.every((dep) =>
+        frames.some((f) => f !== frame && f.id === dep.track && f.assumption?.f === dep.f),
       )
+    )
+      return null
+
+    reopen()
+    frames.pop()
+    const parent = current()
+    frame.head += 2
+    frame.end = Math.max(frame.head, parent.head) + bend
+    parent.head = frame.end + 1
+    frame.result = node
+    frame.returns.push({ node, end: frame.end })
+    if (node.rule === 'id') {
+      for (const branch of subtree(frame)) branch.archived = true
+    } else if (frame.kind === 'cd' && frame.target === node.f) {
+      // The suggested experiment is finished. Further work is unrestricted.
+      frame.openEnded = true
+      frame.target = frame.goal = frame.assumption.f
     }
-    if (!b) return null
-    return accept(lab.apply(op, a ? inventory.get(a) : null, b), false)
+    publish(node)
+    return { closed: frame, node }
   }
-  return { frames, current, complete, canShow, react, apply }
+
+  function loaded(method: RunMode, a: string, b: string | null) {
+    return (
+      inventory.has(a) &&
+      (method === 'solo' ? b === null : method === 'collision' && !!b && inventory.has(b))
+    )
+  }
+
+  function apply(step: Step, at: number): Change | null {
+    if (!Array.isArray(step) || complete()) return null
+    if (step[0] === 'reopen') return reopen()
+    if (step[0] === 'add') {
+      const [, id, model, side] = step
+      const base = inventory.get(id)
+      return base ? accept(superpose(base, model, side)) : null
+    }
+    const [op, a, b, id] = step
+    if (op === 'focus') return focus(a)
+    if (op === 'mode') return open(a, at)
+    if (op === 'assume') {
+      const assumption = canAssume(a) && lab.assume(a, tracks.length)
+      return assumption ? fork({ kind: 'cd', goal: a, assumption, openEnded: true }, a, at) : null
+    }
+    if (op === 'return') return discharge(resonance(a))
+    if (op === 'solo' || op === 'collision') {
+      if (!loaded(op, a, b)) return null
+      const row = react(op, a, b)
+      const product = row.products.find((p) => tag(p) === id)
+      return row.annihilated ? discharge(product ?? null) : accept(product)
+    }
+    if (!b || (op !== 't1' && op !== 't2' && op !== 't3')) return null
+    return accept(lab.apply(op, a ? inventory.get(a) : null, b))
+  }
+  return {
+    frames,
+    tracks,
+    current,
+    complete,
+    empty,
+    canSuperpose,
+    canAssume,
+    resonance,
+    superpose,
+    react,
+    apply,
+  }
 }
 
 export type Experiment = ReturnType<typeof experiment>

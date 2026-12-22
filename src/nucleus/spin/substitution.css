@@ -1,0 +1,36 @@
+.spin-ui.substitution {
+  .example {
+    position: fixed;
+    left: 50%;
+    top: 39.1vh;
+    translate: -50% -50%;
+    width: calc(var(--radius) * 2.54);
+    height: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .sample {
+    position: absolute;
+    top: calc(var(--radius) + 18px);
+    translate: -50% 0;
+    white-space: nowrap;
+    font-size: 15px;
+  }
+  .sample:first-child {
+    left: 0;
+  }
+  .sample:last-child {
+    left: 100%;
+  }
+  .relation {
+    font-size: clamp(22px, 3.4vh, 38px);
+  }
+  button.trayHit {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  button.trayHit:active {
+    cursor: grabbing;
+  }
+}

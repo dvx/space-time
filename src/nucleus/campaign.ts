@@ -1,19 +1,20 @@
 import { levels } from './levels'
 import type { Step } from './scopes'
 import type { Formula } from '@logic/formula'
+import type { SpinProgress } from './spin/lessons'
 
-const saveName = 'spacetime.training.1'
+// Lesson indices and the meaning of branch extractions changed.
+const saveName = 'spacetime.matter.4'
 export interface Progress {
   runs: number
   steps: Step[]
   solved: boolean
-  stage?: number
   model?: Formula
+  spin?: SpinProgress
 }
 export const fresh = (): Progress => ({ runs: 0, steps: [], solved: false })
 
 interface Campaign {
-  version: number
   index: number
   states: Record<number, Progress>
   best: Record<number, number>
@@ -22,41 +23,32 @@ interface Campaign {
   models?: Formula[]
 }
 
-// The first campaign had five lab exercises. Its sixth, Resonance,
-// is the same experiment as Resonant transfer in the new sequence.
-function migrate(saved: Campaign): Campaign {
-  if (saved.version === 2) return saved
-  const position = (i: number) => [0, 4, 1, 2, 3, 9][i] ?? i + 6
-  const move = <T>(rows?: Record<string, T>): Record<string, T> =>
-    Object.fromEntries(
-      Object.entries(rows || {}).map(([k, v]) => [
-        k.replace(/^\d+/, (digits) => String(position(Number(digits)))),
-        v,
-      ]),
-    )
-  return {
-    ...saved,
-    version: 2,
-    index: position(saved.index),
-    states: move(saved.states),
-    best: move(saved.best),
-    seen: move(saved.seen),
-  }
-}
-
 function load(): Campaign {
   try {
     const raw = localStorage.getItem(saveName)
     const saved: Campaign | null = raw && JSON.parse(raw)
-    if (saved?.states && saved.best && levels[saved.index]) return migrate(saved)
+    if (saved?.states && saved.best && levels[saved.index]) return saved
   } catch {
-    // Storage may be unavailable, or an older save may be incomplete.
+    // Storage may be unavailable.
   }
-  return { version: 2, index: 0, states: {}, best: {} }
+  return { index: 0, states: {}, best: {} }
 }
 
 export const campaign = load()
 export const unlocks = new Set<string>()
+levels.forEach((level, index) => {
+  if (level.unlock && campaign.best[index] != null) unlocks.add(level.unlock)
+})
+
+export function completeLevel(index: number) {
+  const progress = campaign.states[index]
+  const { unlock } = levels[index]
+  progress.solved = true
+  campaign.best[index] = Math.min(campaign.best[index] ?? Infinity, progress.runs)
+  if (unlock) unlocks.add(unlock)
+  persist()
+}
+
 export function gate(i: number) {
   const requirement = levels[i].requires
   return requirement && !unlocks.has(requirement)
@@ -64,14 +56,9 @@ export function gate(i: number) {
     : null
 }
 
-let retiredSave = false
 export function persist() {
   try {
     localStorage.setItem(saveName, JSON.stringify(campaign))
-    if (!retiredSave) {
-      localStorage.removeItem('spacetime.chapter1.2')
-      retiredSave = true
-    }
   } catch {
     // The current campaign remains playable in memory.
   }

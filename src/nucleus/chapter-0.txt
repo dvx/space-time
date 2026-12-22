@@ -1,17 +1,39 @@
-# Theoretical physics
-# Reference ; name ; samples ; model or target (successive models separated by /) ; law ; prerequisite ; lesson ; starting models
- ; First principles ; ; ~~A ; ; ; inversion ; A
- ; Hypothesis ; ; ~~A ; ; ; hypothesis
-# The accelerator
+﻿# Reference ; name ; samples ; model or target ; law ; prerequisite ; control ; seed
+## Matter
+ ; Elementary particles ; ; A ; ; ; build-atom
+ ; Inversion ; ; ~A ; ; ; build-shell ; A
+ ; Bond ; ; A&B ; ; ; build-bond ; A
+ ; Superposition ; ; A|B ; ; ; build-superposition ; A
+ ; Resonance ; ; A->B ; ; ; build-resonance ; A
+## Structure
+ ; Inside the Bond ; ; (~A)&B ; ; ; build-inner ; A
+ ; Around the Bond ; ; ~(A&B) ; ; ; build-outer ; A
+ ; A larger nucleus ; ; (A&B)->C ; ; ; build-nucleus ; A&B
+## Spin
+ ; Spin ; ; A ; ; ; spin-atom
+## Spin analysis
+ ; One shell at a time ; ; ~~A ; ; ; spin-inversion
+ ; Spin of a Bond ; ; A&B ; ; ; spin-bond
+ ; Inner structure ; ; (~A)&B ; ; ; spin-nested
+ ; Spin of a Superposition ; ; A|B ; ; ; spin-superposition
+ ; Spin of a Resonance ; ; A->B ; ; ; spin-resonance
+## Experimentation
  ; First light ; A ; ~~A ; ; ; beam
- ; Double inversion ; ~~A ; A ; dn ; ; reversal
-# Particle structure
- ; Resonance ; ; A->B ; ; ; satellite ; A->B
- ; Bond ; ; A&B ; ; ; bond ; A->B
- ; Superposition ; ; A|B ; ; ; superposition ; A&B
- ; Internal structure ; ; (~A)->B / ~(A->B) / (A&B)->C ; ; ; structure ; A->B / A->B / A&B
-# Experiments
+ ; Recirculation ; A ; A ; ; ; recirculate
+ ; Reversal of a reaction ; ~~A ; A ; ; ; reversal
+ ; Successive reactions ; A ; ~~~~A ; ; ; repeat
+ ; Another sample ; B ; ~~B ; ; ; generalize
+## Rules of interaction
+ ; Double inversion ; B, ~B, ~~B ; ~~~B ; dn ; ; meta-inversion
+# Bonds
+ ; Making a Bond ; A, B ; A&B ; ; ; combine
  ; Separation ; A&B ; B ; ; ; separation
- ; Resonant transfer ; A, A->B ; B
+ ; Substituting a Bond ; A, A&B, B ; ~~(A&B) ; ; ; meta-bond
+ ; Rearrangement ; A&B ; B&A
+# Superpositions
+ ; Making a Superposition ; A ; A|B ; ; ; addition
  ; Resolution ; A|B, ~A ; B
+# Resonances
+ ; Resonant transfer ; A, A->B ; B
+1.0001 ; Backscatter ; ~B, A->B ; ~A
  ; Isolation ; A&C, A->~B, B|D ; D

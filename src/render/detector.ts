@@ -1,8 +1,11 @@
-import { planEvent, between, pick, positive } from './detector-layout'
+import { planEvent, between, pick, positive, type DetectorProduct } from './detector-layout'
 import * as T from 'three'
 import { nucleus, tint, type assets } from './orbits'
 import { top } from '@logic/formula'
 import { dissolve } from './dissolve'
+import { spirit } from './spirit'
+
+export type { DetectorProduct }
 
 const TAU = Math.PI * 2,
   clamp = (x: number) => Math.min(1, Math.max(0, x))
@@ -23,16 +26,12 @@ const hue = (c: T.ColorRepresentation) => new T.Color(c)
 const steps = 36
 
 // Generate one layout per collision.
-type TrackId = number | 'center'
 type Emitter = ReturnType<typeof nucleus>
 interface Track {
   id: number
-  stable: boolean
+  hit: DetectorHit
   hot: boolean
   stem: boolean
-  product: number
-  index: number
-  key: string | null
   curve: T.Vector3[]
   c: T.Color
   alpha: number
@@ -45,35 +44,21 @@ interface Track {
   spark?: T.Sprite
 }
 interface EventGroup {
-  ids: TrackId[]
-  fork?: boolean
-  resolved?: boolean
-  result?: Emitter
+  result: Emitter
   splitAt?: number
   marker?: T.Group
-}
-interface DetectorProduct {
-  key: string
-  virtual?: boolean
 }
 interface DetectorFrame {
   t: number
   orbit: T.Quaternion
   w: number
   h: number
-  hover?: TrackId | null
-  selected?: TrackId[]
+  hover?: DetectorHit | null
   origin?: { x: number; y: number } | null
   margin?: number
 }
 export interface DetectorHit {
-  id: TrackId
-  stable: boolean
-  product: number
-  index: number
-  key: string | null
-  x: number
-  y: number
+  product: number | null
 }
 // Hit testing uses the projected detector tracks.
 export function makeDetector(
@@ -117,11 +102,7 @@ export function makeDetector(
   const rand = Math.random
   const solo = mode === 'solo'
   const outgoing = annihilated ? [] : products
-  const { bearing, paths, constituents, crossed, jetAxes, signal } = planEvent(
-    products,
-    solo,
-    annihilated,
-  )
+  const { bearing, paths, constituents, jetAxes, signal } = planEvent(products, solo, annihilated)
   // Readout cells brighten around jet intersections.
   const cells: {
     r: number
@@ -270,18 +251,16 @@ export function makeDetector(
     curve: T.Vector3[],
     color: T.ColorRepresentation,
     alpha: number,
-    kind: string,
+    kind: 'stem' | 'product' | 'hot' | 'fragment',
     life: number,
     delay: number,
+    hit: DetectorHit = { product: null },
   ): Track {
     const o = {
       id: tracks.length,
-      stable: kind === 'product',
+      hit,
       hot: kind === 'hot',
       stem: kind === 'stem',
-      product: -1,
-      index: -1,
-      key: null,
       curve,
       c: hue(color),
       alpha,
@@ -302,7 +281,7 @@ export function makeDetector(
     pitch: number,
     color: number,
     alpha: number,
-    kind = 'fragment',
+    kind: 'fragment' | 'hot' = 'fragment',
   ) {
     const curve = [],
       depthWave = between(-0.04, 0.04)
@@ -402,12 +381,18 @@ export function makeDetector(
     parent.add(cloud)
   }
   function emitter(key: string, virtual = false) {
-    const node = nucleus(positive(key), fx, virtual)
+    const node = new T.Group()
+    const shape = key ? nucleus(positive(key), fx, virtual) : spirit(fx.aura, true)
+    if (!key) shape.scale.setScalar(2.18)
+    node.add(shape)
     if (top(key) === '~') halo(node)
+    node.userData.key = key
+    node.userData.highlight = shape.userData.highlight
     node.renderOrder = 3
     event.add(node)
     return node
   }
+  const armColor = (key: string) => (key ? tint(positive(key)) : 0xbec4c9)
   function bridge(from: T.Vector3, to: T.Vector3, bend: number, lift: number) {
     // Anchor both ends at their measured positions.
     const side = new T.Vector3(from.y - to.y, to.x - from.x, 0).normalize().multiplyScalar(bend)
@@ -421,27 +406,30 @@ export function makeDetector(
     })
   }
   const start = new T.Vector3()
-  const remnant =
-    annihilated && products.length ? emitter(products[0].key, products[0].virtual) : null
+  const remnant = annihilated && products.length ? emitter(products[0].key) : null
   const center = new T.Vector2()
+  const centerHit = { product: 0 }
   let hitRadius = 0
-  if (remnant) groups.push({ ids: ['center'], result: remnant })
-  outgoing.forEach(({ key, virtual }, i) => {
+  if (remnant) groups.push({ result: remnant })
+  outgoing.forEach(({ key, virtual, destinationColor }, i) => {
     const pair = constituents[i],
       fork = pair.length === 2
     const { angle, ends, dir, flip } = paths[i]
     const distance = between(0.295, 0.445)
     const vertex = fork ? radial(distance, angle, between(0.135, 0.3) * dir) : start
     const splitAt = fork ? distance * 0.85 : 0.018
-    const g: EventGroup = { ids: [], fork, resolved: false }
+    // Every part of a fork returns the same hit, even when two products share an arm color.
+    const hit = { product: i }
+    const g: EventGroup = { result: emitter(key, virtual) }
     if (fork) {
       const stem = register(
         bridge(start, vertex, between(-0.03, 0.03), between(-0.055, 0.055)),
-        top(key) === '~' ? 0xffca5c : 0xb0e9ff,
+        destinationColor ?? (top(key) === '~' ? 0xffca5c : 0xb0e9ff),
         0.82,
         'stem',
         splitAt,
         0.013,
+        hit,
       )
       const mark = new T.Group()
       mark.add(sprite(fx.aura, stem.c), sprite(fx.glint, 0xd9f7ff))
@@ -452,52 +440,50 @@ export function makeDetector(
       event.add(mark)
       g.marker = mark
       g.splitAt = splitAt
-      g.result = emitter(key, virtual)
       g.result.position.copy(vertex)
       g.result.scale.setScalar(0.073)
       g.result.visible = false
     }
-    const keys = fork ? pair : [key]
-    for (const [j, child] of keys.entries()) {
+    const endRadius = between(0.762, 0.854)
+    for (const [j, child] of pair.entries()) {
       const side = (j === 0 ? -1 : 1) * flip
-      const depth = crossed
-        ? between(0.32, 0.5) * dir + side * 0.07
-        : fork
-          ? vertex.z + side * between(0.23, 0.43)
-          : between(0.16, 0.52) * dir
+      const depth = fork ? vertex.z + side * between(0.23, 0.43) : between(0.16, 0.52) * dir
       // Keep live tips in the gap between the two readout bands.
-      const end = radial(between(0.762, 0.854) * (1 - depth / radius), ends[j], depth)
+      const end = radial(endRadius * (1 - depth / radius), ends[j], depth)
       const path = bridge(vertex, end, between(0.012, 0.067) * side * dir, between(-0.09, 0.09))
-      const o = register(path, tint(positive(child)), 0.99, 'product', 1, splitAt)
-      o.key = child
-      o.index = j
-      o.product = i
-      o.tip = emitter(child, virtual)
+      const o = register(
+        path,
+        destinationColor ?? armColor(child),
+        0.99,
+        'product',
+        1,
+        splitAt,
+        hit,
+      )
+      o.tip = fork ? emitter(child) : g.result
       o.tip.visible = false
       o.spark = sprite(fx.glint, 0xe2faff)
       o.spark.visible = false
-      g.ids.push(o.id)
-      if (!fork) g.result = o.tip
     }
     groups.push(g)
   })
-  function group(i: number) {
-    return groups[i]?.ids.slice() || []
+  const unresolved = products.some(({ key, parts }) => !key || parts?.includes(''))
+  function hasWildcards() {
+    return unresolved
   }
   function resolve(i: number | null) {
     for (const [j, g] of groups.entries()) {
-      g.resolved = j === i
-      if (g.fork && g.marker && g.result) {
-        g.result.visible = g.resolved
+      if (g.marker) {
+        g.result.visible = j === i
         g.result.quaternion.copy(camera.quaternion)
-        g.marker.visible = !g.resolved
+        g.marker.visible = j !== i
       }
     }
     return i == null ? null : (groups[i]?.result ?? null)
   }
   // Place deposits at layer intersections.
-  for (const { curve, hot, stable } of tracks) {
-    if (!(hot || stable)) continue
+  for (const { curve, hot, hit } of tracks) {
+    if (!hot && hit.product == null) continue
     for (const r of [0.581, 0.617, 0.681, 0.945]) {
       const p = curve.find((q) => Math.hypot(q.x, q.y) >= r)
       if (!p) continue
@@ -597,10 +583,9 @@ export function makeDetector(
   dots.frustumCulled = false
   event.add(traces, dots)
   // The few energetic branches have a fine bright centre and wider falloff.
-  const accents = tracks.filter((o) => o.hot || o.stable || o.stem)
-  const ribbons = buffer(
-    (accents.length + 1 + groups.reduce((n, g) => n + g.ids.length, 0)) * steps * 6,
-  )
+  const accents = tracks.filter((o) => o.hot || o.hit.product != null)
+  // A hovered fork adds one bright core along its stem and each arm.
+  const ribbons = buffer((accents.length + 3) * steps * 6)
   const mesh = new T.Mesh(
     ribbons.g,
     new T.MeshBasicMaterial({ ...luminous, vertexColors: true, side: T.DoubleSide }),
@@ -639,16 +624,7 @@ export function makeDetector(
     tip = sprite(fx.aura, 0xcafdff)
   const matrix = new T.Matrix4(),
     v = new T.Vector3()
-  function update({
-    t,
-    orbit,
-    w,
-    h,
-    hover = null,
-    selected = [],
-    origin = null,
-    margin = 0,
-  }: DetectorFrame) {
+  function update({ t, orbit, w, h, hover = null, origin = null, margin = 0 }: DetectorFrame) {
     t = clamp(t)
     const pull = smooth(t / 0.51),
       dark = smooth(t / 0.166)
@@ -678,10 +654,7 @@ export function makeDetector(
       dest.set((1 + v.x) * w * 0.5, (1 - v.y) * h * 0.5)
     }
     burn?.(t)
-    const picking =
-      selected.length > 0 ||
-      hover === 'center' ||
-      (typeof hover === 'number' && tracks[hover]?.stable)
+    const picking = hover?.product != null
     bands.scale.setScalar(0.44 + 0.56 * smooth(t / 0.53))
     const dim = annihilated ? 1 - 0.66 * smooth((t - 0.44) / 0.39) : 1
     readout.material.opacity = (picking ? 0.61 : 0.91) * smooth((t - 0.145) / 0.38) * dim
@@ -706,7 +679,7 @@ export function makeDetector(
       }
       remnant.quaternion.copy(camera.quaternion)
       remnant.scale.setScalar((0.09 * distance) / radius)
-      remnant.userData.highlight(hover === 'center')
+      remnant.userData.highlight?.(hover === centerHit)
       project(remnant.position, center)
       hitRadius = Math.max(
         28,
@@ -716,20 +689,21 @@ export function makeDetector(
       if (t === 1) return
     }
     let extra = accents.length
-    for (const g of groups)
-      if (g.fork && g.marker && g.result && g.splitAt != null) {
-        g.marker.visible = !g.resolved && t > g.splitAt - 0.018
-        g.marker.scale.setScalar(0.037 * smooth((t - g.splitAt + 0.018) / 0.07))
+    for (const [i, g] of groups.entries())
+      if (g.marker && g.splitAt != null) {
+        g.marker.visible = !g.result.visible && t > g.splitAt - 0.018
+        const size = hover?.product === i ? 0.054 : 0.037
+        g.marker.scale.setScalar(size * smooth((t - g.splitAt + 0.018) / 0.07))
         g.marker.quaternion.copy(camera.quaternion)
         g.result.quaternion.copy(camera.quaternion)
       }
     for (const o of tracks) {
-      const { curve, id, stable, hot, stem, c, life, delay, point, projected } = o
+      const { curve, id, hot, stem, c, life, delay, point, projected } = o
+      const stable = o.hit.product != null
       const u = clamp((t - delay) / (life - delay))
-      const progress = stable || stem ? 1 - (1 - u) ** 1.55 : 1 - (1 - u) ** 2
-      const fade = stable ? 1 : 1 - smooth((t - life * 0.78) / 0.24)
-      const chosen = stable && selected.includes(id)
-      const bright = hover === id
+      const progress = stable ? 1 - (1 - u) ** 1.55 : 1 - (1 - u) ** 2
+      const fade = stable && !stem ? 1 : 1 - smooth((t - life * 0.78) / 0.24)
+      const bright = hover === o.hit
       const f = progress * steps
       const n = Math.ceil(f)
       o.active = n
@@ -743,8 +717,7 @@ export function makeDetector(
         c.b,
         Math.min(u * 18, 1) * fade * (hot ? 1 : stable ? 0.22 : 0.44),
       )
-      const intensity =
-        o.alpha * (bright || stable || stem ? 1 : (picking ? 0.39 : 0.75) + 0.25 * fade)
+      const intensity = o.alpha * (bright || stable ? 1 : (picking ? 0.39 : 0.75) + 0.25 * fade)
       for (let j = 0; j < n; j++) {
         const a = curve[j],
           b = j === n - 1 ? point : curve[j + 1]
@@ -762,28 +735,29 @@ export function makeDetector(
         o.tip.position.copy(point)
         o.tip.quaternion.copy(camera.quaternion)
         o.tip.scale.setScalar((0.043 + 0.035 * smooth(u / 0.75)) * smooth(u / 0.18))
-        o.tip.userData.highlight(bright || chosen)
-        o.spark.visible = chosen
-        if (chosen) {
+        o.tip.userData.highlight?.(bright)
+        o.spark.visible = bright && !!o.tip.userData.key
+        if (o.spark.visible) {
           o.spark.position.copy(point)
           o.spark.scale.set(0.24, 0.32, 1)
           o.spark.material.rotation = Math.PI * 0.26
-          o.spark.material.opacity = 0.85
-          ribbon(o, extra++, 0.0037, 0.95)
+          o.spark.material.opacity = 0.55
         }
       }
-      if (bright && !chosen && n) {
-        ribbon(o, extra++, stable ? 0.0035 : 0.0023, stable ? 0.88 : 0.56)
+      if (bright && n) {
+        ribbon(o, extra++, stable ? 0.0035 : 0.0023, stable ? 0.78 : 0.56)
+      }
+      if (bright && !stable) {
         tip.visible = true
         tip.position.copy(point)
-        tip.scale.setScalar(stable ? 0.16 : 0.075)
-        tip.material.opacity = stable ? 0.28 : 0.62
+        tip.scale.setScalar(0.075)
+        tip.material.opacity = 0.62
       }
     }
     accents.forEach((o, j) => {
-      const marked = o.stable && selected.includes(o.id)
-      const r = marked ? 0.009 : o.stable ? 0.0058 : o.stem ? 0.0036 : 0.0026
-      const gain = marked ? 0.93 : o.stable ? 0.82 : o.stem ? 0.72 : picking ? 0.29 : 0.48
+      const marked = o.hit.product != null && hover === o.hit
+      const r = marked ? 0.009 : o.stem ? 0.0036 : o.hot ? 0.0026 : 0.0058
+      const gain = marked ? 0.93 : o.stem ? 0.72 : o.hot ? (picking ? 0.29 : 0.48) : 0.82
       ribbon(o, j, r, gain)
     })
     ribbons.g.setDrawRange(0, extra * steps * 6)
@@ -791,27 +765,18 @@ export function makeDetector(
     heads.flush()
     ribbons.flush()
   }
-  function hit(x: number, y: number): DetectorHit | null {
-    if (remnant) {
-      if (Math.hypot(x - center.x, y - center.y) > hitRadius) return null
-      return {
-        id: 'center',
-        stable: true,
-        product: 0,
-        index: 0,
-        key: products[0].key,
-        x: center.x,
-        y: center.y,
-      }
-    }
+  const results = tracks.filter((track) => track.hit.product != null)
+  const debris = tracks.filter((track) => track.hit.product == null)
+  function closest(candidates: Track[], x: number, y: number): DetectorHit | null {
     let best = Infinity,
-      found = null
-    for (const { id, active: n, projected: p, stable, stem, product, index, key } of tracks) {
-      if (stem || n < 2 || (stable && n < 7) || (annihilated && !stable)) continue
+      found: DetectorHit | null = null
+    for (const { active: n, projected: p, hit, stem } of candidates) {
+      const stable = hit.product != null
+      if (n < 2) continue
       const end = p[n],
         dist = Math.hypot(x - end.x, y - end.y)
-      let score =
-        dist < (stable ? 28 : 9) ? dist * (stable ? 0.2 : 0.63) - (stable ? 18 : 2) : Infinity
+      const reach = stem ? 17 : stable ? 28 : 9
+      let score = dist < reach ? dist * (stable ? 0.3 : 0.63) - (stable ? 5 : 2) : Infinity
       for (let j = 0; j < n; j++) {
         const a = p[j],
           b = p[j + 1],
@@ -819,14 +784,22 @@ export function makeDetector(
           dy = b.y - a.y
         const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1))
         const q = Math.hypot(x - a.x - dx * t, y - a.y - dy * t)
-        if (q < (stable ? 10 : 5)) score = Math.min(score, q - (stable ? 3.5 : 0))
+        if (q < (stable ? 10 : 5)) score = Math.min(score, q)
       }
       if (score < best) {
         best = score
-        found = { id, stable, product, index, key, x: end.x, y: end.y }
+        found = hit
       }
     }
     return found
+  }
+  function hit(x: number, y: number): DetectorHit | null {
+    if (remnant) {
+      return Math.hypot(x - center.x, y - center.y) <= hitRadius ? centerHit : null
+    }
+    if (!results.length) return null
+    // A crossing fragment cannot steal a hit from a product.
+    return closest(results, x, y) ?? closest(debris, x, y)
   }
   function dispose() {
     scene.traverse((o) => {
@@ -836,5 +809,5 @@ export function makeDetector(
     })
     scene.clear()
   }
-  return { scene, camera, update, hit, dispose, group, resolve }
+  return { scene, camera, update, hasWildcards, hit, dispose, resolve }
 }

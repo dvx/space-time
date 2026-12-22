@@ -2,14 +2,17 @@ import type { Textures } from './orbits'
 import * as T from 'three'
 
 const tau = 2 * Math.PI
-const glow = {
+export const glow = {
   blending: T.AdditiveBlending,
   depthWrite: false,
   transparent: true,
   toneMapped: false,
 }
 const white = new T.Color(0xffffff)
-function mist(
+export const orbitTint = new T.Color(0x86c5fa)
+export const orbitHighlight = orbitTint.clone().lerp(white, 0.43)
+
+export function mist(
   parent: T.Object3D,
   map: T.Texture,
   tint: T.ColorRepresentation,
@@ -125,8 +128,9 @@ export function plasma(tex: Textures) {
   // A diffuse, broken trail with luminous knots and off-plane scatter.
   // No circle meshes or strokes: the motion of the points carries the orbit.
   function stream(g: T.Object3D, r: number, negative = false, volume = false) {
-    const tint = new T.Color(negative ? 0xffab28 : volume ? 0x5dbfff : 0x86c5fa)
-    const pale = tint.clone().lerp(white, negative ? 0.25 : 0.43)
+    const orbit = !negative && !volume
+    const tint = orbit ? orbitTint : new T.Color(negative ? 0xffab28 : 0x5dbfff)
+    const pale = orbit ? orbitHighlight : tint.clone().lerp(white, negative ? 0.25 : 0.43)
     const sign = negative ? -1 : 1
     const density = volume ? 1100 : Math.ceil(1150 + 2450 * r)
     const size = negative ? r * 0.061 : volume ? r * 0.077 : Math.min(0.019, 0.066 * r + 0.009)
