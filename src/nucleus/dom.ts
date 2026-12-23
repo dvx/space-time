@@ -63,13 +63,3 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   if (cls) e.className = cls
   return e
 }
-
-export function lessonParagraph(line: string) {
-  const paragraph = element('p')
-  line.split('**').forEach((part, i) => {
-    const target = i % 2 ? element('b') : paragraph
-    if (target !== paragraph) paragraph.append(target)
-    target.append(part)
-  })
-  return paragraph
-}

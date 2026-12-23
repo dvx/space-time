@@ -2,9 +2,13 @@
 
 Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
 
-**Chapter 0 · First experiments** is the only playable chapter. Enter the chamber to read the letter from GammaCorp and start **First light**. Space advances the dialogue and Esc skips the exchange. The Guide has hints and a walkthrough for each assignment. Open it during First light to reread the letter.
+**Chapter 0 · First experiments** is the only playable chapter. Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Space advances the dialogue and Esc skips the exchange. The Guide offers hints and walkthroughs. Open it during either of the first two lessons to reread the letter.
 
-Complete **Echo symmetry** to unlock its star in the Singularity and open **Same shape**. Finishing all ten experiments unlocks **The missing nucleus**, the optional challenge.
+The first lesson ends when you drag Rho onto the workbench in the Synth. Choose **Replay** to try again or **Next** to start **0.02 · First light**. Voss introduces a live sample of Rho. Run it through the accelerator and recover it in the **Branching Outcome Observation Matrix (BOOM)**.
+
+Complete **Echo symmetry** to unlock its star in the Singularity and open **Same shape**. Finishing all eleven main assignments unlocks **The missing nucleus**, the optional challenge.
+
+To [edit or translate the tutorial](docs/tutorial.md), start with the [letter](src/nucleus/tutorial/en/intro.md), [The Synth](src/nucleus/tutorial/en/0.01.md), [First light](src/nucleus/tutorial/en/0.02.md) or the [shared Ink triggers](src/nucleus/tutorial/triggers.ink).
 
 The [campaign proposal](docs/campaign-proposal.md) covers the story and the planned chapters. The [previous campaign](docs/previous-campaign.md) preserves all 43 old assignments, including the original data and a comparison with the new sequence.
 
@@ -29,15 +33,15 @@ Open the address Vite prints. These links use the default development port.
 | [/?view=experiments](http://localhost:5173/?view=experiments) | Choose an experiment                        |
 | [/?view=discoveries](http://localhost:5173/?view=discoveries) | Review discoveries                          |
 
-The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. Chapter 0 starts fresh and imports existing Synth drafts on first use. The previous campaign save stays intact.
+The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save.
 
-In the chamber, use the footer key to open and close **Synth**. Drag between particles to spin the drawer, or use the left and right arrow keys or mouse wheel. Drag a particle or its name onto the workbench. **Save draft** keeps its shape across experiments. You can build with the target in Synth. To run it, you need a sample in your collection.
+In the chamber, use the footer key to open and close the **Synth**. Drag between particles to spin the drawer, or use the left and right arrow keys or mouse wheel. Drag a particle or its name onto the workbench. **Save draft** keeps its shape across experiments. You can build with the target in the Synth. To run it, you need a sample in your collection.
 
 In BOOM, inspect a branch. The **Synth** key glows when you hover over an editable cloud or draft. Click the cloud or draft to open the editor. The other arm of a fork stays fixed. Press **Synth** to close the editor.
 
 **Discoveries** is a read-only reference. To use an unlocked law, run empty. In BOOM, click the **Singularity**, the black sphere where the beam meets the outer ring. It stays on the beam as you drag. Click it again to return to BOOM.
 
-Hover over a star to see its law. Click the star or scroll in over it to inspect the law. Click each distinct cloud shape to fill all its copies in Synth. **Extract** keeps the complete Resonance.
+Hover over a star to see its law. Click the star or scroll in over it to inspect the law. Click each distinct cloud shape to fill all its copies in the Synth. **Extract** keeps the complete Resonance.
 
 The Synth asks **Discard draft?** only if leaving would lose a new structure. Choose **Stay** to keep editing. Returning to BOOM keeps your draft automatically.
 

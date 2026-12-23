@@ -2,16 +2,12 @@ import { levels, mainCount } from './levels'
 import type { Step } from './scopes'
 import type { Formula } from '@logic/formula'
 
-// Level IDs remain stable when an assignment moves. The previous campaign used array offsets.
-const saveName = 'spacetime.chapter.0.v1'
+const saveName = 'spacetime.chapter.0.v2'
 export interface Progress {
   runs: number
   steps: Step[]
   solved: boolean
   model?: Formula
-  drafted?: boolean
-  recovered?: boolean
-  inspectedBonds?: string[]
   dialogue?: string[]
   tipsOff?: boolean
 }
@@ -35,9 +31,6 @@ function load(): Campaign {
       const index = levels.findIndex((level) => level.id === selected)
       if (data.states && data.best) return { ...data, index: Math.max(index, 0) }
     }
-    // Drafts are independent of assignments. Leave the old campaign intact.
-    const old = JSON.parse(localStorage.getItem('spacetime.matter.5') || '{}')
-    if (Array.isArray(old.models)) return { index: 0, states: {}, best: {}, models: old.models }
   } catch {
     // Storage may be unavailable.
   }

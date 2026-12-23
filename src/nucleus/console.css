@@ -17,7 +17,6 @@ body.eu-shell {
   --side: calc(43 * var(--ui));
   --target-size: calc(148 * var(--ui));
   --help-y: calc(72 * var(--ui));
-  --help-height: calc(148 * var(--ui));
   --accent: var(--amber);
   --green: var(--mint);
   --action-width: calc(206 * var(--ui));
@@ -146,7 +145,7 @@ body[data-mode='id']:not(.finished):not(.building) {
   --accent: #ff815d;
 }
 
-/* Resize around the chamber centerline when a hint or the Synth shelf is present. */
+/* Keep the sample rack centered on the chamber. */
 body.eu-shell #rack {
   --sample-gap: calc(8 * var(--ui));
   --rack-width: calc(2 * var(--tray-pitch) + var(--sample-gap));
@@ -157,9 +156,6 @@ body.eu-shell #rack {
   max-height: calc(100vh - 2 * (var(--deck-height) + 18px));
   z-index: 2;
   filter: none;
-}
-body.tips:not(.finished, .building):has(#lesson:not([hidden])) #rack {
-  max-height: calc(100vh - 2 * (var(--help-y) + var(--help-height) + 14px));
 }
 /* The drawer takes over both roles until it has retracted. Keep the
    rack's coordinates available for transfers as the doors open. */
@@ -268,67 +264,16 @@ body.training #quest {
   bottom: auto;
   top: var(--help-y);
 }
-body:not(.tips) #lesson,
-body:has(.dialogue[open]) :is(#lesson, #quest) {
+body:has(.dialogue[open]) #quest {
   display: none;
-}
-/* Keep guidance clear of the center of the chamber. */
-body.eu-shell #lesson,
-body.eu-shell #lesson.onDetector[data-side='modes'] {
-  --eu-accent: var(--accent);
-  top: var(--help-y);
-  max-height: var(--help-height);
-  overflow: auto;
-  pointer-events: auto;
-  scrollbar-width: thin;
-  left: var(--side);
-  right: auto;
-  width: min(26vw, calc(370 * var(--ui)));
-  max-width: none;
-  translate: none;
-  padding: 0 calc(20 * var(--ui)) 0 calc(13 * var(--ui));
-  border: none;
-  border-left: 1px solid var(--accent);
-  background: linear-gradient(90deg, #080606d9, transparent);
-  box-shadow: none;
-  font:
-    500 calc(16 * var(--ui))/1.45 Space,
-    sans-serif;
-  color: #f3e9dc;
-  text-shadow: 0 1px 4px #010000;
-}
-body.eu-shell #lesson strong {
-  font: 700 calc(16 * var(--ui))/1.2 var(--condensed);
-  letter-spacing: 0.05em;
-  color: var(--accent);
-  margin-bottom: calc(4 * var(--ui));
-}
-body.eu-shell #lesson b {
-  color: #ffe1ae;
-}
-#lesson .startResonance {
-  font: 700 calc(16 * var(--ui))/1.25 var(--condensed);
-}
-#lesson #dismiss {
-  color: #d2ad92;
-  right: 0;
-  top: 0;
-}
-#lesson #dismiss:hover {
-  color: #fff;
-}
-body.eu-shell #lesson:is([data-side='inspect'], [data-side='modes']):not(.onDetector) {
-  width: min(32vw, calc(470 * var(--ui)));
-}
-body.eu-shell #lesson p + p {
-  margin-top: 0.35em;
 }
 #notice {
   top: 10%;
   border-color: var(--amber);
 }
-/* Keep all BOOM hover names in the clear band above the detector rim. */
-body.examining #notice {
+/* Keep hover names above the tutorial. */
+body.examining #notice,
+body.tips:not(.building):has(#lesson:not([hidden])) #notice {
   top: calc(13 * var(--ui));
 }
 #loading,
@@ -697,6 +642,24 @@ body.substituting .substitution .inputs .trayHit {
   padding: calc(18 * var(--ui)) calc(28 * var(--ui));
   border: none;
 }
+body:has(.dialogue[open]) #builder.firstDraft #emptyField {
+  visibility: hidden;
+}
+#builder.firstDraft #emptyField {
+  font-size: calc(20 * var(--ui));
+  text-shadow: 0 0 12px #57e6ff66;
+}
+#builder.firstDraft #emptyField::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: calc(210 * var(--ui));
+  aspect-ratio: 1;
+  border: 1px solid #57e6ff75;
+  border-radius: 50%;
+  box-shadow: inset 0 0 calc(36 * var(--ui)) #57e6ff21;
+}
 /* Reserve the same two rows even when a mode only needs one action. */
 #builder {
   --tool-offset: min(24vw, 43vh);
@@ -752,7 +715,7 @@ body.movingBench :is(#phasePanel, #resultActions, #ignition) {
   height: var(--tray-height);
   overflow: hidden;
 }
-body.building:not(.training) #tray {
+body.building:not(.training) #builder:not(.firstDraft) #tray {
   pointer-events: auto;
   cursor: grab;
   user-select: none;

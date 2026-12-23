@@ -1,0 +1,22 @@
+#stage[data-victory] > .targetFrame[data-state='selected'] {
+  --stroke: calc(2 * var(--ui));
+  --frame-color: var(--operate);
+  opacity: var(--match-opacity);
+}
+#stage[data-victory='locked'] > .targetFrame[data-state='selected'] {
+  --frame-color: var(--commit);
+  filter: drop-shadow(0 0 calc(5 * var(--ui)) var(--mint));
+}
+#stage[data-matched-particle]::after {
+  content: attr(data-matched-particle);
+  position: absolute;
+  inset: calc(50% + 194 * var(--ui)) 0 auto;
+  pointer-events: none;
+  font: 700 calc(24 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: 0.08em;
+  color: var(--mint);
+  text-shadow: 0 2px 6px #000;
+  opacity: var(--match-opacity);
+}

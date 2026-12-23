@@ -7,7 +7,7 @@ import type { makePalette } from './palette'
 import { $, element, type DialogAction } from './dom'
 
 const entries = levels.flatMap((level, index) => {
-  const item = level.unlock ? laws[level.unlock] : reactions[level.title]
+  const item = level.unlock ? laws[level.unlock] : reactions[level.id]
   return item ? [{ level, index, item }] : []
 })
 const discovered = ({ level, item }: (typeof entries)[number]) =>
@@ -30,7 +30,7 @@ export const discoveryCount = () =>
 
 export function pendingDiscovery(index: number) {
   const entry = entries.find((item) => item.index === index)
-  if (entry && !discovered(entry)) return entry.level.unlock || entry.level.title
+  if (entry && !discovered(entry)) return entry.level.unlock || entry.level.id
 }
 
 interface Discoveries {
@@ -79,7 +79,7 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
             : 'Complete ' + levels[locked].title
       else if (score != null) detail = 'Complete'
       else if (i === index) detail = 'Current'
-      else if (progress && (progress.steps.length || progress.drafted || progress.model))
+      else if (progress && (progress.steps.length || progress.dialogue?.length || progress.model))
         detail = 'In progress'
       else if (pendingDiscovery(i)) detail = l.unlock ? 'New law' : 'New discovery'
       row.append(
@@ -125,7 +125,7 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
         element('small', found ? 'View' : 'Open experiment'),
       )
       row.disabled = !found && (inspecting || gate(index) !== null)
-      row.onclick = () => (found ? showLaw(id || level.title) : selectLevel(index))
+      row.onclick = () => (found ? showLaw(id || level.id) : selectLevel(index))
       body.append(row)
     }
   }

@@ -7,6 +7,7 @@ import type { Point } from './inspection'
 import type { Level } from './levels'
 import { shelfPosition, type ConsoleLayout } from './workbench'
 import { reticle } from './reticle'
+import { tutorialText } from './tutorial'
 
 import type { Material } from './boom'
 export type EditorPurpose = 'lesson' | 'shape' | 'model' | 'materialize'
@@ -122,18 +123,22 @@ export function renderEditorControls({
   }
   $('synthPurpose').textContent = titles[build.purpose]
   $('emptyField').hidden = editing || !!f
-  $('emptyField').textContent = 'Drag a particle here'
+  $('emptyField').textContent = build.firstPart
+    ? tutorialText(level.id, 'drop-target')
+    : tutorialText('common', 'drag-start')
+  $('builder').classList.toggle('firstDraft', !!build.firstPart)
+  $('buildActions').hidden = !!build.firstPart
   $('wholeModel').hidden = !build.address
   $('wholeModel').textContent = build.address ? 'Whole particle · ' + particleName(f) : ''
   $('chooseShape').textContent = modelPrompt(build, materialized)
-  $('editUndo').disabled = complete || !build.canUndo
+  $('editUndo').disabled = !!build.firstPart || complete || !build.canUndo
   $('editClear').disabled = !complete && !build.changed
   $('editClear').title = training ? 'Reset this lesson' : 'Clear the workbench'
   $('saveModel').hidden = training || editing
   $('saveModel').disabled = !f || saved
   $('saveModel').textContent = saved ? 'Saved' : 'Save draft'
   $('builder').classList.toggle('pointing', complete)
-  if (training) {
+  if (training && !build.firstPart) {
     if (build.address && !complete) dismiss()
     else workshopTip(f)
   }
@@ -253,8 +258,8 @@ export function renderDrawer(
   const guides = $('trayGuides')
   const { drawer } = build
   const items = drawer.visible
-  const hideArrows = complete || build.purpose === 'lesson'
-  const inactive = complete || drawer.turning
+  const hideArrows = complete || build.purpose === 'lesson' || !!build.firstPart
+  const inactive = complete || drawer.turning || !!(build.firstPart && build.key())
   if (guides.hidden !== hideArrows) guides.hidden = hideArrows
   if (tray.inert !== inactive) tray.inert = inactive
   table.style.transform = 'translateY(' + shelfPosition(layout.top, layout.height, progress) + 'px)'

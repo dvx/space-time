@@ -30,6 +30,7 @@ export function transfers(fx: WorkbenchTextures) {
     to: Point
     ms: number
     delay: number
+    onArrive?: () => void
     start: number | null
   }[] = []
   let held: Dragged | null = null
@@ -90,8 +91,11 @@ export function transfers(fx: WorkbenchTextures) {
     clear()
     sparks.dispose()
   }
-  function fly(f: string, from: Point, to: Point, ms: number, delay: number) {
-    paths.push({ item: createModelView(world, fx, f), from, to, ms, delay, start: null })
+  function fly(f: string, from: Point, to: Point, ms: number, delay: number, onArrive?: () => void) {
+    paths.push({ item: createModelView(world, fx, f), from, to, ms, delay, onArrive, start: null })
+  }
+  function pulse(at: Point, color: string) {
+    sparks.poof({ palette: [new T.Color(color)], remainder: 0 }, at, 17)
   }
   function draw(
     renderer: T.WebGLRenderer,
@@ -135,6 +139,7 @@ export function transfers(fx: WorkbenchTextures) {
       if (u >= 1) {
         p.item.model.dispose()
         paths.splice(i, 1)
+        p.onArrive?.()
         continue
       }
       const k = u * u * (3 - 2 * u),
@@ -176,6 +181,7 @@ export function transfers(fx: WorkbenchTextures) {
     snap,
     clear,
     fly,
+    pulse,
     draw,
     dispose,
   }

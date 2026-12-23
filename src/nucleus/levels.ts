@@ -1,5 +1,6 @@
 import { parse, type Formula } from '@logic/formula'
 import introduction from './chapter-0.txt?raw'
+import { tutorialText } from './tutorial'
 
 export interface Level {
   id: string
@@ -44,7 +45,7 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
     section = line.slice(1).trim()
     continue
   }
-  const [id, title, inputs, target, unlock, requires, control, initial, quest] = line
+  const [id, inputs, target, unlock, requires, control, initial] = line
     .split(';')
     .map((s) => s.trim())
   const givens = inputs ? inputs.split(',').map(parse) : []
@@ -53,13 +54,13 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
   if (control) controls.add(control)
   levels.push({
     id,
-    quest,
+    quest: tutorialText(id, 'quest'),
     chapter: Number(id.split('.')[0]),
     chapterTitle,
     superposition: controls.has('addition'),
     number: ++number,
     section,
-    title,
+    title: tutorialText(id, 'title'),
     givens,
     goal,
     unlock,

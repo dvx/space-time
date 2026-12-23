@@ -276,3 +276,8 @@ Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
 Insurgent from Ultimate Spaceships by Quaternius, CC0.
 https://quaternius.com/packs/ultimatespaceships.html
 https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/spaceships_pack/Insurgent.glb
+
+Dialogue portraits
+Portraits Collection (FREE) by DatIndie. Fuller uses portrait14 and Voss uses portrait1.
+https://datindie.itch.io/portraits-collections-free
+The artist permits use and editing in personal and commercial projects.

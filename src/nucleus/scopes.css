@@ -139,82 +139,6 @@
 #builder button:disabled {
   opacity: 0.45;
 }
-#lesson {
-  --eu-accent: #ffae65;
-  position: fixed;
-  z-index: 4;
-  max-width: 320px;
-  pointer-events: none;
-  background: #100a08f2;
-  border: 1px solid #905930a6;
-  box-shadow: 0 7px 20px #0005;
-  font: 500 13px/1.46 Space;
-  color: #eaded4;
-  animation: lessonIn 0.22s ease-out;
-}
-#lesson strong {
-  display: block;
-  text-transform: uppercase;
-  font-size: 14px;
-}
-#lesson[data-side='palette'] {
-  top: var(--rack-end);
-  left: 16px;
-  width: clamp(252px, 20vw, 292px);
-}
-#lesson[data-side='modes'] {
-  top: 59px;
-  left: 50%;
-  translate: -50% 0;
-}
-#dismiss {
-  position: absolute;
-  right: 3px;
-  top: 2px;
-  font: 20px/1 Share;
-  color: #da9a61;
-  pointer-events: auto;
-  padding: 3px 7px;
-}
-#dismiss:hover {
-  color: white;
-}
-body.comparing #lesson {
-  display: none;
-}
-@keyframes lessonIn {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #lesson {
-    animation: none;
-  }
-}
-#lesson {
-  font: 500 14px/1.42 Space;
-  max-width: 300px;
-  padding: 14px 16px;
-  background: #0e0a09ef;
-}
-#lesson strong {
-  line-height: 1.25;
-  margin: 0 10px 6px 0;
-}
-#lesson[data-side='editor'] {
-  left: 18px;
-  top: 18px;
-  width: clamp(226px, 21vw, 282px);
-}
-#lesson[data-side='modes'] {
-  width: 304px;
-  max-width: 320px;
-}
-#lesson[data-side='palette'] {
-  top: min(var(--rack-end), calc(100vh - 236px));
-}
 #builder {
   z-index: 1;
 }
@@ -276,12 +200,6 @@ body.building #rack {
 #deck button:not(.tile) {
   font-size: 14px;
 }
-#lesson.onDetector[data-side='modes'] {
-  left: 16px;
-  translate: none;
-  top: var(--rack-end, 80px);
-  width: clamp(226px, 20vw, 275px);
-}
 
 #builder #partName {
   top: 58.5vh;
@@ -336,33 +254,6 @@ body.building #rack {
 }
 #dialog .exposure .sample:last-child small {
   color: var(--gold);
-}
-#lesson[data-side='inspect'] {
-  top: 18px;
-  left: 50%;
-  translate: -50% 0;
-  width: 340px;
-  max-width: 36vw;
-}
-#lesson[data-side='editor'] {
-  width: clamp(245px, 22vw, 300px);
-}
-#lesson.onDetector[data-side='modes'] {
-  top: min(var(--rack-end, 80px), calc(100vh - 245px));
-}
-#lesson strong {
-  margin-right: 15px;
-}
-#lesson[data-side='finish'] {
-  top: 60px;
-  left: 50%;
-  translate: -50% 0;
-}
-
-#lesson[data-side='confirm'] {
-  right: 16px;
-  top: 230px;
-  width: clamp(240px, 20vw, 285px);
 }
 #builder #draftTools:has(#wholeModel[hidden]) {
   display: none;
@@ -523,31 +414,6 @@ summary .annihilationIcon {
 }
 #builder #partName:empty {
   display: none;
-}
-
-#lesson p {
-  margin: 0;
-}
-#lesson p + p {
-  margin-top: 0.8em;
-}
-#lesson b {
-  color: #ffbf85;
-  font-weight: 700;
-}
-#lesson .startResonance {
-  pointer-events: auto;
-  display: block;
-  background: #1a100c;
-  margin-top: 14px;
-  border: 1px solid #8b542e;
-  padding: 7px 10px;
-  color: #ffc184;
-  font: 600 14px/1.25 Space;
-}
-#lesson .startResonance:hover {
-  border-color: currentColor;
-  background: #2c180d;
 }
 
 /* The model itself previews each form. Keep the type just outside its field. */

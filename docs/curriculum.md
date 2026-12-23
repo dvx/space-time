@@ -19,7 +19,7 @@ We shall use the letters *A*, *B* and *C* for the sentences represented by Rho, 
 
 to say that *A and B* can be proved from the premises *A* and *B*. The sign ∧ means ‘and’. The premises appear to the left of ⊢ and the conclusion to its right. In the collider, A ∧ B is a Bond of Rho and Delta.
 
-An experiment may take several **runs**. After each run, BOOM displays the possible results. We may inspect as many as we like, but we may extract only one. The samples we used remain available for subsequent runs.
+An experiment may take several **runs**. After each run, the **Branching Outcome Observation Matrix (BOOM)** displays the possible results. We may inspect as many as we like, but we may extract only one. The samples we used remain available for subsequent runs.
 
 | Contents of the chamber | Purpose of the run |
 | --- | --- |
@@ -27,19 +27,23 @@ An experiment may take several **runs**. After each run, BOOM displays the possi
 | Two samples | Determine what follows from the two samples taken together. For example, we may form their Bond. |
 | No samples | Introduce a temporary assumption. Once we have proved a law, we may also use an empty run to obtain an instance of it. |
 
-An empty chamber need not mean an empty collection. In Experiment 08 we shall run the collider empty while we have a sample of Rho at our disposal.
+An empty chamber need not mean an empty collection. In Experiment 09 we shall run the collider empty while we have a sample of Rho at our disposal.
 
-### 01. First light
+### 01. The Synth
+
+Open the Synth. The drawer contains only Rho. Drag it onto the empty workbench to make a draft. We can change the draft without disturbing the sample in the lab. The lesson ends with Rho on the workbench. Select **Next** to begin First light.
+
+### 02. First light
 
 > A ⊢ A
 
 Our first experiment is a calibration. We want to establish that we can send a sample through the accelerator and recover it unchanged.
 
-Drag Rho from the collection onto the track and select **Run**. Inspect the results in BOOM. Find the Rho that has no shells around it and select **Extract**.
+Voss points out a live sample of Rho in the collection. Drag it onto the track and select **Run**. Inspect the results in BOOM. Find the Rho that has no shells around it and select **Extract**.
 
 As a piece of reasoning, this may seem rather uninteresting. We were given *A* and have concluded *A*. Why bother to write it down a second time? Later we shall have occasion to use a sentence established at an earlier stage of a proof. The rule that permits us to repeat a sentence while it is still available is called **reiteration**. In the collider it is called **Recirculation**.
 
-### 02. Making a Bond
+### 03. Making a Bond
 
 > A, B ⊢ A ∧ B
 
@@ -49,17 +53,17 @@ In one, Rho occurs first. In the other, Delta occurs first. Either Bond tells us
 
 The rule we have used is **conjunction introduction**. Given *A* and *B*, we may infer A ∧ B. We could just as well have inferred B ∧ A.
 
-### 03. Separation
+### 04. Separation
 
 > A ∧ B ⊢ B
 
-This time we are given a single sample, the Bond we made in Experiment 02. Run the Bond alone and extract Delta.
+This time we are given a single sample, the Bond we made in Experiment 03. Run the Bond alone and extract Delta.
 
 From a conjunction we may infer either of its two parts. This rule is called **conjunction elimination**. In the collider it is called **Separation**.
 
 Examine the collection after extracting Delta. What would you do if you now wanted Rho as well?
 
-### 04. Rearrangement
+### 05. Rearrangement
 
 > A ∧ B ⊢ B ∧ A
 
@@ -76,15 +80,15 @@ The two conjunctions are **equivalent**, since each follows from the other. They
 
 Notice that lines 2 and 3 both cite line 1. In the collider this amounts to running the original Bond twice. A third run combines the two samples in the desired order.
 
-### 05. Pion
+### 06. Pion
 
-Open **Synth**. Start with Rho on the workbench and place Delta in orbit around it. Compare this arrangement with the Bond of Experiment 02.
+Open the **Synth**. Start with Rho on the workbench and place Delta in orbit around it. Compare this arrangement with the Bond of Experiment 03.
 
 A particle with a nucleus and a satellite is called a **Resonance**. The particular Resonance with Rho as its nucleus and Delta as its satellite is called Pion. We write it A → B and read it ‘if A, then B’. A sentence of this form is a **conditional**. The part before the arrow is its *antecedent* and the part after the arrow is its *consequent*.
 
-What have we accomplished by drawing Pion? We have specified its structure. This is enough to complete a construction exercise in Synth. To run Pion in the chamber we must also have a sample of it.
+What have we accomplished by drawing Pion? We have specified its structure. This is enough to complete a construction exercise in the Synth. To run Pion in the chamber we must also have a sample of it.
 
-### 06. Resonant transfer
+### 07. Resonant transfer
 
 > A, A → B ⊢ B
 
@@ -94,21 +98,21 @@ The inference from a conditional and its antecedent to its consequent is called 
 
 Would a sample of Delta serve just as well if we wanted Rho? Consider the conditional ‘If a figure is a square, then it has four sides’. Suppose we are told that a particular figure has four sides. For all we know, it might be a rectangle with sides of unequal length. The inference from A → B and B to A is invalid.
 
-### 07. Hidden nucleus
+### 08. Hidden nucleus
 
 > A ∧ C, A → B ⊢ B
 
 It is often useful to work backwards from the conclusion. We want Delta. Which of our samples has Delta as its satellite? What else would we need to release it?
 
-Pion requires Rho. We can obtain Rho by separating the Bond of Rho and Sigma. We now have the two samples with which we began Experiment 06.
+Pion requires Rho. We can obtain Rho by separating the Bond of Rho and Sigma. We now have the two samples with which we began Experiment 07.
 
-### 08. Under the hypothesis
+### 09. Virtual Delta
 
 > A ⊢ B → (A ∧ B)
 
 We return to the second question at the beginning of the chapter. We have Rho. We wish to show that *if* we also had Delta, we could form the Bond of Rho and Delta.
 
-Suppose, for the moment, that we have Delta. Under that supposition we can repeat Experiment 02. This gives us the following proof.
+Suppose, for the moment, that we have Delta. Under that supposition we can repeat Experiment 03. This gives us the following proof.
 
 ```text
 1   A                 Premise
@@ -137,7 +141,7 @@ Which of our two opening questions have we answered? To obtain the Bond from the
 
 Adapted from [*forall x: Calgary*, §17.4](https://forallx.openlogicproject.org/html/Ch17.html#S4).
 
-### 09. Echo symmetry (T1)
+### 10. Echo symmetry (T1)
 
 > ⊢ A → A
 
@@ -158,20 +162,20 @@ Run the collider empty and extract Rho from the Resonance branch. On the virtual
 
 Extract Gamma. The collider supplies the reiteration at line 2 when it constructs the conditional. We therefore need only two runs.
 
-Compare this proof with the preceding one. In Experiment 08 the conclusion still depended on the premise A. Here the only assumption has been discharged. A sentence for which there is a proof with no premises and no undischarged assumptions is called a **theorem**.
+Compare this proof with the preceding one. In Experiment 09 the conclusion still depended on the premise A. Here the only assumption has been discharged. A sentence for which there is a proof with no premises and no undischarged assumptions is called a **theorem**.
 
-It is worth putting the results of Experiments 01 and 09 side by side.
+It is worth putting the results of Experiments 02 and 10 side by side.
 
 | Experiment | Result | How to read it |
 | --- | --- | --- |
-| 01. Recirculation | A ⊢ A | Given A, we may infer A. |
-| 09. Echo symmetry | ⊢ A → A | We can prove ‘if A, then A’ without any premises. |
+| 02. Recirculation | A ⊢ A | Given A, we may infer A. |
+| 10. Echo symmetry | ⊢ A → A | We can prove ‘if A, then A’ without any premises. |
 
 The first illustrates a rule of inference. The second establishes a theorem. Neither gives us a proof of A from no premises.
 
 See [*forall x*, Chapter 20, exercise A1](https://forallx.openlogicproject.org/html/Ch20.html#Sx1) and [*Logic 2010*, T1](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=39).
 
-### 10. Same shape
+### 11. Same shape
 
 > ⊢ (A ∧ B) → (A ∧ B)
 
@@ -179,7 +183,7 @@ Did the proof of Echo symmetry depend on any special feature of Rho? Look back a
 
 This is an example of **uniform substitution**. Each occurrence of the same letter must be replaced by the same sentence. Replacing only the first occurrence of A in A → A by B would give us B → A. Our proof gives us no reason to accept that conditional.
 
-Run the collider empty and open the **Singularity**. Select Echo symmetry. The two clouds have the same shape. Select either one and construct the Bond of Rho and Delta in Synth. Before returning to BOOM, predict what will occupy the other position. Inspect the completed Resonance and extract it.
+Run the collider empty and open the **Singularity**. Select Echo symmetry. The two clouds have the same shape. Select either one and construct the Bond of Rho and Delta in the Synth. Before returning to BOOM, predict what will occupy the other position. Inspect the completed Resonance and extract it.
 
 *Further exercise. The missing key.* Given (B → B) → C, obtain C. Which instance of Echo symmetry supplies the missing antecedent? Try the experiment a second time, proving that antecedent on a virtual track.
 
@@ -196,7 +200,7 @@ The same consideration applies to a conditional. Suppose we have A, B and (A ∧
 ### Exercises
 
 1. A → B, A → C ⊢ A → (B ∧ C). How many times may you use the assumption A? [*forall x*, 18A1](https://forallx.openlogicproject.org/html/Ch18.html#Sx1)
-2. **Theorem.** ⊢ (A ∧ B) → (B ∧ A). Use the proof in Experiment 04 as a subproof.
+2. **Theorem.** ⊢ (A ∧ B) → (B ∧ A). Use the proof in Experiment 05 as a subproof.
 3. **Further exercise.** A → (B → C) ⊢ (A ∧ B) → C. Having assumed A ∧ B, determine which conditional you can obtain by one application of modus ponens. [*forall x*, 17C3](https://forallx.openlogicproject.org/html/Ch17.html#Sx1)
 
 ## Chapter 2. Subproofs within proofs
@@ -211,7 +215,7 @@ Sometimes we must decide for ourselves which conditional would be useful. Consid
 
 > B, (A → B) → C ⊢ C
 
-The second premise will give us C if we can obtain A → B. Run the chamber empty, inspect the branch with a cloud and use Synth to specify A as the assumption. The first premise supplies B on the new track. Run B alone and return A → B. One collision now yields C.
+The second premise will give us C if we can obtain A → B. Run the chamber empty, inspect the branch with a cloud and use the Synth to specify A as the assumption. The first premise supplies B on the new track. Run B alone and return A → B. One collision now yields C.
 
 ### T2. Spectator effect
 
@@ -256,7 +260,7 @@ The last row gives **T4, Cascade transfer**. Once we have proved T4, the collide
 
 The **negation** of A, written ¬A, says that A is false. In the collider a shell represents negation. We call the operation of adding a shell **Inversion**.
 
-Construct (¬A) ∧ B and ¬(A ∧ B) in Synth. In the first construction, put a shell around Rho before forming the Bond. In the second, form the Bond first and put a shell around it.
+Construct (¬A) ∧ B and ¬(A ∧ B) in the Synth. In the first construction, put a shell around Rho before forming the Bond. In the second, form the Bond first and put a shell around it.
 
 The first sentence says that A is false and B is true. The second says that A and B are not both true. Could both A and B be false? The second sentence allows this possibility. The first excludes it.
 
@@ -289,13 +293,13 @@ Suppose we already know A. Whatever the truth of B, we have enough information t
 
 > A ⊢ A ∨ B
 
-Run Rho alone. Inspect the fork in BOOM and select the cloud on its unoccupied arm. Construct Delta in Synth, return to BOOM and extract the Superposition. Why has no separate sample of Delta appeared in the collection?
+Run Rho alone. Inspect the fork in BOOM and select the cloud on its unoccupied arm. Construct Delta in the Synth, return to BOOM and extract the Superposition. Why has no separate sample of Delta appeared in the collection?
 
 Our example of the club illustrates another inference, **disjunctive syllogism**. In the game we call it **Resolution**.
 
 > A ∨ B, ¬A ⊢ B
 
-Compare this with Experiment 03. From a Bond we could obtain either part immediately. From a Superposition we need further information to tell us which alternative holds.
+Compare this with Experiment 04. From a Bond we could obtain either part immediately. From a Superposition we need further information to tell us which alternative holds.
 
 ### Exercises
 
@@ -392,15 +396,15 @@ This is a proposed order of experiments for Chapters 0–8. The notation and wri
 
 ### The first session
 
-Let the player fire the accelerator in the first minute. In Experiment 01 the target matches the sample already in the collection. Make the purpose of the calibration apparent by showing the return path before and after the run. If the player extracts Rho-2, the original Rho remains available for a second attempt.
+Let the player fire the accelerator in the first minute. In Experiment 02 the target matches the sample already in the collection. Make the purpose of the calibration apparent by showing the return path before and after the run. If the player extracts Rho-2, the original Rho remains available for a second attempt.
 
-Experiment 04 is the first problem to be attempted without directions. If a player stops after extracting one part, ask what remains in the collection. If necessary, draw attention to the two parts of the target. Keep the complete solution in optional help. Withdraw each hint as soon as the player carries out the relevant step.
+Experiment 05 is the first problem to be attempted without directions. If a player stops after extracting one part, ask what remains in the collection. If necessary, draw attention to the two parts of the target. Keep the complete solution in optional help. Withdraw each hint as soon as the player carries out the relevant step.
 
-In Experiment 07, try interchanging the nucleus and satellite and changing the available samples accordingly. Can the player still identify the required input? In Experiment 08, keep the original collection visible and show where each result will go. Ask the player to predict what will be available on the original track after the return.
+In Experiment 08, try interchanging the nucleus and satellite and changing the available samples accordingly. Can the player still identify the required input? In Experiment 09, keep the original collection visible and show where each result will go. Ask the player to predict what will be available on the original track after the return.
 
 A useful way to check understanding of conditional proof is to ask a question away from the collider. Suppose I calculate what my train ticket would cost if I qualified for a student discount. What have I learned about the fare? What have I learned about whether I qualify?
 
-In Experiment 10, accept a fresh proof of the conditional as well as an application of Echo symmetry. In Chapter 3, offer a replay of the second argument with different particles after the player proves T4. This lets the player compare the longer proof with the newly available collision.
+In Experiment 11, accept a fresh proof of the conditional as well as an application of Echo symmetry. In Chapter 3, offer a replay of the second argument with different particles after the player proves T4. This lets the player compare the longer proof with the newly available collision.
 
 ### References and scope
 
@@ -412,7 +416,7 @@ Disjunctive syllogism and proof by cases are distinct rules. A direct proof by c
 
 ### Consequences for the game
 
-- The [previous campaign](previous-campaign.md) began with eight construction lessons. [Chapter 0](../src/nucleus/chapter-0.txt) now introduces a draft in First light and asks the player to construct Pion in 0.05. The original double inversion problem from First light moves to Chapter 4.
-- [Lesson prompts](../src/nucleus/teaching.ts) and [loading limits](../src/nucleus/study.ts) depend on titles and control identifiers. [The order of the levels](../src/nucleus/levels.ts) determines when several operations become available. Introduce a suggested assumption in Experiment 08 and teach the choice of an arbitrary assumption in Chapter 2. Other legitimate solutions should remain available.
-- [Recirculation](../src/nucleus/boom.ts) appears in [Discoveries](../src/nucleus/discoveries.ts) after the player recovers a sample unchanged. Chapter 0 awards one star, Echo symmetry, for completing 0.09. The [proof engine](../src/logic/theorems.ts) also supports T2–T4. Each additional reusable law needs a verified pattern. A law must be unavailable in the experiment in which it is first proved.
-- [Campaign progress](../src/nucleus/campaign.ts) is stored by assignment ID. Keep the original IDs when reordering experiments. The bonus opens after all ten main experiments. When adding Chapter 1, keep that requirement local to Chapter 0.
+- The [previous campaign](previous-campaign.md) began with eight construction lessons. [Chapter 0](../src/nucleus/chapter-0.txt) now starts with a draft in 0.01, introduces a live sample in 0.02 and asks the player to construct Pion in 0.06. The original double inversion problem from First light moves to Chapter 4.
+- [Lesson prompts](tutorial.md) and [loading limits](../src/nucleus/study.ts) use assignment IDs and control identifiers. Titles can be translated freely. [The order of the levels](../src/nucleus/levels.ts) determines when several operations become available. Introduce a suggested assumption in Experiment 09 and teach the choice of an arbitrary assumption in Chapter 2. Other legitimate solutions should remain available.
+- [Recirculation](../src/nucleus/boom.ts) appears in [Discoveries](../src/nucleus/discoveries.ts) after the player recovers a sample unchanged. Chapter 0 awards one star, Echo symmetry, for completing 0.10. The [proof engine](../src/logic/theorems.ts) also supports T2–T4. Each additional reusable law needs a verified pattern. A law must be unavailable in the experiment in which it is first proved.
+- [Campaign progress](../src/nucleus/campaign.ts) is stored by assignment ID. The bonus opens after all eleven main assignments. When adding Chapter 1, keep that requirement local to Chapter 0.

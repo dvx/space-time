@@ -1,7 +1,8 @@
 # Spacetime
 
 - Nucleus and its nested derivations live in `src/nucleus/`.
-- Reuse established libraries for capabilities they provide. See `src/logic/verification.ts` for the game adapter to `fitch-js`.
+- During early development, skip backward compatibility and save migrations.
+- Never build a custom implementation when a viable library exists. Check maintained libraries first and keep game-specific adapters small. See `src/logic/verification.ts` for the game adapter to `fitch-js`.
 - Inspect the running game manually in a landscape browser. Mute the inspection session before interacting.
 - The minimum supported resolution is 1920 × 1080. Design and review at 1080p or higher. Do not spend time on smaller viewports.
 - Use one animation path throughout the game. Never add reduced-motion-specific code, styles, media queries, or alternate animations.

@@ -14,6 +14,11 @@ Freesound sound design
 Qvantor, Synthesized Explosion
 https://freesound.org/people/Qvantor/sounds/879282/
 
+victory.mp3
+  Leszek_Szary, success 1 (CC0), unmodified HQ MP3 preview
+  https://freesound.org/people/Leszek_Szary/sounds/171671/
+  https://cdn.freesound.org/previews/171/171671_2437358-hq.mp3
+
 Kenney, Sci-Fi Sounds, v1.0
 https://kenney.nl/assets/sci-fi-sounds
 https://opengameart.org/content/sci-fi-sounds

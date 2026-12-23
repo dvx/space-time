@@ -2,7 +2,7 @@ import { $ } from './dom'
 
 const warnings = {
   chamber: { title: 'Clear chamber?', mark: '消去', cancel: 'Cancel', confirm: 'Clear' },
-  synth: { title: 'Discard draft?', mark: '破棄', cancel: 'Stay', confirm: 'Leave Synth' },
+  synth: { title: 'Discard draft?', mark: '破棄', cancel: 'Stay', confirm: 'Leave the Synth' },
   boom: { title: 'Discard draft?', mark: '破棄', cancel: 'Cancel', confirm: 'Discard' },
 }
 

@@ -24,10 +24,10 @@ Choose the color from what happens **on this click**. The same action keeps its 
 ## Placement and type
 
 - Keep Back at top left. Keep Run and Leave BOOM together above the right edge of the footer.
-- Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. In BOOM the key glows on hover over an editable cloud or draft. Enable it only to close Synth.
+- Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. Use the normal matte key in the tutorial. Reserve its glow for hovering over an external control that opens the Synth, such as an editable cloud or draft in BOOM. In BOOM enable the key only to close the Synth.
 - The right side of the footer stays empty. Keep Replay and Next in the centered completion panel. Run, Leave BOOM and Clear float above the footer.
 - Only Synth drafts have Undo, including Ctrl/Cmd+Z. Place Undo above Reset to the left of the draft. Keep Save draft on the right.
-- In the chamber, center the transparent premise palette vertically in two columns. In Synth, hide both side panels and move their contents into the drawer.
+- In the chamber, center the transparent premise palette vertically in two columns. In the Synth, hide both side panels and move their contents into the drawer.
 - Use Barlow Condensed 700 (`--condensed`) for controls, headings and particle names. Use 16 px for particle names on both the palette and Synth shelf. Use Share (`--mono`) for experiment codes, numbers, keyboard shortcuts and formulas, Shippori for Japanese and Space Grotesk for paragraphs.
 
 ## Resolution and the drafting table
@@ -40,17 +40,17 @@ Choose the color from what happens **on this click**. The same action keeps its 
 - The ruler uses the [EVA-UI Phase Plot](https://www.ff.bio/ui/evangelion/components/phase-plot) signed scale and [Topographic Map](https://www.ff.bio/ui/evangelion/components/topo-map) edge ticks. Read the pointer from center zero and hold the source tick during a drag. Fade the readout on exit.
 - Render the moving particles together on the GPU. Faster motion lengthens the light trails and increases the ripple in the grid. Keep the ruler, brackets and labels sharp.
 
-## Leaving Synth
+## Leaving the Synth
 
 A **draft** is a particle structure built in the Synth. **Save draft** keeps that structure in the drawer. A **sample** is a particle in the collection that can be run in the chamber.
 
 Check the whole draft against the entire drawer, including offscreen columns and the target, even when the player is editing one part. Skip the warning for any exact match or an empty workbench. Lessons track their own progress.
 
-For a new draft, use the same [warning](./discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
+For a new draft, use the same [warning](./discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave the Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
 
 ## Editing a BOOM cloud
 
-Inspect a branch first. Click the empty cloud or the filled draft to open Synth. The sample on the other arm stays fixed. Keep the focused inspection camera behind the moving hexes and the footer key depressed while Synth is open.
+Inspect a branch first. Click the empty cloud or the filled draft to open the Synth. The sample on the other arm stays fixed. Keep the focused inspection camera behind the moving hexes and the footer key depressed while the Synth is open.
 
 Valid edits take effect immediately. **Reset** restores the empty cloud and disables extraction. **Undo** restores the previous draft. Press **Synth** to return to the same BOOM particle and zoom. Only **Extract** commits a valid result to the proof.
 
@@ -64,11 +64,11 @@ The sphere grows at the moving beam tip. Keep its silhouette round from every an
 
 Dragging rotates the tesseract and BOOM together. Keep the sphere attached to the beam and the overview at a fixed scale. Hover over a star to see its law. Click the star or scroll in over it to use BOOM’s inspection camera.
 
-Click a cloud to edit every copy of its shape in Synth. Returning from Synth preserves the current inspection. Zooming all the way out, clicking outside, Back and Escape end it. Use BOOM’s discard warning if any filled shape is a new draft. Reopening a star starts fresh. **Extract** keeps the complete, verified theorem.
+Click a cloud to edit every copy of its shape in the Synth. Returning from the Synth preserves the current inspection. Zooming all the way out, clicking outside, Back and Escape end it. Use BOOM’s discard warning if any filled shape is a new draft. Reopening a star starts fresh. **Extract** keeps the complete, verified theorem.
 
 ## Particle targeting
 
-- Use `palette.picker(key)` in both the collection and Synth. The shared control draws the live particle above its name. Size it once with `--pick-size`. Keep resting particles clear of crosshairs.
+- Use `palette.picker(key)` in both the collection and the Synth. The shared control draws the live particle above its name. Size it once with `--pick-size`. Keep resting particles clear of crosshairs.
 - Use `palette.icon(key)` for target and diagram previews. The palette and drawer share the same Three.js model, framing, glow and transparency. Keep masks, color correction and edge falloff in [palette.ts](./palette.ts). The grid and motion trails belong to the Synth surface.
 - For another interactive element, use `data-reticle` on the control. It frames hover and keyboard focus. Keep physical keys and static diagrams out of targeting.
 - For a 3D target, feed the existing hit or `model.bounds(path, camera, w, h)` to `reticle.point` each frame. Use canvas-local CSS pixels. Cyan follows the pointer, mint marks a valid drop or persistent selection. Call `reticle.select` for the latter. Pass `null` when a target goes away and call `reticle.clear()` on a scene change.

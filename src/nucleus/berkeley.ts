@@ -3,49 +3,21 @@ import { kepler, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from './workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
+import { tutorialMarkup, tutorialText } from './tutorial'
 import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
-const pages = [
-  {
-    shot: 'letter',
-    text: `<p><em>…and as much as we will enjoy your company and expertise, we would like to concede - in the spirit of transparency - that you were not our first choice. Unfortunately, Dr. 自由人 is tied up with the Mesa experiments so we turned to you. We are confident that your above-average…</em></p>`,
-  },
-  {
-    shot: 'signed',
-    text: `<p>The letter continued but I skipped the empty flattery. Apparently signed by Dr. Vosburg – Donovan Vosburg I presumed – and Dr. Magda Fuller.</p>
-      <p>Vosburg had been my doctoral advisor, and a particularly cantankerous one at that. I knew Fuller only by reputation. Both of them were, indubitably, geniuses. The Gammatomics Corporation owed virtually everything to those two. Why on earth would they personally sign a routine recruitment letter?</p>`,
-  },
-  {
-    shot: 'scan',
-    text: `<p>I did a quick holo-scan of the signatures. To my surprise, they both checked out.</p>
-      <p>Maybe it wasn’t routine.</p>`,
-  },
-  {
-    shot: 'offer',
-    text: `<p>Berkeley paid me well and the particle accelerator I worked with on a daily basis was top of the line. At GammaCorp I’d make twice as much for half the work. Plus, I’d have actual lab assistants. I liked most of my undergraduates well enough, but the prospect of having somebody assist <em>me</em> for a change was immensely appealing.</p>
-      <p>Still, Kepler-125b was an awfully long way to go for lab assistants. I’d never even been off-world.</p>`,
-  },
-  {
-    shot: 'beam',
-    text: `<p>Then there was the accelerator itself: the Massive Energy Kepler Planetary Collider. I had a schematic of the thing open and was zooming out, trying to get a feel for the curvature of the beam line.</p>`,
-  },
-  {
-    shot: 'planet',
-    text: `<p>I had to zoom out quite a bit.</p>
-      <p>The damned thing circumscribed the <em>entire planet.</em></p>`,
-  },
-] as const
+const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
 
 export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
   const scene = element('dialog', null, 'berkeley')
-  scene.setAttribute('aria-label', 'Berkeley')
+  scene.setAttribute('aria-label', tutorialText('intro', 'title'))
   scene.innerHTML = `
     <header>
-      <button class="previous" aria-label="Previous page" aria-keyshortcuts="ArrowLeft">
-        <svg><use href="#arrow"/></svg>Back
+      <button class="previous" aria-keyshortcuts="ArrowLeft">
+        <svg><use href="#arrow"/></svg><span></span>
       </button>
-      <button class="skip" aria-keyshortcuts="Escape">Skip <kbd>Esc</kbd></button>
+      <button class="skip" aria-keyshortcuts="Escape"><span></span> <kbd>Esc</kbd></button>
     </header>
     <section>
       <div class="brand"><svg><use href="#insignia"/></svg>Gammatomics</div>
@@ -62,17 +34,17 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
         <use href="#insignia" x="-222" y="-172" width="440" height="365"/>
       </svg>
       <div class="signatures">
-        <em>Signed,</em>
+        <em></em>
         <svg viewBox="0 0 420 82" aria-hidden="true">
-          <path d="M74 17 43 69C31 90 60 24 115 7Q143 -2 114 26L59 75Q104 51 140 20C183 -15 120 81 179 45Q149 76 154 61Q160 48 175 51C198 65 140 58 206 46L194 58Q236 54 183 66L242 11Q212 56 205 70C233 36 238 72 250 48L240 60Q251 63 266 46L258 58L274 47L268 58L300 50C278 41 275 82 308 46L269 81Q292 42 399 45"/>
-          <path d="M5 72Q76 52 179 54"/>
+          <path d="M74 17 43 69C31 90 60 24 115 7 155-5 100 61 34 68 8 71 22 57 51 57Q96 57 112 36C119 25 98 46 119 42L133 38Q103 72 144 52M149 59l3-3-1 3ZM154 32C182 10 215-2 209 15L189 65Q184 79 204 63C236 37 274 1 260 5Q250 8 241 22M265 38C251 28 218 62 237 63 256 64 278 31 261 37 247 44 272 54 300 32 310 24 306 20 299 30 290 43 318 49 285 60 267 66 269 54 283 54Q310 56 339 29C347 21 344 19 337 28 326 41 355 48 323 57 306 62 310 53 323 52Q362 49 414 32"/>
+          <path d="M5 75Q71 61 171 63M131 79Q218 62 364 64"/>
         </svg>
-        <b>Dr. Vosburg</b>
+        <b></b>
         <svg viewBox="0 0 420 82" aria-hidden="true">
           <path d="M8 78Q30 58 58 7L28 70Q66 27 90 14L54 75Q89 46 93 61Q91 42 71 65L102 52Q114 45 106 64L83 80Q84 70 137 52C161 34 106 80 136 49L176 2L132 72L159 47L148 63L180 51M172 75Q227 45 255 4L200 74L267 44Q235 81 284 43Q251 89 322 9C339 -9 264 99 324 46L362 5Q287 89 355 50Q354 64 330 59L387 48Q362 68 396 45L415 46"/>
           <path d="M167 24Q239 13 350 17M188 48 283 36"/>
         </svg>
-        <b>Dr. Magda Fuller</b>
+        <b></b>
       </div>
     </aside>
     <footer>
@@ -87,6 +59,11 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   const article = scene.querySelector('article')!
   const folio = scene.querySelector<HTMLElement>('.folio')!
   const signatures = scene.querySelector<HTMLElement>('.signatures')!
+  previous.querySelector('span')!.textContent = tutorialText('intro', 'back')
+  skip.querySelector('span')!.textContent = tutorialText('common', 'skip')
+  signatures.querySelector('em')!.textContent = tutorialText('intro', 'signed-by')
+  signatures.querySelector('b')!.textContent = tutorialText('intro', 'voss-signature')
+  signatures.querySelector('b:last-child')!.textContent = tutorialText('intro', 'fuller-signature')
   let page = 0
   let view: KeplerView | undefined
   let takeoff: number | undefined
@@ -103,7 +80,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   }
   function show(index: number) {
     page = index
-    const { shot, text } = pages[page]
+    const shot = pages[page]
     scene.dataset.shot = shot
     view = shot === 'offer' || shot === 'beam' || shot === 'planet' ? shot : undefined
     if (view) invalidate()
@@ -111,10 +88,10 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     signatures.hidden = shot === 'letter'
     previous.hidden = page === 0
     if (previous.hidden && document.activeElement === previous) forward.focus()
-    article.innerHTML = text
+    article.replaceChildren(tutorialMarkup(tutorialText('intro', shot)))
     folio.textContent = `0${page + 1} / 0${pages.length}`
     forward.querySelector('span')!.textContent =
-      page === pages.length - 1 ? 'Enter chamber' : 'Next'
+      tutorialText('intro', page === pages.length - 1 ? 'enter' : 'next')
   }
   function step(delta: number) {
     if (page === 0 && delta < 0) return

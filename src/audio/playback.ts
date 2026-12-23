@@ -11,6 +11,7 @@ const clips: Record<string, number> = {
   impact: 0.74,
   annihilation: 0.76,
   extract: 0.25,
+  victory: 0.24,
   'spin-up': 0.225,
   'spin-down': 0.184,
   'slide-up': 0.31,
@@ -23,7 +24,7 @@ interface Voice {
 const buffers = new Map<string, AudioBuffer>(),
   channels = new Map<string, Voice>(),
   voices = new Set<Voice>()
-const url = (id: string) => '/assets/audio/lab/' + id + '.ogg'
+const url = (id: string) => '/assets/audio/lab/' + id + (id === 'victory' ? '.mp3' : '.ogg')
 const control = document.querySelector<HTMLButtonElement>('#sound')!,
   muteLabel = document.getElementById('muteLabel'),
   slider = document.querySelector<HTMLInputElement>('#volume')!

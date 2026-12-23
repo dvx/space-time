@@ -9,6 +9,7 @@ import type { Experiment, Collection, Change } from './scopes'
 import { isExperiment, nextLabel, type Level } from './levels'
 import { discoveryCount } from './discoveries'
 import { $, element } from './dom'
+import { tutorialText } from './tutorial'
 
 interface Objective {
   level: Level
@@ -142,6 +143,7 @@ export function renderControls(view: Controls) {
   const { level, state, reading, index, staged, build, drag, look, play, busy } = view
   const freeze = busy || build,
     inChamber = !build && !look && !reading && !play
+  const draftFirst = level.control === 'build-rho'
   const experiment = isExperiment(level) && !view.standalone
   const done = state.solved
   document.body.classList.toggle('finished', done)
@@ -149,22 +151,21 @@ export function renderControls(view: Controls) {
   $('back').hidden = !look
   $('homeLink').hidden = look || (build && !level.workshop)
   $('hint').disabled = busy || drag
-  $('goal').hidden = view.standalone || done
-  $('quest').hidden = view.standalone || done || (build && !level.workshop)
-  $('quest').textContent =
-    level.control === 'beam'
-      ? state.drafted
-        ? 'Recover Rho unchanged.'
-        : 'Draft Delta in Synth.'
-      : level.quest
+  $('chamber').inert = draftFirst && inChamber
+  $('rack').hidden = draftFirst
+  $('goal').hidden = view.standalone || done || draftFirst
+  $('quest').hidden = view.standalone || done || draftFirst || (build && !level.workshop)
+  $('quest').textContent = level.quest
   syncObjective(view)
   document.body.classList.toggle('derivation', level.virtuals && !build && !reading && !look)
   const creator = $('creator')
   creator.hidden = false
   creator.setAttribute('aria-pressed', String(build))
   const canOpenSynth = !done && inChamber
-  creator.disabled = level.workshop || busy || drag || (!build && !canOpenSynth)
-  creator.setAttribute('aria-label', build ? 'Close Synth' : 'Open Synth')
+  creator.disabled =
+    (level.workshop && (!draftFirst || done)) || busy || drag || (!build && !canOpenSynth)
+  const synthLabel = tutorialText('common', build ? 'synth-close-label' : 'synth-open-label')
+  creator.setAttribute('aria-label', synthLabel)
   creator.setAttribute('aria-expanded', String(build))
   $('targetStack').inert = !inChamber || drag
   $('targetStack').classList.toggle('inactive', !inChamber)
@@ -183,10 +184,12 @@ export function renderControls(view: Controls) {
   exit.inert = !reading
   exit.disabled = !reading || look || drag
   const virtual = !staged.length && level.virtuals
-  run.disabled =
-    !experiment || done || !!state.recovered || !inChamber || drag || (!staged.length && !virtual)
+  run.disabled = !experiment || done || !inChamber || drag || (!staged.length && !virtual)
   run.title = virtual ? 'Run empty to open an experiment in BOOM.' : 'Run experiment · Space'
   if (run.disabled) label.style.removeProperty('translate')
+  $('resultTitle').textContent = draftFirst
+    ? tutorialText(level.id, 'lesson-complete')
+    : tutorialText('common', 'experiment-complete')
   const next = nextLabel(index)
   $('advance').setAttribute('aria-label', next)
   $('advance').firstChild!.textContent = next === 'Experiments' ? next : 'Next'
@@ -206,6 +209,7 @@ export function renderControls(view: Controls) {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#palette .tile,#target .tile')) {
     const id = b.dataset.key!
     b.disabled =
+      draftFirst ||
       b.hasAttribute('data-locked') ||
       busy ||
       look ||
@@ -216,18 +220,22 @@ export function renderControls(view: Controls) {
   }
   $('chamber').setAttribute(
     'aria-label',
-    build
-      ? 'Synth. Drag to connect particles. Right-click a pair to change its form.'
-      : look
-        ? 'Inspect particle. Click outside the particle or zoom all the way out to return.'
-        : reading?.laws?.active
-          ? 'Singularity. Drag to rotate. Click or scroll in on a star to inspect a theorem.'
-          : reading?.row.annihilated
-            ? 'Annihilation. Select the particle in the middle to inspect it.'
-            : reading
-              ? empty
-                ? 'Collision event with no new particles. Drag to rotate.'
-                : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
-              : 'Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom.',
+    draftFirst
+      ? build
+        ? tutorialText(level.id, 'drop-target')
+        : synthLabel
+      : build
+        ? 'Synth. Drag to connect particles. Right-click a pair to change its form.'
+        : look
+          ? 'Inspect particle. Click outside the particle or zoom all the way out to return.'
+          : reading?.laws?.active
+            ? 'Singularity. Drag to rotate. Click or scroll in on a star to inspect a theorem.'
+            : reading?.row.annihilated
+              ? 'Annihilation. Select the particle in the middle to inspect it.'
+              : reading
+                ? empty
+                  ? 'Collision event with no new particles. Drag to rotate.'
+                  : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
+                : 'Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom.',
   )
 }

@@ -31,11 +31,12 @@ import { zoomPlot } from '@ui/zoom-plot'
 import { campaign, completeLevel, persist, unlocks, gate, fresh, type Progress } from './campaign'
 import { construction, transfers, type SynthItem, type SynthProposal } from './construction'
 import { renderInventory, renderControls } from './controls'
-import { makeTracks, returnDuration } from './tracks'
+import { makeTracks, returnDuration, trackColor } from './tracks'
+import { makeVictory } from './victory'
 import { clock } from './dial'
 import { discoveries, pendingDiscovery, rememberReaction } from './discoveries'
 import { lawView } from './law-view'
-import { $, element, lessonParagraph, type DialogAction } from './dom'
+import { $, element, type DialogAction } from './dom'
 import { renderGuide } from './guide'
 import { makeGuides, type Placement } from './guides'
 import { reticle } from './reticle'
@@ -78,7 +79,8 @@ import {
 } from './synth-panel'
 import { explainWorkshop, explainExperiment, type LessonEvent } from './teaching'
 import { consoleLayout, type WorkbenchTextures } from './workbench'
-import { speak, type Beat } from './dialogue'
+import { scene as dialogueScene, speak, type Beat } from './dialogue'
+import { tutorialMarkup, tutorialText } from './tutorial'
 import { showBerkeley } from './berkeley'
 
 interface Reading {
@@ -147,13 +149,14 @@ const time = clock(),
 const dialog = $('dialog')
 const experimentMode = () =>
   actors.length === 1 ? 'solo' : actors.length === 2 ? 'collision' : null
-const busy = () => !!play || !!reading?.running
+const busy = () => !!play || !!reading?.running || victory?.active
 const capacity = () => (level.control === 'beam' ? 1 : 2)
-const canAdd = () => !state.solved && !state.recovered && actors.length < capacity()
+const canAdd = () => isExperiment(level) && !state.solved && actors.length < capacity()
 const flight = 1.5,
   spread = 2.08
 const stagedByTrack = new Map<number, string[]>()
 let tracks: ReturnType<typeof makeTracks>,
+  victory: ReturnType<typeof makeVictory>,
   palette: ReturnType<typeof makePalette>,
   cues: ReturnType<typeof makeGuides>,
   anchor = 0,
@@ -317,25 +320,19 @@ function highlight(o: Actor | null) {
   invalidate()
 }
 
-function setChamberMode(mode: Frame['kind'] | 'complete') {
-  $('completion').hidden = mode !== 'complete'
-  return vessel.setMode(mode, az, reduced.matches)
-}
-
 function dialogue(beat: Beat, onDone?: () => void) {
-  if (view !== 'chamber' || state.dialogue?.includes(beat)) return onDone?.()
+  if (view !== 'chamber') return onDone?.()
+  const scene = dialogueScene(level.id, beat)
+  if (scene?.prompt) tip(beat, scene.prompt, true)
+  if (!scene?.lines.length || state.dialogue?.includes(beat)) return onDone?.()
   ;(state.dialogue ??= []).push(beat)
   persist()
-  speak(level.id, beat, onDone)
+  speak(scene.lines, onDone)
 }
 
-// First light has a second objective outside the chamber. Only extraction
-// counts as recovery, even though the starting sample matches the target.
+// Only extraction counts as recovery. Finishing the Synth lesson awards no reaction.
 function objectivesMet() {
-  if (level.workshop) return state.model === level.goal
-  if (level.control !== 'beam') return proof.complete()
-  state.recovered = proof.complete()
-  return state.recovered && !!state.drafted
+  return level.workshop ? state.model === level.goal : proof.complete()
 }
 
 // Committing and replaying experiments share the same proof engine.
@@ -344,7 +341,9 @@ function drawProof(change?: Change) {
   hoveredTrack = undefined
   cues.rings(proof.tracks.length === 1 && !state.solved)
   const kind = [...proof.frames].reverse().find((s) => s.assumption)?.kind || 'normal'
-  const shifting = setChamberMode(state.solved && isExperiment(level) ? 'complete' : kind)
+  const complete = state.solved && isExperiment(level)
+  $('completion').hidden = !complete
+  const shifting = vessel.setMode(complete ? 'complete' : kind, az, reduced.matches)
   // Loading a level restores the lights without a track transition.
   if (shifting && change) sound(kind === 'normal' || change.closed ? 'spin-down' : 'spin-up')
   document.body.dataset.mode = kind
@@ -369,9 +368,8 @@ function record(step: Step, origin?: Point) {
   dismiss()
   const returned = change.closed
   const shifting = drawProof(change)
-  if (objectivesMet()) finish(!!returned)
+  if (objectivesMet()) finish(change)
   else {
-    if (state.recovered) clearStage()
     if (returned && change.node) {
       restoreStage()
       notify(particleName(change.node.f) + ' returned to the parent track.')
@@ -465,6 +463,7 @@ function selectLevel(i: number, restart = false) {
 }
 
 function enterLevel(i: number, restart: boolean) {
+  victory.clear()
   reticle.clear()
   const fromDialog = dialog.open
   if (view !== 'chamber') {
@@ -529,21 +528,22 @@ function enterLevel(i: number, restart: boolean) {
     for (const key of Object.keys(campaign.seen))
       if (key.startsWith(level.id + '-')) delete campaign.seen[key]
   }
+  const firstDraft = level.control === 'build-rho'
   function beginAssignment() {
-    const firstLight = level.control === 'beam' && (!campaign.chamberLit || restart)
+    const firstLight = firstDraft && (!campaign.chamberLit || restart)
     if (firstLight) campaign.chamberLit = true
-    vessel.power(firstLight ? 'start' : isExperiment(level) ? 'on' : 'standby')
+    vessel.power(firstLight ? 'start' : firstDraft || isExperiment(level) ? 'on' : 'standby')
     if (firstLight) sound('spin-up', 0.195)
     persist()
-    if (level.workshop) openEditor('lesson')
+    if (level.workshop && (!firstDraft || state.solved)) openEditor('lesson')
     else if (!state.solved) teach('enter', true)
-    if (fromDialog && !level.workshop)
+    if (fromDialog && !build)
       (state.solved ? $('advance') : canvas).focus({ preventScroll: true })
-    if (!state.solved) dialogue('entry')
+    if (!state.solved && !firstDraft && level.control !== 'beam') dialogue('entry')
     invalidate()
   }
   // The first visit can also start in the experiment picker.
-  if (level.control === 'beam' && !campaign.chamberLit) openLetter(beginAssignment)
+  if (firstDraft && !campaign.chamberLit) openLetter(beginAssignment)
   else beginAssignment()
 }
 
@@ -556,14 +556,45 @@ function openLetter(done: () => void) {
   })
 }
 
-function finish(joined = false) {
+const transferDuration = 500
+function finish(change?: Change) {
   const discovery = pendingDiscovery(index)
   completeLevel(index)
   clearStage()
   time(0, 4)
-  sound('extract', 0.25)
-  if (isExperiment(level)) celebrateExperiment(joined, discovery)
-  else markDiscovery(discovery)
+  const showChoices = () => {
+    $('completion').hidden = false
+    if (!look && !drag && !document.querySelector('dialog[open], :popover-open'))
+      $('advance').focus({ preventScroll: true })
+  }
+  function matched() {
+    if (isExperiment(level)) {
+      vessel.setMode('complete', az)
+      cues.finish(false)
+    }
+    sound('contact', 0.13)
+    sound('victory')
+  }
+  function done() {
+    controls()
+    markDiscovery(discovery)
+    if (build?.firstPart) {
+      $('completion').hidden = true
+      dialogue('rho_placed', showChoices)
+    } else if (change?.closed) dialogue('track_return', showChoices)
+    else showChoices()
+  }
+
+  // Capture the displayed target before the solved state retires its tile.
+  // In the Synth the result is already on the workbench.
+  if (build?.draft && level.workshop) {
+    const target = $('trayLabels').querySelector('[data-section="target"] .trayParticle')
+    victory.matchDraft(level.goal, build.draft, target && center(target), matched, done)
+  } else if (change?.node) {
+    const from = samplePosition(change.node)
+    const delay = change.closed ? returnDuration + transferDuration : 0
+    victory.play(level.goal, from, center($('target')), matched, done, delay)
+  } else done()
 }
 
 // Leave Replay and Next available while the new discovery can be opened from the rail.
@@ -574,30 +605,6 @@ function markDiscovery(id?: string) {
   catalog.toggleAttribute('data-new', !!id)
   catalog.title = id ? 'New discovery' : 'Discoveries'
   catalog.setAttribute('aria-label', catalog.title)
-}
-
-const transferDuration = 500
-function celebrateExperiment(joined: boolean, discovery?: string) {
-  const completed = proof
-  function onArrival() {
-    if (proof !== completed) return
-    setChamberMode('complete')
-    cues.finish(reduced.matches)
-    invalidate()
-    markDiscovery(discovery)
-    const showChoices = () => {
-      if (proof !== completed) return
-      $('completion').hidden = false
-      if (!look && !drag && !document.querySelector('dialog[open], :popover-open'))
-        $('advance').focus({ preventScroll: true })
-    }
-    if (joined && (level.control === 'virtual' || level.control === 'echo')) {
-      $('completion').hidden = true
-      dialogue('return', showChoices)
-    } else showChoices()
-  }
-  if (reduced.matches) onArrival()
-  else setTimeout(onArrival, (joined ? returnDuration : 0) + transferDuration)
 }
 
 let noticeTimer: number | undefined
@@ -633,7 +640,7 @@ function controls() {
     busy: busy(),
     standalone: view === 'synth',
   })
-  if (level.workshop) $('completion').hidden = !state.solved
+  if (level.workshop) $('completion').hidden = !state.solved || victory.active
   tracks.root.visible = level.virtuals && !look && !reading && !build
   if (look || reading || level.workshop) cues.hide()
   else if (play) cues.launch()
@@ -757,11 +764,6 @@ function begin(
   teach(reading ? 'result' : 'inspect', true)
   if (level.control === 'beam' && reading && item.key === 'A~~') dialogue('rho2')
   if (level.control === 'transfer' && !reading && item.key === 'AB>') dialogue('pion')
-  if (level.control === 'combine' && reading && ['AB&', 'BA&'].includes(item.key)) {
-    const inspected = (state.inspectedBonds ??= [])
-    if (!inspected.includes(item.key)) inspected.push(item.key)
-    if (inspected.length === 2) dialogue('both')
-  }
   plot.pickChannels()
   canvas.style.cursor = 'zoom-in'
   controls()
@@ -1095,7 +1097,7 @@ function collect() {
 }
 
 function start() {
-  if (build || play || look || reading || drag || !ready || state.solved || state.recovered) return
+  if (build || play || look || reading || drag || !ready || state.solved || level.workshop) return
   const method = experimentMode()
   if (!method && (!level.virtuals || actors.length)) return
   hideNotice()
@@ -1178,7 +1180,7 @@ function drawEvent(dt: number) {
     if (r.t === 1) {
       r.running = false
       controls()
-      teach('boom')
+      dialogue('boom_ready', () => teach('boom'))
     } else request()
   }
   if (r.t >= 0.51) r.origin = null
@@ -1351,6 +1353,7 @@ function paint(now: number) {
     transfer.draw(renderer, camera, w, h, reduced.matches ? 0 : now)
   )
     invalidate()
+  if (victory.draw(renderer, camera, w, h, now)) invalidate()
   submitFrame(gl, now)
 }
 function submitFrame(gl: WebGL2RenderingContext, now: number) {
@@ -1390,13 +1393,16 @@ function readTrack(hit: DetectorHit | null) {
   const laws = reading.laws?.active ? reading.laws : null
   reticle.point((laws ?? reading.det).target(hit))
   if (reading.hit !== hit) {
-    if (isEndpoint(reading.hit)) hideNotice()
+    const previous = reading.hit
+    if (isEndpoint(previous)) hideNotice()
     reading.hit = hit
     if (hit?.gate) showNotice('Singularity')
     else if (hit?.product != null) {
       const label = laws ? laws.label(hit.product) : outcomeLabel(reading.outcomes[hit.product])
       if (label) showNotice(label)
     }
+    if (level.control === 'combine' && (previous?.product != null || hit?.product != null))
+      teach('boom')
     invalidate()
   }
   canvas.style.cursor = isEndpoint(hit) ? 'pointer' : hit ? 'crosshair' : 'grab'
@@ -1519,7 +1525,7 @@ function bindTile(b: HTMLButtonElement, key: string, target: boolean) {
   }
 }
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !ready || drag) return
+  if (e.button !== 0 || !ready || drag || victory.active) return
   coords(e)
   // A drag may start on the impact flash before the BOOM scene is ready.
   if (play) return grab(e, { type: 'rotate', awaitEvent: true })
@@ -2069,11 +2075,13 @@ function previewDrag(g: Drag & { type: 'build' }) {
 
 function draggablePart(p?: SynthItem | null) {
   if (!p || !build) return false
+  if (build.firstPart) return !build.key() && p.f === build.firstPart
   if (!p.fromModel) return !(level.workshop && p.f === level.goal)
   return p.whole || p.peel || !!p.path
 }
 $('tray').onpointerdown = (e) => {
-  if (!build || drag || picking || e.button !== 0 || inLesson() || benchUI.inert) return
+  if (!build || build.firstPart || drag || picking || e.button !== 0 || inLesson() || benchUI.inert)
+    return
   if (!(e.target instanceof Element) || e.target.closest('button')) return
   e.preventDefault()
   grab(e, { type: 'drawer' })
@@ -2116,21 +2124,16 @@ function refreshBuilder() {
   if (!build) return
   measure()
   closeForms()
-  if (level.control === 'beam' && build.purpose === 'model' && !state.dialogue?.includes('draft')) {
-    const key = build.key()
-    if (key === 'B' && !state.drafted) {
-      state.drafted = true
-      persist()
-    }
-    const text =
-      key === 'B'
-        ? 'You’ve drafted Delta. Press **Synth** to return to the chamber.'
-        : key
-          ? 'Press **Reset** to clear the workbench.'
-          : 'Drag **Delta** onto the workbench.'
-    tip('draft', 'confirm', 'Synth', text, true)
+  if (level.workshop && !state.solved && build.key() === level.goal) {
+    state.model = level.goal
+    finish()
+    controls()
+  }
+  if (build.firstPart) {
+    if (state.solved) dismiss()
+    else dialogue('synth_opened')
   } else if (build.purpose === 'shape') {
-    tip('shape', 'confirm', 'Synth', materialHint(level.title, { model: build.key() }, true), true)
+    tip('shape', materialHint(level.id, { model: build.key() }, true), true)
   } else if (suspended && build.material) {
     const { event, index } = suspended
     const key = build.key()
@@ -2138,13 +2141,8 @@ function refreshBuilder() {
     suspended.outcome = draft ?? event.outcomes[index]
     const material = suspended.outcome.edit
     if (material && (!key || draft))
-      tip('materialize', 'confirm', 'Synth', materialHint(level.title, material), true)
+      tip('materialize', materialHint(level.id, material), true)
     else dismiss()
-  }
-  if (level.workshop && !state.solved && build.key() === level.goal) {
-    state.model = level.goal
-    finish()
-    controls()
   }
   renderEditorControls({
     build,
@@ -2187,6 +2185,7 @@ function requestSynthExit(leave: () => void) {
 
 function closeEditor() {
   if (!build) return
+  if (build.firstPart) $('completion').hidden = true
   window.removeEventListener('beforeunload', warnOnUnload)
   closeForms()
   moveBench(false)
@@ -2199,9 +2198,9 @@ function closeEditor() {
 }
 
 function finishBuilder() {
-  if (!build) return
+  if (!build || (build.firstPart && state.solved)) return
   if (suspended) return resumeReading()
-  if (level.workshop) {
+  if (level.workshop && !build.firstPart) {
     if (state.solved) nextLevel()
     return
   }
@@ -2212,7 +2211,6 @@ function finishBuilder() {
       finish()
       controls()
     } else {
-      if (level.control === 'beam' && state.drafted && !state.recovered) dialogue('draft')
       teach(actors.length ? 'stage' : 'resume', true)
     }
   })
@@ -2220,7 +2218,9 @@ function finishBuilder() {
 
 function paintBuilder(now: number, instrument: Builder, progress = 1, opening = true) {
   setChamberCamera(camera, fill, az, null)
-  const complete = instrument.purpose === 'lesson' && state.solved
+  const complete = instrument.firstPart
+    ? instrument.key() === instrument.firstPart
+    : instrument.purpose === 'lesson' && state.solved
   instrument.draw(camera, layout, az, now, mouse, reduced.matches, progress)
   const dragging = !complete && drag?.type === 'build' && drag.moved && draggablePart(drag.part)
   if (opening)
@@ -2250,6 +2250,7 @@ function openEditor(purpose: EditorPurpose = 'model', material?: Material) {
     !slide.opening &&
     slide.instrument.purpose === 'model' &&
     purpose === 'model' &&
+    !slide.instrument.firstPart &&
     !slide.instrument.hasNewDraft
   ) {
     build = slide.instrument
@@ -2278,12 +2279,7 @@ function openEditor(purpose: EditorPurpose = 'model', material?: Material) {
   controls()
   refreshBuilder()
   if (!material && !level.workshop && level.control !== 'beam' && inventory.size < 5) {
-    tip(
-      'edit-free',
-      'confirm',
-      'Synth',
-      'Drag one particle onto another and choose a form. Right-click a pair to change its form.',
-    )
+    tip('edit-free', tutorialText('common', 'edit-free'))
   }
 }
 creator.onclick = () => {
@@ -2324,7 +2320,14 @@ function turnDrawer(direction: number) {
 }
 function center(node: Element) {
   const r = node.getBoundingClientRect()
-  return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 }
+  return { x: r.left - stageOrigin.x + r.width * 0.5, y: r.top - stageOrigin.y + r.height * 0.5 }
+}
+
+function samplePosition(node: NonNullable<Change['node']>) {
+  const slot = [...strip.querySelectorAll<HTMLButtonElement>(':scope > button')].find(
+    (b) => b.dataset.key === tag(node),
+  )
+  return center(slot?.firstElementChild ?? rack)
 }
 
 function fly(f: Formula, from: Point, to: Point, ms = 420, delay = 0) {
@@ -2336,11 +2339,7 @@ function fly(f: Formula, from: Point, to: Point, ms = 420, delay = 0) {
 function animateChange(change: Change, origin?: Point) {
   if (reduced.matches) return
   const { node, opened, closed } = change
-  const dest =
-    node &&
-    [...strip.querySelectorAll<HTMLButtonElement>(':scope > button')].find(
-      (b) => b.dataset.key === tag(node),
-    )
+  if (state.solved && !closed) return
   const target = center($('target'))
   if (opened?.kind === 'id') {
     const mark = center($('eventTarget'))
@@ -2359,7 +2358,7 @@ function animateChange(change: Change, origin?: Point) {
       duration: 310,
       fill: 'backwards',
     })
-  } else if (opened || closed) {
+  } else if (!state.solved && (opened || closed)) {
     $('target').animate(
       [
         { transform: 'scale(.66)', opacity: 0.22 },
@@ -2369,15 +2368,19 @@ function animateChange(change: Change, origin?: Point) {
       { duration: 330, easing: 'ease-out' },
     )
   }
-  if (!dest?.firstElementChild || !node) return
-  const final = center(dest.firstElementChild)
+  if (!node) return
+  const final = samplePosition(node)
   if (opened) fly(node.f, origin ?? target, final, 510)
   else if (closed) {
     placeCamera()
     const angle = T.MathUtils.degToRad(closed.end!) - trackAngle(proof.current())
     const point = pos(az + angle).project(camera)
     const join = { x: ((point.x + 1) * w) / 2, y: ((1 - point.y) * h) / 2 }
-    fly(node.f, origin ?? { x: w / 2, y: h / 2 }, join, returnDuration)
+    const color = trackColor(proof.current())
+    transfer.fly(node.f, origin ?? { x: w / 2, y: h / 2 }, join, returnDuration, 0, () => {
+      transfer.pulse(join, color)
+      if (!state.solved) sound('contact', 0.14, 1.2)
+    })
     fly(node.f, join, final, transferDuration, returnDuration)
   } else if (origin) fly(node.f, origin, final)
 }
@@ -2410,25 +2413,21 @@ $('dismiss').onclick = () => {
   showHint(false)
   persist()
 }
-function tip(id: string, side: string, title: string, body: string | string[], again = false) {
+function tip(id: string, body: string | string[], again = false) {
   id = level.id + '-' + id
   if (campaign.seen?.[id] && !again) return false
   callout.dataset.hint = id
-  callout.classList.toggle('onDetector', !!reading && !look)
-  callout.dataset.side = side
-  callout.querySelector('strong')!.textContent = title
+  callout.querySelector('strong')!.textContent = tutorialText('common', 'ai-name')
   const message = callout.querySelector('div')!
-  message.replaceChildren(...[body].flat().map(lessonParagraph))
-  if (side === 'palette' || reading)
-    callout.style.setProperty('--rack-end', rack.getBoundingClientRect().bottom + 12 + 'px')
+  message.replaceChildren(...[body].flat().map(tutorialMarkup))
   callout.hidden = false
   showHint((level.workshop || !state.solved) && !state.tipsOff)
   return true
 }
 const guidance = () => ({
   level,
-  state,
   tip,
+  dialogue,
   inventory,
   actors,
   reading,
@@ -2441,6 +2440,7 @@ function workshopTip(f: Formula) {
 
 function teach(event: LessonEvent, again = false) {
   if (state.solved || build || play) return
+  if (level.control === 'build-rho') return dialogue('entry')
   explainExperiment(guidance(), event, again)
 }
 
@@ -2461,9 +2461,11 @@ function showGuide() {
     level,
     capacity: capacity(),
     build: !!build,
+    solved: state.solved,
     diagram,
   })
-  if (level.control === 'beam') action('Read letter', () => openLetter(showGuide), 'neutral')
+  if (level.control === 'build-rho' || level.control === 'beam')
+    action(tutorialText('common', 'guide-letter'), () => openLetter(showGuide), 'neutral')
 }
 $('guide').onclick = showGuide
 $('close').onclick = () => dialog.close()
@@ -2489,6 +2491,11 @@ function toggleLaws() {
   readTrack(null)
   last = performance.now()
   reading.laws.toggle()
+  if (!campaign.seen?.tesseract) {
+    ;(campaign.seen ??= {}).tesseract = true
+    persist()
+    speak(dialogueScene('common', 'tesseract')?.lines ?? [])
+  }
 }
 $('back').onclick = () => depth(0)
 $('advance').onclick = nextLevel
@@ -2536,7 +2543,7 @@ $('restart').onclick = () => {
   action('Restart level', () => selectLevel(index, true), 'danger')
 }
 document.addEventListener('keydown', (e) => {
-  if (!ready || dialog.open || $('gameMenu').matches(':popover-open')) return
+  if (!ready || canvas.inert || dialog.open || $('gameMenu').matches(':popover-open')) return
   if (busy()) {
     if (e.key === 'Escape' && !e.repeat && reading?.running) {
       e.preventDefault()
@@ -2569,7 +2576,7 @@ document.addEventListener('keydown', (e) => {
       else if (build.address) {
         build.up()
         refreshBuilder()
-      } else if (!inLesson()) finishBuilder()
+      } else if (!inLesson() || build.firstPart) finishBuilder()
     }
     if (!drag && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault()
@@ -2644,6 +2651,7 @@ async function boot() {
   cache = staticDepth(renderer, scene, camera)
   focus = focusPass(renderer, scene, camera)
   transfer = transfers(fx)
+  victory = makeVictory(fx)
   palette = makePalette(fx, bindTile)
   cues = makeGuides(scene, fx)
   tracks = makeTracks(scene, camera)

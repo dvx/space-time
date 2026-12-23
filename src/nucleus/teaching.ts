@@ -1,5 +1,7 @@
+import { tutorialText } from './tutorial'
 import type { Formula } from '@logic/formula'
-import type { Progress } from './campaign'
+import type { DetectorHit } from '@render/detector'
+import type { Beat } from './dialogue'
 import type { Level } from './levels'
 import { explainBranch, explainReading } from './experiment-lessons'
 import type { Outcome, EventRow } from './boom'
@@ -7,22 +9,17 @@ import type { Collection, Experiment } from './scopes'
 
 export type LessonEvent =
   'enter' | 'resume' | 'inspect' | 'result' | 'stage' | 'boom' | 'move' | 'focus'
-export type Tip = (
-  id: string,
-  side: string,
-  title: string,
-  body: string | string[],
-  again?: boolean,
-) => boolean
+export type Tip = (id: string, body: string | string[], again?: boolean) => boolean
 export interface Guidance {
   level: Level
-  state: Progress
   tip: Tip
+  dialogue: (beat: Beat) => void
   inventory: Collection
   actors: { key: string }[]
   reading: {
     row: EventRow
     outcomes: Outcome[]
+    hit: DetectorHit | null
     selection?: { outcome: Outcome }
     laws?: { active: boolean } | null
   } | null
@@ -31,43 +28,30 @@ export interface Guidance {
 }
 
 export function explainWorkshop({ level, tip }: Guidance, f: Formula) {
-  const text =
-    f === level.goal
-      ? 'Rho is the nucleus. Delta is the satellite in orbit around it.'
-      : f === level.seed
-        ? 'Drag Delta onto Rho. Choose **Resonance**.'
-        : 'Choose **Undo** to try the last step again, or **Reset** to start with Rho.'
-  tip('bench', 'editor', level.title, text, true)
+  const key = f === level.goal ? 'bench-done' : f === level.seed ? 'bench-start' : 'bench-reset'
+  tip('bench', tutorialText(level.id, key), true)
 }
 
 export function explainExperiment(context: Guidance, event: LessonEvent, again = false) {
-  const { level, state, actors, reading, look, tip } = context
+  const { level, actors, reading, look, tip, dialogue } = context
   if (reading) return explainReading(context, event)
   if (look) return
   if (level.virtuals) return explainBranch(context, event)
   const loaded = actors.map((a) => a.key)
-  const cue = (id: string, body: string, side = 'palette') =>
-    tip(id, side, level.title, body, again || event === 'move')
+  const cue = (key: string) =>
+    tip(key, tutorialText(level.id, key), again || event === 'move')
 
   switch (level.control) {
     case 'beam':
-      if (state.recovered && !state.drafted)
-        return cue('synth', 'Rho is back. Open **Synth**.', 'modes')
-      if (loaded.length)
-        return loaded[0] === 'A'
-          ? cue('run', 'Press **Run**.', 'modes')
-          : cue('unload', 'Drag this particle off the track.')
-      if (!state.drafted) return cue('synth', 'Open **Synth**.', 'modes')
-      return cue('load', 'Drag **Rho** onto the dotted track.')
+      if (!loaded.length) return dialogue('sample_ready')
+      return dialogue(loaded[0] === 'A' ? 'sample_loaded' : 'wrong_sample')
     case 'combine':
-      if (!loaded.length) return
+      if (!loaded.length) return dialogue('sample_ready')
       if (loaded.some((f) => f !== 'A' && f !== 'B') || loaded[0] === loaded[1])
-        return cue('pair', 'Load one Rho and one Delta. Drag any extra sample off the track.')
-      if (loaded.length === 1) return cue('second', 'Drag the other sample onto the same track.')
-      return cue('collide', 'Press **Run** to collide them.', 'modes')
+        return dialogue('wrong_sample')
+      return dialogue(loaded.length === 1 ? 'sample_loaded' : 'pair_loaded')
     case 'separation':
-      if (!loaded.length) return cue('separate', 'Run the Bond alone.')
-      if (loaded.length === 1 && loaded[0] === 'AB&') return cue('run', 'Press **Run**.', 'modes')
-      return cue('separate', 'Leave only the Rho–Delta Bond on the track.')
+      if (!loaded.length || (loaded.length === 1 && loaded[0] === 'AB&')) return cue('separate')
+      return cue('unload')
   }
 }

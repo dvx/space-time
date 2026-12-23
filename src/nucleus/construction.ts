@@ -69,6 +69,7 @@ export function construction({
   const center = { x: 0, y: 0 }
   let bedRadius = 0
   const training = level.workshop
+  const firstPart = level.control === 'build-rho' ? level.goal : undefined
   const initial = training ? level.seed || '' : ''
   let fieldRadius = 0
   const lesson = matter[level.control]
@@ -107,6 +108,10 @@ export function construction({
     return formula(f) ? '' : 'This particle is incomplete.'
   }
   function setSaved(models: string[], reveal?: string) {
+    if (firstPart) {
+      drawer.set([{ kind: 'parts', label: '', parts: [firstPart] }])
+      return
+    }
     const sections: TraySection[] = []
     const blocks = new Set(lesson?.shelf ?? level.atoms)
     const current = proof.current()
@@ -444,7 +449,8 @@ export function construction({
     signal.valid = !!proposed && !proposed.error
     signal.invalid = !!proposed?.error
     // The completion controls take the place of the guided lesson's parts.
-    const visible = training && full === level.goal ? undefined : drawer.visible
+    const complete = training && full === level.goal
+    const visible = complete ? undefined : drawer.visible
     if (
       drawer.turning ||
       stripItems !== visible ||
@@ -472,6 +478,7 @@ export function construction({
     )
   }
   return {
+    firstPart,
     draw,
     render,
     bounds,
