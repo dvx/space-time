@@ -1,18 +1,14 @@
 #palette.byExperiment {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: max-content;
-  gap: 4px;
   overflow-anchor: none;
 }
 #palette.byExperiment .experimentHeading {
   grid-column: 1/-1;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 0 3px;
+  gap: calc(8 * var(--ui));
+  padding: calc(10 * var(--ui)) 0 calc(3 * var(--ui));
   font:
-    16px/1 var(--eva-mono),
+    calc(16 * var(--ui))/1 var(--eva-mono),
     monospace;
   text-shadow: 0 1px 3px black;
 }
@@ -28,25 +24,6 @@
 }
 #palette.byExperiment .experimentHeading[aria-current]::after {
   opacity: 0.85;
-}
-#palette.byExperiment .tile {
-  grid-template-columns: 37px minmax(0, 1fr);
-  gap: 4px;
-  padding: 0 6px 0 2px;
-}
-#palette.byExperiment .eu-check-jp {
-  display: none;
-}
-#palette.byExperiment .experimentHeading + .tile:is(:last-child, :has(+ .experimentHeading)) {
-  grid-column: 1/-1;
-  grid-template-columns: 37px minmax(0, 1fr) auto;
-  padding-right: 11px;
-}
-#palette.byExperiment
-  .experimentHeading
-  + .tile:is(:last-child, :has(+ .experimentHeading))
-  .eu-check-jp {
-  display: block;
 }
 #palette.byExperiment .experimentHeading[data-locked] {
   opacity: 0.64;

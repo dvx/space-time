@@ -1,0 +1,123 @@
+/* Matte keycaps share a single height across the chamber, Synth and inspection. */
+body.eu-shell #deck {
+  --key-height: calc(36 * var(--ui));
+  --key-gap: calc(11 * var(--ui));
+  --key-inset: calc(19 * var(--ui));
+  background: #202022;
+  border-top-color: #343437;
+  box-shadow: 0 -2px 8px #0004;
+}
+
+#deck #toolbar {
+  gap: var(--key-gap);
+}
+
+#deck > #creator,
+#deck #toolbar > #menu {
+  height: var(--key-height);
+  padding: 0 var(--key-inset);
+  border: none;
+  border-radius: calc(3 * var(--ui));
+  background: #3b3b3e;
+  box-shadow:
+    0 3px #19191b,
+    0 3px 0 1px #0c0c0e,
+    0 0 0 1px #121214;
+  color: var(--action);
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  text-shadow: none;
+  transition:
+    translate 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background-color 100ms;
+}
+
+#deck #toolbar #menu {
+  --key-inset: 0px;
+  width: var(--key-height);
+}
+#deck #menu span {
+  width: 1em;
+  height: 0.1em;
+  box-shadow: 0 -0.33em currentColor, 0 0.33em currentColor;
+}
+
+#deck > #creator:disabled,
+#deck #toolbar > button:disabled {
+  opacity: 1;
+  color: var(--action);
+  background: #302f32;
+}
+
+/* Downstroke shortens the visible front of the key by the same amount. */
+#deck > #creator:enabled:active,
+#deck #toolbar > #menu:enabled:active,
+#deck #toolbar #menu:has(+ #gameMenu:popover-open) {
+  translate: 0 2px;
+  transition-duration: 35ms;
+  background: #353538;
+  box-shadow:
+    0 1px #19191b,
+    0 1px 0 1px #0c0c0e,
+    0 -2px 0 1px #121214;
+}
+
+/* The chapter selector sits inside the panel. */
+#deck #toolbar #levels {
+  height: var(--key-height);
+  padding: 0 calc(13 * var(--ui));
+  gap: calc(10 * var(--ui));
+  border-radius: calc(3 * var(--ui));
+  background: #131315;
+  color: var(--action);
+  box-shadow: inset 0 2px 3px #09090b;
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  text-shadow: none;
+}
+
+#deck #toolbar #levels #number {
+  color: var(--action);
+  font: 400 calc(12 * var(--ui))/1 var(--mono);
+  letter-spacing: 0.035em;
+}
+
+#deck #toolbar #levels::after {
+  flex: none;
+  border-color: var(--action);
+}
+
+#deck #gameMenu :is(button, a) {
+  font: 700 calc(16 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.035em;
+}
+
+#deck > #creator[data-cloud][aria-expanded='false'] {
+  color: var(--synth);
+  background: color-mix(in srgb, var(--synth) 17%, #3b3b3e);
+  box-shadow:
+    0 3px #19191b,
+    0 3px 0 1px #0c0c0e,
+    0 0 0 1px #121214,
+    inset 0 0 0 1px color-mix(in srgb, var(--synth) 55%, transparent),
+    0 0 calc(18 * var(--ui)) color-mix(in srgb, var(--synth) 33%, transparent);
+  text-shadow: 0 0 calc(8 * var(--ui)) currentColor;
+}
+
+/* Latch the key down until the drawer closes, including during a drag. */
+#deck > #creator[aria-expanded='true'] {
+  translate: 0 3px;
+  color: #091013;
+  background: var(--action);
+  box-shadow:
+    0 -3px 0 1px #0c0c0e,
+    0 0 0 1px #0c0c0e,
+    inset 0 3px 5px #09101385,
+    inset 0 -1px #ffffff59;
+}
+#deck > #creator[aria-expanded='true']:enabled:active {
+  translate: 0 4px;
+}

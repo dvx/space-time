@@ -1,6 +1,14 @@
 # Spacetime
 
-A 3D puzzle game about discovering natural deduction through particle experiments. Nucleus is the main game. Temporal Tracks is a work-in-progress prototype for how players can build and inspect a derivation in the accelerator.
+Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
+
+**Chapter 0 · First experiments** is the only playable chapter. Enter the chamber to read the letter from GammaCorp and start **First light**. Space advances the dialogue and Esc skips the exchange. The Guide has hints and a walkthrough for each assignment. Open it during First light to reread the letter.
+
+Complete **Echo symmetry** to unlock its star in the Singularity and open **Same shape**. Finishing all ten experiments unlocks **The missing nucleus**, the optional challenge.
+
+The [campaign proposal](docs/campaign-proposal.md) covers the story and the planned chapters. The [previous campaign](docs/previous-campaign.md) preserves all 43 old assignments, including the original data and a comparison with the new sequence.
+
+The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 
 ## Local development
 
@@ -11,29 +19,44 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints. The default routes are listed below.
+Open the address Vite prints. These links use the default development port.
 
-| Route                                                                   | Contents                                                              |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [/](http://localhost:5173/)                                             | Nucleus campaign, Synth, ATLAS and Discoveries                        |
-| [/prototypes/derivation/](http://localhost:5173/prototypes/derivation/) | Temporal Tracks, including Relay, Spectator Effect and Chain Reaction |
+| Route                                                         | Contents                                    |
+| ------------------------------------------------------------- | ------------------------------------------- |
+| [/](http://localhost:5173/)                                   | Title screen, main menu and audio settings  |
+| [/?view=chamber](http://localhost:5173/?view=chamber)         | Start or resume the Nucleus campaign        |
+| [/?view=synth](http://localhost:5173/?view=synth)             | Build and save drafts in the Particle Synth |
+| [/?view=experiments](http://localhost:5173/?view=experiments) | Choose an experiment                        |
+| [/?view=discoveries](http://localhost:5173/?view=discoveries) | Review discoveries                          |
 
-The prototype opens Chain Reaction at its four-track checkpoint on a fresh save. Choose **M → Start from beginning** to see the branches open. Each entry has its own save key. Browser saves belong to the origin, including the port.
+The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. Chapter 0 starts fresh and imports existing Synth drafts on first use. The previous campaign save stays intact.
+
+In the chamber, use the footer key to open and close **Synth**. Drag between particles to spin the drawer, or use the left and right arrow keys or mouse wheel. Drag a particle or its name onto the workbench. **Save draft** keeps its shape across experiments. You can build with the target in Synth. To run it, you need a sample in your collection.
+
+In BOOM, inspect a branch. The **Synth** key glows when you hover over an editable cloud or draft. Click the cloud or draft to open the editor. The other arm of a fork stays fixed. Press **Synth** to close the editor.
+
+**Discoveries** is a read-only reference. To use an unlocked law, run empty. In BOOM, click the **Singularity**, the black sphere where the beam meets the outer ring. It stays on the beam as you drag. Click it again to return to BOOM.
+
+Hover over a star to see its law. Click the star or scroll in over it to inspect the law. Click each distinct cloud shape to fill all its copies in Synth. **Extract** keeps the complete Resonance.
+
+The Synth asks **Discard draft?** only if leaving would lose a new structure. Choose **Stay** to keep editing. Returning to BOOM keeps your draft automatically.
 
 ## Code
 
-| Directory                | Responsibility                                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `src/logic/`             | Formula conversion, proof construction, theorem proofs and verification                                        |
-| `src/game/`              | Match samples to possible reactions, filter products by the active goal and available laws, and name particles |
-| `src/nucleus/`           | Campaign, levels, tutorial, Synth, inspection, chamber controls and saved progress                             |
-| `prototypes/derivation/` | Experimental interactions, proof timeline, track drawing, and prototype save state                             |
-| `src/render/`            | Three.js chamber, particle models, beam trajectories, detector and shaders                                     |
-| `src/audio/`, `src/ui/`  | Audio playback and shared instrument controls                                                                  |
-| `public/`                | Models, textures, fonts, sound, original asset credits and license notices                                     |
+| Directory               | Responsibility                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `src/nucleus/`          | Campaign, tutorial, Synth, nested experiments, inspection, controls and saved progress |
+| `src/nucleus/title/`    | Title screen, camera pursuit, menu reactions, particle trails and field shader         |
+| `src/game/`             | Particle names and reaction products available for the current goal and laws           |
+| `src/logic/`            | Formula conversion, proof construction, theorems and verification                      |
+| `src/render/`           | Three.js chamber, particle models, beam trajectories, detector and shaders             |
+| `src/audio/`, `src/ui/` | Audio playback and shared instrument controls                                          |
+| `public/`               | Models, textures, fonts, sound, original asset credits and license notices             |
 
-For a collision, start with `src/game/reactions.ts`. It asks which products the chosen samples can yield and calls the runtime verifier. `src/logic/verification.ts` translates the supporting proof into Fitch lines, citations and subproofs for [fitch-js](https://www.npmjs.com/package/fitch-js). The adapters retain the postfix keys used by both games and track open assumptions. The ATLAS renderer receives the verified candidates.
+Start with [main.ts](src/nucleus/main.ts) for navigation and [controls.ts](src/nucleus/controls.ts) for the game controls. The [action color guide](src/nucleus/ACTIONS.md) covers the console, footer keys and dialogs.
 
-Use `npm run typecheck` for strict TypeScript checking. `npm run build` compiles both entries and `npm run preview` serves the local build. Review gameplay manually in a muted landscape browser with a mouse and keyboard.
+For a collision, [reactions.ts](src/game/reactions.ts) computes the products the chosen samples can yield. [verification.ts](src/logic/verification.ts) translates the supporting proof into Fitch lines, citations and subproofs for [fitch-js](https://www.npmjs.com/package/fitch-js). [boom.ts](src/nucleus/boom.ts) prepares the results for inspection. Selecting **Extract** records the chosen step in the proof.
 
-The migration uses the Nucleus checkout at `0aed26c` and Temporal Tracks at `d9d061c`. The original asset sources and notices are in [sources.txt](public/sources.txt) and [licenses.txt](public/licenses.txt).
+Use `npm run typecheck` for strict TypeScript checking. `npm run build` builds the game and `npm run preview` serves the local build. Review gameplay manually in landscape at **1920 × 1080** or higher. Mute the browser before interacting.
+
+The original asset sources and notices are in [sources.txt](public/sources.txt) and [licenses.txt](public/licenses.txt).

@@ -7,7 +7,7 @@
     <title>Spacetime</title>
     <meta
       name="description"
-      content="Build a particle model. Run the tokamak and find your target in BOOM."
+      content="Design a particle in the Synth. Run the tokamak and find your target in BOOM."
     />
     <link rel="icon" href="/assets/orbit.svg" />
     <link rel="author" href="/sources.txt" />
@@ -15,196 +15,366 @@
     <link rel="stylesheet" href="/styles/evangelion-sync.css" />
 
     <link rel="stylesheet" href="/src/nucleus/study.css" />
-    <link rel="stylesheet" href="/src/nucleus/virtual.css" />
     <link rel="stylesheet" href="/src/nucleus/scopes.css" />
+    <link rel="stylesheet" href="/src/nucleus/title/title.css" />
+    <link rel="stylesheet" href="/src/nucleus/console.css" />
+    <link rel="stylesheet" href="/src/nucleus/deck.css" />
+    <link rel="stylesheet" href="/src/nucleus/dialogs.css" />
     <link rel="preload" href="/assets/paramak.glb" as="fetch" crossorigin />
     <link rel="preload" href="/assets/studio_small_08_1k.hdr" as="fetch" crossorigin />
   </head>
   <body class="eu-shell" data-theme="amber">
-    <main id="stage">
-      <canvas
-        id="chamber"
-        tabindex="0"
-        aria-label="Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom."
-      ></canvas>
-      <aside id="phasePanel" aria-label="Particle zoom" hidden>
-        <div class="eu-sync-ro eu-sync-part">
-          <span class="eu-sync-ro-k" id="particleName"></span>
-        </div>
-        <svg
-          class="eu-sync-svg eu-sync-part eu-sync-phase"
-          viewBox="-3 -4 496 274"
-          aria-hidden="true"
-        ></svg>
-        <div id="aim" hidden><span></span></div>
-      </aside>
-      <div id="notice" class="eu-toast" role="status" hidden>
-        <span class="eu-toast-msg"></span>
-      </div>
-      <div id="completion" class="eu-toast" role="status" hidden>
-        <span class="eu-toast-msg">Experiment complete</span>
-      </div>
-      <section id="warning" class="eu-alert" data-variant="emergency" role="alert" hidden>
-        <div class="eu-alert-hazard"></div>
-        <div class="eu-alert-body">
-          <div class="eu-alert-head">
-            <span id="warningTitle" class="eu-alert-title"></span>
-            <span id="warningJP" class="eu-alert-jp" lang="ja"></span>
+    <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+      <defs>
+        <symbol id="insignia" viewBox="0 0 48 40">
+          <path
+            fill="currentColor"
+            d="M13 1h34l-4 7H17L5 29l-4-7zm7 11h21l-4 7H24l-6 10h8l3-5h8l-8 13H6zM40 22h7l-8 15h-7z"
+          />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="M2 12h19m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.5" />
+        </symbol>
+        <polygon id="synthHex" points="10,2 2,6.5 2,15.5 10,20 18,15.5 18,6.5" />
+        <symbol id="repeat" viewBox="0 0 24 24">
+          <path
+            d="M4 4v7h7M4 11a8 8 0 1 1 2 7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          />
+        </symbol>
+        <symbol id="speaker" viewBox="0 0 24 24">
+          <path
+            d="M3 9v6h4l6 5V4L7 9zm13-1q4 4 0 8m3-11q7 7 0 14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <template id="titleScreen">
+      <main id="home">
+        <canvas id="pursuit" aria-hidden="true"></canvas>
+        <header>
+          <div class="brand">
+            <svg><use href="#insignia" /></svg>Gammatomics
           </div>
-          <p id="warningText" class="eu-alert-desc"></p>
+          <h1>Spacetime<span lang="ja">時空</span></h1>
+        </header>
+        <nav class="titleMenu" aria-label="Main menu">
+          <a href="?view=chamber" data-reaction="accelerate">
+            <b lang="ja" id="entryJP">入室</b><span id="entry">Enter chamber</span>
+          </a>
+          <a href="?view=synth" data-reaction="combine">
+            <b lang="ja">合成</b><span>Particle Synth</span>
+          </a>
+          <a href="?view=experiments" data-reaction="split">
+            <b lang="ja">実験</b><span>Experiments</span>
+          </a>
+          <a href="?view=discoveries" data-reaction="reveal">
+            <b lang="ja">発見</b><span>Discoveries</span>
+          </a>
+          <button id="preferences" data-reaction="resonate">
+            <b lang="ja">設定</b><span>Settings</span>
+          </button>
+        </nav>
+      </main>
+    </template>
+    <template id="gameScreen">
+      <main id="stage">
+        <canvas
+          id="chamber"
+          tabindex="0"
+          aria-label="Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom."
+        ></canvas>
+        <aside id="phasePanel" aria-label="Particle zoom" hidden>
+          <div class="eu-sync-ro eu-sync-part">
+            <span class="eu-sync-ro-k" id="particleName"></span>
+          </div>
+          <svg
+            class="eu-sync-svg eu-sync-part eu-sync-phase"
+            viewBox="-3 -4 496 274"
+            aria-hidden="true"
+          ></svg>
+          <div id="aim" hidden><span></span></div>
+        </aside>
+        <div id="notice" class="eu-toast" role="status" hidden>
+          <span class="eu-toast-msg"></span>
         </div>
+        <div
+          id="completion"
+          class="eu-alert"
+          data-variant="nominal"
+          role="region"
+          aria-live="polite"
+          aria-labelledby="resultTitle"
+          hidden
+        >
+          <div class="eu-alert-hazard"></div>
+          <div class="eu-alert-body">
+            <div class="eu-alert-head">
+              <h2 id="resultTitle" class="eu-alert-title">Experiment complete</h2>
+              <span class="eu-alert-jp" lang="ja">完了</span>
+            </div>
+            <div class="resultChoices">
+              <button id="retry">
+                <svg><use href="#repeat" /></svg>Replay
+              </button>
+              <button id="advance" data-intent="commit">
+                Next<svg><use href="#arrow" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <section id="warning" class="eu-alert" data-variant="emergency" role="alert" hidden>
+          <div class="eu-alert-hazard"></div>
+          <div class="eu-alert-body">
+            <div class="eu-alert-head">
+              <span id="warningTitle" class="eu-alert-title"></span>
+              <span id="warningJP" class="eu-alert-jp" lang="ja"></span>
+            </div>
+            <p id="warningText" class="eu-alert-desc"></p>
+          </div>
+        </section>
+        <div id="loading" role="status">Loading chamber</div>
+      </main>
+      <p id="quest" hidden></p>
+      <div id="goal">
+        <span id="targetLabel">Target</span>
+        <div
+          id="eventTarget"
+          hidden
+          title="Collide any particle with a copy that has one more inversion."
+        >
+          <i class="annihilationIcon" aria-hidden="true"></i>Annihilation
+        </div>
+        <div id="target"></div>
+        <span id="targetName"></span>
+        <div id="targetStack" hidden></div>
+      </div>
+      <section id="compare" hidden>
+        <button id="vcr">Use VCR</button>
+        <button id="matrix">Use Matrix</button>
+        <button id="compareClose">Close</button>
       </section>
-      <div id="loading" role="status">Loading chamber</div>
-    </main>
-    <div id="goal">
-      <span id="targetLabel">Target</span>
-      <div id="clock" aria-label="Experiment countdown">
-        <div id="digits" aria-hidden="true"></div>
-      </div>
-      <div
-        id="eventTarget"
-        hidden
-        title="Collide any particle with a copy that has one more inversion."
-      >
-        <i class="annihilationIcon" aria-hidden="true"></i>Annihilation
-      </div>
-      <div id="target"></div>
-      <span id="targetName"></span>
-      <div id="targetStack" hidden></div>
-    </div>
-    <section id="compare" hidden>
-      <button id="vcr">Use VCR</button>
-      <button id="matrix">Use Matrix</button>
-      <button id="compareClose">Close</button>
-    </section>
-    <aside id="rack" aria-label="Particle collection">
-      <div id="palette" class="eu-check-group"></div>
-    </aside>
-    <div id="resultActions" hidden>
-      <span id="destination" hidden></span>
-      <button id="materialize" class="eu-btn" hidden>Materialize</button>
-      <button id="collect" class="eu-btn" data-variant="emergency">Extract</button>
-    </div>
-    <footer id="deck">
-      <div id="full" hidden></div>
-      <nav id="toolbar">
-        <button id="menu" popovertarget="gameMenu" title="Game menu" aria-label="Game menu">
-          <span aria-hidden="true"></span>
+      <aside id="rack" aria-label="Particle collection">
+        <div id="palette"></div>
+      </aside>
+      <div id="resultActions" hidden>
+        <span id="destination" hidden></span>
+        <button id="collect" class="eu-btn" data-intent="commit" data-hazard data-jp="抽出">
+          Extract
         </button>
-        <div id="gameMenu" popover>
-          <button id="book">Discoveries</button>
-          <button id="guide">Guide</button>
-          <div class="audioMix">
-            <label for="volume">Effects</label>
-            <input
-              type="range"
-              id="volume"
-              class="eu-slider-ctrl"
-              min="0"
-              max="100"
-              step="1"
-              value="100"
-            />
-            <label for="musicVolume">Music</label>
-            <input
-              type="range"
-              id="musicVolume"
-              class="eu-slider-ctrl"
-              min="0"
-              max="100"
-              step="1"
-              value="20"
-            />
-            <button id="sound" aria-label="Mute all audio" aria-pressed="true">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 8a5 5 0 0 1 0 8m2.7-11a9 9 0 0 1 0 14M6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l3.5-4.5A.8.8 0 0 1 11 5v14a.8.8 0 0 1-1.5.5z"
-                /></svg
-              ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602A5 5 0 0 1 15 16m2.7-11a9 9 0 0 1 2.362 11.086m-1.676 2.299A9 9 0 0 1 17.7 19M9.069 5.054L9.5 4.5A.8.8 0 0 1 11 5v2m0 4v8a.8.8 0 0 1-1.5.5L6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l1.294-1.664M3 3l18 18"
-                />
-              </svg>
+      </div>
+      <footer id="deck">
+        <nav id="toolbar">
+          <button id="menu" popovertarget="gameMenu" title="Game menu" aria-label="Game menu">
+            <span aria-hidden="true"></span>
+          </button>
+          <div id="gameMenu" popover>
+            <button id="book">Discoveries</button>
+            <button id="guide">Guide</button>
+            <button id="restart">Restart level</button>
+            <a href="./">Main menu</a>
+          </div>
+          <button id="levels" title="Levels" aria-haspopup="dialog">
+            <span id="number"></span><span id="title"></span>
+          </button>
+        </nav>
+        <button
+          id="creator"
+          data-intent="synth"
+          aria-controls="builder"
+          aria-expanded="false"
+          hidden
+        >
+          <svg class="synthMark" viewBox="0 0 20 22" aria-hidden="true">
+            <polygon fill="currentColor" stroke="none" />
+            <use href="#synthHex" />
+          </svg>
+          Synth
+        </button>
+      </footer>
+      <dialog id="dialog" class="eu-dialog" aria-labelledby="modalTitle">
+        <div class="eu-dialog-inner">
+          <div class="dialogHead">
+            <h2 id="modalTitle" class="eu-dialog-title"></h2>
+            <button id="close">Close</button>
+          </div>
+          <div id="modalBody"></div>
+          <div class="eu-dialog-actions" id="modalActions"></div>
+        </div>
+      </dialog>
+      <aside id="lesson" class="eu-popover" hidden aria-live="polite">
+        <button id="dismiss" aria-label="Dismiss">×</button>
+        <strong class="eu-pop-title"></strong>
+        <div></div>
+      </aside>
+      <section id="builder" aria-label="Synth" hidden>
+        <header id="synthHead"><strong>Synth</strong><span id="synthPurpose"></span></header>
+        <div id="draftName"></div>
+        <div id="emptyField" hidden></div>
+        <div id="chooseShape"></div>
+        <div id="draftTools">
+          <button id="wholeModel" hidden>Whole particle</button>
+        </div>
+        <nav id="buildActions" aria-label="Synth controls">
+          <div>
+            <button id="editUndo" class="eu-btn" data-jp="取消">Undo</button>
+            <button id="editClear" class="eu-btn" data-intent="danger" data-hazard data-jp="初期化">
+              Reset
             </button>
           </div>
-          <button id="restart">Restart level</button>
+          <div>
+            <button id="saveModel" class="eu-btn" data-intent="commit" data-jp="保存">
+              Save draft
+            </button>
+          </div>
+        </nav>
+        <div id="formCue" hidden><strong></strong><span></span></div>
+        <aside id="arrange" hidden role="dialog" tabindex="-1" aria-describedby="arrangePair">
+          <div id="arrangePair"></div>
+          <div id="arrangeChoices"></div>
+        </aside>
+        <div id="partName"></div>
+        <div id="tray">
+          <svg class="eu-sync-svg" viewBox="0 0 1920 204" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <pattern id="divisions" width="90" height="15" x="15" patternUnits="userSpaceOnUse">
+                <path class="eu-sync-tick" d="M0 0v6m9-6v6m9-6v6m9-6v6m9-6v6m18-6v6m9-6v6m9-6v6m9-6v6" />
+                <path class="eu-sync-tick" d="M45 0v12" />
+              </pattern>
+            </defs>
+            <path class="eu-sync-axis" d="M0 0H1920" />
+            <path fill="url(#divisions)" d="M0 0H1920V14H0Z" />
+            <path class="eu-sync-tick" data-zero d="M960 0V18" />
+            <path class="eu-sync-tick" d="M0 45h8M0 90h16M0 135h8M1920 45h-8M1920 90h-16M1920 135h-8" />
+          </svg>
+          <div id="trayCursor" aria-hidden="true"><span></span></div>
+          <div id="trayLabels" role="group" aria-label="Particle drawer" aria-keyshortcuts="ArrowLeft ArrowRight" tabindex="-1"></div>
+          <div id="trayGuides" aria-hidden="true" hidden>
+            <svg viewBox="0 0 24 40"><path d="M20 3 4 20l16 17" /></svg>
+            <svg viewBox="0 0 24 40"><path d="m4 3 16 17L4 37" /></svg>
+          </div>
         </div>
-        <button id="levels" title="Levels" aria-label="Levels" aria-haspopup="dialog">
-          <span id="number"></span><span id="title"></span>
+      </section>
+      <header id="rail">
+        <a id="homeLink" class="brand" href="./" aria-label="Main menu" title="Main menu">
+          <svg><use href="#insignia" /></svg>
+        </a>
+        <button id="back" hidden>Back</button>
+        <nav aria-label="Instruments">
+          <button
+            id="hint"
+            disabled
+            title="Hint"
+            aria-label="Hint"
+            aria-controls="lesson"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9a3 3 0 1 1 5 2.2C12 12.4 12 12 12 14m0 2v1" />
+            </svg>
+          </button>
+          <button id="catalog" title="Discoveries" aria-label="Discoveries" disabled>
+            <svg viewBox="0 0 24 24">
+              <path d="m12 7 6 10H6zM12 3v1M3 17l2-1m16 1-2-1" />
+              <circle cx="12" cy="6" r="2.6" />
+              <circle cx="6" cy="17" r="2.6" />
+              <circle cx="18" cy="17" r="2.6" />
+            </svg>
+          </button>
+          <button id="audioToggle" title="Audio settings" aria-label="Audio settings">
+            <svg><use href="#speaker" /></svg>
+          </button>
+        </nav>
+      </header>
+      <div id="ignition" hidden>
+        <button id="clear" aria-haspopup="dialog" hidden>Clear</button>
+        <div id="clock" aria-label="Experiment countdown">
+          <div id="digits" aria-hidden="true"></div>
+        </div>
+        <button
+          class="primary"
+          id="run"
+          data-intent="operate"
+          aria-label="Run experiment"
+          aria-keyshortcuts="Space"
+          disabled
+        >
+          <span>Run<b lang="ja">実行</b><kbd>Space</kbd></span>
         </button>
-      </nav>
-      <nav id="buildActions" hidden>
-        <button id="editUndo">Undo</button>
-        <button id="editClear">Reset</button>
-        <button id="cancelTarget">Close Synth</button>
-        <button id="saveModel">Save model</button>
-        <button id="draftFormula">Check formula</button>
-        <button id="commitTarget" class="primary">Confirm</button>
-      </nav>
-      <div id="actions">
-        <button id="creator" hidden>Synth</button>
-        <button id="undo" hidden>Undo</button>
-        <button id="clear" hidden>Clear</button>
-        <button id="exit" hidden>Leave BOOM</button>
-        <button class="primary" id="run" disabled>Run <span lang="ja">実行</span></button>
-        <button class="primary" id="next" hidden>Next level</button>
+        <button id="exit" aria-label="Leave BOOM" aria-keyshortcuts="Escape" inert disabled>
+          <span>Leave BOOM<b lang="ja">退出</b><kbd>Esc</kbd></span>
+        </button>
       </div>
-      <nav id="inspect" aria-label="Inspect particle" hidden>
-        <button id="parentPart" hidden>Up one level</button>
-        <button id="stageSample" hidden>Stage sample</button>
-        <button id="viewExperiment" hidden>View experiment</button>
-        <button id="check" aria-expanded="false" aria-controls="full">Check formula</button>
-      </nav>
-    </footer>
-    <dialog id="dialog" class="eu-dialog" aria-labelledby="modalTitle">
-      <div class="eu-dialog-inner">
-        <div class="dialogHead">
-          <h2 id="modalTitle" class="eu-dialog-title"></h2>
-          <button id="close">Close</button>
-        </div>
-        <div id="modalBody"></div>
-        <div class="eu-dialog-actions" id="modalActions"></div>
+      <dialog id="clearDialog" aria-labelledby="clearTitle">
+        <form method="dialog" class="eu-alert">
+          <div class="eu-alert-hazard"></div>
+          <div class="eu-alert-body">
+            <div class="eu-alert-head">
+              <h2 class="eu-alert-title" id="clearTitle"></h2>
+              <span class="eu-alert-jp" id="clearMark" lang="ja"></span>
+            </div>
+            <div class="resultChoices">
+              <button id="cancelClear" value="cancel" autofocus></button>
+              <button id="confirmClear" value="confirm" data-intent="danger"></button>
+            </div>
+          </div>
+        </form>
+      </dialog>
+    </template>
+    <dialog id="mixer" aria-label="Audio settings">
+      <h2>Audio<span lang="ja">音響</span></h2>
+      <div class="audioMix">
+        <label for="volume">Effects</label>
+        <input
+          type="range"
+          id="volume"
+          class="eu-slider-ctrl"
+          min="0"
+          max="100"
+          step="1"
+          value="100"
+        />
+        <label for="musicVolume">Music</label>
+        <input
+          type="range"
+          id="musicVolume"
+          class="eu-slider-ctrl"
+          min="0"
+          max="100"
+          step="1"
+          value="20"
+        />
+        <button id="sound" aria-label="Mute all audio" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 8a5 5 0 0 1 0 8m2.7-11a9 9 0 0 1 0 14M6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l3.5-4.5A.8.8 0 0 1 11 5v14a.8.8 0 0 1-1.5.5z"
+            /></svg
+          ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602A5 5 0 0 1 15 16m2.7-11a9 9 0 0 1 2.362 11.086m-1.676 2.299A9 9 0 0 1 17.7 19M9.069 5.054L9.5 4.5A.8.8 0 0 1 11 5v2m0 4v8a.8.8 0 0 1-1.5.5L6 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2l1.294-1.664M3 3l18 18"
+            />
+          </svg>
+          <span id="muteLabel">Mute</span>
+        </button>
       </div>
+      <button id="closeMixer">Close</button>
     </dialog>
-    <aside id="lesson" class="eu-popover" hidden aria-live="polite">
-      <button id="dismiss" aria-label="Dismiss">×</button>
-      <strong class="eu-pop-title"></strong>
-      <div></div>
-    </aside>
-    <section id="builder" aria-label="Synth" hidden>
-      <aside id="modelLibrary" hidden>
-        <h3>Saved models</h3>
-        <div id="models"></div>
-      </aside>
-      <header id="synthHead"><strong>Synth</strong><span id="synthPurpose"></span></header>
-      <div id="draftName"></div>
-      <div id="emptyField" hidden></div>
-      <div id="chooseShape"></div>
-      <div id="draftTools">
-        <button id="parentModel" hidden>Up one level</button>
-        <button id="wholeModel" hidden>Whole model</button>
-      </div>
-      <div id="formCue" hidden><strong></strong><span></span></div>
-      <aside id="arrange" hidden role="dialog" tabindex="-1" aria-describedby="arrangePair">
-        <div id="arrangePair"></div>
-        <div id="arrangeChoices"></div>
-      </aside>
-      <div id="partName"></div>
-      <div id="trayLabels"></div>
-      <nav id="trayPages" hidden>
-        <button id="prevPart">Previous</button><span></span><button id="nextPart">Next</button>
-      </nav>
-    </section>
     <audio id="score" src="/assets/audio/music/sb_tearsinrain.mp3" preload="none" loop></audio>
     <template id="musicCredit">
       <div class="count musicCredit">
@@ -222,6 +392,6 @@
         >
       </div>
     </template>
-    <script type="module" src="/src/nucleus/study.ts"></script>
+    <script type="module" src="/src/nucleus/main.ts"></script>
   </body>
 </html>

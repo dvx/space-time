@@ -185,6 +185,9 @@ export function makeGuides(scene: T.Scene, fx: Textures) {
     },
     show,
     animate,
+    get destination() {
+      return root.visible && route.visible && ghost.visible ? ghost.position : null
+    },
     height(lane: number) {
       return transition ? y[lane < 0 ? 1 : 0] : lane
     },

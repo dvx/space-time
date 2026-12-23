@@ -1,5 +1,6 @@
 // The saved steps rebuild the whole tree. Only the selected path drives the lab.
 import { parts, opposite, isFormula, type Formula } from '@logic/formula'
+import { theorems, type TheoremId } from '@logic/theorems'
 import { identity as tag, type Lab, type Particle, type ReactionFrame } from '@game/reactions'
 import type { Level } from './levels'
 
@@ -20,6 +21,8 @@ export type Step =
   | ['return', string]
   | [RunMode, string, string | null, string]
   | ['add', string, Formula, 0 | 1]
+  | ['theorem', TheoremId, readonly Formula[]]
+  // Pre-Tesseract saves recorded shortcut applications.
   | ['t1' | 't2' | 't3', string | null, Formula]
 
 interface FrameInfo {
@@ -197,6 +200,10 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return canSuperpose(base) ? lab.superpose(base, model, side) : null
   }
 
+  function theorem(id: TheoremId, models: readonly Formula[]) {
+    return complete() ? null : lab.theorem(id, models)
+  }
+
   function react(method: RunMode, a: string, b?: string | null) {
     const frame = current()
     let reaction: ReactionFrame | undefined
@@ -271,6 +278,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   function apply(step: Step, at: number): Change | null {
     if (!Array.isArray(step) || complete()) return null
     if (step[0] === 'reopen') return reopen()
+    if (step[0] === 'theorem') return accept(theorem(step[1], step[2]))
     if (step[0] === 'add') {
       const [, id, model, side] = step
       const base = inventory.get(id)
@@ -290,15 +298,19 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       const product = row.products.find((p) => tag(p) === id)
       return row.annihilated ? discharge(product ?? null) : accept(product)
     }
-    if (!b || (op !== 't1' && op !== 't2' && op !== 't3')) return null
-    return accept(lab.apply(op, a ? inventory.get(a) : null, b))
+    if (op === 't1') return accept(theorem(op, [b]))
+    if (a && (op === 't2' || op === 't3')) return accept(lab.legacyLaw(op, inventory.get(a), b))
+    return null
   }
   return {
     frames,
     tracks,
     current,
+    children: () => current().children.filter((track) => !track.archived),
     complete,
     empty,
+    theorems: () => (complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
+    theorem,
     canSuperpose,
     canAssume,
     resonance,
@@ -310,3 +322,11 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
 
 export type Experiment = ReturnType<typeof experiment>
 export type Run = ReturnType<Experiment['react']>
+
+// An inherited premise stays under the experiment where it was introduced.
+// A new derivation of the same formula can have a different set of assumptions.
+export function localSamples(proof: Experiment, frame: Frame) {
+  if (frame.parent === null) return frame.samples
+  const parent = proof.tracks[frame.parent].samples
+  return [...frame.samples].filter(([id, sample]) => parent.get(id) !== sample)
+}

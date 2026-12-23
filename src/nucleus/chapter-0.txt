@@ -1,39 +1,14 @@
-﻿# Reference ; name ; samples ; model or target ; law ; prerequisite ; control ; seed
-## Matter
- ; Elementary particles ; ; A ; ; ; build-atom
- ; Inversion ; ; ~A ; ; ; build-shell ; A
- ; Bond ; ; A&B ; ; ; build-bond ; A
- ; Superposition ; ; A|B ; ; ; build-superposition ; A
- ; Resonance ; ; A->B ; ; ; build-resonance ; A
-## Structure
- ; Inside the Bond ; ; (~A)&B ; ; ; build-inner ; A
- ; Around the Bond ; ; ~(A&B) ; ; ; build-outer ; A
- ; A larger nucleus ; ; (A&B)->C ; ; ; build-nucleus ; A&B
-## Spin
- ; Spin ; ; A ; ; ; spin-atom
-## Spin analysis
- ; One shell at a time ; ; ~~A ; ; ; spin-inversion
- ; Spin of a Bond ; ; A&B ; ; ; spin-bond
- ; Inner structure ; ; (~A)&B ; ; ; spin-nested
- ; Spin of a Superposition ; ; A|B ; ; ; spin-superposition
- ; Spin of a Resonance ; ; A->B ; ; ; spin-resonance
-## Experimentation
- ; First light ; A ; ~~A ; ; ; beam
- ; Recirculation ; A ; A ; ; ; recirculate
- ; Reversal of a reaction ; ~~A ; A ; ; ; reversal
- ; Successive reactions ; A ; ~~~~A ; ; ; repeat
- ; Another sample ; B ; ~~B ; ; ; generalize
-## Rules of interaction
- ; Double inversion ; B, ~B, ~~B ; ~~~B ; dn ; ; meta-inversion
-# Bonds
- ; Making a Bond ; A, B ; A&B ; ; ; combine
- ; Separation ; A&B ; B ; ; ; separation
- ; Substituting a Bond ; A, A&B, B ; ~~(A&B) ; ; ; meta-bond
- ; Rearrangement ; A&B ; B&A
-# Superpositions
- ; Making a Superposition ; A ; A|B ; ; ; addition
- ; Resolution ; A|B, ~A ; B
-# Resonances
- ; Resonant transfer ; A, A->B ; B
-1.0001 ; Backscatter ; ~B, A->B ; ~A
- ; Isolation ; A&C, A->~B, B|D ; D
+﻿# ID ; name ; samples ; target ; law ; prerequisite ; control ; seed ; quest
+## First experiments
+0.01 ; First light ; A ; A ; ; ; beam ; ; Draft Delta in Synth. Run Rho by itself and recover it unchanged.
+0.02 ; Making a Bond ; A, B ; A&B ; ; ; combine ; ; Extract the Bond with Rho first and Delta second.
+0.03 ; Separation ; A&B ; B ; ; ; separation ; ; Recover Delta from the Bond.
+0.04 ; Rearrangement ; A&B ; B&A ; ; ; rearrange ; ; Reverse the order of the Bond. Put Delta first.
+0.05 ; Pion ; ; A->B ; ; ; build-resonance ; A ; Draft Pion with Rho at the center and Delta in orbit.
+0.06 ; Resonant transfer ; A, A->B ; B ; ; ; transfer ; ; Release Delta from Pion.
+0.07 ; Hidden nucleus ; A&C, A->B ; B ; ; ; hidden ; ; Release Delta from Pion. This time Rho is bound to Sigma.
+0.08 ; Virtual Delta ; A ; B->(A&B) ; ; ; virtual ; ; Make the Resonance with Delta at its center and the Bond in orbit.
+0.09 ; Echo symmetry ; ; A->A ; t1 ; ; echo ; ; Obtain Gamma without any starting samples.
+0.10 ; Same shape ; ; (A&B)->(A&B) ; ; t1 ; same-shape ; ; Obtain a Resonance with the Rho–Delta Bond in both positions.
+# Optional challenges
+0.B ; The missing nucleus ; (B->B)->C ; C ; ; ; missing ; ; Release Sigma. The missing nucleus is a Resonance with Delta in both positions.

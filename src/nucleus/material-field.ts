@@ -20,7 +20,11 @@ export function materialField(scene: T.Scene, fx: WorkbenchTextures, material: M
     depth: number,
     t: number,
     empty: boolean,
+    reveal: number,
   ) {
+    frame.model.root.visible = reveal > 0
+    if (!reveal) return
+    size *= reveal
     const radius = material.fork ? (size * 1.25 * frame.model.radius) / orbit.r : size
     cloud.g.visible = empty
     placeModel(frame, eye, w, h, w / 2, h * 0.391, radius, depth, t)

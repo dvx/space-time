@@ -1,0 +1,96 @@
+/* One pair of coordinates per target. Use local CSS for UI that scrolls,
+   clips, or lives in a modal, and canvas coordinates for the 3D scenes. */
+:where([data-reticle]) {
+  position: relative;
+}
+.targetFrame {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+.targetFrame[data-state='inspect'] {
+  --stroke: 1px;
+  --frame-color: #a4e8f2;
+  opacity: 0.8;
+}
+.targetFrame[data-state='selected'],
+.targetFrame[data-state='drop'] {
+  --frame-color: var(--commit);
+}
+body:has(dialog[open], :popover-open) .targetFrame,
+body.movingBench .targetFrame {
+  display: none;
+}
+.targetFrame::after,
+[data-reticle]::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: var(--inset, 0);
+  color: var(--frame-color, var(--synth));
+  --rule: linear-gradient(currentColor, currentColor);
+  --along: var(--arm, 12px) var(--stroke, 2px);
+  --across: var(--stroke, 2px) var(--arm, 12px);
+  background:
+    var(--rule) left top / var(--along),
+    var(--rule) left top / var(--across),
+    var(--rule) right top / var(--along),
+    var(--rule) right top / var(--across),
+    var(--rule) left bottom / var(--along),
+    var(--rule) left bottom / var(--across),
+    var(--rule) right bottom / var(--along),
+    var(--rule) right bottom / var(--across);
+  background-repeat: no-repeat;
+  background-color: color-mix(in srgb, currentColor var(--wash, 6%), transparent);
+}
+[data-reticle]::after {
+  opacity: 0;
+  scale: 1.1;
+  transition:
+    scale 115ms ease-out,
+    opacity 95ms;
+}
+body:not(.carrying) [data-reticle]:not(:disabled):is(:hover, :focus-visible)::after {
+  opacity: 1;
+  scale: 1;
+}
+[data-reticle='goal']::after {
+  --frame-color: var(--accent);
+  --arm: calc(10 * var(--ui));
+  --stroke: var(--ui);
+  --wash: 0%;
+  opacity: 1;
+  scale: 1;
+}
+[data-reticle='goal']:enabled:is(:hover, :focus-visible)::after {
+  --frame-color: var(--synth);
+  --stroke: 2px;
+  --wash: 6%;
+}
+[data-reticle='particle']::after,
+[data-reticle='substitution']::after {
+  inset: 0 auto auto 50%;
+  width: var(--pick-size);
+  height: var(--pick-size);
+  translate: -50% 0;
+}
+[data-reticle='substitution']::after {
+  top: calc(50% - 12 * var(--ui));
+  translate: -50% -50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .targetFrame::after {
+    animation: acquire 115ms ease-out;
+  }
+  @keyframes acquire {
+    from {
+      opacity: 0;
+      scale: 1.055;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reticle]::after {
+    transition: none;
+  }
+}

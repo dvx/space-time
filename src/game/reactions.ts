@@ -9,7 +9,14 @@ import {
   type ProofNode,
   type Rule,
 } from '../logic/inference'
-import { application, composition, selfImplication, spectatorEffect } from '../logic/theorems'
+import {
+  application,
+  composition,
+  spectatorEffect,
+  theorems,
+  theoremShape,
+  type TheoremId,
+} from '../logic/theorems'
 import { verify } from '../logic/verification'
 
 export interface Particle extends ProofNode {
@@ -147,19 +154,25 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
     return !!level.virtuals && unlocks.has(id) && level.unlock !== id
   }
 
-  function apply(id: string, input: Sample, shape: Formula): Particle | null {
-    if (!available(id) || !isFormula(shape) || !fits(shape)) return null
-    let proof: ProofNode
-    if (id === 't1') {
-      proof = selfImplication(shape)
-    } else if ((id === 't2' || id === 't3') && valid(input)) {
-      // Instantiate the closed theorem before applying the open input.
-      const theorem = id === 't2' ? spectatorEffect(input.f, shape) : application(input.f, shape)
-      proof = modusPonens(theorem, input)
-    } else {
-      return null
+  function theorem(id: TheoremId, models: readonly Formula[]): Particle | null {
+    const template = theorems.find((entry) => entry.id === id)
+    if (!template || !available(id) || !Array.isArray(models)) return null
+    if (models.length !== template.slots.length) return null
+    for (const model of models) {
+      if (!isFormula(model) || /[UXYZ]/.test(model) || !fits(model)) return null
     }
-    const result = particle(proof, id)
+    const goal = theoremShape(id, models)
+    if (!fits(goal)) return null
+    // Even on a nested track the theorem must stand without any premises.
+    const proof = template.build(models[0], models[1], models[2])
+    return verify(proof, [], goal) ? particle(proof, id) : null
+  }
+
+  // Old saves extracted only the consequent, so only that result had to fit.
+  function legacyLaw(id: 't2' | 't3', input: Sample, shape: Formula): Particle | null {
+    if (!available(id) || !valid(input) || !isFormula(shape) || !fits(shape)) return null
+    const proof = id === 't2' ? spectatorEffect(input.f, shape) : application(input.f, shape)
+    const result = particle(modusPonens(proof, input), id)
     return valid(result) ? result : null
   }
 
@@ -188,5 +201,5 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
     return finish(products.sort((a, b) => rank(a) - rank(b)))
   }
 
-  return { starting, assume, close, superpose, apply, available, react, fits }
+  return { starting, assume, close, superpose, theorem, legacyLaw, available, react, fits }
 }

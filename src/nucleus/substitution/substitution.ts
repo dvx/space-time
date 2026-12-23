@@ -5,12 +5,12 @@ import { persist, type Progress } from '../campaign'
 import { laws, lessons } from '../chapter'
 import { $, element } from '../dom'
 import type { Level } from '../levels'
-import { createModelView, placeModel, type Point } from '../model-view'
+import { createModelView, placeModel, type PlacedModel, type Point } from '../model-view'
 import { markPlaceholders } from '../palette'
+import { reticle } from '../reticle'
 import { transfers } from '../transfers'
-import { shelfCenter, workbench, type WorkbenchTextures } from '../workbench'
+import { consoleLayout, workbench, type WorkbenchTextures } from '../workbench'
 import type { metaparticle } from './metaparticle'
-import './analysis.css'
 import './substitution.css'
 
 // forallx §8.3 and QED 2.2(a). One substitution throughout a rule, even for a Bond.
@@ -25,19 +25,13 @@ function guidance(level: Level, input?: Formula) {
       ? lessons[level.title][0] + ' Drag the Bond onto either cube. Where will the two shells go?'
       : 'Rho gave us Rho-2. Delta gave us Delta-2. A **metaparticle** is a placeholder for any particle. Drag a sample onto either cube to make **Delta-3**. Both cubes will change together.'
   }
-  const output = substitute(input)
-  if (output !== level.goal) {
-    const result = name(input) + ' gives us ' + name(output) + '. '
-    return (
-      result +
-      (bond
-        ? 'Try the whole Bond in place of ' + name(input) + '.'
-        : 'To make ' + goal + ', start with a particle that already has one shell.')
-    )
-  }
-  return bond
-    ? 'Both cubes now stand for ' + name(input) + '. The two shells go around the whole Bond.'
-    : 'Delta-1 takes the place of both cubes. It already has one shell. Two more give us Delta-3. You can find the rule in **Discoveries**.'
+  const result = name(input) + ' gives us ' + name(substitute(input)) + '. '
+  return (
+    result +
+    (bond
+      ? 'Try the whole Bond in place of ' + name(input) + '.'
+      : 'To make ' + goal + ', start with a particle that already has one shell.')
+  )
 }
 
 export function substitution(
@@ -51,12 +45,12 @@ export function substitution(
   const bench = workbench(fx)
   const camera = new T.PerspectiveCamera(67, 1, 0.003, 32)
   const transfer = transfers(fx)
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const events = new AbortController()
   const { signal } = events
   const shelf = level.givens.map((f) => createModelView(bench.scene, fx, f))
   const mouse = { x: -3000, y: -3000 }
-  const host = element('div', null, 'spin-ui substitution')
+  const host = element('div', null, 'substitution')
+  host.inert = progress.solved
   const diagram = element('div', null, 'shellPairs')
   const pair = element('div', null, 'example')
   const left = element('span', null, 'sample')
@@ -67,7 +61,7 @@ export function substitution(
   const inputs = element('div', null, 'inputs')
   host.append(diagram, inputs)
   document.body.append(host)
-  document.body.classList.add('building', 'analyzing')
+  document.body.classList.add('building', 'substituting')
   $('builder').hidden = false
   $('synthPurpose').textContent = 'Metaparticles'
   $('draftName').textContent = laws.dn.name
@@ -101,14 +95,18 @@ export function substitution(
     current = createPair(key)
     progress.model = key
     labels(key)
-    explain(guidance(level, key))
-    if (substitute(key) === level.goal && !progress.solved) complete()
-    persist()
+    if (substitute(key) === level.goal) {
+      host.inert = true
+      complete()
+    } else {
+      explain(guidance(level, key))
+      persist()
+    }
   }
   labels(progress.model)
-  explain(guidance(level, progress.model))
+  if (!progress.solved) explain(guidance(level, progress.model))
 
-  type Drag = { id: number; key: Formula; origin: Point; moved: boolean; target?: Point }
+  type Drag = { id: number; key: Formula; origin: Point; moved: boolean; target?: PlacedModel }
   let drag: Drag | undefined
   let settling = false
   function dropPoint(x: number, y: number) {
@@ -153,6 +151,7 @@ export function substitution(
     const item = element('div', null, 'eu-stack-xs eu-center')
     const grab = element('button', name(f), 'trayHit')
     grab.type = 'button'
+    grab.dataset.reticle = 'substitution'
     grab.setAttribute('aria-label', 'Substitute ' + name(f) + ' for both cubes')
     grab.onpointerdown = (e) => {
       if (!e.isPrimary || e.button !== 0 || drag || settling) return
@@ -181,24 +180,25 @@ export function substitution(
 
   let width = 0,
     height = 0,
-    radius = 0
+    radius = 0,
+    separation = 0
   function draw(now: number) {
     if (width !== innerWidth || height !== innerHeight) {
       width = innerWidth
       height = innerHeight
       radius = Math.min(height * 0.153, width * 0.103)
+      separation = radius * 3.6
+      pair.style.width = separation + 'px'
       pair.style.setProperty('--radius', radius + 'px')
       camera.aspect = width / height
       camera.fov = T.MathUtils.radToDeg(2 * Math.atan(Math.max(0.62, 0.79 / camera.aspect)))
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
     }
-    const still = reduced.matches
-    const time = still ? 0 : now
     const centerY = height * 0.391
     const unit = radius / current.models[1].model.radius
     for (const [i, model] of current.models.entries()) {
-      const x = width / 2 + (i - 0.5) * radius * 2.54
+      const x = width / 2 + (i - 0.5) * separation
       placeModel(
         model,
         camera,
@@ -208,33 +208,23 @@ export function substitution(
         centerY,
         model.model.radius * unit,
         1.282,
-        time * 0.001,
+        now * 0.001,
       )
-      current.cubes[i]?.animate(time * 0.001)
+      current.cubes[i]?.animate(now * 0.001)
     }
-    const spacing = T.MathUtils.clamp(height * 0.285, 192, 312)
-    const slot = shelfCenter(height)
-    const size = Math.min(height * 0.056, 52)
+    reticle.point(drag?.target ?? null, 'drop')
+    const layout = consoleLayout(width, height)
+    const { center: slot, pickSize, pitch: spacing } = layout
+    const size = pickSize / 2
     for (const [i, item] of shelf.entries()) {
       const x = width / 2 + (i - (shelf.length - 1) / 2) * spacing
-      const hover = Math.hypot(mouse.x - x, mouse.y - slot) < size * 1.9
-      placeModel(
-        item,
-        camera,
-        width,
-        height,
-        x,
-        slot,
-        size * (hover ? 1 : 0.85),
-        1.56,
-        time * 0.001,
-      )
+      const hover = Math.hypot(mouse.x - x, mouse.y - slot) < spacing / 2
+      placeModel(item, camera, width, height, x, slot, size * (hover ? 1 : 0.85), 1.56, now * 0.001)
     }
     bench.draw(
       renderer,
       camera,
-      width,
-      height,
+      layout,
       radius * 1.51,
       {
         mouse,
@@ -245,11 +235,12 @@ export function substitution(
         attachment: null,
       },
       now,
-      still,
+      false,
     )
-    transfer.draw(renderer, camera, width, height, time)
+    transfer.draw(renderer, camera, width, height, now)
   }
   function dispose() {
+    reticle.point(null)
     events.abort()
     transfer.dispose()
     current.dispose()
@@ -258,7 +249,7 @@ export function substitution(
     host.remove()
     $('builder').hidden = true
     $('draftName').removeAttribute('data-model')
-    document.body.classList.remove('building', 'analyzing')
+    document.body.classList.remove('building', 'substituting')
     $('chamber').style.cursor = ''
   }
   return { draw, dispose }

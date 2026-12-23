@@ -1,3 +1,5 @@
+import { simplexNoise } from './phase'
+
 // The Spirit by Edan Kwan. MIT, see licenses/spirit.txt.
 // Three's GPUComputationRenderer injects texturePosition and resolution.
 export const simulationShader = /* glsl */ `
@@ -171,10 +173,12 @@ uniform sampler2D texturePosition;
 uniform float height;
 uniform float flipRatio;
 uniform float grainScale;
+uniform vec2 synth;
 uniform vec3 tint;
 uniform vec3 highlight;
 varying vec2 vUv;
 varying vec4 vLight;
+${simplexNoise}
 
 void main() {
     int width = textureSize(texturePosition, 0).x;
@@ -187,6 +191,33 @@ void main() {
     float glint = pow(seed, 12.);
     float fade = smoothstep(0., .24, particle.w) * (1. - smoothstep(42., 62., length(particle.xyz)));
     vLight = vec4(mix(tint, highlight, .55 * glint), (.012 + .22 * glint) * fade);
+
+    // Six soft swells suggest the Synth key. Sample the noise around the
+    // rim so neighboring grains roll together, even across the last turn.
+    if (synth.x > 0.) {
+        float id = float(gl_InstanceID);
+        float t = synth.y;
+        float turn = 6.2831853 * fract(id * .213537 + t * .043);
+        float strand = fract(id * .414214) - .5;
+        float crest = cos(6. * turn + .68 * sin(2. * turn + t) + .9 * strand);
+        vec2 radial = vec2(-sin(turn), cos(turn));
+        float depth = snoise(1.45 * radial + vec2(.23, -.32) * t + .16 * strand);
+        float ripple = snoise(2.8 * radial + vec2(-.34, .21) * t + .25 * strand);
+        float scatter = fract(id * .732051);
+        float drift = pow(scatter, 4.);
+        float radius = .332 + .014 * crest + .019 * ripple;
+        radius += .016 * sin(3. * turn - 2.1 * t + strand * 3.);
+        radius += strand * (.026 + .12 * drift);
+        vec3 ring = vec3(radius * radial, .12 * depth + .09 * strand);
+        ring += particle.xyz * (.00045 + .003 * drift);
+        // The detector looks almost straight on. A little shear and
+        // light falloff make the front and back folds visible.
+        ring.xy += vec2(.1, -.07) * ring.z;
+        float gather = smoothstep(.13 * scatter, .88 + .12 * scatter, synth.x);
+        vec3 center = modelViewMatrix[3].xyz;
+        mvPosition.xyz = mix(mvPosition.xyz, center + length(modelViewMatrix[0].xyz) * ring, gather);
+        vLight.a *= 1. + (.35 + 2. * ring.z) * gather;
+    }
 
     float pixel = 2. * -mvPosition.z / (projectionMatrix[1][1] * height);
     // Detector tips use fewer grains, with a wider footprint at a distance.

@@ -1,0 +1,233 @@
+<div id="collider-course">
+  <style>
+    #collider-course {
+      --path:color-mix(in srgb,var(--viz-series-1) 78%,var(--foreground));
+      --other:color-mix(in srgb,var(--viz-series-2) 78%,var(--foreground));
+      --wire:color-mix(in srgb,var(--foreground) 58%,var(--background));
+      --rule:color-mix(in srgb,var(--foreground) 16%,var(--background));
+      --paper:var(--background);
+      color:var(--foreground);
+      container-type:inline-size;
+    }
+    #collider-course .cv-nav {margin-block:12px 16px}
+    #collider-course .cv-key {display:flex;flex-wrap:wrap;gap:6px 15px;align-items:center;margin:6px 0 12px}
+    #collider-course .cv-key span {display:inline-flex;align-items:center;gap:4px}
+    #collider-course .cv-route {display:grid;grid-template-columns:26px 28px minmax(132px,1fr) 178px minmax(150px,1.32fr);align-items:center;min-height:48px;column-gap:5px}
+    #collider-course .cv-stage {color:var(--path);margin:12px 0 3px;padding:6px 0;border-bottom:1px solid var(--rule);font-weight:500}
+    #collider-course .cv-stage.cv-scope {color:var(--other)}
+    #collider-course .cv-rail {position:relative;display:grid;place-items:center;align-self:stretch;color:var(--path)}
+    #collider-course .cv-rail:before {content:"";position:absolute;inset:0 auto 0 50%;border-left:1.5px solid currentColor}
+    #collider-course .cv-rail:after {content:"";width:8px;height:8px;border-radius:50%;background:var(--paper);border:2px solid currentColor;position:relative;left:.5px}
+    #collider-course .cv-borrow .cv-rail {color:var(--other)}
+    #collider-course .cv-rail.cv-top:before {top:50%}
+    #collider-course .cv-rail.cv-last:before {bottom:50%}
+    #collider-course .cv-rail.cv-win:after {border-radius:1px;transform:rotate(45deg);background:currentColor}
+    #collider-course .cv-title {font-weight:500}
+    #collider-course .cv-choice {line-height:1.35}
+    #collider-course .cv-art {width:178px;height:48px;display:block}
+    #collider-course .cv-chapters .cv-route {grid-template-columns:26px 28px minmax(145px,1fr) minmax(190px,1.8fr);min-height:55px}
+    #collider-course .cv-chapters .cv-title span {display:block;color:var(--muted-foreground);font-weight:400}
+    #collider-course .cv-track {display:block;width:100%}
+    #collider-course .cv-kicker {display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
+    #collider-course .cv-kicker span {color:var(--other)}
+    #collider-course svg {overflow:visible}
+    #collider-course svg text {font-family:inherit;fill:var(--foreground)}
+    #collider-course .cv-dot {width:17px;height:0;border-top:2px solid var(--path)}
+    #collider-course .cv-dot.cv-virtual {border-top:2px dashed var(--other)}
+    @container (max-width:570px) {
+      #collider-course .cv-route {grid-template-columns:18px 22px 1fr;row-gap:1px;padding:5px 0}
+      #collider-course .cv-route .cv-rail {grid-row:1/4}
+      #collider-course .cv-art,#collider-course .cv-choice {grid-column:3}
+      #collider-course .cv-chapters .cv-route {grid-template-columns:18px 22px 1fr;row-gap:2px;padding:8px 0}
+    }
+  </style>
+  <h2>Learning the collider</h2>
+  <div class="cv-nav">
+    <div class="nav nav-pills" role="tablist" aria-label="Curriculum">
+      <button class="nav-link active" type="button" role="tab" id="cv-t0" aria-controls="cv-p0" aria-selected="true">First ten</button>
+      <button class="nav-link" type="button" role="tab" id="cv-t1" aria-controls="cv-p1" aria-selected="false">Virtual tracks</button>
+      <button class="nav-link" type="button" role="tab" id="cv-t2" aria-controls="cv-p2" aria-selected="false">Chapters 0–8</button>
+    </div>
+  </div>
+  <div id="cv-p0" role="tabpanel" aria-labelledby="cv-t0">
+    <div class="cv-key text-small" id="cv-legend"></div>
+    <div id="cv-start"></div>
+  </div>
+  <div id="cv-p1" role="tabpanel" aria-labelledby="cv-t1" hidden>
+    <div class="cv-key text-small"><span><i class="cv-dot"></i>Original track</span><span><i class="cv-dot cv-virtual"></i>Virtual track</span></div>
+    <div class="cv-kicker"><h3>08 · Under the hypothesis</h3><span class="text-small">From 02 · Making a Bond</span></div>
+    <svg class="cv-track" role="img" aria-label="Start with Rho. Run empty and suppose Delta. Form their Bond and run the Bond alone. Take the Resonance back to the original track."></svg>
+    <hr>
+    <div class="cv-kicker"><h3>09 · Echo symmetry</h3><span class="text-small">From 01 · Recirculation</span></div>
+    <svg class="cv-track" role="img" aria-label="Begin without samples. Run empty and suppose Rho. Run Rho alone. Recirculation keeps Rho local. Extract Gamma to return the relationship."></svg>
+  </div>
+  <div id="cv-p2" role="tabpanel" aria-labelledby="cv-t2" hidden>
+    <div class="cv-chapters" id="cv-all"></div>
+  </div>
+  <script>
+  (() => {
+    const root=document.getElementById('collider-course')
+    const ns='http://www.w3.org/2000/svg'
+    const el=(p,tag,cls,words)=>{
+      const e=document.createElement(tag)
+      if(cls)e.className=cls
+      if(words)e.textContent=words
+      p.append(e)
+      return e
+    }
+    const s=(p,tag,attrs={})=>{
+      const e=document.createElementNS(ns,tag)
+      for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v))
+      p.append(e)
+      return e
+    }
+    const base='var(--paper)',wire='var(--wire)',ink='var(--foreground)',home='var(--path)',local='var(--other)'
+    const atom={A:'var(--red)',B:'var(--blue)',C:'var(--orange)'}
+    const names={A:'Rho',B:'Delta',C:'Sigma',AB:'Bond',BA:'Reversed Bond',AC:'Rho and Sigma Bond',P:'Pion',G:'Gamma',H:'Delta to Bond Resonance',W:'Bond to same Bond Resonance',N:'No samples',D:'Rho draft',S:'Singularity'}
+    const label=(p,x,y,t,size=12,anchor='middle')=>{
+      const a=s(p,'text',{x,y,'font-size':size,'text-anchor':anchor})
+      a.textContent=t
+      return a
+    }
+    function disc(p,x,y,r,fill,stroke,width=1){
+      return s(p,'circle',{cx:x,cy:y,r,fill,stroke,'stroke-width':width})
+    }
+    function particle(p,k,x,y,scale=1,virtual=false) {
+      const g=s(p,'g',{transform:'translate('+x+' '+y+') scale('+scale+')'})
+      if(virtual)disc(g,0,0,13,base,local,1.4).setAttribute('stroke-dasharray','3 3')
+      if(atom[k]){
+        const c=atom[k]
+        disc(g,0,0,8,'color-mix(in srgb,'+c+' 16%,'+base+')','color-mix(in srgb,'+c+' 75%,'+ink+')',.8)
+        disc(g,0,0,5.4,c,'none')
+        if(k==='A')disc(g,0,0,1.7,base,'none')
+        if(k==='C')s(g,'path',{d:'M-3 0H3M0 -3V3',stroke:base,'stroke-width':1.5})
+      } else if(k.length===2){
+        s(g,'ellipse',{rx:21,ry:12,fill:base,stroke:wire,'stroke-width':1.3})
+        particle(g,k[0],-9,0,.89)
+        particle(g,k[1],9,0,.89)
+      } else if(k==='N'){
+        disc(g,0,0,9,base,wire).setAttribute('stroke-dasharray','2 3')
+      } else if(k==='D'){
+        s(g,'path',{d:'M-13 -13H13V13H-13Z M0 -13V13 M-13 0H13',fill:'none',stroke:wire,'stroke-dasharray':'2 2'})
+        particle(g,'A',0,0,.76)
+      } else if(k==='S'){
+        disc(g,0,0,11,'none',wire,.8)
+        disc(g,0,0,8,ink,local,1.6)
+      } else {
+        const [a,b]={P:['A','B'],G:['A','A'],H:['B','AB'],W:['AB','AB']}[k]
+        s(g,'ellipse',{rx:20,ry:14,transform:'rotate(-28)',fill:'none',stroke:wire,'stroke-width':1.25})
+        particle(g,a,0,0,a==='AB'?.46:.94)
+        particle(g,b,15,-13,b==='AB'?.45:.78)
+      }
+    }
+    function arrow(p,d,col,ghost=false){
+      const a=s(p,'path',{d,stroke:col,'stroke-width':1.45,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'})
+      if(ghost)a.setAttribute('stroke-dasharray','5 4')
+      const l=a.getTotalLength(),end=a.getPointAtLength(l),from=a.getPointAtLength(Math.max(l-2,0))
+      const degrees=180*Math.atan2(end.y-from.y,end.x-from.x)/Math.PI
+      s(p,'path',{d:'M-6 -4L0 0L-6 4',fill:'none',stroke:col,'stroke-width':1.5,transform:'translate('+end.x+' '+end.y+') rotate('+degrees+')'})
+    }
+    const legend=root.querySelector('#cv-legend')
+    for(const [k,t] of [['A','Rho'],['B','Delta'],['C','Sigma'],['AB','Bond'],['P','Resonance'],['N','No samples']]){
+      const item=el(legend,'span')
+      const wide=k==='P'||k==='AB'
+      const icon=s(item,'svg',{width:wide?37:19,height:32,'aria-hidden':true})
+      particle(icon,k,wide?17:9.5,17,wide?.75:.88)
+      item.append(t)
+    }
+    const start=root.querySelector('#cv-start')
+    const chapters=root.querySelector('#cv-all')
+    const first=[
+      ['First light',['A'],'A','Can I recover Rho intact?'],
+      ['Making a Bond',['A','B'],'AB','Which order matches?'],
+      ['Separation',['AB'],'B','Can I take just Delta?'],
+      ['Rearrangement',['AB'],'BA','Can I reuse the Bond?'],
+      ['Pion · Synth',['D'],'P','Which part is the nucleus?'],
+      ['Resonant transfer',['A','P'],'B','What releases Delta?'],
+      ['Hidden nucleus',['AC','P'],'B','Where can I find Rho?'],
+      ['Under the hypothesis',['A'],'H','What if I also had Delta?'],
+      ['Echo symmetry',['N'],'G','What can I bring back?'],
+      ['Same shape',['N'],'W','Can a Bond fill both places?']
+    ]
+    function row(parent,num,title,detail,style){
+      const node=el(parent,'div','cv-route '+(style.borrow?'cv-borrow':''))
+      const rail=el(node,'div','cv-rail'+(style.top?' cv-top':'')+(style.last?' cv-last':'')+(style.win?' cv-win':''))
+      rail.setAttribute('aria-hidden','true')
+      el(node,'span','text-small text-muted tabular-nums',num)
+      const caption=el(node,'div','cv-title',title)
+      if(detail)el(caption,'span','text-small',detail)
+      return node
+    }
+    first.forEach(([name,ins,out,q],i)=>{
+      const head={0:'Run and recover',4:'How a Resonance works',7:'Virtual tracks and the first theorem'}[i]
+      if(head)el(start,'div','cv-stage'+(i===7?' cv-scope':''),head)
+      const node=row(start,('0'+(i+1)).slice(-2),name,null,{top:!!head,last:[3,6,9].includes(i),win:i===8,borrow:i>=7})
+      const svg=s(node,'svg',{class:'cv-art',role:'img','aria-label':ins.map(k=>names[k]).join(' and ')+'. Target '+names[out]})
+      ins.forEach((k,j)=>particle(svg,k,ins.length===1?43:18+j*41,25,ins.length===1?.94:.81))
+      arrow(svg,'M90 24H114',i>=7?local:home)
+      particle(svg,out,145,25,.99)
+      el(node,'div','cv-choice',q)
+    })
+    const course=[
+      ['First light','Echo symmetry · T1','What do I get from one, two or zero samples?'],
+      ['Whole particles','Reverse a Bond','Can the whole structure be an input?'],
+      ['Nested tracks','Spectator · T2 and Capture · T3','Which results can I use on this track?'],
+      ['Chains','Cascade transfer · T4','Can I connect two transfers directly?'],
+      ['Inversion','Transposition','What if the promised result fails?'],
+      ['Superposition','Resolution as a theorem','Which option can I rule out?'],
+      ['Annihilation','Non-contradiction','What if my guess causes a contradiction?'],
+      ['Indirect proof','Excluded middle','What if denying the target causes one?'],
+      ['Independent research','A shared outcome','Which missing ingredient should I make first?']
+    ]
+    course.forEach(([name,proof,q],i)=>{
+      const n=row(chapters,'0'+i,name,proof,{top:i===0,last:i===8,win:i===8})
+      el(n,'div','cv-choice',q)
+    })
+    function track(svg,i,w){
+      if(w<1)return
+      svg.replaceChildren()
+      const small=w<500,h=small?265:218
+      svg.setAttribute('viewBox','0 0 '+w+' '+h)
+      const a=small?40:56,b=w-(small?50:70),v=small?182:143,y=52,m=w*.5
+      const point=(k,x,y,title,below,virtual=false)=>{
+        particle(svg,k,x,y,1.17,virtual)
+        label(svg,x,y+(below?39:-31),title,13)
+      }
+      const split=small?a+42:w*.24
+      const join=small?b-46:w*.76
+      s(svg,'path',{d:'M'+(a+22)+' '+y+'H'+(b-40),stroke:'var(--rule)',fill:'none','stroke-width':1.5})
+      s(svg,'path',{d:'M'+(a+20)+' '+y+'H'+split,stroke:home,fill:'none','stroke-width':1.5})
+      arrow(svg,'M'+join+' '+y+'H'+(b-34),home)
+      disc(svg,split,y,3.5,home,base)
+      disc(svg,join,y,3.5,home,base)
+      arrow(svg,'M'+split+' '+(y+5)+'C'+split+' '+(y+43)+' '+a+' '+(v-58)+' '+a+' '+(v-25),local,true)
+      label(svg,small?split+16:split,y-13,'1 · Empty')
+      label(svg,small?join-14:join,y-13,'Return')
+      point(i?'N':'A',a,y,i?'No samples':'Rho',false)
+      point(i?'G':'H',b,y,i?'Gamma':'Resonance',false)
+      point(i?'A':'B',a,v,i?'Rho':'Delta',true,true)
+      label(svg,a,v+56,'Temporary')
+      if(i){
+        const fork=w*.51
+        arrow(svg,'M'+(a+22)+' '+v+'H'+(b-23),local,true)
+        arrow(svg,'M'+fork+' '+v+'C'+(fork+35)+' '+v+' '+join+' '+(y+66)+' '+join+' '+(y+10),local,true)
+        disc(svg,fork,v,3.5,local,base)
+        label(svg,(a+fork)*.5,v-17,'2 · Rho alone')
+        label(svg,small?join+10:join+20,v-27,'Gamma ↑')
+        point('A',b,v,'Rho',true,true)
+        label(svg,b,v+56,'Stays here')
+      }else{
+        arrow(svg,'M'+(a+22)+' '+v+'H'+(m-34),local,true)
+        label(svg,(a+m)*.5,v-26,small?'2 · Add Rho':'2 · Collide with Rho')
+        point('AB',m,v,'Bond',true)
+        arrow(svg,'M'+(m+33)+' '+v+'H'+(join-13)+'Q'+join+' '+v+' '+join+' '+(v-13)+'V'+(y+10),local,true)
+        label(svg,small?join-6:(join+m)*.5,v-26,'3 · Bond alone')
+        label(svg,small?join+20:join,v+39,'Extract ↑')
+      }
+    }
+    const panels=[...root.querySelectorAll('.cv-track')]
+    const resize=new ResizeObserver(entries=>entries.forEach(e=>track(e.target,panels.indexOf(e.target),e.contentRect.width)))
+    panels.forEach(e=>resize.observe(e))
+  })()
+  </script>
+</div>

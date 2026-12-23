@@ -7,13 +7,11 @@ https://forallx.openlogicproject.org/html/Ch5.html
 https://forallx.openlogicproject.org/html/Ch6.html
 Premises and conclusions, elementary sentences, connectives and scope.
 https://forallx.openlogicproject.org/html/Ch8.html
-https://forallx.openlogicproject.org/html/Ch9.html
-https://forallx.openlogicproject.org/html/Ch11.html
-Metaparticles, characteristic truth tables and evaluating nested expressions.
+Metaparticles and uniform substitution.
 https://forallx.openlogicproject.org/html/Ch16.html
 https://forallx.openlogicproject.org/html/Ch17.html
 https://forallx.openlogicproject.org/html/Ch20.html
-From truth tables to deduction, subproofs and theorems. Borrowed matter
+Natural deduction, subproofs and theorems. Under the hypothesis
 and Relay follow the two conditional introduction examples in section 17.4.
 
 QED, Terence Tao
@@ -44,10 +42,6 @@ https://logiclx.humnet.ucla.edu/
 https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf
 
 See licenses.txt and licenses/ for copyright and license notices.
-
-React, React DOM and Scheduler — Meta Platforms, Inc. and affiliates, MIT
-https://github.com/facebook/react
-See licenses/react.txt.
 
 CHAMBER
 
@@ -271,3 +265,14 @@ Adapted the curl field, particle lifetimes and autonomous movement for Three.js.
 Alternating triangle particles by Simo Santavirta.
 http://www.simppa.fi/blog/the-new-particle/
 Simplex noise by Ashima Arts and Stefan Gustavson, MIT. See licenses/phase.txt.
+
+Kepler-125b
+Atmosphere shader by Bobby Roe, threejs-earth, MIT. See licenses/threejs-earth.txt.
+https://github.com/bobbyroe/threejs-earth/blob/be941eec8a97e12aed470b88f99da79bf8e60276/src/getFresnelMat.js
+Mercury, Earth Clouds and Stars with Milky Way textures by Solar System Scope.
+The scene tints the surface and layers clouds over it to depict a fictional planet.
+https://www.solarsystemscope.com/textures/
+Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+Insurgent from Ultimate Spaceships by Quaternius, CC0.
+https://quaternius.com/packs/ultimatespaceships.html
+https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/spaceships_pack/Insurgent.glb

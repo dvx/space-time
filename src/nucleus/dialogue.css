@@ -1,0 +1,107 @@
+body:has(.dialogue[open]) #hint {
+  visibility: hidden;
+}
+.dialogue {
+  --offset: calc(var(--deck-height) + var(--run-gap));
+  position: fixed;
+  inset: auto 0 var(--offset);
+  width: calc(976 * var(--ui));
+  max-width: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid #ffa45955;
+  background: #090909ed;
+  color: var(--neutral);
+  cursor: pointer;
+  box-shadow: 0 8px 24px #0006;
+}
+body.building .dialogue {
+  bottom: calc(var(--offset) + var(--tray-height));
+}
+.dialogue[open] {
+  display: flex;
+}
+.dialogue::backdrop {
+  background: transparent;
+}
+.dialogue::before,
+.dialogue::after {
+  content: '';
+  position: absolute;
+  width: calc(16 * var(--ui));
+  height: calc(6 * var(--ui));
+  border: solid var(--amber);
+}
+.dialogue::before {
+  inset: 0 auto auto 0;
+  border-width: 1px 0 0 1px;
+}
+.dialogue::after {
+  inset: auto 0 0 auto;
+  border-width: 0 1px 1px 0;
+}
+.dialogue article {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: calc(24 * var(--ui));
+  min-height: calc(148 * var(--ui));
+  padding: calc(16 * var(--ui)) calc(28 * var(--ui));
+  font:
+    450 calc(20 * var(--ui))/1.4 Space,
+    sans-serif;
+  text-wrap: pretty;
+}
+.dialogue article svg {
+  flex: none;
+  width: calc(94 * var(--ui));
+  color: var(--amber);
+  fill: currentColor;
+  border-bottom: 1px solid;
+  background:
+    repeating-linear-gradient(transparent 0 3px, #0004 3px 4px),
+    radial-gradient(ellipse at bottom, #ff994324, transparent);
+}
+.dialogue .shadow {
+  fill: #21130e;
+}
+.dialogue strong {
+  display: block;
+  margin-bottom: 0.36em;
+  color: var(--amber);
+  font: 700 calc(19 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.dialogue nav {
+  display: grid;
+  align-content: space-between;
+  margin: calc(11 * var(--ui)) calc(16 * var(--ui)) calc(11 * var(--ui)) 0;
+}
+.dialogue button {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: calc(9 * var(--ui));
+  height: calc(40 * var(--ui));
+  padding: 0 calc(9 * var(--ui));
+  font: 700 calc(17 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dialogue .skip {
+  color: var(--muted);
+}
+.dialogue kbd {
+  padding: 0.16em 0.28em;
+  border: 1px solid;
+  font: 400 calc(15 * var(--ui))/1 var(--mono);
+}
+.dialogue button svg {
+  width: calc(22 * var(--ui));
+  height: calc(22 * var(--ui));
+}
+.dialogue button:hover,
+.dialogue:has(article:hover) .forward {
+  color: var(--amber);
+}

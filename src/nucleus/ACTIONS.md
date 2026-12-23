@@ -1,0 +1,81 @@
+# Console action colors
+
+Choose the color from what happens **on this click**. The same action keeps its color in every view. The palette lives at the top of [console.css](./console.css). Reuse its tokens for every button.
+
+| Intent | Color | When to use it | Examples |
+| --- | --- | --- | --- |
+| `neutral` (default) | Ivory `--neutral` | Navigate, inspect, undo or open a confirmation | Undo, Menu, Back, Replay, Leave BOOM, Clear |
+| `operate` | Amber `--operate` | Start the accelerator | Run, including an empty run |
+| `synth` | Cyan `--synth` | Open, edit or close a draft | Synth, editable clouds |
+| `commit` | Mint `--commit` | Keep a result, record a proof step, save or advance | Extract, Save draft, Next |
+| `danger` | Red `--danger` | Clear a draft, delete an item or confirm a discard | Reset, Confirm Clear, Discard, Confirm Restart, remove saved draft |
+| Disabled | Grey `--unavailable` | Set the native `disabled` property. Keep the button visible and still. | Synth on a read-only result, Extract before a draft is ready, Run during acceleration |
+
+## Adding a control
+
+- Set `data-intent` on the button. Use `var(--action)` for the label, border or fill. The footer keys and dialogs use [deck.css](./deck.css) and [dialogs.css](./dialogs.css).
+- Update the intent when a command changes. See [controls.ts](./controls.ts) for chamber controls and [synth-panel.ts](./synth-panel.ts) for Save draft and Next. Pass the intent as the third argument to a shared dialog action.
+- Give the primary action a solid face. Keep Extract beside the inspected result, grey until a valid result is ready and mint when available.
+- Stripes are opt-in. Use `data-hazard` on Reset (clears the draft) and Extract (records the result). The Run switch has its own striped edge.
+- Put Japanese text in a `lang="ja"` element or a `data-jp` attribute on the control. For changing labels, read the attribute with CSS `attr(data-jp)` to avoid relying on stylesheet encoding.
+- Keep the physical footer keys and chapter selector unchanged on hover. Raised keys travel 2px when pressed. Keep keyboard focus visible.
+- Hover strengthens the existing color on floating controls and in popovers. The title menu’s vermilion selection, particle colors and track colors have separate meanings.
+
+## Placement and type
+
+- Keep Back at top left. Keep Run and Leave BOOM together above the right edge of the footer.
+- Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. In BOOM the key glows on hover over an editable cloud or draft. Enable it only to close Synth.
+- The right side of the footer stays empty. Keep Replay and Next in the centered completion panel. Run, Leave BOOM and Clear float above the footer.
+- Only Synth drafts have Undo, including Ctrl/Cmd+Z. Place Undo above Reset to the left of the draft. Keep Save draft on the right.
+- In the chamber, center the transparent premise palette vertically in two columns. In Synth, hide both side panels and move their contents into the drawer.
+- Use Barlow Condensed 700 (`--condensed`) for controls, headings and particle names. Use 16 px for particle names on both the palette and Synth shelf. Use Share (`--mono`) for experiment codes, numbers, keyboard shortcuts and formulas, Shippori for Japanese and Space Grotesk for paragraphs.
+
+## Resolution and the drafting table
+
+- Design at **1920 × 1080**. [consoleLayout](./workbench.ts) scales the controls with the smaller of the two viewport ratios. A 16-unit label uses `calc(16 * var(--ui))` in CSS. At 3840 × 2160 it occupies 32 CSS pixels. Leave the camera and pointer in viewport coordinates.
+- Both palettes use a 72-unit particle and 108-unit button. Only the target gets a larger preview. Fill each section in pairs from top to bottom, then left to right. Space columns across the full width. The arrows are fixed guides that let pointer input pass through.
+- Start with available premises and conclusions grouped under their originating [experiment colors](./tracks.ts). Follow with loose parts and Invert, Saved in mint, and the target in amber or its active track color. Repeat a formula wherever it serves a separate role. Inherited premises keep their original bracket.
+- Drag between particles to spin the whole strip. The wheel and arrow keys move through the same continuous loop. Move the grid, brackets, labels and particles together all the way to the screen edges. Dragging the target onto the workbench uses the same interaction as any other part. Introductory assembly lessons keep their assigned inputs. Only samples in the current proof scope are available for chamber runs.
+- On entry, darken the center first. On exit, reveal the chamber through the center first. Cue an arc just before each tile breaks away. Allow occasional independent arcs on intact tiles while open. Keep reassembly and shutdown quiet.
+- The ruler uses the [EVA-UI Phase Plot](https://www.ff.bio/ui/evangelion/components/phase-plot) signed scale and [Topographic Map](https://www.ff.bio/ui/evangelion/components/topo-map) edge ticks. Read the pointer from center zero and hold the source tick during a drag. Fade the readout on exit.
+- Render the moving particles together on the GPU. Faster motion lengthens the light trails and increases the ripple in the grid. Keep the ruler, brackets and labels sharp.
+
+## Leaving Synth
+
+A **draft** is a particle structure built in the Synth. **Save draft** keeps that structure in the drawer. A **sample** is a particle in the collection that can be run in the chamber.
+
+Check the whole draft against the entire drawer, including offscreen columns and the target, even when the player is editing one part. Skip the warning for any exact match or an empty workbench. Lessons track their own progress.
+
+For a new draft, use the same [warning](./discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
+
+## Editing a BOOM cloud
+
+Inspect a branch first. Click the empty cloud or the filled draft to open Synth. The sample on the other arm stays fixed. Keep the focused inspection camera behind the moving hexes and the footer key depressed while Synth is open.
+
+Valid edits take effect immediately. **Reset** restores the empty cloud and disables extraction. **Undo** restores the previous draft. Press **Synth** to return to the same BOOM particle and zoom. Only **Extract** commits a valid result to the proof.
+
+Returning to BOOM keeps the draft automatically. Ask **Discard draft?** only when leaving inspection would lose a new draft. For a fork, check the editable arm alone against the same reusable particles.
+
+## Singularity
+
+Keep Discoveries read-only. When an unlocked law is available on an empty run, show the **Singularity** where the beam meets BOOM’s outer ring. Click the sphere to unfold the tesseract and dim BOOM. Click it again to refold the tesseract and return to BOOM.
+
+The sphere grows at the moving beam tip. Keep its silhouette round from every angle and animate the electrical rim. Use BOOM’s beam highlight, brackets and hover label. Hover widens the rim. Keep the center pure black in both views. Only electrical arcs can cross it.
+
+Dragging rotates the tesseract and BOOM together. Keep the sphere attached to the beam and the overview at a fixed scale. Hover over a star to see its law. Click the star or scroll in over it to use BOOM’s inspection camera.
+
+Click a cloud to edit every copy of its shape in Synth. Returning from Synth preserves the current inspection. Zooming all the way out, clicking outside, Back and Escape end it. Use BOOM’s discard warning if any filled shape is a new draft. Reopening a star starts fresh. **Extract** keeps the complete, verified theorem.
+
+## Particle targeting
+
+- Use `palette.picker(key)` in both the collection and Synth. The shared control draws the live particle above its name. Size it once with `--pick-size`. Keep resting particles clear of crosshairs.
+- Use `palette.icon(key)` for target and diagram previews. The palette and drawer share the same Three.js model, framing, glow and transparency. Keep masks, color correction and edge falloff in [palette.ts](./palette.ts). The grid and motion trails belong to the Synth surface.
+- For another interactive element, use `data-reticle` on the control. It frames hover and keyboard focus. Keep physical keys and static diagrams out of targeting.
+- For a 3D target, feed the existing hit or `model.bounds(path, camera, w, h)` to `reticle.point` each frame. Use canvas-local CSS pixels. Cyan follows the pointer, mint marks a valid drop or persistent selection. Call `reticle.select` for the latter. Pass `null` when a target goes away and call `reticle.clear()` on a scene change.
+- Recompute the frame through every zoom step. Use the same branch as picking, including repeated particles. The frame follows the camera directly and its shading fades as the particle grows. Shared styling lives in [reticle.css](./reticle.css).
+
+## Visual review
+
+Use a landscape browser at **1920 × 1080 minimum**. Mute it before interacting. The [main menu](http://localhost:5173/) opens the live campaign and the standalone Particle Synth. Both use the same saved drafts.
+
+**Making a Superposition** in [Experiments](http://localhost:5173/?view=experiments) shows both Extract states. Run Rho alone, inspect the fork with Rho first and use Delta for the cloud.

@@ -1,19 +1,17 @@
 import { parts, type Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
 import { campaign, persist, type Progress } from './campaign'
-import { laws } from './chapter'
 import type { construction, SynthItem, SynthProposal } from './construction'
-import { lawResult, type LawChoice } from './discoveries'
 import { $, element } from './dom'
 import type { Point } from './inspection'
 import type { Level } from './levels'
-import type { Collection } from './scopes'
+import { shelfPosition, type ConsoleLayout } from './workbench'
+import { reticle } from './reticle'
 
-import { pairedModel, type Material } from './boom'
-export type EditorPurpose = 'lesson' | 'law' | 'model' | 'materialize'
+import type { Material } from './boom'
+export type EditorPurpose = 'lesson' | 'shape' | 'model' | 'materialize'
 export type Builder = ReturnType<typeof construction> & {
   help: string
-  law: LawChoice | null
   purpose: EditorPurpose
   material?: Material
 }
@@ -51,11 +49,13 @@ const libraryKey = (f: Formula) => f.replace(/[PQRST]/g, (k) => 'ABEDC'['PQRST'.
 export const fromLibrary = (f: Formula, atoms: string) =>
   atoms === 'ABCDE' ? f : f.replace(/[ABCDE]/g, (k) => 'PQTSR'['ABCDE'.indexOf(k)])
 export const savedModels = () => (campaign.models ??= [])
+const modelSaved = (f: Formula) => savedModels().includes(libraryKey(f))
 export function rememberModel(f: Formula) {
-  const key = libraryKey(f)
-  if (savedModels().includes(key)) return
-  savedModels().unshift(key)
-  persist()
+  if (modelSaved(f)) return true
+  savedModels().unshift(libraryKey(f))
+  if (persist()) return true
+  savedModels().shift()
+  return false
 }
 export function explainModelPart(build: Builder, level: Level, p: SynthItem) {
   const tool = !p.fromModel && p.tool
@@ -63,11 +63,11 @@ export function explainModelPart(build: Builder, level: Level, p: SynthItem) {
   let text
   if (!build.key())
     text = tool
-      ? 'Start by dragging a particle into the field.'
-      : 'Drag ' + name + (build.material ? ' onto the cloud.' : ' into the field to start a model.')
+      ? 'Start by dragging a particle onto the workbench.'
+      : 'Drag ' + name + (build.material ? ' onto the cloud.' : ' onto the workbench.')
   else if (p.f === '~')
     text = 'Drag Invert onto a particle. Pull a ring away to remove one inversion.'
-  else if (level.workshop && build.key() === level.goal) text = 'The model matches the reference.'
+  else if (level.workshop && build.key() === level.goal) text = 'Your particle matches the target.'
   else text = 'Drag ' + name + ' onto a particle and choose how they connect.'
   build.help = text
 }
@@ -83,17 +83,16 @@ interface EditorControls {
   build: Builder
   level: Level
   state: Progress
-  inventory: Collection
-  setFormula(f: Formula): void
+  materialized: boolean
   dismiss(): void
   workshopTip(f: Formula): void
 }
-function modelPrompt(build: Builder, ok: boolean) {
+function modelPrompt(build: Builder, materialized: boolean) {
   if (build.error) return build.error
-  if (build.law) return laws[build.law.id].prompt ?? ''
   if (!build.material) return ''
   const f = build.key()
-  if (f && !ok) return 'This model is too large.'
+  if (f && !materialized) return 'This particle is too large.'
+  if (build.purpose === 'shape') return ''
   const fork = build.material.fork
   if (!fork) return f ? 'New track · ' + particleName(f) : ''
   const base = particleName(fork.base.f),
@@ -104,7 +103,7 @@ export function renderEditorControls({
   build,
   level,
   state,
-  setFormula,
+  materialized,
   dismiss,
   workshopTip,
 }: EditorControls) {
@@ -112,50 +111,27 @@ export function renderEditorControls({
   const f = build.key(),
     training = level.workshop
   const editing = !!build.material
-  const ok = training ? f === level.goal : build.ready()
-  const saved = !!f && savedModels().includes(libraryKey(f))
+  const saved = !!f && modelSaved(f)
   const complete = training && state.solved
   updateDraftName(build)
   const titles: Record<EditorPurpose, string> = {
-    materialize: 'Materialize',
-    law: build.law ? laws[build.law.id].name : 'Law',
+    materialize: 'BOOM cloud',
+    shape: 'Singularity',
     lesson: level.chapterTitle,
-    model: 'Particle model',
+    model: 'Particle draft',
   }
   $('synthPurpose').textContent = titles[build.purpose]
   $('emptyField').hidden = editing || !!f
-  $('emptyField').textContent =
-    level.control === 'build-atom' ? 'Drag Rho here' : 'Drag a particle here'
-  $('parentModel').hidden = !build.parent
+  $('emptyField').textContent = 'Drag a particle here'
   $('wholeModel').hidden = !build.address
-  $('wholeModel').textContent = build.address ? 'Whole model · ' + particleName(f) : ''
-  $('chooseShape').textContent = modelPrompt(build, ok)
-  $('buildActions').classList.toggle('practice', training)
+  $('wholeModel').textContent = build.address ? 'Whole particle · ' + particleName(f) : ''
+  $('chooseShape').textContent = modelPrompt(build, materialized)
   $('editUndo').disabled = complete || !build.canUndo
-  $('editUndo').hidden = training && (complete || !build.canUndo)
-  $('editClear').hidden = training && !build.changed && !complete
   $('editClear').disabled = !complete && !build.changed
-  $('editClear').title = training
-    ? 'Restore the starting model for this lesson'
-    : 'Clear the workbench'
-  $('draftFormula').disabled = !f
-  $('draftFormula').textContent = 'Check formula'
-  $('draftFormula').hidden = training
-  $('cancelTarget').hidden = training
-  $('cancelTarget').textContent = editing ? 'Back to BOOM' : 'Close Synth'
+  $('editClear').title = training ? 'Reset this lesson' : 'Clear the workbench'
   $('saveModel').hidden = training || editing
   $('saveModel').disabled = !f || saved
-  $('saveModel').textContent = saved ? 'Saved' : 'Save model'
-  const commit = $('commitTarget')
-  commit.hidden = !training && !build.law && !editing
-  commit.disabled = build.law ? !f : !complete && !ok
-  if (training) commit.textContent = $('next').textContent
-  else commit.textContent = editing ? 'Materialize' : 'Apply law'
-  $('full').hidden = true
-  if (f) {
-    const fork = build.material?.fork
-    setFormula(fork ? pairedModel(fork, f) : build.law ? lawResult(build.law, f) : f)
-  }
+  $('saveModel').textContent = saved ? 'Saved' : 'Save draft'
   $('builder').classList.toggle('pointing', complete)
   if (training) {
     if (build.address && !complete) dismiss()
@@ -165,8 +141,6 @@ export function renderEditorControls({
 
 interface Preview {
   build: Builder
-  w: number
-  h: number
   mouse: Point
   picking: boolean
   complete: boolean
@@ -177,8 +151,6 @@ interface Preview {
 // Hover and drag previews illuminate the same regions as the inspection lens.
 export function renderPreview({
   build,
-  w,
-  h,
   mouse,
   picking,
   complete,
@@ -188,7 +160,7 @@ export function renderPreview({
   const hovered = complete || picking ? null : build.hot
   const proposed = build.proposed
   updateDraftName(build)
-  const item = hovered?.fromModel ? hovered : null
+  const item = hovered
   const canMove = draggablePart(hovered)
   const edit = !complete && !dragging && !picking ? build.pairAt(mouse.x, mouse.y, hovered) : null
   const part =
@@ -196,8 +168,16 @@ export function renderPreview({
       ? build.draft?.model.region(proposed.path)
       : dragging || picking
         ? null
-        : edit?.part || (canMove ? item?.part : null)
-  const focus = part && (item?.peel && !edit && !dragging ? part.g : part.cluster || part.g)
+        : item?.hit
+          ? item.part
+          : edit?.part
+  // A grab targets the exact constituent. Once a form menu opens it owns
+  // the edited pair, even as the preview rearranges the visible model.
+  if (complete || proposed?.removed || proposed?.error) reticle.point(null)
+  else if (proposed) {
+    reticle.point(build.bounds(proposed.path ?? ''), picking ? 'selected' : 'drop')
+  } else reticle.point(!dragging && part ? build.bounds(part.path) : null)
+  const focus = part && (item?.peel && !dragging ? part.g : part.cluster || part.g)
   build.draft?.model.illuminate(focus ? { g: focus } : null, !!part?.path)
   formCue(build, picking, edit, proposed)
   $('chamber').style.cursor = dragging
@@ -211,7 +191,7 @@ export function renderPreview({
   let hint = ''
   $('emptyField').hidden = !!build.material || !!build.key() || !!proposed?.f
   if (proposed?.error) hint = proposed.error
-  else if (proposed?.removed?.whole) hint = 'Clear model'
+  else if (proposed?.removed?.whole) hint = 'Clear draft'
   else if (proposed?.removed && proposed.f !== undefined)
     hint =
       (proposed.removed.peel ? 'Remove inversion' : 'Detach ' + particleName(proposed.removed.f)) +
@@ -228,40 +208,127 @@ export function renderPreview({
       )
       hint = (parent.endsWith('>') ? role + ' · ' : '') + particleName(item.f)
     }
-  } else if (build.law && build.key())
-    hint = 'Produces ' + particleName(lawResult(build.law, build.key()))
+  }
   if (!dragging && build.help && !item) hint = build.help
   if (picking) hint = ''
   if (hint !== status.textContent) {
     status.textContent = hint
     status.dataset.preview = String(!!proposed)
   }
-  const tray = $('trayLabels'),
-    items = build.visible
-  const id = items.map((p) => p.f).join(',') + '-' + w + '-' + h
-  if (tray.dataset.key !== id || !tray.children.length) {
-    tray.dataset.key = id
+}
+
+// Use the same signed scale as the EVA-UI phase plot. One ordinary tick is
+// a unit. Hold the source coordinate while a component is off the shelf.
+const table = $('tray')
+const offsetLabel = $('trayCursor').querySelector('span')!
+let visibleItems: Builder['drawer']['visible'] | undefined
+function readRuler(layout: ConsoleLayout, cursor: Point, mouse: Point, slot?: Point) {
+  const { width, top, drawer, center } = layout
+  const x = slot ? width / 2 + slot.x : mouse.x
+  const y = slot ? center + slot.y : mouse.y
+  const active = x >= 0 && x <= width && y >= top && y <= top + drawer
+  table.toggleAttribute('data-tracking', active)
+  if (!active) return
+  cursor.x = x
+  cursor.y = y - top
+  table.style.setProperty('--x', x + 'px')
+  const tick = layout.division / 10
+  const offset = Math.round(((x - width / 2) / tick) * 10) / 10
+  const sign = offset < 0 ? '−' : offset > 0 ? '+' : '±'
+  const value = sign + Math.abs(offset).toFixed(1).padStart(5, '0')
+  if (offsetLabel.textContent !== value) offsetLabel.textContent = value
+}
+
+// Each palette particle and its label are a single drag target on the drafting grid.
+export function renderDrawer(
+  build: Builder,
+  layout: ConsoleLayout,
+  progress: number,
+  complete: boolean,
+  picker: (f: string, virtual?: boolean, drawer?: boolean) => HTMLButtonElement,
+  mouse: Point,
+  source?: Point,
+) {
+  const tray = $('trayLabels')
+  const guides = $('trayGuides')
+  const { drawer } = build
+  const items = drawer.visible
+  const hideArrows = complete || build.purpose === 'lesson'
+  const inactive = complete || drawer.turning
+  if (guides.hidden !== hideArrows) guides.hidden = hideArrows
+  if (tray.inert !== inactive) tray.inert = inactive
+  table.style.transform = 'translateY(' + shelfPosition(layout.top, layout.height, progress) + 'px)'
+  drawer.cursor.x = drawer.cursor.y = -10000
+  if (progress === 1 && !complete) readRuler(layout, drawer.cursor, mouse, source)
+  else table.removeAttribute('data-tracking')
+  if (items !== visibleItems) {
+    visibleItems = items
+    // One formula may appear in several sections. Each occurrence owns its
+    // button while the palette shares the rendered particle between them.
+    const existing = new Map(
+      Array.from(tray.querySelectorAll<HTMLElement>('.traySlot'), (slot) => [
+        slot.dataset.id,
+        slot,
+      ]),
+    )
+    const focused = tray.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement)
+      : null
     tray.replaceChildren(
+      ...drawer.bands.map(({ section }) => {
+        const bracket = element('div', null, 'trayBracket')
+        bracket.dataset.section = section.kind
+        if (section.color) bracket.style.color = section.color
+        if (section.label) bracket.append(element('span', section.label))
+        bracket.setAttribute('aria-hidden', 'true')
+        return bracket
+      }),
       ...items.map((p, index) => {
-        const label = element('span', p.tool ? toolNames[p.f] : particleName(p.f))
+        const { kind, label: heading, virtual } = p.section
+        const id = kind + '/' + heading + '/' + p.f
+        const old = existing.get(id)
+        if (old) {
+          existing.delete(id)
+          old.querySelector('button')!.dataset.index = String(index)
+          return old
+        }
+        const slot = element('div', null, 'traySlot')
+        slot.dataset.id = id
+        slot.dataset.section = kind
+        const label = picker(p.f, virtual === p.f, true)
         label.dataset.index = String(index)
-        if (p.tool) label.dataset.tool = p.f
-        label.style.left = Math.round(p.x) + 'px'
-        label.style.top = Math.round(p.y + p.hit) + 'px'
-        return label
+        if (heading) label.setAttribute('aria-label', heading + ' · ' + label.textContent)
+        if (kind === 'target' && build.purpose === 'lesson') label.disabled = true
+        slot.append(label)
+        if (kind === 'saved') {
+          const name = particleName(p.f)
+          label.title = 'Saved draft · ' + name
+          const remove = element('button', '×', 'forget')
+          remove.dataset.forget = p.f
+          remove.dataset.intent = 'danger'
+          remove.title = 'Remove from saved drafts'
+          remove.setAttribute('aria-label', 'Remove saved draft ' + name)
+          slot.append(remove)
+        }
+        return slot
       }),
     )
-  }
-  const active = hovered && !hovered.fromModel ? hovered.f : ''
-  const stateKey = id + active
-  if (tray.dataset.hover !== stateKey) {
-    tray.dataset.hover = stateKey
-    for (const [i, p] of items.entries()) {
-      tray.children[i].classList.toggle('pointed', p.f === active)
+    if (focused) {
+      if (!inactive) (focused.isConnected ? focused : tray).focus({ preventScroll: true })
     }
   }
-  $('trayPages').hidden = build.pages < 2
-  const page = build.page + ' / ' + build.pages
-  const badge = $('trayPages').querySelector('span')!
-  if (badge.textContent !== page) badge.textContent = page
+  for (const [i, band] of drawer.bands.entries()) {
+    const bracket = tray.children[i] as HTMLElement
+    bracket.style.width = band.width + 'px'
+    bracket.style.transform = 'translateX(' + band.x + 'px)'
+    if (band.section.label) {
+      const limit = layout.width / 2 - layout.pitch / 2
+      const heading = Math.max(-limit, Math.min(limit, band.x))
+      bracket.style.setProperty('--lead', 2 * (heading - band.x) + 'px')
+    }
+  }
+  for (const [i, p] of items.entries()) {
+    const slot = tray.children[drawer.bands.length + i] as HTMLElement
+    slot.style.transform = 'translate(' + p.slot.x + 'px,' + p.slot.y + 'px)'
+  }
 }

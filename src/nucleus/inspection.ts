@@ -134,6 +134,7 @@ const screen = new T.Vector3(),
 interface InspectionDisplay {
   w: number
   h: number
+  unit: number
   mouse: Point
   still: boolean
   resolved: boolean
@@ -144,7 +145,7 @@ interface InspectionDisplay {
 
 export function placeInspection(
   look: Inspection,
-  { w, h, mouse, still, resolved, panel, extract, plot }: InspectionDisplay,
+  { w, h, unit, mouse, still, resolved, panel, extract, plot }: InspectionDisplay,
 ) {
   const { model, eye, source, z, goal, radius, pull, velocity, dt } = look
   const origin = model.root.position
@@ -160,14 +161,14 @@ export function placeInspection(
     // Reserve space for the fully expanded nucleus. The plot stays in place
     // while the camera pans and the particle responds to the pointer.
     const edge = w * 0.5 + model.fit * h
-    const width = clamp(Math.min(w - edge - 44, h * 0.3), 176, 282)
+    const width = clamp(Math.min(w - edge - 44 * unit, h * 0.3), 176 * unit, 282 * unit)
     panel.style.width = Math.round(width) + 'px'
-    panel.style.left = Math.round(Math.min(w - width - 24, edge + Math.max(40, h * 0.065))) + 'px'
+    panel.style.left = Math.round(Math.min(w - width - 24 * unit, edge + h * 0.065)) + 'px'
     plot.draw(z, goal, look.name)
   }
   extract.hidden = !inspecting || source !== 'result' || !resolved
   if (!extract.hidden) {
-    const offset = Math.min(w * 0.5 - 162, model.fit * h + Math.max(40, h * 0.065))
+    const offset = Math.min(w * 0.5 - 162 * unit, model.fit * h + h * 0.065)
     extract.style.setProperty('--offset', Math.round(offset) + 'px')
   }
   // Damped spring with a limited reach. It never moves the pointer itself.
@@ -187,15 +188,32 @@ export function placeInspection(
     model.root.updateMatrixWorld(true)
   }
 }
+function cloudBounds({ model, reveal, radius, eye }: Inspection, w: number, h: number) {
+  v.copy(model.root.position).applyMatrix4(eye.matrixWorldInverse)
+  const r = (radius * (1 - reveal) * h * eye.projectionMatrix.elements[5]) / (-2 * v.z)
+  v.applyMatrix4(eye.projectionMatrix)
+  return { x: ((1 + v.x) * w) / 2, y: ((1 - v.y) * h) / 2, r }
+}
+
 export function containsParticle(look: Inspection | null, mouse: Point, w: number, h: number) {
   if (!look) return false
-  const { model, reveal, radius, eye } = look
-  if (reveal < 1) {
-    v.copy(model.root.position).applyMatrix4(eye.matrixWorldInverse)
-    const r = (radius * (1 - reveal) * h * eye.projectionMatrix.elements[5]) / (-2 * v.z)
-    v.applyMatrix4(eye.projectionMatrix)
-    if (Math.hypot(mouse.x - ((1 + v.x) * w) / 2, mouse.y - ((1 - v.y) * h) / 2) < r + 8)
-      return true
+  if (look.reveal < 1) {
+    const { x, y, r } = cloudBounds(look, w, h)
+    if (Math.hypot(mouse.x - x, mouse.y - y) < r + 8) return true
   }
-  return model.contains(mouse.x, mouse.y, eye, w, h)
+  return look.model.contains(mouse.x, mouse.y, look.eye, w, h)
+}
+
+// Frame the incoming cloud until the expanding model fills more of the lens.
+// Resolve the path afresh because each unfolding layer replaces its proxy.
+export function inspectionBounds(look: Inspection, path: string, w: number, h: number) {
+  const { model, eye, reveal } = look
+  let bounds = model.bounds(path, eye, w, h)
+  while (!bounds && path) {
+    path = path.slice(0, -1)
+    bounds = model.bounds(path, eye, w, h)
+  }
+  if (reveal >= 1) return bounds
+  const cloud = cloudBounds(look, w, h)
+  return bounds && bounds.r > cloud.r ? bounds : cloud
 }

@@ -1,0 +1,275 @@
+.berkeley {
+  --ui: min(100vw / 1920, 100vh / 1080);
+  --seal: var(--orange);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  color: var(--neutral);
+  background: transparent;
+  cursor: pointer;
+  isolation: isolate;
+}
+.berkeley::backdrop {
+  background: linear-gradient(90deg, #03070c 4%, #03070cec 37%, transparent 66%);
+  transition: opacity 900ms;
+}
+body:has(.berkeley[open]) > :not(#stage, dialog, svg),
+body:has(.berkeley[open]) #stage > :not(#chamber) {
+  visibility: hidden;
+}
+.berkeley :is(header, footer, section, aside),
+.berkeley::after {
+  transition: opacity 550ms;
+}
+.berkeley[data-shot='flight'] :is(header, footer, section),
+.berkeley[data-shot='flight']::backdrop,
+.berkeley[data-shot='flight']::after {
+  opacity: 0;
+  pointer-events: none;
+}
+.berkeley::before,
+.berkeley::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.berkeley::before {
+  background: radial-gradient(ellipse 54% 85% at 73% 50%, #1d0a05, #050407);
+  opacity: 1;
+  transition: opacity 600ms;
+}
+.berkeley::after {
+  z-index: 3;
+  background: repeating-linear-gradient(#0000 0 3px, #08000014 3px 4px);
+}
+.berkeley :is(header, footer) {
+  position: absolute;
+  inset-inline: 6vw;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+}
+.berkeley header {
+  top: 7vh;
+}
+.berkeley footer {
+  bottom: 7vh;
+}
+.berkeley button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(12 * var(--ui));
+  height: calc(48 * var(--ui));
+  color: var(--action);
+  font: 700 calc(20 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.berkeley .skip,
+.berkeley .forward {
+  margin-left: auto;
+}
+.berkeley button svg {
+  width: calc(24 * var(--ui));
+  height: calc(24 * var(--ui));
+}
+.berkeley .previous svg {
+  rotate: 180deg;
+}
+.berkeley kbd {
+  padding: 0.18em 0.32em;
+  font: 400 0.76em/1 var(--mono);
+  border: 1px solid;
+}
+.berkeley .forward {
+  padding: 0 calc(16 * var(--ui));
+  color: var(--shade);
+  background: var(--commit);
+}
+.berkeley button:hover {
+  filter: drop-shadow(0 0 calc(6 * var(--ui)) color-mix(in srgb, var(--action) 38%, transparent));
+}
+.berkeley .folio {
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  font: 400 calc(18 * var(--ui)) var(--mono);
+}
+.berkeley section {
+  width: calc(724 * var(--ui));
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 790 * var(--ui));
+  translate: 0 -50%;
+  z-index: 1;
+}
+.berkeley .brand {
+  font-size: calc(22 * var(--ui));
+  letter-spacing: 0.14em;
+  margin-bottom: 1.65em;
+}
+.berkeley:not([data-shot='letter']) .brand {
+  display: none;
+}
+.berkeley article {
+  font:
+    450 calc(26 * var(--ui))/1.55 Space,
+    sans-serif;
+  text-wrap: pretty;
+}
+.berkeley article p {
+  margin: 0;
+  animation: unfold-copy 210ms ease-out;
+}
+.berkeley article p + p {
+  margin-top: 1em;
+}
+@keyframes unfold-copy {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+}
+.berkeley article em {
+  color: var(--cream);
+}
+.berkeley[data-shot='letter'] article {
+  border-left: calc(3 * var(--ui)) solid var(--seal);
+  padding-left: 1em;
+  font-size: calc(30 * var(--ui));
+}
+.berkeley aside {
+  position: absolute;
+  left: calc(50% + 435 * var(--ui));
+  top: 50%;
+  translate: -50% -50%;
+  width: calc(828 * var(--ui));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  pointer-events: none;
+}
+.berkeley aside::before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background:
+    linear-gradient(90deg, currentColor 1px, transparent 1px),
+    linear-gradient(currentColor 1px, transparent 1px);
+  background-size: calc(42 * var(--ui)) calc(42 * var(--ui));
+  background-position: center;
+  color: var(--seal);
+  mask-image: radial-gradient(closest-side, black, transparent);
+  opacity: 0.18;
+}
+.berkeley .seal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  color: var(--seal);
+  transition: color 500ms;
+}
+.berkeley .seal g {
+  opacity: 0.52;
+  animation: seal-rotation 90s linear infinite;
+}
+@keyframes seal-rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.berkeley .seal > use {
+  opacity: 0.92;
+  transition: opacity 350ms;
+  filter: drop-shadow(0 0 20px color-mix(in srgb, currentColor 38%, transparent));
+}
+.berkeley:not([data-shot='letter']) .seal > use {
+  opacity: 0.05;
+}
+.berkeley .signatures {
+  width: 46%;
+  color: var(--cream);
+  position: relative;
+  font-size: calc(24 * var(--ui));
+  animation: unfold-copy 350ms ease-out;
+}
+.berkeley .signatures svg {
+  display: block;
+  width: 100%;
+  margin: 1em 0 0.4em;
+  fill: none;
+  stroke: var(--seal);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 800ms;
+}
+.berkeley .signatures b {
+  position: relative;
+  display: block;
+  padding-top: 0.5em;
+  border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font: 700 1em/1 var(--condensed);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.berkeley:is([data-shot='scan'], [data-orbit]) .signatures b::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 0.74em;
+  height: 0.35em;
+  border-bottom: 0.12em solid var(--commit);
+  border-left: 0.12em solid var(--commit);
+  rotate: -45deg;
+  animation: unfold-copy 180ms 360ms both;
+}
+.berkeley:is([data-shot='scan'], [data-orbit]) .signatures b:last-child::after {
+  animation-delay: 730ms;
+}
+.berkeley[data-shot='scan'] .signatures::after {
+  content: '';
+  position: absolute;
+  inset: 0 -8%;
+  height: 1px;
+  box-shadow: 0 0 0.7em 0.1em var(--mint);
+  background: var(--mint);
+  animation: verify-signatures 800ms linear forwards;
+}
+@keyframes verify-signatures {
+  from {
+    top: 12%;
+  }
+  92% {
+    opacity: 1;
+  }
+  to {
+    top: 100%;
+    opacity: 0;
+  }
+}
+.berkeley:is([data-shot='scan'], [data-orbit]) {
+  --seal: var(--mint);
+}
+.berkeley:is([data-shot='scan'], [data-orbit])::before {
+  background: radial-gradient(ellipse 58% 85% at 73% 50%, #05212b, #02060b);
+}
+.berkeley[data-orbit]::before,
+.berkeley[data-orbit] aside {
+  opacity: 0;
+}
+.berkeley[data-orbit] :is(section, header button) {
+  text-shadow: 0 1px 6px #000;
+}
+.berkeley:is([data-shot='planet'], [data-shot='flight']) article {
+  font-size: calc(34 * var(--ui));
+}

@@ -1,12 +1,13 @@
 // Coordinate the campaign, chamber, detector and Synth. Scopes owns proof state.
 import * as T from 'three'
-import { wrap, makeLab, identity as tag, formulaOf, type Lab, type Particle } from '@game/reactions'
+import { wrap, makeLab, identity as tag, formulaOf, type Lab } from '@game/reactions'
 import { confirmDiscard } from './discard'
 import { materialHint } from './experiment-lessons'
 import {
   readings,
   outcomeLabel,
   materialize,
+  type Material,
   emptyRun,
   previewShape,
   type Outcome,
@@ -15,36 +16,36 @@ import {
 import { type Formula } from '@logic/formula'
 import { sound, holdParticle, releaseParticle, hoverDrop, dropParticle } from '@audio/playback'
 import { staticDepth } from '@render/depth'
-import { makeDetector, type DetectorHit } from '@render/detector'
+import { makeDetector, isEndpoint, type DetectorHit } from '@render/detector'
 import { focusPass } from '@render/focus'
 import { clamp, Wheel } from '@ui/wheel'
 import { particleName } from '@game/particle-names'
-import { formula, makeModel, type ParticleRegion } from '@render/nucleus'
+import { makeModel, type ParticleRegion } from '@render/nucleus'
 import { assets, tint, pos, shot, spacing } from '@render/orbits'
 import { stagedParticle } from './staged'
 import { watchPhases, chooseEffect } from '@render/phase'
 import { installVessel } from '@render/vessel'
 import { zeroPoint } from '@render/zero-point'
-import { sweepMs as lampSweepMs } from '@render/vessel-lighting'
 import { zoomPlot } from '@ui/zoom-plot'
 
 import { campaign, completeLevel, persist, unlocks, gate, fresh, type Progress } from './campaign'
-import { laws } from './chapter'
 import { construction, transfers, type SynthItem, type SynthProposal } from './construction'
 import { renderInventory, renderControls } from './controls'
-import { makeTracks, returnDuration, experimentId } from './tracks'
-import { children, inspectActions, sourceTrack, describeExperiment } from './experiments'
+import { makeTracks, returnDuration } from './tracks'
 import { clock } from './dial'
-import { discoveries, pendingDiscovery, type LawChoice } from './discoveries'
-import { $, element, lessonParagraph } from './dom'
+import { discoveries, pendingDiscovery, rememberReaction } from './discoveries'
+import { lawView } from './law-view'
+import { $, element, lessonParagraph, type DialogAction } from './dom'
 import { renderGuide } from './guide'
 import { makeGuides, type Placement } from './guides'
+import { reticle } from './reticle'
 import {
   ease,
   setChamberCamera,
   focusResult,
   placeInspection,
   containsParticle,
+  inspectionBounds,
   type Point,
   type Inspection,
   type Actor,
@@ -66,6 +67,7 @@ import {
 import {
   renderEditorControls,
   renderPreview,
+  renderDrawer,
   explainModelPart,
   forms,
   rememberModel,
@@ -74,16 +76,17 @@ import {
   type EditorPurpose,
   type Builder,
 } from './synth-panel'
-import { explainWorkshop, explainCompletion, explainExperiment, type LessonEvent } from './teaching'
-import type { WorkbenchTextures } from './workbench'
-import { analysis } from './spin/analysis'
-import { substitution } from './spin/substitution'
+import { explainWorkshop, explainExperiment, type LessonEvent } from './teaching'
+import { consoleLayout, type WorkbenchTextures } from './workbench'
+import { speak, type Beat } from './dialogue'
+import { showBerkeley } from './berkeley'
 
 interface Reading {
   det: ReturnType<typeof makeDetector>
+  laws: ReturnType<typeof lawView>
   row: EventRow
   outcomes: Outcome[]
-  selection?: { index: number; outcome: Outcome }
+  selection?: { index: number; outcome: Outcome; hasNewDraft: boolean }
   t: number
   running: boolean
   yaw: number
@@ -106,10 +109,11 @@ interface BeamFlight {
   flashed?: boolean
 }
 type DragSource =
+  | { type: 'drawer' }
   | { type: 'move'; obj: Actor; key: string }
   | { type: 'tile'; key: string; target: boolean }
   | { type: 'rotate'; hit?: DetectorHit | null; awaitEvent?: boolean }
-  | { type: 'look'; inside: boolean; part?: ParticleRegion | null }
+  | { type: 'look'; inside: boolean; cloud: boolean; part?: ParticleRegion | null }
   | { type: 'build'; part: SynthItem }
 type Drag = DragSource &
   Point & {
@@ -121,16 +125,16 @@ type Drag = DragSource &
     preview?: Map<{ key: string }, Placement>
   }
 
+type GameView = 'chamber' | 'synth' | 'experiments' | 'discoveries'
+let view: GameView
 let level: Level, lab: Lab, state: Progress, index: number, proof: Experiment
-let spin: ReturnType<typeof analysis> | undefined
 const settling = new Set<Actor>()
 const canvas = $('chamber'),
   stage = $('stage'),
   loading = $('loading')
 const extract = $('resultActions')
-const check = $('check'),
-  full = $('full'),
-  panel = $('phasePanel')
+const creator = $('creator')
+const panel = $('phasePanel')
 const plot = zoomPlot(panel)
 const resolved = () => look && look.goal > 0 && look.z > 0.6
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -144,9 +148,8 @@ const dialog = $('dialog')
 const experimentMode = () =>
   actors.length === 1 ? 'solo' : actors.length === 2 ? 'collision' : null
 const busy = () => !!play || !!reading?.running
-const capacity = () =>
-  ['beam', 'recirculate', 'reversal', 'repeat', 'generalize'].includes(level.control) ? 1 : 2
-const canAdd = () => !state.solved && actors.length < capacity()
+const capacity = () => (level.control === 'beam' ? 1 : 2)
+const canAdd = () => !state.solved && !state.recovered && actors.length < capacity()
 const flight = 1.5,
   spread = 2.08
 const stagedByTrack = new Map<number, string[]>()
@@ -163,12 +166,15 @@ let vessel: Awaited<ReturnType<typeof installVessel>>,
   cache: ReturnType<typeof staticDepth>,
   focus: ReturnType<typeof focusPass>
 let fx: WorkbenchTextures, lights: T.PointLight[], fill: T.PointLight
+let letter: ReturnType<typeof showBerkeley> | undefined
 let submitted: WebGLSync | null = null,
   softNow = false,
   submittedAt = 0
 let w = 1,
   h = 1,
   az = 0
+let layout = consoleLayout(w, h)
+const stageOrigin = { x: 0, y: 0 }
 const actors: Actor[] = []
 let ready = false,
   hover: Actor | null = null,
@@ -190,11 +196,27 @@ function request() {
   if (!frame) frame = requestAnimationFrame(paint)
 }
 function measure() {
-  const x = stage.clientWidth,
-    y = stage.clientHeight
-  if (!x || !y || (x === w && y === h)) return
+  // The canvas fills the stage. Read its origin here so dragging never
+  // forces a layout of the moving drawer just to translate pointer events.
+  const rect = stage.getBoundingClientRect()
+  stageOrigin.x = rect.left
+  stageOrigin.y = rect.top
+  const x = Math.round(rect.width),
+    y = Math.round(rect.height)
+  const drafting = !!(build || slide)
+  const resized = x !== w || y !== h
+  if (!x || !y || (!resized && drafting === layout.drafting)) return
   w = x
   h = y
+  layout = consoleLayout(w, h, drafting)
+  const style = document.body.style
+  style.setProperty('--tray-height', layout.drawer + 'px')
+  if (!resized) return
+  style.setProperty('--ui', layout.unit + 'px')
+  style.setProperty('--deck-height', layout.deck + 'px')
+  style.setProperty('--tray-pitch', layout.pitch + 'px')
+  style.setProperty('--pick-size', layout.pickSize + 'px')
+  style.setProperty('--target-size', layout.targetSize + 'px')
   camera.aspect = w / h
   camera.fov = T.MathUtils.radToDeg(
     2 * Math.atan(Math.max(0.62, (level?.virtuals ? 1.08 : 0.79) / camera.aspect)),
@@ -300,13 +322,25 @@ function setChamberMode(mode: Frame['kind'] | 'complete') {
   return vessel.setMode(mode, az, reduced.matches)
 }
 
+function dialogue(beat: Beat, onDone?: () => void) {
+  if (view !== 'chamber' || state.dialogue?.includes(beat)) return onDone?.()
+  ;(state.dialogue ??= []).push(beat)
+  persist()
+  speak(level.id, beat, onDone)
+}
+
+// First light has a second objective outside the chamber. Only extraction
+// counts as recovery, even though the starting sample matches the target.
+function objectivesMet() {
+  if (level.workshop) return state.model === level.goal
+  if (level.control !== 'beam') return proof.complete()
+  state.recovered = proof.complete()
+  return state.recovered && !!state.drafted
+}
+
 // Committing and replaying experiments share the same proof engine.
 function drawProof(change?: Change) {
-  const references = renderInventory(
-    { level, state, proof, reading, inventory, palette, bindTile, visit },
-    change,
-  )
-  transfer.referencesFor(references)
+  renderInventory({ level, state, proof, reading, inventory, palette, bindTile, visit }, change)
   hoveredTrack = undefined
   cues.rings(proof.tracks.length === 1 && !state.solved)
   const kind = [...proof.frames].reverse().find((s) => s.assumption)?.kind || 'normal'
@@ -335,8 +369,9 @@ function record(step: Step, origin?: Point) {
   dismiss()
   const returned = change.closed
   const shifting = drawProof(change)
-  if (proof.complete()) finish(!!returned)
+  if (objectivesMet()) finish(!!returned)
   else {
+    if (state.recovered) clearStage()
     if (returned && change.node) {
       restoreStage()
       notify(particleName(change.node.f) + ' returned to the parent track.')
@@ -349,7 +384,6 @@ function record(step: Step, origin?: Point) {
   controls()
   animateChange(change, origin)
   if (!state.solved) teach('move')
-  else if (!level.workshop) completionTip(change)
   return true
 }
 
@@ -368,23 +402,12 @@ function restoreStage(pair?: string[]) {
   if (actors.length) arrange(launchCenter(trackAngle(active)))
 }
 
-function showExperiment(track: Frame) {
-  const body = modal(experimentId(track.id))
-  describeExperiment(
-    body,
-    track,
-    track.parent == null ? undefined : proof.tracks[track.parent],
-    diagram,
-  )
-}
-
 // Switching tracks changes which collection is active. The proof itself stays intact.
 function visit(id: number) {
   if (busy() || reading || look || drag || build || dialog.open) return
   const next = proof.tracks[id]
   if (!next) return
-  if (next.archived || (state.solved && next.assumption)) return showExperiment(next)
-  if (next === proof.current()) return face(trackAngle(next))
+  if (next.archived || state.solved || next === proof.current()) return face(trackAngle(next))
   const old = proof.current().id
   const step: Step = ['focus', id]
   const change = proof.apply(step, state.steps.length)
@@ -407,18 +430,60 @@ function visit(id: number) {
   teach('focus', true)
 }
 
+// The menu tools need a chamber and a palette, but don't start a lesson.
+function openTool() {
+  index = campaign.index
+  state = fresh()
+  level = {
+    ...levels[0],
+    title: 'Particle Synth',
+    workshop: false,
+    control: 'synth',
+    givens: [],
+    seed: undefined,
+  }
+  lab = makeLab(level, unlocks)
+  proof = experiment(level, lab, inventory)
+  measure()
+  tracks.root.visible = false
+  vessel.power('standby')
+  $('goal').hidden = true
+  if (view === 'synth') {
+    $('title').textContent = level.title
+    document.title = 'Spacetime · ' + level.title
+    openEditor()
+  } else {
+    $('rail').hidden = $('deck').hidden = true
+    if (view === 'experiments') showLevels()
+    else showBook()
+  }
+}
+
 function selectLevel(i: number, restart = false) {
   if (look || !levels[i] || busy() || gate(i) !== null) return
-  spin?.dispose()
-  spin = undefined
+  requestSynthExit(() => enterLevel(i, restart))
+}
+
+function enterLevel(i: number, restart: boolean) {
+  reticle.clear()
+  const fromDialog = dialog.open
+  if (view !== 'chamber') {
+    view = 'chamber'
+    history.replaceState(null, '', '?view=chamber')
+    $('rail').hidden = $('deck').hidden = false
+  }
+  markDiscovery()
   if (suspended) {
-    suspended.det.dispose()
+    releaseInspection(suspended.inspection, suspended.event)
+    suspended.event.laws?.dispose()
+    suspended.event.det.dispose()
     suspended = null
   }
   if (build) closeEditor()
   if (slide) settleBench()
   hideNotice()
   if (reading) {
+    reading.laws?.dispose()
     reading.det.dispose()
     reading = null
   }
@@ -433,9 +498,10 @@ function selectLevel(i: number, restart = false) {
   tracks.reset()
   stagedByTrack.clear()
   campaign.index = index = i
-  if (restart) campaign.states[i] = fresh()
-  state = campaign.states[i] ??= fresh()
   level = levels[i]
+  if (restart) campaign.states[level.id] = fresh()
+  state = campaign.states[level.id] ??= fresh()
+  document.body.classList.toggle('tips', !state.tipsOff)
   w = 0
   measure()
   if (level.virtuals) ignition ??= zeroPoint(renderer, camera, vessel.steelwork, fx)
@@ -450,46 +516,44 @@ function selectLevel(i: number, restart = false) {
   state.steps.length = applied
   az = trackAngle(proof.current())
   tracks.draw(proof, az, 0, true)
-  if (!level.analysis) state.solved = level.workshop ? !!state.model : proof.complete()
+  state.solved = objectivesMet()
+  if (state.solved && campaign.best[level.id] == null) completeLevel(index)
   drawProof()
-  const firstLight = level.control === 'beam' && (!campaign.chamberLit || restart)
-  const startLamps = firstLight && !reduced.matches
-  vessel.power(startLamps ? 'start' : isExperiment(level) ? 'on' : 'standby')
-  if (firstLight) campaign.chamberLit = true
-  if (startLamps) sound('spin-up', 0.195)
   $('number').textContent =
     i < mainCount ? 'Ch. ' + level.chapter + ' · ' + level.number : 'Bonus ' + (i + 1 - mainCount)
   $('title').textContent = level.title
   document.title = 'Spacetime · ' + level.title
   time(flight, state.solved ? 4 : -1)
   controls()
-  persist()
   if (restart && campaign.seen) {
-    for (const key of Object.keys(campaign.seen || {}))
-      if (key.startsWith(i + '-')) delete campaign.seen[key]
+    for (const key of Object.keys(campaign.seen))
+      if (key.startsWith(level.id + '-')) delete campaign.seen[key]
   }
-  if (level.analysis) {
-    const lesson = level.control.startsWith('meta-') ? substitution : analysis
-    spin = lesson(
-      level,
-      state,
-      renderer,
-      fx,
-      (text) => tip('spin', 'editor', level.title, text, true),
-      () => {
-        finish()
-        controls()
-      },
-    )
-  } else if (level.workshop) openEditor('lesson')
-  else if (!state.solved) teach('enter', true)
+  function beginAssignment() {
+    const firstLight = level.control === 'beam' && (!campaign.chamberLit || restart)
+    if (firstLight) campaign.chamberLit = true
+    vessel.power(firstLight ? 'start' : isExperiment(level) ? 'on' : 'standby')
+    if (firstLight) sound('spin-up', 0.195)
+    persist()
+    if (level.workshop) openEditor('lesson')
+    else if (!state.solved) teach('enter', true)
+    if (fromDialog && !level.workshop)
+      (state.solved ? $('advance') : canvas).focus({ preventScroll: true })
+    if (!state.solved) dialogue('entry')
+    invalidate()
+  }
+  // The first visit can also start in the experiment picker.
+  if (level.control === 'beam' && !campaign.chamberLit) openLetter(beginAssignment)
+  else beginAssignment()
 }
 
-function undo() {
-  if (busy() || reading || look || drag || state.solved || !state.steps.length) return
-  while (state.steps.at(-1)?.[0] === 'focus') state.steps.pop()
-  state.steps.pop()
-  selectLevel(index)
+function openLetter(done: () => void) {
+  letter = showBerkeley(fx, invalidate, () => {
+    letter = undefined
+    last = performance.now()
+    done()
+    invalidate()
+  })
 }
 
 function finish(joined = false) {
@@ -499,6 +563,17 @@ function finish(joined = false) {
   time(0, 4)
   sound('extract', 0.25)
   if (isExperiment(level)) celebrateExperiment(joined, discovery)
+  else markDiscovery(discovery)
+}
+
+// Leave Replay and Next available while the new discovery can be opened from the rail.
+let newDiscovery: string | undefined
+function markDiscovery(id?: string) {
+  newDiscovery = id
+  const catalog = $('catalog')
+  catalog.toggleAttribute('data-new', !!id)
+  catalog.title = id ? 'New discovery' : 'Discoveries'
+  catalog.setAttribute('aria-label', catalog.title)
 }
 
 const transferDuration = 500
@@ -509,19 +584,17 @@ function celebrateExperiment(joined: boolean, discovery?: string) {
     setChamberMode('complete')
     cues.finish(reduced.matches)
     invalidate()
-    if (!discovery) return
-    // Give the chamber its full light sweep before opening the discovery.
-    setTimeout(() => {
-      if (
-        proof !== completed ||
-        dialog.open ||
-        look ||
-        drag ||
-        $('gameMenu').matches(':popover-open')
-      )
-        return
-      showLaw(discovery, true)
-    }, lampSweepMs)
+    markDiscovery(discovery)
+    const showChoices = () => {
+      if (proof !== completed) return
+      $('completion').hidden = false
+      if (!look && !drag && !document.querySelector('dialog[open], :popover-open'))
+        $('advance').focus({ preventScroll: true })
+    }
+    if (joined && (level.control === 'virtual' || level.control === 'echo')) {
+      $('completion').hidden = true
+      dialogue('return', showChoices)
+    } else showChoices()
   }
   if (reduced.matches) onArrival()
   else setTimeout(onArrival, (joined ? returnDuration : 0) + transferDuration)
@@ -558,18 +631,11 @@ function controls() {
     look: !!look,
     play: !!play,
     busy: busy(),
+    standalone: view === 'synth',
   })
-  if (level.analysis) {
-    cues.hide()
-    $('next').hidden = false
-    $('next').disabled = !state.solved
-    invalidate()
-    return
-  }
-  $('next').disabled = false
-  inspectActions(proof, look, staged.length < capacity() && !state.solved && level.virtuals)
+  if (level.workshop) $('completion').hidden = !state.solved
   tracks.root.visible = level.virtuals && !look && !reading && !build
-  if (look || reading) cues.hide()
+  if (look || reading || level.workshop) cues.hide()
   else if (play) cues.launch()
   else cues.show(staged, staged.length ? anchor : null)
   measure()
@@ -644,35 +710,19 @@ function updateStagingHint() {
   teach(actors.length ? 'stage' : 'resume', true)
 }
 
-function setFormula(key: Formula) {
-  full.replaceChildren()
-  const s = document.createElement('span')
-  const bits = formula(key).split('¬')
-  bits.forEach((t, i) => {
-    if (i) {
-      const n = document.createElement('i')
-      n.textContent = '¬'
-      s.append(n)
-    }
-    s.append(t)
-  })
-  full.append(s, ' ')
-  full.hidden = true
-  check.textContent = 'Check formula'
-  check.setAttribute('aria-expanded', 'false')
-}
 // A single lens opens staged samples, inventory tiles, goals, and products.
 function begin(
   item: Actor | Sample,
   goal: number,
   source: Inspection['source'] = 'staged',
   shape?: { key: string; wildcardPath?: string },
+  law?: { model: Inspection['model']; name: string },
 ) {
   if (play || look || !ready || !item || reading?.running) return
   turn = null
   highlight(null)
-  const model = makeModel(shape?.key ?? item.key, fx, shape?.wildcardPath)
-  const detector = source === 'result' ? reading?.det : null
+  const model = law?.model ?? makeModel(shape?.key ?? item.key, fx, shape?.wildcardPath)
+  const detector = source === 'result' ? (reading?.laws?.detector ?? reading?.det) : null
   const world = detector?.scene ?? scene
   const eye = detector ? detector.camera.clone(false) : camera
   eye.near = 0.003
@@ -686,7 +736,7 @@ function begin(
     world,
     eye,
     dt: 0,
-    name: item.key ? particleName(item.key) : '未確定',
+    name: law?.name ?? (item.key ? particleName(item.key) : '未確定'),
     radius: item.ball.scale.x,
     z: 0,
     goal,
@@ -697,18 +747,21 @@ function begin(
   }
   look = inspection
   hideNotice()
-  check.hidden = !item.key
-  if (item.key) setFormula(item.key)
   const outcome = reading?.selection?.outcome
-  $('materialize').hidden = !outcome?.edit
   $('collect').disabled = !outcome?.step
   const destination = $('destination')
   destination.hidden = !outcome?.destination
   destination.textContent = outcome?.destination ? '↑ ' + outcome.destination : ''
   destination.style.color = outcome?.destinationColor ?? ''
-  appendDetails(item.node)
   dismiss()
   teach(reading ? 'result' : 'inspect', true)
+  if (level.control === 'beam' && reading && item.key === 'A~~') dialogue('rho2')
+  if (level.control === 'transfer' && !reading && item.key === 'AB>') dialogue('pion')
+  if (level.control === 'combine' && reading && ['AB&', 'BA&'].includes(item.key)) {
+    const inspected = (state.inspectedBonds ??= [])
+    if (!inspected.includes(item.key)) inspected.push(item.key)
+    if (inspected.length === 2) dialogue('both')
+  }
   plot.pickChannels()
   canvas.style.cursor = 'zoom-in'
   controls()
@@ -760,55 +813,56 @@ for (const id of ['vcr', 'matrix', 'compareClose'])
     if (look?.source === 'compare') leave()
   }
 
-function leave() {
-  if (!look) return
-  if (look.source === 'compare') {
-    document.body.classList.remove('comparing')
-    $('compare').hidden = true
-    if (location.hash === '#compare') history.replaceState(null, '', location.pathname)
-  }
-  const { model, item, radius } = look
+function releaseInspection({ model, item, radius }: Inspection, event: Reading | null) {
   model.dispose()
   item.ball.traverse((o) => o.layers.set(0))
   item.ball.visible = true
   item.ball.scale.setScalar(radius)
   if ('temp' in item && item.temp) remove(item)
-  if (reading) {
-    reading.hit = null
-    reading.det.resolve(null)
+  if (event) {
+    event.hit = null
+    if (!event.laws?.active) event.det.resolve(null)
+  }
+}
+
+function leave() {
+  if (!look) return
+  glowCloud(false)
+  reticle.clear()
+  if (look.source === 'compare') {
+    document.body.classList.remove('comparing')
+    $('compare').hidden = true
+    if (location.hash === '#compare') history.replaceState(null, '', '?view=chamber')
+  }
+  // The doors still need the original lens, its particle and the defocused detector.
+  if (look !== suspended?.inspection) {
+    releaseInspection(look, reading)
+    if (reading) {
+      reading.laws?.leave()
+      reading.selection = undefined
+    }
   }
   extract.hidden = panel.hidden = $('aim').hidden = true
   dismiss()
   hideNotice()
   look = null
-  full.hidden = true
   readyAfter = performance.now() + 115
   mouse.x = -1000
   canvas.style.cursor = 'grab'
   controls()
-  if (!reading && !state.solved && proof.current().kind === 'normal') {
-    if (level.control === 'beam') updateStagingHint()
-    else if (!actors.length && level.title === 'Resonant transfer' && item.key === 'AB>')
-      tip(
-        'copy',
-        'palette',
-        'Match the nucleus',
-        'You have an exact match for the nucleus. Drag Rho and Pion onto the dotted track, one at a time.',
-        true,
-      )
-  }
+  if (!suspended) teach(reading ? 'boom' : actors.length ? 'stage' : 'resume', true)
 }
 
 function depth(level: number) {
-  if (!look || play) return
+  if (!look || play || slide) return
   const goal = level < 1e-8 ? 0 : clamp(level, 0, 1)
   if (goal === look.goal) return
-  if (!goal && reading?.selection?.outcome.edit?.model) {
+  if (!goal && reading?.selection?.hasNewDraft) {
     const event = reading
     wheel.hold()
     look.goal = 1
     request()
-    return confirmDiscard(modal, action, () => {
+    return confirmDiscard('boom', () => {
       event.selection = undefined
       depth(0)
     })
@@ -816,13 +870,12 @@ function depth(level: number) {
   if (look.source === 'staged' && goal < look.z && !look.returning && 'angle' in look.item) {
     look.returning = { start: look.z, angle: az, delta: wrap(look.item.angle - az) }
   }
+  const inspectionChanged = !goal || !look.goal
   look.goal = goal
+  if (reading && inspectionChanged) controls()
   if (!goal) {
     look.selection = null
     wheel.hold()
-    full.hidden = true
-    check.textContent = 'Check formula'
-    check.setAttribute('aria-expanded', 'false')
     measure()
   }
   request()
@@ -848,6 +901,25 @@ function focusFrame(now: number) {
   dirty = true
 }
 const insideParticle = () => containsParticle(look, mouse, w, h)
+
+// Only the inspected result has an editable cloud. In a Superposition
+// the orbit and the original particle are separate, non-editable hits.
+function overCloud() {
+  const draft = reading?.selection?.outcome.edit
+  if (look?.source !== 'result' || !resolved() || slide) return false
+  if (creator.hidden || dialog.open || $('clearDialog').open) return false
+  if (reading?.laws?.active) return reading.laws.point(mouse, look.eye, w, h)
+  if (!draft) return false
+  const hit = look.model.pickPart(mouse.x, mouse.y, look.eye, w, h)
+  return !!hit && (!draft.fork || hit.path.startsWith(String(draft.fork.side)))
+}
+
+function glowCloud(active: boolean) {
+  const cloud = look?.model.cloud
+  if (cloud) cloud.synthHover = active
+  creator.toggleAttribute('data-cloud', active)
+}
+
 const aim = $('aim')
 const inLens = () =>
   look && !reading && look.source !== 'compare' && level.virtuals && !state.solved
@@ -865,10 +937,25 @@ function aimPart() {
 }
 
 function focusCursor() {
-  if (!look) return
+  if (!look || slide) return
+  const cloud = !drag?.moved && overCloud()
+  glowCloud(!!cloud)
   const selected = look.selection,
     over = drag ? null : aimPart()
   const p = selected || over
+  // Keep framing the inspected particle throughout travel, even when the
+  // pointer stayed behind on the tile that launched the camera.
+  const locked = selected && resolved() ? selected : null
+  reticle.select(locked ? inspectionBounds(look, locked.path, w, h) : null)
+  if (cloud && typeof cloud === 'object') {
+    reticle.point(cloud)
+  } else if (over && over.path !== locked?.path) {
+    reticle.point(inspectionBounds(look, over.path, w, h))
+  } else if (locked || look.source === 'compare') {
+    reticle.point(null)
+  } else {
+    reticle.point(inspectionBounds(look, '', w, h), 'inspect')
+  }
   look.model.illuminate(p)
   aim.hidden = !p || !resolved()
   if (p) {
@@ -881,59 +968,41 @@ function focusCursor() {
     }
   }
 
-  canvas.style.cursor = over
-    ? 'pointer'
-    : insideParticle()
-      ? look.goal >= 1
-        ? 'default'
-        : 'zoom-in'
-      : 'zoom-out'
-}
-function selectPart(part: ParticleRegion | null) {
-  if (!look) return
-  look.selection = part
-  setFormula(part?.key ?? look.item.key)
-  if (!part) appendDetails(look.item.node)
-  inspectActions(
-    proof,
-    look,
-    actors.filter((a) => !a.temp).length < capacity() && !state.solved && level.virtuals,
-  )
-  focusCursor()
-  invalidate()
-}
-
-$('parentPart').onclick = () => {
-  if (!look?.selection) return
-  const path = look.selection.path.slice(0, -1)
-  selectPart(path ? (look.model.region(path) ?? null) : null)
-}
-$('stageSample').onclick = () => {
-  if (!look || reading || look.source !== 'tile') return
-  const id = look.item.id
-  leave()
-  stageItem(id)
-}
-$('viewExperiment').onclick = () => {
-  if (!look?.item.node) return
-  const frame = sourceTrack(proof, look.item.node)
-  if (frame) showExperiment(frame)
+  canvas.style.cursor =
+    over || cloud
+      ? 'pointer'
+      : insideParticle()
+        ? look.goal >= 1
+          ? 'default'
+          : 'zoom-in'
+        : 'zoom-out'
 }
 // BOOM keeps its orbit while the player inspects a result.
 function openEvent(row: EventRow, origin: Point | null) {
   turn = null
   highlight(null)
   const outcomes = readings(row, proof)
-  const det = makeDetector(fx, { ...row, products: outcomes })
+  const orbit = new T.Quaternion()
+  const laws =
+    row.mode === 'empty'
+      ? lawView(proof, lab, fx, orbit, () => {
+          dismiss()
+          hideNotice()
+          controls()
+          if (!reading?.running) teach('boom', true)
+        })
+      : null
+  const det = makeDetector(fx, { ...row, products: outcomes, gate: laws?.gate })
   reading = {
     det,
+    laws,
     outcomes,
     row,
     t: 0,
     running: true,
     yaw: 0,
     pitch: 0,
-    orbit: new T.Quaternion(),
+    orbit,
     hit: null,
     origin,
     first: true,
@@ -943,18 +1012,20 @@ function openEvent(row: EventRow, origin: Point | null) {
   controls()
 }
 
-function inspectOutcome(index: number, draft?: Outcome) {
+function inspectOutcome(index: number, draft?: Outcome, hasNewDraft = false) {
   if (!reading) return
-  const item = draft ?? reading.outcomes[index]
-  const ball = reading.det.resolve(index)
+  const law = reading.laws?.inspect(index)
+  const item = law?.outcome ?? draft ?? reading.outcomes[index]
+  const ball = law?.ball ?? reading.det.resolve(index)
   if (!ball) return
-  reading.selection = { index, outcome: item }
+  reading.selection = { index, outcome: item, hasNewDraft: law?.hasNewDraft ?? hasNewDraft }
   const shape = previewShape(item)
   return begin(
     { ball, key: item.key, id: item.node ? tag(item.node) : '', node: item.node },
     1,
     'result',
     shape,
+    law,
   )
 }
 
@@ -962,44 +1033,46 @@ function resolvePick(hit: DetectorHit | null | undefined) {
   if (!reading || reading.running || look || !hit) return
   hideNotice()
   dismiss()
+  if (hit.gate) return toggleLaws()
   if (hit.product == null) return notify('Debris · No particle detected')
   inspectOutcome(hit.product)
 }
 
-let suspended: Reading | null = null
-$('materialize').onclick = () => {
-  if (!reading || !look || !resolved()) return
-  const edit = reading.selection?.outcome.edit
-  if (!edit) return
-  suspended = reading
-  leave()
-  reading = null
-  openEditor('materialize', edit.model)
+// Keep the detector and the exact fork under inspection. Edits change only
+// this draft. The original outcomes remain available for Reset.
+function selectedCloud() {
+  if (look?.source !== 'result' || !look.goal || !reading?.selection) return null
+  const material = reading.laws?.active
+    ? reading.laws.edit(mouse, look.eye, w, h)
+    : reading.selection.outcome.edit
+  return material ? { event: reading, ...reading.selection, inspection: look, material } : null
 }
+let suspended: ReturnType<typeof selectedCloud> = null
 
-function resumeReading(item?: Outcome) {
-  const event = suspended
-  if (!event) return
-  closeEditor(true)
-  settleBench()
+function resumeReading() {
+  if (!suspended || !build) return
+  const { event, index, outcome, inspection: original } = suspended
+  if (event.laws?.active && !event.laws.assign(build.key(), build.hasNewDraft))
+    return notify('This particle is too large.')
+  // BOOM retains the edited cloud until the player leaves inspection.
+  const hasNewDraft = !!outcome.edit?.model && build.hasNewDraft
+  closeEditor()
+  // Restore the original radius before creating the lens for the edited model.
+  releaseInspection(original, event)
   reading = event
   suspended = null
-  const selection = event.selection
-  event.selection = undefined
   wheel.hold()
-  if (!item || !selection) {
-    controls()
-    teach('boom', true)
-    return
+  const inspection = inspectOutcome(index, outcome, hasNewDraft)
+  if (inspection) {
+    inspection.z = original.z
+    inspection.goal = original.goal
   }
-  // Drafts live in the inspector. The detector keeps the original run.
-  const inspection = inspectOutcome(selection.index, item)
-  if (inspection) inspection.z = 1
 }
 
 function chamber() {
   if (!reading || look) return
   hideNotice()
+  reading.laws?.dispose()
   reading.det.dispose()
   dismiss()
   reading = null
@@ -1008,19 +1081,21 @@ function chamber() {
   wheel.hold()
   time(flight, state.solved ? 4 : -1)
   controls()
+  teach('resume', true)
 }
 
 function collect() {
-  if (look?.source !== 'result' || !resolved() || extract.hidden || !reading) return
-  const step = reading.selection?.outcome.step
-  if (!step) return
+  if (build || slide || extract.hidden || !reading) return
+  if (look?.source !== 'result' || !resolved()) return
+  const outcome = reading.selection?.outcome
+  if (!outcome?.step) return
   leave()
   chamber()
-  record(step, { x: w / 2, y: h / 2 })
+  if (record(outcome.step, { x: w / 2, y: h / 2 })) rememberReaction(outcome)
 }
 
 function start() {
-  if (spin || build || play || look || reading || drag || !ready || state.solved) return
+  if (build || play || look || reading || drag || !ready || state.solved || state.recovered) return
   const method = experimentMode()
   if (!method && (!level.virtuals || actors.length)) return
   hideNotice()
@@ -1112,10 +1187,11 @@ function drawEvent(dt: number) {
     orbit: r.orbit,
     w,
     h,
-    hover: r.hit,
+    hover: r.laws?.active ? null : r.hit,
     origin: r.origin,
     margin: 46,
   })
+  if (!r.laws?.active) reticle.point(r.det.target(r.hit))
   if (r.origin && r.t < 0.166) {
     lights.forEach((l) => (l.intensity = 4.2 * (1 - ease(r.t / 0.13))))
     placeCamera()
@@ -1131,6 +1207,7 @@ function drawEvent(dt: number) {
 function drawChamber(elapsed: number) {
   placeCamera()
   if (play?.motion === 'empty') {
+    reticle.clear()
     ignition(elapsed, az, reduced.matches)
     return
   }
@@ -1143,6 +1220,17 @@ function drawChamber(elapsed: number) {
   if (needPick) {
     needPick = false
     pickChamber()
+  }
+  const destination = drag?.insideDrop && cues.destination
+  if (destination) {
+    v.copy(destination).project(camera)
+    reticle.point({ x: ((1 + v.x) * w) / 2, y: ((1 - v.y) * h) / 2, r: 23 }, 'drop')
+  } else {
+    reticle.point(
+      !play && !turn && !drag?.moved && hover?.visible
+        ? { x: hover.x, y: hover.y, r: hover.px }
+        : null,
+    )
   }
   if (!play?.trail) {
     const nearby = actors
@@ -1174,14 +1262,15 @@ function paint(now: number) {
     gl.deleteSync(submitted)
     submitted = null
   }
-  if (spin) {
-    spin.draw(now)
-    last = now
+  const intro = letter?.(renderer, w, h, now)
+  if (intro === 'page') return
+  if (intro === 'space') {
+    submitFrame(gl, now)
     request()
     return
   }
-  if (slide && (look || reading || play)) settleBench()
-  if (look) focusFrame(now)
+  if (slide && (play || (look && !reading))) settleBench()
+  if (look && !slide) focusFrame(now)
   const dt = clamp((now - last) / 1000, 0, 0.42)
   last = now
   if (vessel.updateMode(now)) invalidate()
@@ -1206,19 +1295,23 @@ function paint(now: number) {
     needPick = false
     pickChamber()
   }
-  if (!dirty && !reading?.running && !look && !build) return
+  if (!dirty && !reading?.running && !reading?.laws && !look && !build) return
   dirty = false
   if (look) {
     // Rebase every frame so a cursor tug never feeds back into the camera.
     look.item.ball.getWorldPosition(look.model.root.position)
-    if (reading) focusResult(look, reading.det.camera, w, h)
-    else {
+    if (reading) {
+      const detector = reading.laws?.detector ?? reading.det
+      reading.laws?.detector?.setDepth(look.z)
+      focusResult(look, detector.camera, w, h)
+    } else {
       placeCamera()
       for (const o of actors) updateActor(o)
     }
     placeInspection(look, {
       w,
       h,
+      unit: layout.unit,
       mouse,
       still: reduced.matches || dialog.open || !!drag || !look.item.key,
       resolved: !!resolved(),
@@ -1234,26 +1327,41 @@ function paint(now: number) {
       (look.source === 'result' && !!reading?.selection?.outcome.virtual)
     focus(look.z, look.world, look.eye, compare || virtual, compare)
     if (!reduced.matches) request()
-  } else if (reading) drawEvent(dt)
-  else if (slide) {
-    drawChamber(elapsed)
-    travel(now)
-  } else if (build) paintBuilder(now)
+  } else if (reading?.laws && !build) {
+    const active = reading.laws.active
+    reading.laws.draw(renderer, dt, w, h, reading.hit, reading.det.camera, () => drawEvent(dt))
+    if (active && !reading.laws.active) reading.hit = null
+    if (active && !drag && !slide && !dialog.open && !$('clearDialog').open) readTrack(overEvent())
+    request()
+  } else if (reading && !build) drawEvent(dt)
+  else if (slide && suspended) {
+    const { inspection, event } = suspended
+    const { eye, model, world, z, pull } = inspection
+    if (eye.aspect !== w / h) {
+      inspection.item.ball.getWorldPosition(model.root.position)
+      focusResult(inspection, event.laws?.detector?.camera ?? event.det.camera, w, h)
+    }
+    model.animate(eye, reduced.matches ? 0 : now * 0.001, pull)
+    focus(z, world, eye, !!event.selection?.outcome.virtual)
+  } else if (build && !slide) paintBuilder(now, build)
   else drawChamber(elapsed)
+  if (slide) travel(now)
   if (
     look?.source !== 'compare' &&
     transfer.draw(renderer, camera, w, h, reduced.matches ? 0 : now)
   )
     invalidate()
+  submitFrame(gl, now)
+}
+function submitFrame(gl: WebGL2RenderingContext, now: number) {
   submittedAt = now
   submitted = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
   gl.flush()
 }
 // Pointer capture keeps the drop target stable across the canvas and rack.
 function coords(e: MouseEvent) {
-  const b = canvas.getBoundingClientRect()
-  mouse.x = e.clientX - b.left
-  mouse.y = e.clientY - b.top
+  mouse.x = e.clientX - stageOrigin.x
+  mouse.y = e.clientY - stageOrigin.y
 }
 
 function rotate(d: number, vertical = 0) {
@@ -1272,26 +1380,58 @@ function rotate(d: number, vertical = 0) {
 }
 
 function overEvent() {
-  if (!reading || reading.running || !reading.outcomes.length) return null
-  return reading.det.hit(mouse.x, mouse.y)
+  if (!reading || reading.running) return null
+  const display = reading.laws?.active ? reading.laws : reading.det
+  return display.hit(mouse.x, mouse.y)
 }
 
 function readTrack(hit: DetectorHit | null) {
   if (!reading) return
+  const laws = reading.laws?.active ? reading.laws : null
+  reticle.point((laws ?? reading.det).target(hit))
   if (reading.hit !== hit) {
-    if (reading.hit?.product != null) hideNotice()
+    if (isEndpoint(reading.hit)) hideNotice()
     reading.hit = hit
-    if (hit?.product != null) {
-      const label = outcomeLabel(reading.outcomes[hit.product])
+    if (hit?.gate) showNotice('Singularity')
+    else if (hit?.product != null) {
+      const label = laws ? laws.label(hit.product) : outcomeLabel(reading.outcomes[hit.product])
       if (label) showNotice(label)
     }
     invalidate()
   }
-  canvas.style.cursor = hit?.product != null ? 'pointer' : hit ? 'crosshair' : 'grab'
+  canvas.style.cursor = isEndpoint(hit) ? 'pointer' : hit ? 'crosshair' : 'grab'
+}
+
+// Accumulate small trackpad deltas, but accept every wheel notch in a long spin.
+let lastRoll = 0,
+  roll = 0
+function wheelDrawer(e: WheelEvent) {
+  if (
+    !build ||
+    e.ctrlKey ||
+    drag ||
+    picking ||
+    dialog.open ||
+    benchUI.inert ||
+    inLesson() ||
+    !(e.target instanceof Node) ||
+    !(e.target === canvas || $('tray').contains(e.target))
+  )
+    return
+  if (e.clientY - stageOrigin.y < layout.top) return
+  e.preventDefault()
+  const now = performance.now()
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+  if (now - lastRoll > 125 || roll * delta < 0) roll = 0
+  lastRoll = now
+  roll += delta * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? h : 1)
+  if (Math.abs(roll) >= 48) {
+    turnDrawer(Math.sign(roll))
+    roll = 0
+  }
 }
 
 function wheelInput(e: WheelEvent) {
-  if (spin) return
   if (build || !ready || drag || busy() || dialog.open || look?.source === 'compare' || e.ctrlKey)
     return
   e.preventDefault()
@@ -1322,13 +1462,12 @@ function wheelInput(e: WheelEvent) {
 window.addEventListener(
   'wheel',
   (e) => {
+    if (build) return wheelDrawer(e)
     if (
       e.target instanceof Node &&
       !dialog.open &&
       (e.target === canvas ||
-        (look &&
-          !full.contains(e.target) &&
-          !(rack.contains(e.target) && strip.scrollHeight > strip.clientHeight)))
+        (look && !(rack.contains(e.target) && strip.scrollHeight > strip.clientHeight)))
     )
       wheelInput(e)
   },
@@ -1367,41 +1506,37 @@ function bindTile(b: HTMLButtonElement, key: string, target: boolean) {
   }
   b.onpointerdown = (e) => {
     if (play || reading || e.button !== 0 || drag || dialog.open) return
-    if (!target && !look && !build) e.preventDefault()
-    if (build && !target)
-      return grab(e, { type: 'build', part: { f: formulaOf(b.dataset.key ?? key) } })
     if (build) return
+    if (!target && !look) e.preventDefault()
     if (look) return
-    if (e.shiftKey && !target && canAdd()) {
-      dropParticle(true)
-      stageItem(b.dataset.key ?? key)
-      return
-    }
     grab(e, { type: 'tile', key: b.dataset.key ?? key, target })
   }
   // Mouse releases are handled together with the 3D drag targets below.
   b.onclick = (e) => {
     if (e.detail !== 0) return
-    if (build) {
-      if (!target) explainPart({ f: formulaOf(b.dataset.key ?? key) })
-      return
-    }
+    if (build) return
     inspectTile(b.dataset.key ?? key, target)
   }
 }
 canvas.addEventListener('pointerdown', (e) => {
-  if (spin) return
   if (e.button !== 0 || !ready || drag) return
   coords(e)
   // A drag may start on the impact flash before the BOOM scene is ready.
   if (play) return grab(e, { type: 'rotate', awaitEvent: true })
   if (build) {
+    if (benchUI.inert || (build.drawer.turning && mouse.y >= layout.top)) return
     const part = build.hover(mouse.x, mouse.y)
     if (part) return grab(e, { type: 'build', part })
     return
   }
   if (look?.source === 'compare') return
-  if (look) return grab(e, { type: 'look', inside: insideParticle(), part: aimPart() })
+  if (look)
+    return grab(e, {
+      type: 'look',
+      inside: insideParticle(),
+      cloud: !!overCloud(),
+      part: aimPart(),
+    })
   if (reading) {
     const hit = overEvent()
     readTrack(hit)
@@ -1413,8 +1548,8 @@ canvas.addEventListener('pointerdown', (e) => {
 })
 function overRack() {
   const r = rack.getBoundingClientRect()
-  const x = mouse.x + canvas.getBoundingClientRect().left,
-    y = mouse.y + canvas.getBoundingClientRect().top
+  const x = mouse.x + stageOrigin.x,
+    y = mouse.y + stageOrigin.y
   return y >= r.top - 18 && y < r.bottom + 18 && x >= r.left - 15 && x <= r.right + 20
 }
 // Follow the front arc of the beam at the pointer's horizontal position.
@@ -1443,7 +1578,11 @@ function dropPreview(g: Drag, inside: boolean) {
   hoverDrop(inside)
 }
 
-function clearDrag(keepModel = false) {
+function clearDrag(keepModel = false, releaseTime?: number) {
+  if (drag?.type === 'drawer') {
+    build?.drawer.release(releaseTime)
+    $('tray').removeAttribute('data-panning')
+  }
   if (hoveredTrack) hideNotice()
   hoveredTrack = undefined
   clearTimeout(drag?.holdTimer)
@@ -1463,7 +1602,7 @@ function cancelDrag() {
 }
 
 function pointerMove(e: PointerEvent) {
-  if (spin || !ready || dialog.open) return
+  if (!ready || dialog.open) return
   if (play) {
     if (drag?.type === 'rotate' && drag.awaitEvent && drag.id === e.pointerId) {
       drag.x = e.clientX
@@ -1473,7 +1612,12 @@ function pointerMove(e: PointerEvent) {
   }
   coords(e)
   if (!drag) {
-    if (e.target !== canvas) return
+    const overTray = build && e.target instanceof Node && $('tray').contains(e.target)
+    if (e.target !== canvas && !overTray) {
+      mouse.x = -1000
+      if (build && reduced.matches) invalidate()
+      return
+    }
     if (build) invalidate()
     else if (look) {
       focusCursor()
@@ -1494,6 +1638,11 @@ function pointerMove(e: PointerEvent) {
   g.moved = true
   g.x = e.clientX
   g.y = e.clientY
+  if (g.type === 'drawer') {
+    build?.drawer.pull(dx, e.timeStamp)
+    invalidate()
+    return
+  }
   if (g.type === 'rotate') {
     if (reading) rotate((-dx * Math.PI) / h, (-dy * Math.PI) / h)
     else rotate((-dx * Math.PI) / w)
@@ -1507,6 +1656,7 @@ function pointerMove(e: PointerEvent) {
     if (!draggablePart(p)) return
     if (first) {
       startHold(g)
+      document.body.classList.add('carrying')
       transfer.grab(p.fromModel && p.peel ? '~' : p.f)
       canvas.style.cursor = 'grabbing'
     }
@@ -1553,13 +1703,14 @@ function land(item: Actor) {
   })
 }
 canvas.addEventListener('pointerleave', () => {
-  if (spin || drag) return
+  if (drag) return
   if (look) {
     mouse.x = -1000
     focusCursor()
     return
   }
   mouse.x = -1000
+  if (build) invalidate()
   highlight(null)
   if (hoveredTrack) {
     hoveredTrack = undefined
@@ -1573,6 +1724,10 @@ function cancelPointer(e: PointerEvent) {
 }
 function cancelHold() {
   if (drag) cancelDrag()
+  if (look || reading?.laws?.active) {
+    mouse.x = -1000
+    glowCloud(false)
+  }
 }
 window.addEventListener('pointercancel', cancelPointer)
 window.addEventListener('lostpointercapture', cancelPointer)
@@ -1585,6 +1740,10 @@ window.addEventListener('pointerup', (e) => {
   if (!drag || drag.id !== e.pointerId) return
   coords(e)
   const g = drag
+  if (g.type === 'drawer') {
+    clearDrag(false, e.timeStamp)
+    return
+  }
   const trackDrag = !!g.holding && g.moved && (g.type === 'tile' || g.type === 'move')
   const onTrack = trackDrag && (g.type === 'move' || canAdd()) && inTrackArea(g)
   // Commit the last preview at rest, even if a ray has drifted a few pixels.
@@ -1635,9 +1794,10 @@ window.addEventListener('pointerup', (e) => {
   if (g.type === 'look') {
     if (!look) return
     if (!g.moved) {
+      if (g.cloud && overCloud()) return editCloud()
       const inside = insideParticle()
       if (g.inside && inside && g.part && look.goal >= 0.95) {
-        selectPart(g.part)
+        look.selection = look.selection?.path === g.part.path ? null : g.part
       } else if (g.inside && inside) depth(look.goal + 0.23)
       else if (!g.inside && !inside) depth(0)
     }
@@ -1676,7 +1836,6 @@ window.addEventListener('pointerup', (e) => {
 })
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault()
-  if (spin) return
   if (look || busy() || reading || !ready || drag || dialog.open) return
   coords(e)
   if (build) {
@@ -1701,14 +1860,6 @@ canvas.addEventListener('dblclick', () => {
   if (build || look || busy() || reading) return
   if (actors.length) face(anchor)
 })
-check.onclick = () => {
-  full.hidden = !full.hidden
-  check.textContent = full.hidden ? 'Check formula' : 'Hide formula'
-  check.setAttribute('aria-expanded', String(!full.hidden))
-  measure()
-  invalidate()
-}
-
 function modal(title: string) {
   if (drag) cancelDrag()
   $('modalTitle').textContent = title
@@ -1718,9 +1869,10 @@ function modal(title: string) {
   return $('modalBody')
 }
 
-function action(text: string, fn: () => void) {
+const action: DialogAction = (text, fn, intent) => {
   const b = element('button', text, 'eu-btn')
   b.dataset.variant = 'primary'
+  b.dataset.intent = intent
   b.onclick = () => {
     dialog.close()
     fn()
@@ -1729,63 +1881,79 @@ function action(text: string, fn: () => void) {
 }
 let build: Builder | null = null,
   transfer: ReturnType<typeof transfers>
-let slide: { opening: boolean; instrument: Builder; start: number | null } | null = null
+// The doors, field and particle drawer all share this position. Reversing
+// the switch continues from the last rendered frame, even during startup.
+let slide: {
+  instrument: Builder
+  opening: boolean
+  progress: number
+  keyProgress: number
+  last: number
+} | null = null
 const benchUI = $('builder')
-// Use a translated viewport for the actual Three.js scene. The chamber
-// keeps its full field of view beneath it, even on a mid-slide reversal.
+// Accumulate adjacent triangles as one polygon so their shared edges never
+// show seams. The outline's vertices run counterclockwise from the top.
+const keyFill = creator.querySelector('polygon')!
+const corners = $('synthHex').getAttribute('points')!.trim().split(/\s+/)
+const wedges = corners.map((_, i) => (i ? '10,11 ' + corners.slice(0, i + 1).join(' ') : ''))
+wedges.push(corners.join(' '))
+function drawSynthKey(progress: number) {
+  const points = wedges[Math.round(progress * corners.length)]
+  if (keyFill.getAttribute('points') !== points) keyFill.setAttribute('points', points)
+}
 function settleBench() {
   if (!slide) return
-  if (!slide.opening) {
-    slide.instrument.dispose()
+  const { opening, instrument } = slide
+  slide = null
+  drawSynthKey(opening ? 1 : 0)
+  if (!opening) {
+    instrument.dispose()
     benchUI.hidden = true
     $('trayLabels').replaceChildren()
+    if (view === 'synth') location.assign('./')
   }
-  benchUI.style.transform = ''
+  benchUI.style.removeProperty('--reveal')
   benchUI.inert = false
-  slide = null
+  document.body.classList.remove('movingBench')
   invalidate()
 }
 
 function moveBench(opening: boolean) {
   if (!build) return
-  if (slide) settleBench()
-  slide = { opening, instrument: build, start: null }
+  reticle.clear()
+  const progress = slide?.progress ?? (opening ? 0 : 1)
+  const keyProgress = slide?.keyProgress ?? progress
+  slide = { opening, instrument: build, progress, keyProgress, last: 0 }
+  if (reduced.matches) return settleBench()
+  document.body.classList.add('movingBench')
   benchUI.inert = true
-  if (opening) benchUI.style.transform = 'translateY(100vh)'
-  if (reduced.matches) settleBench()
-  else invalidate()
+  benchUI.style.setProperty('--reveal', String(progress))
+  sound(opening ? 'slide-up' : 'slide-down')
+  invalidate()
 }
 
 function travel(now: number) {
   if (!slide) return
   const { opening, instrument } = slide
-  // Each rail recording reaches its mechanical stop 360 ms into travel.
-  if (slide.start === null) {
-    slide.start = now
-    sound(opening ? 'slide-up' : 'slide-down')
-  }
-  const progress = ease(clamp((now - slide.start) / 360, 0, 1))
-  const y = Math.round(h * (opening ? 1 - progress : progress))
-  if (reduced.matches || (opening ? y === 0 : y === h)) {
+  const elapsed = slide.last ? now - slide.last : 0
+  slide.last = now
+  const delta = elapsed / (opening ? 700 : -550)
+  const progress = clamp(slide.progress + delta, 0, 1)
+  slide.progress = progress
+  slide.keyProgress = clamp(slide.keyProgress + 2 * delta, 0, 1)
+  drawSynthKey(slide.keyProgress)
+  if (reduced.matches || (opening ? progress === 1 : progress === 0)) {
     settleBench()
-    if (build) paintBuilder(now)
+    if (build) paintBuilder(now, build)
     return
   }
-  benchUI.style.transform = 'translateY(' + y + 'px)'
-  if (y < h) {
-    renderer.setViewport(0, -y, w, h)
-    renderer.setScissor(0, 0, w, h - y)
-    renderer.setScissorTest(true)
-    if (opening) paintBuilder(now)
-    else instrument.render(renderer, camera, now, true, false)
-    renderer.setScissorTest(false)
-    renderer.setViewport(0, 0, w, h)
-  }
+  const reveal = T.MathUtils.smoothstep(progress, 0.64, 0.9)
+  benchUI.style.setProperty('--reveal', String(reveal))
+  benchUI.inert = !opening || progress < 0.8
+  paintBuilder(now, instrument, progress, opening)
   invalidate()
 }
-// A fast second action should always take precedence over the animation.
-document.addEventListener('pointerdown', settleBench, true)
-document.addEventListener('keydown', settleBench, true)
+
 const inLesson = () => level.workshop && !!build
 const chooser = $('arrange'),
   choices = $('arrangeChoices'),
@@ -1901,48 +2069,41 @@ function previewDrag(g: Drag & { type: 'build' }) {
 
 function draggablePart(p?: SynthItem | null) {
   if (!p || !build) return false
-  if (!p.fromModel) return true
+  if (!p.fromModel) return !(level.workshop && p.f === level.goal)
   return p.whole || p.peel || !!p.path
 }
+$('tray').onpointerdown = (e) => {
+  if (!build || drag || picking || e.button !== 0 || inLesson() || benchUI.inert) return
+  if (!(e.target instanceof Element) || e.target.closest('button')) return
+  e.preventDefault()
+  grab(e, { type: 'drawer' })
+  build.drawer.grab(e.timeStamp)
+  $('tray').setAttribute('data-panning', '')
+  invalidate()
+}
 $('trayLabels').onpointerdown = (e) => {
-  if (!build || e.button !== 0 || drag) return
-  if (!(e.target instanceof HTMLElement)) return
-  const part = build.visible[Number(e.target.dataset.index)]
-  if (part?.hit) grab(e, { type: 'build', part })
+  if (!build || e.button !== 0 || drag || picking || build.drawer.turning) return
+  if (!(e.target instanceof HTMLButtonElement)) return
+  const part = build.drawer.visible[Number(e.target.dataset.index)]
+  if (part) grab(e, { type: 'build', part })
+}
+$('trayLabels').onclick = (e) => {
+  if (!build || drag || picking || build.drawer.turning || !(e.target instanceof HTMLButtonElement))
+    return
+  const { index, forget } = e.target.dataset
+  if (forget) {
+    campaign.models = savedModels().filter((f) => fromLibrary(f, level.atoms) !== forget)
+    persist()
+    build.setSaved(templates())
+    refreshBuilder()
+  } else if (!e.detail) {
+    const part = build.drawer.visible[Number(index)]
+    if (part) explainPart(part)
+  }
 }
 
-function library() {
-  $('builder').style.setProperty(
-    '--rack-bottom',
-    (inventory.size ? rack.getBoundingClientRect().bottom + 14 : 16) + 'px',
-  )
-  const root = $('models')
-  root.replaceChildren()
-  $('modelLibrary').hidden = level.workshop || !savedModels().length
-  if ($('modelLibrary').hidden) return
-  for (const key of savedModels()) {
-    const f = fromLibrary(key, level.atoms)
-    const row = element('div', null, 'modelRow')
-    const select = element('button', particleName(f))
-    select.title = 'Drag ' + particleName(f) + ' onto the workbench'
-    select.onpointerdown = (e) => {
-      if (e.button === 0 && !drag) grab(e, { type: 'build', part: { f, saved: true } })
-    }
-    select.onclick = (e) => {
-      if (!e.detail && build) explainPart({ f, saved: true })
-    }
-    const remove = element('button', '×')
-    remove.setAttribute('aria-label', 'Forget saved model ' + particleName(f))
-    remove.title = 'Remove from saved models'
-    remove.onclick = () => {
-      campaign.models = savedModels().filter((k) => k !== key)
-      persist()
-      library()
-      refreshBuilder()
-    }
-    row.append(select, remove)
-    root.append(row)
-  }
+function templates() {
+  return level.workshop ? [] : savedModels().map((f) => fromLibrary(f, level.atoms))
 }
 
 function explainPart(p: SynthItem) {
@@ -1953,120 +2114,170 @@ function explainPart(p: SynthItem) {
 
 function refreshBuilder() {
   if (!build) return
+  measure()
   closeForms()
+  if (level.control === 'beam' && build.purpose === 'model' && !state.dialogue?.includes('draft')) {
+    const key = build.key()
+    if (key === 'B' && !state.drafted) {
+      state.drafted = true
+      persist()
+    }
+    const text =
+      key === 'B'
+        ? 'You’ve drafted Delta. Press **Synth** to return to the chamber.'
+        : key
+          ? 'Press **Reset** to clear the workbench.'
+          : 'Drag **Delta** onto the workbench.'
+    tip('draft', 'confirm', 'Synth', text, true)
+  } else if (build.purpose === 'shape') {
+    tip('shape', 'confirm', 'Synth', materialHint(level.title, { model: build.key() }, true), true)
+  } else if (suspended && build.material) {
+    const { event, index } = suspended
+    const key = build.key()
+    const draft = key ? materialize(proof, event.row, build.material, key) : null
+    suspended.outcome = draft ?? event.outcomes[index]
+    const material = suspended.outcome.edit
+    if (material && (!key || draft))
+      tip('materialize', 'confirm', 'Synth', materialHint(level.title, material), true)
+    else dismiss()
+  }
   if (level.workshop && !state.solved && build.key() === level.goal) {
     state.model = level.goal
     finish()
     controls()
   }
-  renderEditorControls({ build, level, state, inventory, setFormula, dismiss, workshopTip })
+  renderEditorControls({
+    build,
+    level,
+    state,
+    materialized:
+      build.purpose === 'shape'
+        ? !!suspended?.event.laws?.fits(build.key())
+        : !!suspended?.outcome.step,
+    dismiss,
+    workshopTip,
+  })
+  if (leavingLosesDraft()) window.addEventListener('beforeunload', warnOnUnload)
+  else window.removeEventListener('beforeunload', warnOnUnload)
   invalidate()
 }
 
-function closeEditor(departing = false) {
+function leavingLosesDraft() {
+  return !!build && !build.material && !level.workshop && build.hasNewDraft
+}
+
+function warnOnUnload(event: BeforeUnloadEvent) {
+  event.preventDefault()
+  event.returnValue = true
+}
+
+function saveDraft() {
+  if (!build?.key()) return false
+  if (rememberModel(build.key())) return true
+  notify('Could not save draft. Check local storage.')
+  return false
+}
+
+function requestSynthExit(leave: () => void) {
+  if (!leavingLosesDraft()) return leave()
+  // Changing experiments can start in the picker. Stay returns to the draft.
+  if (dialog.open) dialog.close()
+  confirmDiscard('synth', leave)
+}
+
+function closeEditor() {
   if (!build) return
+  window.removeEventListener('beforeunload', warnOnUnload)
   closeForms()
-  if (departing && build.draft) build.draft.model.root.visible = false
   moveBench(false)
   build = null
   document.body.classList.remove('building', 'training')
   dismiss()
-  full.hidden = true
   mouse.x = -1000
   canvas.style.cursor = 'grab'
   controls()
 }
 
-function finishBuilder(key?: Formula, origin?: Point) {
+function finishBuilder() {
   if (!build) return
-  if (suspended) {
-    const edit = suspended.selection?.outcome.edit
-    if (!key) {
-      if (build.key() || edit?.model) return confirmDiscard(modal, action, () => resumeReading())
-      return resumeReading()
-    }
-    if (edit) {
-      const outcome = materialize(proof, suspended.row, edit, key)
-      if (outcome) resumeReading(outcome)
-    }
-    return
-  }
+  if (suspended) return resumeReading()
   if (level.workshop) {
     if (state.solved) nextLevel()
     return
   }
-  if (key && build.law) {
-    const { id, input } = build.law
-    const step: Step = [id, input ? tag(input) : null, key]
-    const candidate = lab.apply(id, input, key)
-    if (!candidate || (inventory.has(tag(candidate)) && candidate.f !== proof.current().goal)) {
-      notify(
-        candidate
-          ? 'That particle is already in your collection.'
-          : 'This combination exceeds the particle limit.',
-      )
-      return
-    }
+  requestSynthExit(() => {
     closeEditor()
-    record(step, origin)
-    return
-  }
-  closeEditor()
-  teach('resume', true)
+    if (view === 'synth') return
+    if (!state.solved && objectivesMet()) {
+      finish()
+      controls()
+    } else {
+      if (level.control === 'beam' && state.drafted && !state.recovered) dialogue('draft')
+      teach(actors.length ? 'stage' : 'resume', true)
+    }
+  })
 }
 
-function paintBuilder(now: number) {
-  if (!build) return
-  placeCamera()
-  build.draw(camera, w, h, az, now, mouse, reduced.matches, !(inLesson() && state.solved))
-  const complete = inLesson() && state.solved
+function paintBuilder(now: number, instrument: Builder, progress = 1, opening = true) {
+  setChamberCamera(camera, fill, az, null)
+  const complete = instrument.purpose === 'lesson' && state.solved
+  instrument.draw(camera, layout, az, now, mouse, reduced.matches, progress)
   const dragging = !complete && drag?.type === 'build' && drag.moved && draggablePart(drag.part)
-  renderPreview({ build, w, h, mouse, picking: !!picking, complete, dragging, draggablePart })
-  build.render(renderer, camera, now, reduced.matches, dragging)
-  if (!reduced.matches) {
-    dirty = true
-    request()
-  }
+  if (opening)
+    renderPreview({
+      build: instrument,
+      mouse,
+      picking: !!picking,
+      complete,
+      dragging,
+      draggablePart,
+    })
+  const source = drag?.type === 'build' && !drag.part.fromModel ? drag.part.slot : undefined
+  renderDrawer(instrument, layout, progress, complete, palette.picker, mouse, source)
+  instrument.render(renderer, camera, layout, now, reduced.matches, dragging, progress, opening)
+  invalidate()
 }
 
-function openEditor(purpose: EditorPurpose = 'model', initial = '', law: LawChoice | null = null) {
-  if (spin || look || reading || busy() || drag || build) return
+function openEditor(purpose: EditorPurpose = 'model', material?: Material) {
+  if (look || reading || busy() || drag || build) return
   dismiss()
   hideNotice()
   turn = null
   highlight(null)
   transfer.clear()
-  const previousBench = !!slide && !slide.opening
-  if (slide) settleBench()
-  const material = suspended?.selection?.outcome.edit
-  build = Object.assign(
-    construction({
-      level,
-      inventory,
-      fx,
-      material,
-      allowed: (f) => !material || !suspended || !!materialize(proof, suspended.row, material, f),
-      templates: level.workshop ? [] : savedModels().map((f) => fromLibrary(f, level.atoms)),
-    }),
-    { purpose, law, material, help: '' },
-  )
-  build.reset()
-  if (level.workshop && state.solved) {
-    build.set(state.model!, false)
-  } else if (initial) build.set(initial)
-  benchUI.hidden = false
-  if (!previousBench && purpose !== 'lesson') {
-    moveBench(true)
+  if (
+    slide &&
+    !slide.opening &&
+    slide.instrument.purpose === 'model' &&
+    purpose === 'model' &&
+    !slide.instrument.hasNewDraft
+  ) {
+    build = slide.instrument
+  } else {
+    if (slide) settleBench()
+    build = Object.assign(
+      construction({
+        level,
+        proof,
+        palette,
+        fx,
+        material,
+        templates: templates(),
+      }),
+      { purpose, material, help: '' },
+    )
+    build.reset()
+    if (level.workshop && state.solved) build.set(state.model!, false)
+    else if (material?.model) build.set(material.model, false)
   }
+  benchUI.hidden = false
+  if (purpose !== 'lesson') moveBench(true)
+  else drawSynthKey(1)
   document.body.classList.add('building')
   document.body.classList.toggle('training', level.workshop)
-  library()
   controls()
   refreshBuilder()
-  if (material) {
-    const message = materialHint(level.title, material)
-    tip('materialize', 'confirm', 'Materialize', message, true)
-  } else if (!law && !level.workshop && inventory.size < 5) {
+  if (!material && !level.workshop && level.control !== 'beam' && inventory.size < 5) {
     tip(
       'edit-free',
       'confirm',
@@ -2075,24 +2286,21 @@ function openEditor(purpose: EditorPurpose = 'model', initial = '', law: LawChoi
     )
   }
 }
-$('creator').onclick = () => openEditor()
-$('cancelTarget').onclick = () => finishBuilder()
-$('commitTarget').onclick = () => {
-  if (build) finishBuilder(build.key(), { x: w * 0.5, y: h * 0.391 })
+creator.onclick = () => {
+  if (build) return finishBuilder()
+  if (!reading) openEditor()
+}
+function editCloud() {
+  const cloud = selectedCloud()
+  if (!cloud) return
+  suspended = cloud
+  leave()
+  reading = null
+  openEditor(cloud.event.laws?.active ? 'shape' : 'materialize', cloud.material)
 }
 $('saveModel').onclick = () => {
-  if (!build || !build.key()) return
-  rememberModel(build.key())
-  library()
-  refreshBuilder()
-}
-$('draftFormula').onclick = () => {
-  if (!build?.key()) return
-  full.hidden = !full.hidden
-  $('draftFormula').textContent = full.hidden ? 'Check formula' : 'Hide formula'
-}
-$('parentModel').onclick = () => {
-  build?.up()
+  if (!build || !saveDraft()) return
+  build.setSaved(templates(), build.key())
   refreshBuilder()
 }
 $('wholeModel').onclick = () => {
@@ -2109,12 +2317,9 @@ $('editClear').onclick = () => {
   build.reset(true)
   refreshBuilder()
 }
-$('prevPart').onclick = () => {
-  build?.turn(-1)
-  invalidate()
-}
-$('nextPart').onclick = () => {
-  build?.turn(1)
+function turnDrawer(direction: number) {
+  if (!build || drag || picking || inLesson() || benchUI.inert) return
+  build.drawer.turn(direction)
   invalidate()
 }
 function center(node: Element) {
@@ -2178,15 +2383,37 @@ function animateChange(change: Change, origin?: Point) {
 }
 // Hints read the live experiment but never supply proof steps.
 const callout = $('lesson')
+const hint = $('hint')
+function showHint(open: boolean) {
+  document.body.classList.toggle('tips', open)
+  hint.setAttribute('aria-expanded', String(open))
+  if (open) markHintSeen()
+}
+function markHintSeen() {
+  const id = callout.dataset.hint
+  if (!id || view !== 'chamber' || campaign.seen?.[id]) return
+  ;(campaign.seen ??= {})[id] = true
+  persist()
+}
 function dismiss() {
   callout.hidden = true
+  hint.setAttribute('aria-expanded', 'false')
 }
-$('dismiss').onclick = dismiss
+hint.onclick = () => {
+  if (callout.hidden) return showGuide()
+  state.tipsOff = document.body.classList.contains('tips')
+  showHint(!state.tipsOff)
+  persist()
+}
+$('dismiss').onclick = () => {
+  state.tipsOff = true
+  showHint(false)
+  persist()
+}
 function tip(id: string, side: string, title: string, body: string | string[], again = false) {
-  const seen = (campaign.seen ??= {})
-  if (id !== 'boom') id = index + '-' + id
-  if (seen[id] && !again) return false
-  seen[id] = true
+  id = level.id + '-' + id
+  if (campaign.seen?.[id] && !again) return false
+  callout.dataset.hint = id
   callout.classList.toggle('onDetector', !!reading && !look)
   callout.dataset.side = side
   callout.querySelector('strong')!.textContent = title
@@ -2195,86 +2422,54 @@ function tip(id: string, side: string, title: string, body: string | string[], a
   if (side === 'palette' || reading)
     callout.style.setProperty('--rack-end', rack.getBoundingClientRect().bottom + 12 + 'px')
   callout.hidden = false
-  persist()
+  showHint((level.workshop || !state.solved) && !state.tipsOff)
   return true
 }
 const guidance = () => ({
   level,
   state,
   tip,
-  dismiss,
   inventory,
   actors,
   reading,
   look,
-  frame: proof.current(),
   proof,
 })
 function workshopTip(f: Formula) {
   if (build) explainWorkshop(guidance(), f)
 }
 
-function completionTip(change: Change) {
-  explainCompletion(guidance(), change)
-}
-
 function teach(event: LessonEvent, again = false) {
-  if (spin || state.solved || build || play) return
+  if (state.solved || build || play) return
   explainExperiment(guidance(), event, again)
 }
 
-const { showLevels, showBook, showLaw, nextLevel, diagram, shellPairs } = discoveries({
+const { showLevels, showBook, showLaw, nextLevel, diagram } = discoveries({
   modal,
   action,
   selectLevel,
-  inventory,
   current: () => ({
     index,
-    level,
+    browsing: view !== 'chamber',
     palette,
-    solved: state.solved,
     inspecting: !!look,
-    viewingEvent: !!reading,
   }),
-  apply: (choice) => openEditor('law', '', choice),
 })
-function appendDetails(n?: Particle) {
-  if (!n) return
-  const info = element('div', null, 'details')
-  if (look?.source === 'result') {
-    const labels: Record<string, string> = {
-      adj: 'Bond',
-      add: 'Superposition',
-      s: 'Separation',
-      mtp: 'Resolution',
-      mp: 'Resonant transfer',
-      mt: 'Backscatter',
-      id: 'Annihilation',
-      cd: 'Resonance',
-      r: 'Recirculation',
-      dn: laws.dn.name,
-    }
-    const name = n.law ? laws[n.law].name : labels[n.rule]
-    if (name) info.append(element('span', name))
-  }
-  if (info.childElementCount) full.append(info)
-}
-
 function showGuide() {
   renderGuide({
     body: modal(level.title),
     level,
-    goal: proof.current().goal,
-    selected: look?.item.key,
-    inventory,
     capacity: capacity(),
     build: !!build,
     diagram,
-    shellPairs,
   })
+  if (level.control === 'beam') action('Read letter', () => openLetter(showGuide), 'neutral')
 }
 $('guide').onclick = showGuide
 $('close').onclick = () => dialog.close()
+dialog.onclose = () => {
+  if (view === 'experiments' || view === 'discoveries') location.replace('./')
+}
 dialog.onclick = (e) => {
   if (e.target === dialog) {
     const r = dialog.getBoundingClientRect()
@@ -2284,24 +2479,49 @@ dialog.onclick = (e) => {
 }
 $('levels').onclick = showLevels
 $('book').onclick = () => showBook()
-$('next').onclick = nextLevel
+$('catalog').onclick = () => {
+  if (!newDiscovery) return showBook()
+  showLaw(newDiscovery, true)
+  markDiscovery()
+}
+function toggleLaws() {
+  if (drag || look || build || slide || busy() || !reading?.laws) return
+  readTrack(null)
+  last = performance.now()
+  reading.laws.toggle()
+}
+$('back').onclick = () => depth(0)
+$('advance').onclick = nextLevel
+$('retry').onclick = () => selectLevel(index, true)
 $('run').onclick = () => start()
+$('clearDialog').onkeydown = (event) => event.stopPropagation()
 $('clear').onclick = () => {
-  clearStage()
-  controls()
-  updateStagingHint()
+  if ($('clear').hidden) return
+  confirmDiscard('chamber', () => {
+    clearStage()
+    controls()
+    updateStagingHint()
+  })
 }
 $('exit').onclick = () => {
   chamber()
   updateStagingHint()
 }
-$('undo').onclick = undo
 $('collect').onclick = collect
+$('gameMenu').querySelector('a')!.onclick = (event) => {
+  if (!leavingLosesDraft() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    return
+  event.preventDefault()
+  $('gameMenu').hidePopover()
+  requestSynthExit(() => {
+    window.removeEventListener('beforeunload', warnOnUnload)
+    location.assign('./')
+  })
+}
 $('gameMenu').addEventListener(
   'click',
   (e) => {
-    if (e.target instanceof Element && e.target.closest('button:not(#sound)'))
-      $('gameMenu').hidePopover()
+    if (e.target instanceof Element && e.target.closest('button')) $('gameMenu').hidePopover()
   },
   true,
 )
@@ -2313,16 +2533,34 @@ $('restart').onclick = () => {
       'Reset this level’s particles and run count. Your discoveries and best scores stay unlocked.',
     ),
   )
-  action('Restart level', () => selectLevel(index, true))
+  action('Restart level', () => selectLevel(index, true), 'danger')
 }
 document.addEventListener('keydown', (e) => {
-  if (spin || !ready || busy() || dialog.open || $('gameMenu').matches(':popover-open')) return
+  if (!ready || dialog.open || $('gameMenu').matches(':popover-open')) return
+  if (busy()) {
+    if (e.key === 'Escape' && !e.repeat && reading?.running) {
+      e.preventDefault()
+      $('exit').click()
+    }
+    return
+  }
   if (build) {
     if (picking) {
       if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
         e.preventDefault()
         closeForms()
       }
+      return
+    }
+    if (
+      !inLesson() &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+    ) {
+      e.preventDefault()
+      if (!e.repeat) turnDrawer(e.key === 'ArrowLeft' ? -1 : 1)
       return
     }
     if (e.key === 'Escape') {
@@ -2346,22 +2584,18 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     if (drag) cancelDrag()
     else if (look) depth(0)
+    else if (reading?.laws?.active) toggleLaws()
     else if (reading && !state.solved) $('exit').click()
     else if (actors.length) $('clear').click()
     return
   }
   if (drag || (e.target instanceof Element && e.target.closest('input'))) return
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-    e.preventDefault()
-    undo()
-    return
-  }
   if (look) {
     if (['ArrowUp', '+', '='].includes(e.key)) depth(look.goal + 0.22)
     if (['ArrowDown', '-'].includes(e.key)) depth(look.goal - 0.22)
   } else {
     if (!reading && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      const id = e.key === 'ArrowUp' ? proof.current().parent : children(proof)[0]?.id
+      const id = e.key === 'ArrowUp' ? proof.current().parent : proof.children()[0]?.id
       if (id != null) {
         e.preventDefault()
         visit(id)
@@ -2402,6 +2636,8 @@ async function boot() {
     installVessel(scene, renderer),
     textures,
     document.fonts.load('600 18px Space'),
+    // Track IDs are painted once into WebGL textures.
+    document.fonts.load('64px Share').catch(() => null),
   ])
   fx.steel = vessel.steel
   softNow = vessel.soft
@@ -2413,26 +2649,24 @@ async function boot() {
   tracks = makeTracks(scene, camera)
   ready = true
   watchPhases((now) => {
-    if (dialog.open || (!play && !reading?.running)) {
-      const gl = renderer.getContext() as WebGL2RenderingContext
-      if (!softNow || !submitted || gl.clientWaitSync(submitted, 0, 0) !== gl.TIMEOUT_EXPIRED)
-        palette.animate(now)
-    }
+    if (letter) return
+    if (dialog.open || (!build && !slide && !play && !reading?.running))
+      palette.animate(now, softNow && !!submitted)
     if (
       !play &&
       !look &&
-      !spin &&
       !build &&
       !dialog.open &&
       !reading?.running &&
-      (!reading || (!reduced.matches && reading.det.hasWildcards())) &&
+      (!reading || reading.det.animated) &&
       now - submittedAt > (softNow ? 125 : 30)
     )
       invalidate()
   })
   for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button'))
     b.disabled = false
-  selectLevel(gate(campaign.index) ?? campaign.index)
+  if (view === 'chamber') selectLevel(gate(campaign.index) ?? campaign.index)
+  else openTool()
   new ResizeObserver(measure).observe(stage)
   loading.hidden = true
   if (location.hash === '#compare') compare()
@@ -2442,7 +2676,10 @@ async function boot() {
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button')) b.disabled = true
 time(flight, -1)
-boot().catch((e) => {
-  console.error(e)
-  loading.textContent = 'The chamber could not open. ' + e.message
-})
+export function startGame(initial: GameView) {
+  view = initial
+  boot().catch((e) => {
+    console.error(e)
+    loading.textContent = 'The chamber could not open. ' + e.message
+  })
+}

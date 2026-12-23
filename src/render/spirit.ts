@@ -74,7 +74,7 @@ function simulation(renderer: T.WebGLRenderer) {
 }
 
 export function spirit(aura: T.Texture, compact = false) {
-  const root = new T.Group()
+  const root = Object.assign(new T.Group(), { synthHover: false })
   const geometry = new T.InstancedBufferGeometry()
   const x = Math.sqrt(3) * 0.5
   geometry.setAttribute(
@@ -89,6 +89,7 @@ export function spirit(aura: T.Texture, compact = false) {
     flipRatio: { value: 0 },
     aura: { value: aura },
     grainScale: { value: compact ? 3.4 : 1 },
+    synth: { value: new T.Vector2() },
     tint: { value: orbitTint },
     highlight: { value: orbitHighlight },
   }
@@ -105,6 +106,7 @@ export function spirit(aura: T.Texture, compact = false) {
   cloud.rotation.set(0, Math.random() * Math.PI, Math.random() * Math.PI * 2)
   const view = new T.Vector4()
   let field: ReturnType<typeof simulation> | undefined
+  let last = 0
   cloud.onBeforeRender = (renderer) => {
     if (!field) {
       field = fields.get(renderer) ?? simulation(renderer)
@@ -114,6 +116,15 @@ export function spirit(aura: T.Texture, compact = false) {
     uniforms.height.value = renderer.getCurrentViewport(view).w
     uniforms.texturePosition.value = field.step()
     uniforms.flipRatio.value = field.flip
+    // The simulation is shared by every branch. Only this cloud gathers.
+    const synth = uniforms.synth.value
+    if (root.synthHover || synth.x > 0) {
+      const now = performance.now() * 0.001
+      const dt = Math.min(now - last, 0.05)
+      synth.x = T.MathUtils.clamp(synth.x + dt * (root.synthHover ? 3.2 : -4.2), 0, 1)
+      synth.y = now
+      last = now
+    }
   }
   material.addEventListener('dispose', () => {
     if (field && --field.users === 0) field.dispose()

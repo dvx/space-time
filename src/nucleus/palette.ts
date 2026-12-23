@@ -1,63 +1,50 @@
 import * as T from 'three'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import type { Textures } from '@render/orbits'
-import { makeModel, formula, type ParticleModel } from '@render/nucleus'
+import type { ParticleModel } from '@render/nucleus'
 import { phaseMaterial } from '@render/phase'
 import { identity } from '@game/reactions'
-import { parts, top } from '@logic/formula'
+import { parts } from '@logic/formula'
 import { particleName } from '@game/particle-names'
-import { metaparticle } from './spin/metaparticle'
-import type { Change, Experiment } from './scopes'
+import { metaparticle, patternSlots, placeholders } from './substitution/metaparticle'
+import { localSamples, type Change, type Experiment } from './scopes'
 import { experimentId, trackColor, trackRows } from './tracks'
+import type { TrayItem } from './carousel'
+import type { ConsoleLayout } from './workbench'
+import { createModelView, placeModel } from './model-view'
 import { element } from './dom'
 import './palette.css'
 
-// The same placeholder has the same colour throughout a law.
-const placeholders: Record<string, number> = { X: 0x9ddfef, Y: 0xffbb78, Z: 0xdb9eff }
-type Cube = ReturnType<typeof metaparticle>
-export function markPlaceholders(model: ParticleModel, key: string, cubes: Cube[], path = '') {
-  if (key in placeholders) {
-    const atom = model.region(path)
-    if (!atom) return
-    for (const child of atom.g.children) child.visible = false
-    const cube = metaparticle(placeholders[key])
-    cubes.push(cube)
-    const { root } = cube
-    root.scale.setScalar(atom.r)
-    root.traverse((o) => o.layers.set(1))
-    atom.g.add(root)
-    return
-  }
-  parts(key).forEach((child, i) =>
-    markPlaceholders(model, child, cubes, path + (key.endsWith('~') ? 's' : i)),
-  )
+// Describe the metaparticles in rule diagrams using the same terms as the guide.
+function iconLabel(key: string): string {
+  if (key === '~') return 'Invert'
+  if (!/[XYZ]/.test(key)) return particleName(key)
+  if (key in placeholders) return placeholders[key].name
+  const [left, right] = parts(key)
+  if (key.endsWith('~~')) return iconLabel(key.slice(0, -2)) + ' with two shells'
+  if (key.endsWith('~')) return iconLabel(left) + ' with one shell'
+  if (key.endsWith('>')) return iconLabel(right) + ' orbiting ' + iconLabel(left)
+  const form = key.endsWith('&') ? 'Bond' : 'Superposition'
+  return form + ' of ' + iconLabel(left) + ' and ' + iconLabel(right)
 }
 
-function category(key: string) {
-  const body = key.replace(/~+$/, '')
-  const shells = key.length - body.length
-  if (shells === 1) return '反転'
-  if (shells > 1) return shells === 2 ? '二重反転' : '多重反転'
-  if (body.length === 1) return '単粒子'
-  const categories: Record<string, string> = { '&': '結合', '|': '重ね合わせ', '>': '共鳴' }
-  return categories[top(body) ?? ''] ?? ''
-}
-function labelRow(b: HTMLButtonElement, key: string, virtual: boolean) {
-  const name = particleName(key)
-  const title = document.createElement('span')
-  title.className = 'eu-check-label'
-  title.textContent = name
-  const jp = document.createElement('span')
-  jp.className = 'eu-check-jp'
-  jp.lang = 'ja'
-  jp.textContent = category(key)
-  b.classList.add('eu-check-row')
-  b.append(title, jp)
-  const describe = virtual ? 'Inspect virtual ' : 'Inspect '
-  b.setAttribute('aria-label', describe + name + ' · ' + formula(key))
+type Cloud = ReturnType<typeof metaparticle>
+export function markPlaceholders(model: ParticleModel, key: string, clouds: Cloud[]) {
+  for (const { part } of patternSlots(model, key)) clouds.push(metaparticle(part))
 }
 
 const size = 196
 const batch = 6
+
+// The live scene converts each mote to sRGB before adding its light. Three
+// skips this step for render targets. Converting the sum instead would
+// brighten faint halos and change the hue of overlapping motes.
+const previewColor: T.Material['onBeforeCompile'] = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <colorspace_fragment>',
+    'gl_FragColor = sRGBTransferOETF(gl_FragColor);',
+  )
+}
 
 export function makePalette(
   fx: Textures,
@@ -67,74 +54,143 @@ export function makePalette(
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.001, 10)
   camera.layers.set(1)
-  const renderer = new T.WebGLRenderer({ antialias: true })
+  const renderer = new T.WebGLRenderer({ alpha: true })
   renderer.setSize(size * batch, size, false)
   renderer.setScissorTest(true)
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  // Reuse one offscreen viewport to phase the entire virtual particle.
-  const signal = new T.WebGLRenderTarget(size, size, {
-    depthBuffer: false,
-    colorSpace: T.SRGBColorSpace,
-  })
-  const filter = new T.Scene()
-  const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
-  filter.add(new T.Mesh(new T.PlaneGeometry(2, 2), phaseMaterial(signal.texture, true)))
+  const image = () => new T.WebGLRenderTarget(size, size, { depthBuffer: false })
+  const signal = image()
+  const phase = new FullScreenQuad(phaseMaterial(signal.texture, true))
+
+  // Finish every preview in the same color space, with premultiplied alpha
+  // derived from the light. Empty space between motes stays transparent on
+  // the chamber, on the drafting grid and in diagrams.
+  const source = { value: null as T.Texture | null }
+  const preview = new FullScreenQuad(
+    new T.ShaderMaterial({
+      uniforms: { source },
+      blending: T.NoBlending,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 coord;
+        void main() {
+          coord = uv;
+          gl_Position = vec4(position.xy, 0., 1.);
+        }`,
+      fragmentShader: `
+        uniform sampler2D source;
+        varying vec2 coord;
+        void main() {
+          float edge = 1. - smoothstep(0.78, 1., length(2. * coord - 1.));
+          vec3 light = texture2D(source, coord).rgb * edge;
+          gl_FragColor = vec4(light, max(max(light.r, light.g), light.b));
+        }`,
+    }),
+  )
 
   const models = new Map<string, ReturnType<typeof create>>()
   function create(key: string) {
-    const model = makeModel(key, fx)
-    const cubes: Cube[] = []
-    const scale = 0.1 / model.radius
-    model.open(1)
-    if (/[XYZ]/.test(key)) markPlaceholders(model, key, cubes)
-    model.root.scale.setScalar(scale)
+    const item = createModelView(scene, fx, key)
+    const clouds: Cloud[] = []
+    if (/[XYZ]/.test(key)) markPlaceholders(item.model, key, clouds)
     const fit = key.length === 1 ? 0.365 : 0.389
-    const eye = new T.Vector3(
-      model.offset.x * scale,
-      model.offset.y * scale,
-      (0.05 * camera.projectionMatrix.elements[5]) / fit,
-    )
-    return { model, cubes, eye }
+    const dust: T.PointsMaterial[] = []
+    item.model.root.traverse((o) => {
+      if ('material' in o && o.material instanceof T.Material) o.material.onBeforeCompile = previewColor
+      if (o instanceof T.Points && o.material instanceof T.PointsMaterial) dust.push(o.material)
+    })
+    return { item, clouds, fit, dust, frame: image(), updated: -Infinity, gpu: null as T.WebGLRenderer | null }
   }
 
-  function render(id: string, x: number, t: number) {
+  function render(id: string, t: number, gpu: T.WebGLRenderer) {
     const virtual = id.startsWith('?')
     let view = models.get(id)
     if (!view) {
       view = create(virtual ? id.slice(1) : id)
       models.set(id, view)
     }
-    const { model, eye, cubes } = view
-    camera.position.copy(eye)
-    camera.updateMatrixWorld()
-    scene.add(model.root)
-    for (const cube of cubes) cube.animate(t)
-    model.root.updateMatrixWorld()
-    model.animate(camera, t)
-    renderer.setViewport(x, 0, size, size)
-    renderer.setScissor(x, 0, size, size)
-    if (virtual && !reduced.matches) {
-      renderer.setRenderTarget(signal)
-      renderer.render(scene, camera)
-      renderer.setRenderTarget(null)
-      renderer.render(filter, ortho)
-    } else renderer.render(scene, camera)
-    scene.remove(model.root)
+    const { item, fit, frame, clouds, dust } = view
+    // Reuse a fixed-resolution image for every occurrence of this preview
+    // while the drawer moves independently at the display frame rate.
+    if (view.gpu !== gpu || t - view.updated >= 1 / 30) {
+      const root = item.model.root
+      if (!root.parent) scene.add(root)
+      for (const cloud of clouds) cloud.animate(t)
+      const depth = (0.05 * camera.projectionMatrix.elements[5]) / fit
+      placeModel(item, camera, size, size, size / 2, size / 2, size * fit, depth, t)
+      // Three scales points against the full drawing buffer even offscreen.
+      for (const mat of dust) mat.size *= size / gpu.domElement.height
+      const dest = gpu.getRenderTarget()
+      gpu.setRenderTarget(virtual ? signal : frame)
+      gpu.render(scene, camera)
+      scene.remove(root)
+      if (virtual) {
+        gpu.setRenderTarget(frame)
+        phase.render(gpu)
+      }
+      gpu.setRenderTarget(dest)
+      view.updated = t
+      view.gpu = gpu
+    }
+    source.value = frame.texture
+    preview.render(gpu)
+  }
+
+  // Keep the moving drawer on the GPU. The chamber and drawer share the
+  // same particles and camera, but only static DOM icons need a canvas copy.
+  const trayIds = new Set<string>()
+  function drawTray(
+    gpu: T.WebGLRenderer,
+    strip: T.WebGLRenderTarget,
+    items: TrayItem[],
+    layout: ConsoleLayout,
+    now: number,
+  ) {
+    const { width, bleed, drawer, center, top, unit } = layout
+    const span = width + 2 * bleed
+    const scale = Math.min(2, 1.75 / unit, gpu.capabilities.maxTextureSize / span)
+    strip.setSize(Math.round(span * scale), Math.round(drawer * scale))
+    const previous = gpu.getRenderTarget()
+    strip.scissorTest = false
+    gpu.setRenderTarget(strip)
+    const alpha = gpu.getClearAlpha()
+    gpu.setClearAlpha(0)
+    gpu.clear()
+    gpu.setClearAlpha(alpha)
+    strip.scissorTest = true
+    trayIds.clear()
+    for (const { section, f, slot } of items) {
+      const id = (section.virtual === f ? '?' : '') + f
+      trayIds.add(id)
+      const d = Math.round(
+        (section.kind === 'target' ? layout.targetSize : layout.pickSize) * scale,
+      )
+      const x = Math.round((span / 2 + slot.x) * scale - d / 2)
+      const y = Math.round((drawer - (center - top) - slot.y) * scale - d / 2)
+      strip.viewport.set(x, y, d, d)
+      strip.scissor.copy(strip.viewport)
+      if (x >= strip.width || x + d <= 0) continue
+      gpu.setRenderTarget(strip)
+      render(id, now * 0.001, gpu)
+    }
+    gpu.setRenderTarget(previous)
   }
 
   const icons = new Map<HTMLCanvasElement, boolean>()
   const observer = new IntersectionObserver((entries) => {
+    let redraw = false
     for (const entry of entries) {
       const canvas = entry.target as HTMLCanvasElement
-      if (icons.has(canvas)) icons.set(canvas, entry.isIntersecting)
+      if (!icons.has(canvas)) continue
+      const visible = entry.isIntersecting
+      icons.set(canvas, visible)
+      redraw ||= visible
     }
-    if (reduced.matches) draw(0)
+    if (redraw) draw(performance.now() * 0.001)
   })
-  reduced.addEventListener('change', () => draw(0))
 
   function draw(t: number) {
-    if (!icons.size) return
-    const dialog = !reduced.matches && document.querySelector('dialog[open]')
+    const dialog = document.querySelector('dialog[open]:not(.dialogue)')
     const groups = new Map<string, HTMLCanvasElement[]>()
     for (const [canvas, visible] of icons) {
       if (!canvas.isConnected) {
@@ -148,15 +204,20 @@ export function makePalette(
     }
     // Scrolling or covering a control pauses its model. Removal releases it.
     for (const [id, view] of models) {
-      if (groups.has(id)) continue
-      view.model.dispose()
+      if (groups.has(id) || trayIds.has(id)) continue
+      view.item.model.dispose()
+      view.frame.dispose()
       models.delete(id)
     }
     // Repeated particles in a diagram share a single render for this frame.
     const jobs = [...groups].filter(([, targets]) => targets.length)
     for (let start = 0; start < jobs.length; start += batch) {
       const row = jobs.slice(start, start + batch)
-      row.forEach(([id], i) => render(id, i * size, t))
+      row.forEach(([id], i) => {
+        renderer.setViewport(i * size, 0, size, size)
+        renderer.setScissor(i * size, 0, size, size)
+        render(id, t, renderer)
+      })
       row.forEach(([, targets], i) => {
         for (const canvas of targets) {
           canvas
@@ -168,8 +229,10 @@ export function makePalette(
   }
 
   let lastDraw = 0
-  function animate(now: number) {
-    if (now - lastDraw < 1000 / 30) return
+  function animate(now: number, busy = false) {
+    // A busy chamber can keep its fence pending indefinitely. Slow the
+    // shared icon strip down without starving newly visible controls.
+    if (now - lastDraw < 1000 / (busy ? 12 : 30)) return
     lastDraw = now
     draw(now * 0.001)
   }
@@ -177,23 +240,36 @@ export function makePalette(
   function icon(key: string, virtual = false) {
     const node = document.createElement('canvas')
     node.width = node.height = size
+    node.getContext('2d')!.globalCompositeOperation = 'copy'
     node.dataset.particle = (virtual ? '?' : '') + key
     node.setAttribute('role', 'img')
-    node.setAttribute('aria-label', formula(key))
+    node.setAttribute('aria-label', (virtual ? 'Virtual ' : '') + iconLabel(key))
     icons.set(node, false)
     observer.observe(node)
     return node
   }
 
-  function tile(key: string, target = false, made = false, virtual = false) {
-    const b = document.createElement('button')
-    b.type = 'button'
-    b.className = 'tile' + (made ? ' made' : '')
-    if (target) b.setAttribute('aria-label', 'Target ' + particleName(key) + ' · ' + formula(key))
+  // One picker for the collection and the Synth. Callers supply only the
+  // interaction (inspect/stage a sample or add a part to a model).
+  function picker(key: string, virtual = false, drawer = false) {
+    const tool = key === '~'
+    const name = iconLabel(key)
+    const button = element('button', null, 'particlePick')
+    button.type = 'button'
+    button.dataset.reticle = 'particle'
+    if (tool) button.dataset.tool = key
+    const particle = drawer ? element('i', null, 'trayParticle') : icon(key, virtual)
+    particle.setAttribute('aria-hidden', 'true')
+    button.append(particle, element('span', name))
+    return button
+  }
+  function tile(key: string, virtual: boolean) {
+    const b = picker(key, virtual)
+    b.classList.add('tile')
     b.dataset.key = key
-    b.append(icon(key, virtual))
-    if (!target) labelRow(b, key, virtual)
-    bind(b, b.dataset.key, target)
+    const action = virtual ? 'Inspect virtual ' : 'Inspect '
+    b.setAttribute('aria-label', action + particleName(key))
+    bind(b, key, false)
     return b
   }
   function populate(
@@ -215,7 +291,6 @@ export function makePalette(
     let destination: HTMLElement | undefined
     strip.classList.toggle('byExperiment', grouped)
     for (const frame of grouped ? trackRows(proof.tracks[0]) : [current]) {
-      const parent = grouped && frame.parent !== null ? proof.tracks[frame.parent] : undefined
       const available = !grouped || proof.frames.includes(frame)
       if (grouped) {
         const heading = element('button', experimentId(frame.id), 'experimentHeading')
@@ -229,13 +304,9 @@ export function makePalette(
         }
         rows.push(heading)
       }
-      for (const [id, n] of frame.samples) {
-        // A child inherits its parent's objects. Independently obtained
-        // copies can share a formula, even after the experiment closes.
-        if (parent?.samples.get(id) === n) continue
+      for (const [id, n] of grouped ? localSamples(proof, frame) : frame.samples) {
         const local = frame.id + '/' + id
-        const b =
-          old.get(local) ?? tile(n.f, false, !['pr', 'ass'].includes(n.rule), n.rule === 'ass')
+        const b = old.get(local) ?? tile(n.f, n.rule === 'ass')
         const locked = !available || current.samples.get(id) !== n
         b.dataset.sample = local
         b.toggleAttribute('data-locked', locked)
@@ -253,5 +324,5 @@ export function makePalette(
     } else if (!change || change.focused || inserted)
       destination?.scrollIntoView({ block: 'nearest' })
   }
-  return { tile, icon, animate, populate }
+  return { picker, icon, animate, populate, drawTray, releaseTray: () => trayIds.clear() }
 }

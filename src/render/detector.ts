@@ -30,6 +30,7 @@ type Emitter = ReturnType<typeof nucleus>
 interface Track {
   id: number
   hit: DetectorHit
+  reach: number
   hot: boolean
   stem: boolean
   curve: T.Vector3[]
@@ -59,6 +60,16 @@ interface DetectorFrame {
 }
 export interface DetectorHit {
   product: number | null
+  gate?: true
+}
+export interface DetectorGate {
+  tip: T.Group
+  end: T.Vector3
+  progress: number
+}
+export const gateHit: DetectorHit = { product: null, gate: true }
+export function isEndpoint(hit?: DetectorHit | null) {
+  return hit?.product != null || !!hit?.gate
 }
 // Hit testing uses the projected detector tracks.
 export function makeDetector(
@@ -67,7 +78,8 @@ export function makeDetector(
     products = [],
     mode,
     annihilated = false,
-  }: { products?: DetectorProduct[]; mode: string; annihilated?: boolean },
+    gate,
+  }: { products?: DetectorProduct[]; mode: string; annihilated?: boolean; gate?: DetectorGate },
 ) {
   // A long lens keeps the near and far rims close to the same size.
   const fov = 14,
@@ -113,6 +125,7 @@ export function makeDetector(
     z: number
     color: T.Color
   }[] = []
+  const outerRing = 0.952
   const startAngle = rand() * TAU,
     sectors = pick([5, 6, 7, 8, 9])
   function cell(
@@ -133,7 +146,7 @@ export function makeDetector(
     [0.623, 136, 0.02, 0.045, 0x2ad394],
     [0.68, 192, 0.008, -0.15, 0x65f6bc],
     [0.91, 76, 0.012, -0.05, 0xb4c465],
-    [0.952, 60, 0.02, 0.06, 0xe7d75b],
+    [outerRing, 60, 0.02, 0.06, 0xe7d75b],
     [1.009, 94, 0.009, 0.04, 0xf6d86b],
   ]) {
     const step = TAU / n,
@@ -259,6 +272,7 @@ export function makeDetector(
     const o = {
       id: tracks.length,
       hit,
+      reach: kind === 'stem' ? 17 : kind === 'product' ? 28 : 9,
       hot: kind === 'hot',
       stem: kind === 'stem',
       curve,
@@ -354,6 +368,12 @@ export function makeDetector(
     0.84,
     'hot',
   )
+  function attachTip(track: Track, node: Emitter) {
+    track.tip = node
+    node.visible = false
+    track.spark = sprite(fx.glint, 0xe2faff)
+    track.spark.visible = false
+  }
   // Gold points mark outer inversions.
 
   function halo(parent: T.Object3D) {
@@ -406,6 +426,18 @@ export function makeDetector(
     })
   }
   const start = new T.Vector3()
+  // Give the gate the same track, picking and light as a product without
+  // putting it in the list of outcomes that can enter the player's proof.
+  if (gate) {
+    const gap = TAU / Math.max(1, paths.length)
+    const angle = bearing + gap * (Math.floor(rand() * paths.length) + between(0.35, 0.65))
+    const depth = between(0.16, 0.56) * (rand() < 0.5 ? 1 : -1)
+    const end = gate.end.copy(radial(outerRing, angle, depth))
+    const path = bridge(start, end, between(-0.035, 0.035), between(-0.09, 0.09))
+    const track = register(path, 0x97d7ff, 0.99, 'product', 1, 0.018, gateHit)
+    event.add(gate.tip)
+    attachTip(track, gate.tip)
+  }
   const remnant = annihilated && products.length ? emitter(products[0].key) : null
   const center = new T.Vector2()
   const centerHit = { product: 0 }
@@ -460,18 +492,14 @@ export function makeDetector(
         splitAt,
         hit,
       )
-      o.tip = fork ? emitter(child) : g.result
-      o.tip.visible = false
-      o.spark = sprite(fx.glint, 0xe2faff)
-      o.spark.visible = false
+      attachTip(o, fork ? emitter(child, virtual) : g.result)
     }
     groups.push(g)
   })
-  const unresolved = products.some(({ key, parts }) => !key || parts?.includes(''))
-  function hasWildcards() {
-    return unresolved
-  }
+  const animated = outgoing.some(({ key, parts, virtual }) => virtual || !key || parts?.includes(''))
+  let settled: DetectorFrame | null = null
   function resolve(i: number | null) {
+    settled = null
     for (const [j, g] of groups.entries()) {
       if (g.marker) {
         g.result.visible = j === i
@@ -483,8 +511,9 @@ export function makeDetector(
   }
   // Place deposits at layer intersections.
   for (const { curve, hot, hit } of tracks) {
-    if (!hot && hit.product == null) continue
+    if (!hot && !isEndpoint(hit)) continue
     for (const r of [0.581, 0.617, 0.681, 0.945]) {
+      if (hit.gate && r === 0.945) continue // The particle occupies this cell.
       const p = curve.find((q) => Math.hypot(q.x, q.y) >= r)
       if (!p) continue
       const a = Math.atan2(p.y, p.x)
@@ -583,7 +612,7 @@ export function makeDetector(
   dots.frustumCulled = false
   event.add(traces, dots)
   // The few energetic branches have a fine bright centre and wider falloff.
-  const accents = tracks.filter((o) => o.hot || o.hit.product != null)
+  const accents = tracks.filter((o) => o.hot || isEndpoint(o.hit))
   // A hovered fork adds one bright core along its stem and each arm.
   const ribbons = buffer((accents.length + 3) * steps * 6)
   const mesh = new T.Mesh(
@@ -624,8 +653,26 @@ export function makeDetector(
     tip = sprite(fx.aura, 0xcafdff)
   const matrix = new T.Matrix4(),
     v = new T.Vector3()
-  function update({ t, orbit, w, h, hover = null, origin = null, margin = 0 }: DetectorFrame) {
-    t = clamp(t)
+  let focalPixels = 0
+  function projectedRadius(node: T.Object3D) {
+    v.copy(node.position).applyMatrix4(event.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+    return (node.scale.x * focalPixels) / -v.z
+  }
+  function update(frame: DetectorFrame) {
+    const { orbit, w, h, hover = null, origin = null, margin = 0 } = frame
+    const t = clamp(frame.t)
+    // Reuse settled tracks and their projected hit areas, never the rendered particles.
+    // The orbit mutates in place, so compare against the camera's last copy.
+    if (
+      t === 1 &&
+      settled?.w === w &&
+      settled.h === h &&
+      settled.margin === frame.margin &&
+      settled.hover === frame.hover &&
+      camera.quaternion.equals(orbit)
+    )
+      return
+    settled = t === 1 ? frame : null
     const pull = smooth(t / 0.51),
       dark = smooth(t / 0.166)
     camera.aspect = w / h
@@ -635,6 +682,7 @@ export function makeDetector(
     const distance = ((0.98 * focal + (radius - 0.98 * focal) * pull) * h) / (h - margin * pull)
     camera.position.copy(eyeDirection).multiplyScalar(distance)
     camera.updateProjectionMatrix()
+    focalPixels = (h * camera.projectionMatrix.elements[5]) / 2
     // Start on the projected impact point.
     camera.projectionMatrix.elements[8] = -(origin?.x || 0) * (1 - pull)
     camera.projectionMatrix.elements[9] = -(origin?.y || 0) * (1 - pull) - (margin * pull) / h
@@ -654,7 +702,7 @@ export function makeDetector(
       dest.set((1 + v.x) * w * 0.5, (1 - v.y) * h * 0.5)
     }
     burn?.(t)
-    const picking = hover?.product != null
+    const picking = isEndpoint(hover)
     bands.scale.setScalar(0.44 + 0.56 * smooth(t / 0.53))
     const dim = annihilated ? 1 - 0.66 * smooth((t - 0.44) / 0.39) : 1
     readout.material.opacity = (picking ? 0.61 : 0.91) * smooth((t - 0.145) / 0.38) * dim
@@ -681,10 +729,7 @@ export function makeDetector(
       remnant.scale.setScalar((0.09 * distance) / radius)
       remnant.userData.highlight?.(hover === centerHit)
       project(remnant.position, center)
-      hitRadius = Math.max(
-        28,
-        (remnant.scale.x * h * camera.projectionMatrix.elements[5]) / (2 * distance),
-      )
+      hitRadius = Math.max(28, projectedRadius(remnant))
       traces.visible = dots.visible = mesh.visible = t < 1
       if (t === 1) return
     }
@@ -699,9 +744,10 @@ export function makeDetector(
       }
     for (const o of tracks) {
       const { curve, id, hot, stem, c, life, delay, point, projected } = o
-      const stable = o.hit.product != null
+      const stable = isEndpoint(o.hit)
       const u = clamp((t - delay) / (life - delay))
       const progress = stable ? 1 - (1 - u) ** 1.55 : 1 - (1 - u) ** 2
+      if (gate && o.hit.gate) gate.progress = progress
       const fade = stable && !stem ? 1 : 1 - smooth((t - life * 0.78) / 0.24)
       const bright = hover === o.hit
       const f = progress * steps
@@ -755,7 +801,7 @@ export function makeDetector(
       }
     }
     accents.forEach((o, j) => {
-      const marked = o.hit.product != null && hover === o.hit
+      const marked = isEndpoint(o.hit) && hover === o.hit
       const r = marked ? 0.009 : o.stem ? 0.0036 : o.hot ? 0.0026 : 0.0058
       const gain = marked ? 0.93 : o.stem ? 0.72 : o.hot ? (picking ? 0.29 : 0.48) : 0.82
       ribbon(o, j, r, gain)
@@ -765,17 +811,19 @@ export function makeDetector(
     heads.flush()
     ribbons.flush()
   }
-  const results = tracks.filter((track) => track.hit.product != null)
-  const debris = tracks.filter((track) => track.hit.product == null)
-  function closest(candidates: Track[], x: number, y: number): DetectorHit | null {
+  const results = tracks.filter((track) => isEndpoint(track.hit))
+  const debris = tracks.filter((track) => !isEndpoint(track.hit))
+  // A fork is a single product, but frame whichever arm the player picked.
+  let pointed: Track | null = null
+  function closest(candidates: Track[], x: number, y: number) {
     let best = Infinity,
-      found: DetectorHit | null = null
-    for (const { active: n, projected: p, hit, stem } of candidates) {
-      const stable = hit.product != null
+      found: Track | null = null
+    for (const track of candidates) {
+      const { active: n, projected: p, hit, reach } = track
+      const stable = isEndpoint(hit)
       if (n < 2) continue
       const end = p[n],
         dist = Math.hypot(x - end.x, y - end.y)
-      const reach = stem ? 17 : stable ? 28 : 9
       let score = dist < reach ? dist * (stable ? 0.3 : 0.63) - (stable ? 5 : 2) : Infinity
       for (let j = 0; j < n; j++) {
         const a = p[j],
@@ -788,7 +836,7 @@ export function makeDetector(
       }
       if (score < best) {
         best = score
-        found = hit
+        found = track
       }
     }
     return found
@@ -799,7 +847,18 @@ export function makeDetector(
     }
     if (!results.length) return null
     // A crossing fragment cannot steal a hit from a product.
-    return closest(results, x, y) ?? closest(debris, x, y)
+    pointed = closest(results, x, y) ?? closest(debris, x, y)
+    return pointed?.hit ?? null
+  }
+  function target(selected: DetectorHit | null) {
+    if (!selected) return null
+    if (remnant)
+      return selected === centerHit && hitRadius ? { x: center.x, y: center.y, r: hitRadius } : null
+    if (!pointed || pointed.hit !== selected || pointed.active < 2) return null
+    const { x, y } = pointed.projected[pointed.active]
+    const node = pointed.tip ?? (selected.product == null ? null : groups[selected.product]?.marker)
+    const r = node ? Math.max(pointed.reach, projectedRadius(node)) : pointed.reach
+    return { x, y, r, outlineOnly: selected.gate }
   }
   function dispose() {
     scene.traverse((o) => {
@@ -809,5 +868,5 @@ export function makeDetector(
     })
     scene.clear()
   }
-  return { scene, camera, update, hasWildcards, hit, dispose, resolve }
+  return { scene, camera, update, animated, hit, target, dispose, resolve }
 }

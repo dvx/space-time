@@ -25,29 +25,47 @@ const buffers = new Map<string, AudioBuffer>(),
   voices = new Set<Voice>()
 const url = (id: string) => '/assets/audio/lab/' + id + '.ogg'
 const control = document.querySelector<HTMLButtonElement>('#sound')!,
+  muteLabel = document.getElementById('muteLabel'),
   slider = document.querySelector<HTMLInputElement>('#volume')!
 const score = document.querySelector<HTMLAudioElement>('#score')!,
   musicSlider = document.querySelector<HTMLInputElement>('#musicVolume')!
 let audio: AudioContext,
   effects: GainNode,
-  muted = true
+  muted = false
 let volume = slider.valueAsNumber,
   musicVolume = musicSlider.valueAsNumber
 function savedVolume(key: string, fallback: number) {
   const value = localStorage.getItem(key)
   return value !== null && Number(value) >= 0 && Number(value) <= 100 ? Number(value) : fallback
 }
-try {
-  volume = savedVolume('spacetime.volume', volume)
-  musicVolume = savedVolume('spacetime.musicVolume', musicVolume)
-} catch {}
+function restorePreferences() {
+  try {
+    volume = savedVolume('spacetime.volume', volume)
+    musicVolume = savedVolume('spacetime.musicVolume', musicVolume)
+    const saved = localStorage.getItem('spacetime.muted')
+    muted = saved === 'true'
+    // Keep an explicit mute from the previous, tab-only setting.
+    if (saved === null && sessionStorage.getItem('spacetime.muted') === 'true') {
+      muted = true
+      localStorage.setItem('spacetime.muted', 'true')
+    }
+  } catch {}
+}
+restorePreferences()
 const gainFor = (value: number) => (muted ? 0 : (value / 100) ** 1.6)
 const level = () => gainFor(volume)
 
-// One streaming player outlives every level, experiment and scene. Only
-// the first three seconds of actual playback get the power-up fade.
-let interacted = false,
-  fade = 0,
+// Seek once the browser knows the track length, without preloading a muted score.
+function restorePosition() {
+  try {
+    const time = Number(sessionStorage.getItem('spacetime.musicTime'))
+    if (time > 0 && time < score.duration) score.currentTime = time
+  } catch {}
+}
+score.addEventListener('loadedmetadata', restorePosition, { once: true })
+
+// Only the first three seconds of actual playback get the power-up fade.
+let fade = 0,
   fadeFrame = 0
 function fadeIn() {
   fadeFrame = 0
@@ -61,17 +79,31 @@ score.onplaying = () => {
   if (!fadeFrame) fadeIn()
 }
 function syncScore() {
-  if (!interacted || document.hidden || muted || !musicVolume) {
+  if (document.hidden || muted || !musicVolume) {
     if (!score.paused) score.pause()
     return
   }
   score.volume = fade * gainFor(musicVolume)
-  // Some browsers require another gesture when the game resumes.
+  // If autoplay is blocked, unlock() retries on the first click or keypress.
   if (score.paused) score.play().catch(() => {})
 }
 document.addEventListener('visibilitychange', syncScore)
-window.addEventListener('pagehide', () => score.pause())
-window.addEventListener('pageshow', syncScore)
+window.addEventListener('pagehide', () => {
+  score.pause()
+  try {
+    if (score.currentTime > 0)
+      sessionStorage.setItem('spacetime.musicTime', String(score.currentTime))
+  } catch {}
+})
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    restorePreferences()
+    restorePosition()
+    if (effects) effects.gain.setTargetAtTime(level(), audio.currentTime, 0.008)
+    display()
+  }
+  syncScore()
+})
 function prepare() {
   if (muted) return
   if (!audio) {
@@ -91,7 +123,6 @@ function prepare() {
   if (audio.state === 'suspended') audio.resume().catch(() => {})
 }
 function unlock() {
-  interacted = true
   prepare()
   if (score.paused) syncScore()
 }
@@ -100,6 +131,8 @@ document.addEventListener('keydown', unlock, true)
 function display() {
   control.title = muted ? 'Unmute all audio' : 'Mute all audio'
   control.setAttribute('aria-pressed', String(muted))
+  if (muteLabel) muteLabel.textContent = muted ? 'Unmute' : 'Mute'
+  document.body.classList.toggle('silent', muted)
   for (const [input, value] of [
     [slider, volume],
     [musicSlider, musicVolume],
@@ -125,6 +158,9 @@ function setLevel() {
 }
 control.onclick = () => {
   muted = !muted
+  try {
+    localStorage.setItem('spacetime.muted', String(muted))
+  } catch {}
   setLevel()
   if (!muted) dropParticle(true)
 }

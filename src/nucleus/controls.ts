@@ -2,24 +2,27 @@ import { experimentId } from './tracks'
 import type { EventRow, Outcome } from './boom'
 import type { Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
-import { formula } from '@render/nucleus'
 import type { Progress } from './campaign'
 import type { Actor } from './inspection'
 import type { makePalette } from './palette'
 import type { Experiment, Collection, Change } from './scopes'
-import { isExperiment, levels, mainCount, type Level } from './levels'
+import { isExperiment, nextLabel, type Level } from './levels'
 import { discoveryCount } from './discoveries'
 import { $, element } from './dom'
-import { children } from './experiments'
 
 interface Objective {
   level: Level
   state: Progress
   proof: Experiment
-  reading: { row: EventRow; outcomes: Outcome[]; running: boolean } | null
+  reading: {
+    row: EventRow
+    outcomes: Outcome[]
+    running: boolean
+    laws: { active: boolean } | null
+  } | null
 }
 
-function syncObjective({ level, state, proof, reading }: Objective) {
+function syncObjective({ level, proof, reading }: Objective) {
   const frame = proof.current()
   const annihilation = frame.kind === 'id'
   const collecting = annihilation && reading?.row.annihilated && !reading.running
@@ -27,16 +30,14 @@ function syncObjective({ level, state, proof, reading }: Objective) {
   $('eventTarget').hidden = !pending
   $('goal').dataset.event = String(pending)
   $('targetLabel').textContent = level.workshop
-    ? 'Model'
-    : state.solved
-      ? 'Complete'
-      : collecting
-        ? 'Extract'
-        : frame.kind === 'cd'
-          ? frame.openEnded
-            ? 'Nucleus'
-            : 'Satellite'
-          : 'Target'
+    ? 'Target'
+    : collecting
+      ? 'Extract'
+      : frame.kind === 'cd'
+        ? frame.openEnded
+          ? 'Nucleus'
+          : 'Satellite'
+        : 'Target'
 }
 interface InventoryView extends Objective {
   inventory: Collection
@@ -52,12 +53,15 @@ export function renderInventory(view: InventoryView, change?: Change) {
   const fr = proof.current()
   const active = fr.goal || fr.target
   const target = element('button', null, 'tile')
+  target.dataset.reticle = 'goal'
   target.dataset.key = active
   const kind = fr.kind === 'cd' ? (fr.openEnded ? 'Nucleus' : 'Satellite') : 'Target'
-  target.setAttribute('aria-label', kind + ' ' + particleName(active) + ' · ' + formula(active))
+  target.setAttribute('aria-label', kind + ' ' + particleName(active))
+  const preview = palette.icon(active)
+  preview.setAttribute('aria-hidden', 'true')
+  target.append(preview)
   bindTile(target, active, true)
   $('target').replaceChildren(target)
-  const references: { f: Formula; slot: HTMLElement }[] = [{ f: active, slot: target }]
   $('targetName').textContent = particleName(active)
   $('goal').dataset.kind = fr.kind
   syncObjective(view)
@@ -66,7 +70,10 @@ export function renderInventory(view: InventoryView, change?: Change) {
   function reference(key: Formula, relation: string, id?: number) {
     const row =
       id == null ? element('div', null, 'parentGoal') : element('button', null, 'parentGoal')
-    if (id != null) row.onclick = () => view.visit(id)
+    if (id != null) {
+      row.dataset.reticle = ''
+      row.onclick = () => view.visit(id)
+    }
     const icon = palette.icon(key)
     icon.setAttribute('aria-hidden', 'true')
     icon.className = 'reference'
@@ -96,7 +103,7 @@ export function renderInventory(view: InventoryView, change?: Change) {
           : '↑ Earlier'
     reference(key, label, ancestor.id)
   }
-  for (const child of children(proof)) {
+  for (const child of proof.children()) {
     const label = '↓ ' + experimentId(child.id)
     reference(
       (child.end !== null && child.result?.f) || child.goal || child.target,
@@ -105,7 +112,6 @@ export function renderInventory(view: InventoryView, change?: Change) {
     )
   }
   stack.hidden = !stack.childElementCount
-  return references
 }
 
 interface Controls extends Objective {
@@ -116,49 +122,79 @@ interface Controls extends Objective {
   look: boolean
   play: boolean
   busy: boolean
+  standalone: boolean
 }
+
+const run = $('run')
+const label = run.querySelector('span')!
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+// Move only the face of the switch. Its hit area stays fixed.
+run.onpointermove = (event) => {
+  if (reduced.matches || run.disabled) return
+  const box = run.getBoundingClientRect()
+  const x = (event.clientX - box.left - box.width / 2) * 0.045
+  const y = (event.clientY - box.top - box.height / 2) * 0.1
+  label.style.translate = x + 'px ' + y + 'px'
+}
+run.onpointerleave = () => label.style.removeProperty('translate')
+
 export function renderControls(view: Controls) {
   const { level, state, reading, index, staged, build, drag, look, play, busy } = view
   const freeze = busy || build,
     inChamber = !build && !look && !reading && !play
-  $('actions').hidden = look || build
-  $('buildActions').hidden = !build
-  $('inspect').hidden = !look
-  $('goal').hidden = level.analysis
-  $('clock').hidden = !isExperiment(level) || state.solved
+  const experiment = isExperiment(level) && !view.standalone
+  const done = state.solved
+  document.body.classList.toggle('finished', done)
+  document.body.classList.toggle('examining', look || !!reading)
+  $('back').hidden = !look
+  $('homeLink').hidden = look || (build && !level.workshop)
+  $('hint').disabled = busy || drag
+  $('goal').hidden = view.standalone || done
+  $('quest').hidden = view.standalone || done || (build && !level.workshop)
+  $('quest').textContent =
+    level.control === 'beam'
+      ? state.drafted
+        ? 'Recover Rho unchanged.'
+        : 'Draft Delta in Synth.'
+      : level.quest
   syncObjective(view)
   document.body.classList.toggle('derivation', level.virtuals && !build && !reading && !look)
-  $('creator').hidden = !inChamber || state.solved || !level.virtuals
+  const creator = $('creator')
+  creator.hidden = false
+  creator.setAttribute('aria-pressed', String(build))
+  const canOpenSynth = !done && inChamber
+  creator.disabled = level.workshop || busy || drag || (!build && !canOpenSynth)
+  creator.setAttribute('aria-label', build ? 'Close Synth' : 'Open Synth')
+  creator.setAttribute('aria-expanded', String(build))
   $('targetStack').inert = !inChamber || drag
   $('targetStack').classList.toggle('inactive', !inChamber)
-  $('goal').classList.toggle('done', state.solved)
   $('book').title = discoveryCount()
-  $('levels').title =
-    'Chapter ' + level.chapter + ' · ' + (level.ref ? 'Deriv ' + level.ref : level.title)
+  $('levels').title = view.standalone
+    ? 'Experiments'
+    : 'Chapter ' + level.chapter + ' · ' + level.title
   $('menu').disabled = $('guide').disabled = busy || drag
-  $('book').disabled = freeze || drag
+  $('catalog').disabled = $('book').disabled = (freeze && !done) || drag
   $('levels').disabled = $('restart').disabled = busy || drag || look
-  $('run').hidden = play || !!reading || state.solved
-  const virtual = !staged.length && level.virtuals && !level.workshop
-  $('run').disabled = !inChamber || (!staged.length && !virtual)
-  $('run').title = virtual ? 'Run empty to open an experiment in BOOM.' : ''
-  $('next').hidden = !state.solved || freeze
-  $('next').textContent =
-    index === mainCount - 1 || index >= mainCount
-      ? 'Experiments'
-      : levels[index + 1]?.chapter !== level.chapter
-        ? 'Begin Chapter ' + levels[index + 1].chapter
-        : level.workshop
-          ? 'Next model'
-          : level.analysis
-            ? 'Next'
-            : 'Next experiment'
-  $('undo').hidden = freeze || state.solved || !!reading || !!staged.length || !state.steps.length
+  $('restart').hidden = view.standalone
+  // Keep both faces mounted. Leave BOOM works as soon as the detector opens.
+  const exit = $('exit')
+  $('ignition').hidden = !experiment || build || done
+  run.inert = !!reading
+  exit.inert = !reading
+  exit.disabled = !reading || look || drag
+  const virtual = !staged.length && level.virtuals
+  run.disabled =
+    !experiment || done || !!state.recovered || !inChamber || drag || (!staged.length && !virtual)
+  run.title = virtual ? 'Run empty to open an experiment in BOOM.' : 'Run experiment · Space'
+  if (run.disabled) label.style.removeProperty('translate')
+  const next = nextLabel(index)
+  $('advance').setAttribute('aria-label', next)
+  $('advance').firstChild!.textContent = next === 'Experiments' ? next : 'Next'
   $('clear').hidden = !inChamber || state.solved || !staged.length
-  $('exit').hidden = !reading || freeze
+  $('clear').disabled = busy || drag
   const empty = reading && !freeze && !reading.outcomes.length
   $('warning').hidden = !empty
-  $('exit').classList.toggle('primary', !!empty)
+  exit.classList.toggle('primary', !!empty)
   if (empty && reading) {
     const { reason, limit } = reading.row
     $('warningTitle').textContent = limit ? 'Particle limit' : 'No reaction'
@@ -184,12 +220,14 @@ export function renderControls(view: Controls) {
       ? 'Synth. Drag to connect particles. Right-click a pair to change its form.'
       : look
         ? 'Inspect particle. Click outside the particle or zoom all the way out to return.'
-        : reading?.row.annihilated
-          ? 'Annihilation. Select the particle in the middle to inspect it.'
-          : reading
-            ? empty
-              ? 'Collision event with no new particles. Drag to rotate.'
-              : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
-            : 'Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom.',
+        : reading?.laws?.active
+          ? 'Singularity. Drag to rotate. Click or scroll in on a star to inspect a theorem.'
+          : reading?.row.annihilated
+            ? 'Annihilation. Select the particle in the middle to inspect it.'
+            : reading
+              ? empty
+                ? 'Collision event with no new particles. Drag to rotate.'
+                : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
+              : 'Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom.',
   )
 }

@@ -32,13 +32,7 @@ export function transfers(fx: WorkbenchTextures) {
     delay: number
     start: number | null
   }[] = []
-  const references: (PlacedModel & { slot: Element })[] = []
   let held: Dragged | null = null
-  function referencesFor(list: { f: string; slot: Element }[]) {
-    for (const item of references) item.model.dispose()
-    references.length = 0
-    for (const { f, slot } of list) references.push({ ...createModelView(world, fx, f), slot })
-  }
   function grab(f: string, virtual = false) {
     release()
     held = { ...createModelView(world, fx, f), trail: trail(f), last: 0 }
@@ -94,7 +88,6 @@ export function transfers(fx: WorkbenchTextures) {
   }
   function dispose() {
     clear()
-    referencesFor([])
     sparks.dispose()
   }
   function fly(f: string, from: Point, to: Point, ms: number, delay: number) {
@@ -108,23 +101,6 @@ export function transfers(fx: WorkbenchTextures) {
     time: number,
   ) {
     const t = time * 0.001
-    for (const [i, p] of references.entries()) {
-      const r = p.slot.getBoundingClientRect()
-      const visible = r.width > 0 && r.bottom < h - 40
-      p.model.root.visible = visible
-      if (visible)
-        placeModel(
-          p,
-          eye,
-          w,
-          h,
-          r.x + r.width * 0.5,
-          r.y + r.height * 0.5,
-          r.width * (i ? 0.345 : 0.38),
-          0.75,
-          t,
-        )
-    }
     if (held?.r) {
       if (held.target) {
         const { target } = held
@@ -178,7 +154,7 @@ export function transfers(fx: WorkbenchTextures) {
     }
     if (reduced.matches) sparks.clear()
     const glowing = sparks.draw(eye, w, h, time)
-    if (!glowing && !references.length && !held?.r && !paths.length && !snaps.length) return false
+    if (!glowing && !held?.r && !paths.length && !snaps.length) return false
     const mask = eye.layers.mask
     const autoClear = renderer.autoClear
     eye.layers.set(1)
@@ -201,7 +177,6 @@ export function transfers(fx: WorkbenchTextures) {
     clear,
     fly,
     draw,
-    referencesFor,
     dispose,
   }
 }

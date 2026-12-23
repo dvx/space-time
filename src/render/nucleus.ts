@@ -3,7 +3,6 @@ import type { assets } from './orbits'
 import * as T from 'three'
 import { plasma } from './plasma'
 import { spirit } from './spirit'
-import { parts, top } from '@logic/formula'
 
 const colors: Record<string, number> = {
   A: 0xff2918,
@@ -13,16 +12,6 @@ const colors: Record<string, number> = {
   E: 0x19ffac,
 }
 Object.assign(colors, { P: colors.A, Q: colors.B, R: colors.E, S: colors.D, T: colors.C })
-const symbols: Record<string, string> = { '&': '∧', '|': '∨', '>': '→' }
-export function formula(key: string): string {
-  const op = top(key) ?? ''
-  if (key.length === 1) return key
-  const label = (f: string): string => (symbols[top(f) ?? ''] ? '(' + formula(f) + ')' : formula(f))
-  if (op === '~') return '¬' + label(key.slice(0, -1))
-  return parts(key)
-    .map(label)
-    .join(' ' + symbols[op] + ' ')
-}
 
 const ease = (t: number) => {
   t = Math.min(1, Math.max(0, t))
@@ -61,6 +50,7 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
   root.name = 'Nucleus ' + key
   const shape = layout(key),
     radius = shape.r
+  const cloud = wildcardPath === undefined ? null : spirit(tex.aura)
   const fit = [0.138, 0.202, 0.315, 0.366][Math.min(shape.levels, 3)]
   const variants: { shut: T.Group; open: T.Group; scale: number; depth: number }[] = [],
     regions: ParticleRegion[] = []
@@ -120,10 +110,9 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
     render(open, n, depth, path)
   }
   function render(g: T.Group, n: Shape, depth: number, path = '') {
-    if (path === wildcardPath) {
-      const wildcard = spirit(tex.aura)
-      wildcard.scale.setScalar(n.r * 2)
-      g.add(wildcard)
+    if (cloud && path === wildcardPath) {
+      cloud.scale.setScalar(n.r * 2)
+      g.add(cloud)
       regions.push({ g, r: n.r, key: '', path })
       return
     }
@@ -168,20 +157,48 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
     }
     return true
   }
+  // Picking and targeting share the live, unfolded regions and their projections.
+  const projected = { x: 0, y: 0, radius: 0 }
+  function project({ g, r }: ParticleRegion, camera: T.Camera, w: number, h: number) {
+    if (!pickable(g)) return false
+    const scale = g.matrixWorld.getMaxScaleOnAxis()
+    if (scale < 0.000001) return false
+    v.setFromMatrixPosition(g.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+    if (v.z >= 0) return false
+    projected.radius = (scale * r * h * camera.projectionMatrix.elements[5]) / (-2 * v.z)
+    v.applyMatrix4(camera.projectionMatrix)
+    projected.x = ((1 + v.x) * w) / 2
+    projected.y = ((1 - v.y) * h) / 2
+    return true
+  }
+  function bounds(path: string, camera: T.Camera, w: number, h: number) {
+    // Include the satellite beyond its orbit and any visible inner layers.
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity
+    for (const part of regions) {
+      if (!part.path.startsWith(path) || !project(part, camera, w, h)) continue
+      const { x, y, radius } = projected
+      left = Math.min(left, x - radius)
+      right = Math.max(right, x + radius)
+      top = Math.min(top, y - radius)
+      bottom = Math.max(bottom, y + radius)
+    }
+    if (left === Infinity) return null
+    return {
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+      r: Math.max(right - left, bottom - top) / 2,
+    }
+  }
   function pickPart(x: number, y: number, camera: T.Camera, w: number, h: number, synth = false) {
     let best: PickedRegion | null = null,
       score = Infinity
     for (const part of regions) {
-      const { g, r, orbit } = part
-      if (!pickable(g)) continue
-      const scale = g.matrixWorld.getMaxScaleOnAxis()
-      if (scale < 0.000001) continue
-      v.setFromMatrixPosition(g.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
-      if (v.z >= 0) continue
-      const radius = (scale * r * h * camera.projectionMatrix.elements[5]) / (-2 * v.z)
-      v.applyMatrix4(camera.projectionMatrix)
-      const cx = ((1 + v.x) * w) / 2,
-        cy = ((1 - v.y) * h) / 2
+      if (!project(part, camera, w, h)) continue
+      const { orbit } = part
+      const { x: cx, y: cy, radius } = projected
       const distance = Math.hypot(x - cx, y - cy)
       // Expand Synth drop targets.
       const reach = synth ? Math.max(26, radius + 12) : radius + 6
@@ -234,10 +251,12 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
   }
   return {
     root,
+    cloud,
     radius,
     fit,
     offset,
     pickPart,
+    bounds,
     illuminate,
     region,
     positions,

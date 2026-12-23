@@ -1,23 +1,22 @@
 import { matter } from './matter'
 import { materialField } from './material-field'
-// The Synth has its own work surface. Parts and models use the same
-// geometry, materials and perspective camera as particle inspection.
+// The active model uses the same geometry and camera as particle inspection.
+// The drawer is a separate 2D drafting surface.
 import * as T from 'three'
 import type { ParticleModel, ParticleRegion } from '@render/nucleus'
 import { formula } from '@logic/verification'
 import { constituents, weight } from '@logic/formula'
-import { pos, spacing } from '@render/orbits'
-import { workbench, insideField, shelfCenter, type WorkbenchTextures } from './workbench'
+import { pos } from '@render/orbits'
+import { workbench, insideField, type ConsoleLayout, type WorkbenchTextures } from './workbench'
+import { carousel, type TraySection } from './carousel'
+import { localSamples, type Experiment } from './scopes'
+import { experimentId, trackColor } from './tracks'
 import type { FieldInput } from './field'
 import type { Level } from './levels'
+import type { makePalette } from './palette'
 import { createModelView, placeModel, type Point, type PlacedModel } from './model-view'
 import { formulaAt, replaceAt } from './model-edit'
 
-export interface TrayItem extends PlacedModel {
-  fromModel?: false
-  tool: boolean
-  hit: number
-}
 interface SelectedPart {
   fromModel: true
   path: string
@@ -28,14 +27,13 @@ interface SelectedPart {
   part: ParticleRegion | undefined
   editPath: string
 }
-export type HoveredItem = TrayItem | SelectedPart
-interface SavedItem {
+interface DrawerPart {
   fromModel?: false
   f: string
-  saved?: boolean
-  tool?: false
+  tool?: boolean
+  slot?: Point
 }
-export type SynthItem = HoveredItem | SavedItem
+export type SynthItem = SelectedPart | DrawerPart
 export interface SynthProposal {
   f?: string
   path?: string
@@ -50,18 +48,18 @@ export interface SynthProposal {
 }
 interface ConstructionOptions {
   level: Level
-  inventory: ReadonlyMap<string, { f: string }>
+  proof: Experiment
+  palette: ReturnType<typeof makePalette>
   fx: WorkbenchTextures
   material?: import('./boom').Material
-  allowed(f: string): boolean
   templates?: string[]
 }
 
 export function construction({
   level,
-  inventory,
+  proof,
+  palette,
   fx,
-  allowed,
   material,
   templates = [],
 }: ConstructionOptions) {
@@ -71,26 +69,24 @@ export function construction({
   const center = { x: 0, y: 0 }
   let bedRadius = 0
   const training = level.workshop
-  const initial = level.seed || ''
+  const initial = training ? level.seed || '' : ''
   let fieldRadius = 0
   const lesson = matter[level.control]
-  const rail = new Set(lesson?.shelf ?? level.atoms)
-  const tools = !lesson || lesson.invert ? ['~'] : []
+  const drawer = carousel(training)
+  const strip = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+  let lastStrip = -Infinity
+  let stripLayout: ConsoleLayout | undefined
+  let stripItems: typeof drawer.visible | undefined
   const links = lesson?.forms ?? '>&|'
   const history: { full: string; address: string }[] = []
   let full = '',
     address = '',
-    page = 0,
     born = 0,
-    per = 8,
     error = ''
   let draft: PlacedModel | null = null,
-    choices: TrayItem[] = [],
-    hot: HoveredItem | null = null
+    hot: SelectedPart | null = null
   let proposed: SynthProposal | null = null,
-    preview: PlacedModel | null = null,
-    first = -1,
-    last = -1
+    preview: PlacedModel | null = null
   let camera: T.PerspectiveCamera | undefined,
     width = 0,
     height = 0
@@ -104,21 +100,67 @@ export function construction({
   }
   const targetPosition = new T.Vector3()
   const key = () => full
-  const pages = () => Math.max(1, Math.ceil(rail.size / per))
   function problem(f: string) {
     if (typeof f !== 'string' || !f) return 'Start with a particle.'
-    if (f.length > 180 || weight(f) > 48) return 'This model is too large. Use a smaller part.'
+    if (f.length > 180 || weight(f) > 48) return 'This particle is too large. Use a smaller part.'
     if (/~{13}/.test(f)) return 'The Synth can hold 12 inversions around a particle.'
-    return formula(f) ? '' : 'This model is incomplete.'
+    return formula(f) ? '' : 'This particle is incomplete.'
   }
-  function addParts(f: string) {
-    if (!training && !rail.has(f) && !problem(f)) {
-      for (const part of constituents(f)) rail.add(part)
+  function setSaved(models: string[], reveal?: string) {
+    const sections: TraySection[] = []
+    const blocks = new Set(lesson?.shelf ?? level.atoms)
+    const current = proof.current()
+    const target = current.goal || current.target
+    // Whole formulas keep their provenance. Their proper subformulas are
+    // also available as loose parts, without becoming premises.
+    function addParts(f: string) {
+      for (const part of constituents(f)) if (part !== f) blocks.add(part)
     }
+    if (!training) {
+      for (const frame of proof.frames) {
+        const samples = new Set<string>()
+        for (const [id, sample] of localSamples(proof, frame)) {
+          if (current.samples.get(id) !== sample || problem(sample.f)) continue
+          samples.add(sample.f)
+          addParts(sample.f)
+        }
+        if (samples.size)
+          sections.push({
+            kind: 'experiment',
+            label: experimentId(frame.id),
+            color: trackColor(frame),
+            parts: [...samples],
+            virtual: frame.assumption?.f,
+          })
+      }
+      models = models.filter((f) => !problem(f))
+      for (const f of models) addParts(f)
+      if (level.control !== 'synth') addParts(target)
+    }
+    if (!lesson || lesson.invert) blocks.add('~')
+    sections.push({ kind: 'parts', label: '', parts: [...blocks] })
+    if (models.length) sections.push({ kind: 'saved', label: 'Saved', parts: models })
+    if (level.control !== 'synth' && !(training && full === target)) {
+      const label =
+        current.kind === 'cd'
+          ? current.openEnded
+            ? 'Nucleus'
+            : 'Satellite'
+          : current.kind === 'id'
+            ? 'Product'
+            : 'Target'
+      sections.push({
+        kind: 'target',
+        label,
+        parts: [target],
+        color: current.kind === 'normal' ? 'var(--amber)' : trackColor(current),
+      })
+    }
+    drawer.set(sections, reveal)
+    hot = null
   }
-  // The target is a reference. Only samples and saved models supply extra parts.
-  for (const p of inventory.values()) addParts(p.f)
-  for (const f of templates) addParts(f)
+  setSaved(templates)
+
   function cancelPreview() {
     preview?.model.dispose()
     preview = proposed = null
@@ -141,30 +183,34 @@ export function construction({
     error = f ? problem(f) : ''
     if (error) return false
     if (save && (f !== full || address !== path)) history.push({ full, address })
+    // Only a build lesson is solved by matching the draft itself.
+    const targetChanged = training && (full === level.goal) !== (f === level.goal)
     full = f
+    if (targetChanged) setSaved(templates)
     view(path)
     return true
   }
   function reset(save = false) {
     set(initial, save)
-    page = 0
-  }
-  function ready() {
-    return !!full && allowed(full)
+    drawer.reset()
   }
   function inField(x: number, y: number) {
     if (frame) return frame.accepts(x, y)
     return insideField(x, y, width, height, fieldRadius * 1.12)
+  }
+  function bounds(path: string) {
+    const shown = preview ?? draft
+    return camera && shown?.model.root.visible
+      ? shown.model.bounds(path, camera, width, height)
+      : null
   }
   // Each branch may be wrapped in inversions. Include them in its edit
   // address so a rearrangement can never strip the surrounding field.
   function parent(path: string) {
     return path.slice(0, -1).replace(/s+$/, '')
   }
-  function hover(x: number, y: number): HoveredItem | null {
+  function hover(x: number, y: number): SelectedPart | null {
     if (!camera) return null
-    const tray = choices.find((p) => p.hit && Math.hypot(x - p.x, y - p.y) < p.hit)
-    if (tray) return tray
     if (!draft || (frame && !frame.accepts(x, y))) return null
     const hit = draft.model.pickPart(x, y, camera, width, height, true)
     if (!hit && !inField(x, y)) return null
@@ -276,43 +322,27 @@ export function construction({
     item.model.rearrange(item.before, 1 - (1 - t) ** 3)
     if (t === 1) item.before = null
   }
-  function resetChoices(w: number) {
-    per = Math.min(9, Math.max(5, Math.floor((w - 240) / 100) - tools.length))
-    page = Math.max(0, Math.min(page, pages() - 1))
-    const start = page * per,
-      end = Math.min(start + per, rail.size)
-    if (first === start && last === end) return
-    first = start
-    last = end
-    const slice = [...rail].slice(first, last).concat(tools)
-    const visible = new Map(choices.map((p) => [p.f, p]))
-    choices = slice.map(
-      (f) =>
-        visible.get(f) || { ...createModelView(scene, fx, f), tool: tools.includes(f), hit: 0 },
-    )
-    for (const item of visible.values()) if (!slice.includes(item.f)) item.model.dispose()
-  }
   const local = new T.Vector3()
   function draw(
     eye: T.PerspectiveCamera,
-    w: number,
-    h: number,
+    layout: ConsoleLayout,
     az: number,
     now: number,
     mouse: Point,
     still: boolean,
-    showTray = true,
+    progress = 1,
   ) {
+    const { width: w, height: h } = layout
     camera = eye
     width = w
     height = h
-    resetChoices(w)
     const t = still ? 0 : now * 0.001
     const z = -pos(az, 0, local).applyMatrix4(eye.matrixWorldInverse).z
     const size = Math.min(h * 0.151, w * 0.113)
     bedRadius = size * 1.48
     signal.empty = (!draft && !preview) || !!proposed?.removed?.whole
-    const edit = frame?.draw(eye, w, h, size, z, t, signal.empty)
+    const reveal = T.MathUtils.smoothstep(progress, 0.6, 0.93)
+    const edit = frame?.draw(eye, w, h, size, z, t, signal.empty, reveal)
     const s = edit?.radius ?? size
     center.x = edit?.x ?? w / 2
     center.y = edit?.y ?? h * 0.391
@@ -323,7 +353,19 @@ export function construction({
     if (draft) {
       const u = still ? 1 : T.MathUtils.clamp((now - born) / 240, 0, 1)
       settlePair(draft, now, still)
-      placeModel(draft, eye, w, h, center.x, center.y, s * (1 - 0.15 * (1 - u) ** 3), z, t)
+      if (!proposed) draft.model.root.visible = reveal > 0
+      if (reveal)
+        placeModel(
+          draft,
+          eye,
+          w,
+          h,
+          center.x,
+          center.y,
+          s * reveal * (1 - 0.15 * (1 - u) ** 3),
+          z,
+          t,
+        )
     }
     // Keep the original targets in place until release. Focus the field
     // on the selected region without changing its size or hit geometry.
@@ -377,50 +419,64 @@ export function construction({
         signal.attachment = targetPosition.set(x, y, 0)
       } else if (!draft && !proposed.removed) signal.attachment = targetPosition.set(0, 0, 0)
     }
-    const step = Math.min(110, (w - 160) / (choices.length + 0.45), h * 0.14)
-    const gap = choices.length > tools.length && tools.length ? 0.42 : 0
-    const y = shelfCenter(h)
-    for (const [i, p] of choices.entries()) {
-      p.model.root.visible = showTray
-      if (!p.model.root.visible) {
-        p.hit = 0
-        continue
-      }
-      const dx = (i - (choices.length - 1) / 2 + (p.tool ? 0.5 : -0.5) * gap) * step
-      const angle = Math.atan2(dx * 2 * z, h * eye.projectionMatrix.elements[5] * 3.12)
-      const depth = -pos(az + angle, -spacing, local).applyMatrix4(eye.matrixWorldInverse).z
-      const r = Math.min(34, step * 0.305)
-      p.hit = Math.min(step * 0.495, r + 19)
-      const grow = Math.hypot(mouse.x - w / 2 - dx, mouse.y - y) < p.hit ? 1.18 : 1
-      placeModel(p, eye, w, h, w / 2 + dx, y, r * grow, depth, t)
-    }
+    drawer.draw(now, layout)
     hot = hover(mouse.x, mouse.y)
   }
   function dispose() {
+    strip.dispose()
+    palette.releaseTray()
     frame?.dispose()
     bench.dispose()
     cancelPreview()
     draft?.model.dispose()
-    for (const item of choices) item.model.dispose()
   }
   function render(
     renderer: T.WebGLRenderer,
     eye: T.PerspectiveCamera,
+    layout: ConsoleLayout,
     now: number,
     still: boolean,
     dragging: unknown,
+    progress = 1,
+    opening = true,
   ) {
     signal.dragging = !!dragging
     signal.valid = !!proposed && !proposed.error
     signal.invalid = !!proposed?.error
-    bench.draw(renderer, eye, width, height, bedRadius, signal, now, still, fieldRadius)
+    // The completion controls take the place of the guided lesson's parts.
+    const visible = training && full === level.goal ? undefined : drawer.visible
+    if (
+      drawer.turning ||
+      stripItems !== visible ||
+      layout !== stripLayout ||
+      (visible && now - lastStrip >= 1000 / 30)
+    ) {
+      palette.drawTray(renderer, strip, visible ?? [], layout, now)
+      stripItems = visible
+      stripLayout = layout
+      lastStrip = now
+    }
+    bench.draw(
+      renderer,
+      eye,
+      layout,
+      bedRadius,
+      signal,
+      now,
+      still,
+      fieldRadius,
+      progress,
+      opening,
+      strip.texture,
+      drawer,
+    )
   }
   return {
     draw,
     render,
+    bounds,
     hover,
     dispose,
-    ready,
     key,
     set,
     reset,
@@ -430,6 +486,11 @@ export function construction({
     cancelPreview,
     get changed() {
       return full !== initial || !!address
+    },
+    // Compare the entire draft, even when zoomed into a part. The drawer
+    // includes every reusable formula, independent of page or proof track ID.
+    get hasNewDraft() {
+      return !!full && !drawer.has(full)
     },
     get proposed() {
       return proposed
@@ -444,9 +505,6 @@ export function construction({
     link,
     form,
     pairAt,
-    get parent() {
-      return parent(address)
-    },
     up() {
       view(parent(address))
     },
@@ -460,27 +518,16 @@ export function construction({
         set(entry.full, false, entry.address)
       }
     },
-    turn(d: number) {
-      page = (page + pages() + d) % pages()
-      hot = null
-    },
+    drawer,
+    setSaved,
     get draft() {
       return draft
     },
     get hot() {
       return hot
     },
-    get visible() {
-      return choices
-    },
     get error() {
       return error
-    },
-    get page() {
-      return page + 1
-    },
-    get pages() {
-      return pages()
     },
     get canUndo() {
       return history.length > 0

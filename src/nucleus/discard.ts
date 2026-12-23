@@ -1,35 +1,25 @@
-import { $, element } from './dom'
+import { $ } from './dom'
 
-export function confirmDiscard(
-  modal: (title: string) => HTMLElement,
-  action: (label: string, run: () => void) => void,
-  onConfirm: () => void,
-) {
-  const dialog = $('dialog')
-  if (dialog.open) return
-  const body = modal('Discard changes?')
-  body.append(
-    element(
-      'p',
-      'Returning to the full BOOM display will discard this model. You can inspect the same run again.',
-      'eu-dialog-desc',
-    ),
-  )
-  dialog.setAttribute('aria-describedby', body.id)
+const warnings = {
+  chamber: { title: 'Clear chamber?', mark: '消去', cancel: 'Cancel', confirm: 'Clear' },
+  synth: { title: 'Discard draft?', mark: '破棄', cancel: 'Stay', confirm: 'Leave Synth' },
+  boom: { title: 'Discard draft?', mark: '破棄', cancel: 'Cancel', confirm: 'Discard' },
+}
 
-  function finish() {
-    dialog.removeEventListener('close', cancel)
-    dialog.removeAttribute('aria-describedby')
+export function confirmDiscard(kind: keyof typeof warnings, onConfirm: () => void) {
+  const dialog = $('clearDialog')
+  if (dialog.open || dialog.onclose) return
+  const { title, mark, cancel, confirm } = warnings[kind]
+  $('clearTitle').textContent = title
+  $('clearMark').textContent = mark
+  $('cancelClear').textContent = cancel
+  $('confirmClear').textContent = confirm
+
+  // Escape keeps the native dialog's previous return value unless we reset it.
+  dialog.returnValue = ''
+  dialog.onclose = () => {
+    dialog.onclose = null
+    if (dialog.returnValue === 'confirm') onConfirm()
   }
-  function cancel() {
-    if (!dialog.open) finish()
-  }
-  // Escape, Close and backdrop clicks share the native close event.
-  dialog.addEventListener('close', cancel)
-  action('Cancel', cancel)
-  action('Discard', () => {
-    finish()
-    onConfirm()
-  })
-  $('modalActions').querySelector('button')?.focus()
+  dialog.showModal()
 }

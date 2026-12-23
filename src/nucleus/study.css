@@ -131,7 +131,7 @@ button:disabled {
 #palette:empty {
   display: none;
 }
-.tile {
+#target .tile {
   position: relative;
   display: grid;
   place-items: center;
@@ -143,59 +143,18 @@ button:disabled {
   overflow: hidden;
   isolation: isolate;
 }
-.tile canvas {
+#target .tile canvas {
   display: block;
   position: absolute;
   width: 100%;
   height: 100%;
   inset: 0;
   object-fit: contain;
-  mix-blend-mode: screen;
   pointer-events: none;
 }
 #target .tile {
   background-color: #040d17ba;
   border: 1px solid var(--rim);
-}
-/* The EVA-UI name and Japanese annotation keep their original type styles. */
-#palette .tile {
-  width: 100%;
-  height: 43px;
-  flex: none;
-  grid-template-columns: 37px minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 0 11px 0 5px;
-  justify-items: start;
-  text-align: left;
-  background: #0c0809dc;
-  border: 1px solid #653c245f;
-  transition:
-    background-color 0.16s,
-    border-color 0.16s;
-}
-#palette .tile canvas {
-  position: static;
-  width: 37px;
-  height: 37px;
-}
-#palette .tile span {
-  pointer-events: none;
-}
-#palette .eu-check-label {
-  overflow: hidden;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  letter-spacing: 0.03em;
-}
-#palette .eu-check-jp {
-  justify-self: end;
-}
-#palette .tile.chosen {
-  background: #0a1c25ec;
-  border-color: #295465;
-}
-#palette .tile.chosen .eu-check-label {
-  color: #a6ebf7;
 }
 #palette .tile.new {
   animation: take 1.25s ease-out;
@@ -209,8 +168,6 @@ button:disabled {
 #palette .tile:disabled {
   cursor: default;
 }
-#rack.accept .tile,
-#palette .tile:hover:not(:disabled),
 #target .tile:hover:not(:disabled) {
   background-color: #0b1e2c;
   border-color: #35596a;
@@ -229,8 +186,6 @@ button:disabled {
   box-shadow: 0 -4px 20px #02071250;
 }
 #toolbar,
-#actions,
-#inspect,
 .dialogHead {
   display: flex;
   align-items: center;
@@ -306,18 +261,6 @@ button:disabled {
   opacity: 1;
   cursor: default;
 }
-#goal.done #targetLabel {
-  color: var(--green);
-}
-#actions,
-#inspect {
-  flex: 1;
-  gap: 10px;
-  min-width: 0;
-}
-#actions {
-  justify-content: flex-end;
-}
 #notice,
 #completion {
   position: absolute;
@@ -339,14 +282,8 @@ button:disabled {
   color: var(--green);
   border-color: var(--green);
 }
-#phasePanel:not([hidden]) ~ #completion {
+body.examining #completion {
   visibility: hidden;
-}
-#completion .eu-toast-msg {
-  color: inherit;
-  font-size: 18px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 #clock {
   width: 56px;
@@ -381,7 +318,6 @@ button:disabled {
   color: var(--muted);
   font: 400 13px Share;
 }
-#deck button.primary,
 #dialog #modalActions button {
   display: inline-flex;
   align-items: center;
@@ -396,28 +332,14 @@ button:disabled {
   font: 400 13px/1 Share;
   gap: 6px;
 }
-#deck button.primary:enabled:hover,
 #dialog #modalActions button:hover {
   background: #16697e;
-  color: white;
-}
-#deck button.primary:enabled {
-  border-color: #eb4576;
-  background: #66113777;
-  box-shadow: inset 0 0 10px #ed226930;
-  color: #ff93b5;
-}
-#deck button.primary:enabled:hover {
-  background: #90254d;
   color: white;
 }
 #run [lang='ja'] {
   font:
     800 10px/1 Shippori,
     serif;
-}
-#inspect {
-  justify-content: flex-end;
 }
 #deck #menu {
   width: 30px;
@@ -449,7 +371,7 @@ button:disabled {
   text-align: left;
 }
 #particleName {
-  font: 700 22px/1.1 Barlow;
+  font: 700 calc(22 * var(--ui))/1.1 Barlow;
   letter-spacing: 0.045em;
   text-shadow: 0 1px 5px #000;
 }
@@ -465,7 +387,7 @@ button:disabled {
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  font: 400 16px/1 Share;
+  font: 400 calc(16 * var(--ui))/1 Share;
   color: var(--sy-frame);
   opacity: 0.7;
 }
@@ -485,7 +407,7 @@ button:disabled {
 }
 #phasePanel .eu-sync-ro {
   align-items: flex-start;
-  padding: 0 0 12px 0.6%;
+  padding: 0 0 calc(12 * var(--ui)) 0.6%;
 }
 #phasePanel .eu-sync-cap {
   font-size: 19px;
@@ -533,14 +455,16 @@ button:disabled {
   pointer-events: auto;
 }
 #destination {
-  font: 16px/1 var(--eva-mono), monospace;
+  font:
+    calc(16 * var(--ui))/1 var(--eva-mono),
+    monospace;
   text-align: center;
   text-shadow: 0 1px 3px black;
 }
 #resultActions button {
-  font-size: 20px;
+  font-size: calc(20 * var(--ui));
   min-width: 138px;
-  padding: 14px 22px;
+  padding: calc(14 * var(--ui)) calc(22 * var(--ui));
   animation: reveal 0.2s ease-out;
 }
 #resultActions button:disabled {
@@ -553,26 +477,26 @@ button:disabled {
   left: 50%;
   translate: -50% 0;
   width: fit-content;
-  max-width: 560px;
+  max-width: calc(560 * var(--ui));
   pointer-events: none;
   animation: reveal 0.24s ease-out;
 }
 #warning .eu-alert-body {
-  padding: 13px 24px 15px 19px;
+  padding: calc(13 * var(--ui)) calc(24 * var(--ui)) calc(15 * var(--ui)) calc(19 * var(--ui));
 }
 #warning .eu-alert-head {
-  gap: 17px;
-  margin-bottom: 6px;
+  gap: calc(17 * var(--ui));
+  margin-bottom: calc(6 * var(--ui));
 }
 #warning .eu-alert-title {
-  font-size: 34px;
+  font-size: calc(34 * var(--ui));
   text-transform: uppercase;
 }
 #warning .eu-alert-jp {
-  font-size: 24px;
+  font-size: calc(24 * var(--ui));
 }
 #warning .eu-alert-desc {
-  font-size: 15px;
+  font-size: calc(15 * var(--ui));
   color: var(--eu-ink);
 }
 @keyframes reveal {
@@ -589,35 +513,6 @@ button:disabled {
   #warning {
     animation: none;
   }
-}
-#full {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  max-height: 18vh;
-  max-width: 80vw;
-  width: max-content;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  text-align: center;
-  color: #f0f6ff;
-  font:
-    400 17px/1.45 'DejaVu Sans',
-    Arial,
-    sans-serif;
-  padding: 6px 14px;
-  user-select: text;
-  background: #050f1ad9;
-  border-bottom: 1px solid var(--line);
-}
-/* Keep Check formula clear of the Synth shelf. */
-body.building #full {
-  bottom: calc(100% + 25vh);
-}
-#full i {
-  color: var(--gold);
-  font-style: normal;
 }
 body.carrying,
 body.carrying *,
@@ -714,13 +609,10 @@ body.carrying #chamber {
 .example canvas {
   height: 62px;
   width: 62px;
-  mix-blend-mode: screen;
 }
 @media (max-width: 1150px) {
   #toolbar,
-  #deck,
-  #actions,
-  #inspect {
+  #deck {
     gap: 6px;
   }
   #deck {
@@ -729,23 +621,6 @@ body.carrying #chamber {
   #deck button:not(.tile) {
     padding-inline: 5px;
   }
-}
-#full .details {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
-  color: var(--cyan);
-  font: 400 13px/1.25 Share;
-  margin-top: 5px;
-}
-#full .details canvas {
-  width: 31px;
-  height: 31px;
-  mix-blend-mode: screen;
-}
-#full .details .depends {
-  color: #ff92b9;
 }
 .example .relation {
   font: 18px/1.2 sans-serif;
@@ -806,7 +681,6 @@ body.carrying #chamber {
 .lawBanner canvas {
   width: 94px;
   height: 94px;
-  mix-blend-mode: screen;
 }
 .lawSub {
   color: var(--green);
@@ -855,28 +729,12 @@ body.carrying #chamber {
   display: flex;
   align-items: center;
 }
-#dialog .vChoices {
-  margin: 12px 0;
-}
-#dialog .vShape {
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  background: #020a11;
-  border: 1px solid var(--line);
-}
-#dialog .vChoices button:enabled:hover {
-  background: #112940;
-}
 #dialog .level small {
   white-space: normal;
   line-height: 1.06;
 }
 #dialog .level.lawRow small {
   white-space: nowrap;
-}
-#dialog .vChoices .vShape {
-  padding: 0;
 }
 #dialog .level .ref {
   font-size: 13px;
@@ -923,12 +781,6 @@ body.comparing #goal {
   background: #17404a;
 }
 
-#actions,
-#inspect {
-  border-left: 1px solid #26505d;
-  padding-left: 16px;
-}
-
 #targetName {
   grid-column: 1/-1;
   text-align: center;
@@ -936,9 +788,6 @@ body.comparing #goal {
   font: 700 14px/1 Barlow;
   letter-spacing: 0.035em;
   text-shadow: 0 1px 4px #000;
-}
-#goal.done #targetName {
-  color: var(--green);
 }
 #dialog .shellPairs {
   display: grid;
@@ -963,81 +812,6 @@ body.comparing #goal {
 .shellPairs .relation {
   color: #78c8d9;
 }
-#dialog .lawText .equivalences {
-  font:
-    400 16px/1.4 'DejaVu Sans',
-    sans-serif;
-  text-align: center;
-  color: #a9e6fc;
-  padding: 8px 0;
-}
-
-/* Retain native range semantics and the narrow EVA slider profile. */
-#gameMenu .audioMix {
-  display: grid;
-  grid-template-columns: max-content 94px 31px;
-  column-gap: 10px;
-  align-items: center;
-  padding: 3px 0 3px 12px;
-  margin: 3px 0;
-  border-block: 1px solid var(--rim);
-  font:
-    400 14px/1 Share,
-    monospace;
-  color: #afc2d0;
-}
-#deck #gameMenu #sound {
-  grid-column: 3;
-  grid-row: 1/3;
-  width: 31px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-}
-#sound[aria-pressed='false'] svg:last-child,
-#sound[aria-pressed='true'] svg:first-child {
-  display: none;
-}
-#deck #gameMenu #sound[aria-pressed='true'] {
-  color: var(--pink);
-}
-.audioMix:has(#sound[aria-pressed='true']) input {
-  opacity: 0.46;
-}
-#gameMenu .audioMix input {
-  appearance: none;
-  background: linear-gradient(90deg, var(--cyan) var(--fill), #223944 var(--fill)) center/100% 3px
-    no-repeat;
-  margin: 0;
-  padding: 0;
-  height: 28px;
-  width: 100%;
-  border: 0;
-  border-radius: 0;
-}
-#gameMenu .audioMix input::-webkit-slider-thumb {
-  appearance: none;
-  width: 9px;
-  height: 15px;
-  border: 1px solid var(--cyan);
-  background: #102931;
-  border-radius: 0;
-}
-#gameMenu .audioMix input::-moz-range-thumb {
-  width: 7px;
-  height: 13px;
-  border: 1px solid var(--cyan);
-  background: #102931;
-  border-radius: 0;
-}
-#gameMenu .audioMix input:is(:hover, :focus-visible)::-webkit-slider-thumb {
-  background: var(--cyan);
-}
-#gameMenu .audioMix input:is(:hover, :focus-visible)::-moz-range-thumb {
-  background: var(--cyan);
-}
-
 #dialog .musicCredit {
   border-top: 1px solid var(--line);
   padding-top: 12px;

@@ -22,27 +22,31 @@
   grid-column: 1/-1;
   display: flex;
   gap: 4px;
-}
-#targetStack {
   flex-direction: column;
   max-height: calc(100vh - 310px);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
 }
 .parentGoal {
+  /* Keep the expanding hover corners out of the stack's scroll bounds. */
+  overflow: clip;
+  flex: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
   background: #040d16a8;
   border-left: 1px solid #60778566;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--ui));
   padding: 1px;
   color: #b8cfdb;
-  font: 700 12px Barlow;
+  font: 700 calc(12 * var(--ui)) Barlow;
   opacity: 0.82;
 }
 .parentGoal .reference {
-  width: 38px;
-  height: 38px;
+  width: calc(38 * var(--ui));
+  height: calc(38 * var(--ui));
   flex: none;
 }
 #goal #target .tile {
@@ -52,12 +56,12 @@
   background: #32516127;
 }
 .parentGoal {
-  background: linear-gradient(90deg, transparent 37px, #040d16b5 43px);
+  background: linear-gradient(90deg, transparent calc(37 * var(--ui)), #040d16b5 calc(43 * var(--ui)));
 }
 .parentGoal small {
   color: #9aa8b6;
   display: block;
-  font: 11px/1 Share;
+  font: calc(11 * var(--ui))/1 Share;
   text-transform: uppercase;
 }
 #aim {
@@ -74,24 +78,16 @@
   padding: 3px 8px;
   background: #0518169c;
 }
-#buildActions {
-  display: flex;
-  flex: 1;
-  justify-content: end;
-  gap: 10px;
-}
-
 #builder {
   pointer-events: none;
   position: fixed;
-  inset: 0 0 46px;
+  inset: 0 0 var(--deck-height);
   text-align: center;
 }
 #draftName,
 #chooseShape,
 #draftTools,
-#partName,
-#trayPages {
+#partName {
   position: absolute;
   left: 50%;
   translate: -50% -50%;
@@ -114,12 +110,7 @@
   text-shadow: 0 1px 3px black;
   translate: -50% 0;
 }
-#trayPages {
-  top: 87vh;
-  background: #04080cdb;
-  color: #b5c0c7;
-  font: 13px Share;
-}
+
 #draftTools {
   top: max(9vh, 60px);
 }
@@ -245,78 +236,9 @@ body.comparing #lesson {
   top: 18vh;
   font-size: 14px;
 }
-#trayLabels span {
-  position: absolute;
-  text-align: center;
-  translate: -50%;
-  font: 14px Share;
-  color: #c6d2da;
-  text-shadow: 0 1px 5px #000;
-  max-width: 89px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#trayLabels .pointed {
-  color: var(--green);
-  max-width: none;
-  background: #05111ae8;
-  z-index: 1;
-}
-#trayPages {
-  top: 86vh;
-}
-#builder #modelLibrary {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  width: clamp(180px, 15vw, 215px);
-  pointer-events: auto;
-  text-align: left;
-}
-#modelLibrary h3 {
-  font: 700 14px Barlow;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin: 0 0 5px;
-  color: var(--green);
-}
-#models {
-  overflow: auto;
-  max-height: 32vh;
-  scrollbar-width: thin;
-}
-.modelRow {
-  display: flex;
-  gap: 2px;
-  margin-bottom: 2px;
-}
-#builder .modelRow button {
-  color: #cadddf;
-  background: #07121ce8;
-  border-color: #1a3345;
-  text-align: left;
-  font-size: 14px;
-  padding: 6px 9px;
-}
-#builder .modelRow button:first-child {
-  flex: 1;
-}
-#builder .modelRow button:hover {
-  color: var(--green);
-  border-color: currentColor;
-}
 body.building #rack {
   display: flex;
   max-height: 30vh;
-}
-#builder #modelLibrary {
-  top: min(var(--rack-bottom, 16px), calc(30vh + 30px));
-}
-#deck #creator {
-  color: #93dac8;
-  border: 1px solid #21483d;
-  padding: 0 12px;
 }
 #dialog .chapterHeading {
   font: 700 18px Barlow;
@@ -354,9 +276,6 @@ body.building #rack {
 #deck button:not(.tile) {
   font-size: 14px;
 }
-#builder.pointing #trayLabels {
-  visibility: hidden;
-}
 #lesson.onDetector[data-side='modes'] {
   left: 16px;
   translate: none;
@@ -383,28 +302,6 @@ body.building #rack {
   font-size: 15px;
   width: max-content;
   max-width: 48vw;
-}
-#builder #trayLabels span {
-  pointer-events: auto;
-  cursor: grab;
-  padding: 4px 6px;
-  max-width: 100px;
-}
-#builder #trayLabels span[data-tool] {
-  color: #a6d9ee;
-}
-#builder #trayLabels span[data-tool='~'] {
-  color: #ffbf5a;
-}
-#builder #trayLabels .pointed {
-  color: #85ffd3;
-}
-#builder #trayLabels span:hover {
-  text-shadow: 0 0 7px currentColor;
-}
-#builder #trayLabels span[data-active] {
-  color: var(--green);
-  border-bottom: 1px solid currentColor;
 }
 #builder #draftTools button {
   background: #030a10c9;
@@ -460,9 +357,6 @@ body.building #rack {
   top: 60px;
   left: 50%;
   translate: -50% 0;
-}
-#builder.pointing #trayLabels {
-  pointer-events: none;
 }
 
 #lesson[data-side='confirm'] {
@@ -525,57 +419,15 @@ body.building #rack {
   font: 16px Share;
   color: #9ed5cc;
 }
-#builder #trayLabels span {
-  padding: 5px 4px;
-  color: #d0e2e0;
-}
-#builder #trayLabels span[data-tool='~'] {
-  color: #ffd171;
-}
-#builder #trayPages {
-  top: calc(75% - 24px);
-  left: auto;
-  right: 16px;
-  translate: 0 -50%;
-}
 body.building #deck {
   background: #090909;
   border-top-color: #292929;
   box-shadow: none;
   --cyan: #e6a567;
 }
-#deck #buildActions :is(#editUndo, #editClear) {
-  border: 1px solid #414141;
-  color: #d6d2cd;
-  padding-inline: 12px;
-}
-#deck #buildActions button:disabled {
-  opacity: 0.45;
-}
-#deck #buildActions :is(#editUndo, #editClear):hover:enabled,
-body.building #deck #toolbar button:enabled:hover {
-  background: #242424;
-}
-#deck #buildActions #editClear {
-  margin-right: 6px;
-}
-#builder #modelLibrary {
-  padding: 7px 8px;
-  background: #04090bcc;
-  border-left: 1px solid #335258;
-}
 body.building #notice {
   top: auto;
   bottom: 8vh;
-}
-#deck #buildActions #saveModel {
-  min-width: 92px;
-}
-#deck #buildActions.practice :is(#saveModel, #commitTarget) {
-  min-width: 146px;
-}
-#deck #buildActions #draftFormula {
-  min-width: 120px;
 }
 #builder[inert] {
   pointer-events: none;
@@ -588,9 +440,6 @@ body:has(#builder[inert]) #deck {
 }
 #builder:has(#wholeModel:not([hidden])):has(#partName:not(:empty)) #chooseShape {
   display: none;
-}
-#builder #modelLibrary button:first-child {
-  cursor: grab;
 }
 
 /* The explosion denotes the event. The smaller sample is its product. */
@@ -726,29 +575,29 @@ summary .annihilationIcon {
 #formCue span {
   display: block;
   color: #9cafb0;
-  font-size: 13px;
-  margin-top: 3px;
+  font-size: calc(13 * var(--ui));
+  margin-top: calc(3 * var(--ui));
 }
 #builder #arrange {
   pointer-events: auto;
   outline: 0;
   z-index: 3;
-  padding: 5px 0 6px;
+  padding: calc(5 * var(--ui)) 0 calc(6 * var(--ui));
   background: linear-gradient(90deg, #050a0de6, #050a0dc4 74%, transparent);
   border-left: 1px solid #7c9e9a52;
 }
 #arrangePair {
   color: #96aeaa;
-  font-size: 13px;
-  padding: 1px 26px 5px 13px;
+  font-size: calc(13 * var(--ui));
+  padding: 1px calc(26 * var(--ui)) calc(5 * var(--ui)) calc(13 * var(--ui));
 }
 #builder #arrangeChoices button {
   display: block;
   text-align: left;
   width: 100%;
-  min-width: 146px;
+  min-width: calc(146 * var(--ui));
   margin-left: -1px;
-  padding: 8px 24px 8px 13px;
+  padding: calc(8 * var(--ui)) calc(24 * var(--ui)) calc(8 * var(--ui)) calc(13 * var(--ui));
   color: #c2cfce;
   font: 400 15px/1.1 Share;
   letter-spacing: 0;
@@ -816,7 +665,4 @@ button.parentGoal:focus-visible {
   color: white;
   background-color: #0e212e;
   border-left-color: var(--cyan);
-}
-#targetStack .reference {
-  mix-blend-mode: screen;
 }

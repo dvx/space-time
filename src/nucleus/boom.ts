@@ -132,9 +132,6 @@ export function previewShape(o: Outcome) {
 
 export function materialShape(fork?: Material['fork']) {
   if (!fork) return { key: 'U', wildcardPath: '' }
-  return { key: pairedModel(fork, 'U'), wildcardPath: String(fork.side) }
-}
-
-export function pairedModel(fork: NonNullable<Material['fork']>, model: Formula) {
-  return (fork.side ? fork.base.f + model : model + fork.base.f) + '|'
+  const key = (fork.side ? fork.base.f + 'U' : 'U' + fork.base.f) + '|'
+  return { key, wildcardPath: String(fork.side) }
 }
