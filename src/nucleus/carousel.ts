@@ -7,7 +7,7 @@ export interface TraySection {
   label: string
   color?: string
   parts: string[]
-  virtual?: string
+  virtual?: Set<string>
 }
 
 export interface TrayItem {

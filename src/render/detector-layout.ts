@@ -16,6 +16,7 @@ export interface DetectorProduct {
   key: string
   parts?: string[]
   virtual?: boolean
+  destination?: string
   destinationColor?: string
 }
 export function endpoints({ key, parts: explicit }: DetectorProduct) {
@@ -23,14 +24,13 @@ export function endpoints({ key, parts: explicit }: DetectorProduct) {
   const children = key ? parts(positive(key)) : []
   return children.length === 2 ? children : [key]
 }
-export function planEvent(products: DetectorProduct[], solo: boolean, annihilated: boolean) {
+export function planEvent(outgoing: DetectorProduct[], solo: boolean) {
   const bearing =
     previousBearing === undefined
       ? rand() * TAU
       : (previousBearing + between(1.12, TAU - 1.12)) % TAU
   previousBearing = bearing
   // Reserve distinct endpoints for both arms of a product.
-  const outgoing = annihilated ? [] : products
   const constituents = outgoing.map(endpoints)
   const direction = sign()
   const gap = TAU / Math.max(outgoing.length, 1)

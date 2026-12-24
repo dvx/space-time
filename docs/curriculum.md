@@ -106,7 +106,32 @@ It is often useful to work backwards from the conclusion. We want Delta. Which o
 
 Pion requires Rho. We can obtain Rho by separating the Bond of Rho and Sigma. We now have the two samples with which we began Experiment 07.
 
-### 09. Virtual Delta
+### 09. The empty chamber
+
+Leave Rho in the collection and run the empty collider. Inspect the cloud in BOOM and click it again to open the Synth. Draft Delta, press **Synth** and select **Extract**. The new track represents an alternate universe where we also have Delta.
+
+On EXP-002 we can use Rho and Delta. Click **EXP-001** on the left. Which of the two samples can we use here? Revisit **EXP-002**, then switch back to **EXP-001**. This completes the navigation lesson.
+
+The extra sample represents an **assumption**. We can explore what would follow if we had Delta. Merely choosing to work on a different track establishes nothing about whether we have Delta on the original track.
+
+### 10. The control experiment
+
+> B → C, A ∧ B ⊢ C
+
+Our target is Sigma on the original track. We have Photon and Zeinnium. Open an alternate track with a virtual Delta and collide it with Photon. This yields Sigma. Switch back to the original track. Why can we still use Photon but not that sample of Sigma?
+
+The collision established C on the assumption B. We need C using only the original premises. Separate Zeinnium and recover Delta, then repeat the collision.
+
+```text
+1   B → C       Premise
+2   A ∧ B       Premise
+3   B           Conjunction elimination, 2
+4   C           Conditional elimination, 1, 3
+```
+
+Compare the two samples of Sigma. They have the same structure. Only the first depends on the virtual Delta. The second proof works anywhere we have the original premises, even if we perform both steps on the alternate track. We could also have started with the separation and solved the experiment directly.
+
+### 11. A message home
 
 > A ⊢ B → (A ∧ B)
 
@@ -131,7 +156,7 @@ In the collider, a subproof occupies a **virtual track**. Follow the proof above
 | --- | --- | --- |
 | 1 | Original | Leave the chamber empty. In BOOM, extract Delta from the branch marked **Resonance**. The new track has the original Rho and a temporary Delta. |
 | 2 | Virtual | Collide Rho and Delta. Extract their Bond. |
-| 3 | Virtual | Run the Bond alone. Extract the Resonance marked ↑ for the original track. Its nucleus is Delta and its satellite is the entire Bond. |
+| 3 | Virtual | Run the Bond alone. Click the wormhole in the center of BOOM or zoom in on it. Inspect the Resonance that appears. Its nucleus is Delta and its satellite is the entire Bond. Select **Extract ↑ EXP-001**. |
 
 Why must we run the Bond alone, having just extracted it? In run 2 we obtained it on the assumption that we had Delta. In run 3 we select it as the satellite of a Resonance whose nucleus is Delta. The Resonance goes back to the original track. Delta and the Bond remain on the virtual track.
 
@@ -141,7 +166,30 @@ Which of our two opening questions have we answered? To obtain the Bond from the
 
 Adapted from [*forall x: Calgary*, §17.4](https://forallx.openlogicproject.org/html/Ch17.html#S4).
 
-### 10. Echo symmetry (T1)
+### 12. Special delivery
+
+> B → (A ∧ B), B ⊢ A ∧ B
+
+We now have the Resonance from Experiment 11 and a sample of Delta on the original track. Collide them to release Zeinnium. Compare the result with the Bond we previously obtained on the assumption that we had Delta. What allowed us to apply modus ponens this time?
+
+### 13. The missing sample
+
+> A → B, B → C ⊢ A → C
+
+We have Pion and Photon. What could we produce if we had Rho? On a track with a virtual Rho, use Pion to obtain Delta and Photon to obtain Sigma. Both results depend on the assumption of Rho. The target throughout is the Resonance with Rho at the center and Sigma in orbit.
+
+```text
+1   A → B       Premise
+2   B → C       Premise
+3   │ A         Assumption
+4   │ B         Conditional elimination, 1, 3
+5   │ C         Conditional elimination, 2, 4
+6   A → C       Conditional introduction, 3–5
+```
+
+Run Sigma alone, inspect the wormhole and select **Extract ↑ EXP-001**. Compare the result with Experiment 10. There the conclusion we needed was C. Here it is A → C.
+
+### 14. Echo symmetry (T1)
 
 > ⊢ A → A
 
@@ -158,24 +206,24 @@ Since the sentence we wish to prove is a conditional, we can begin by assuming i
 Run the collider empty and extract Rho from the Resonance branch. On the virtual track, run Rho alone. Compare two of the results.
 
 - **Rho · Recirculation** gives us Rho on the track on which we assumed it.
-- **Gamma ↑** gives us A → A on the original track. Rho occupies both positions in Gamma.
+- Inspecting the central wormhole reveals **Gamma**. Rho occupies both positions in Gamma.
 
-Extract Gamma. The collider supplies the reiteration at line 2 when it constructs the conditional. We therefore need only two runs.
+Select **Extract ↑ EXP-001** to obtain A → A on the original track. The collider supplies the reiteration at line 2 when it constructs the conditional. We therefore need only two runs.
 
-Compare this proof with the preceding one. In Experiment 09 the conclusion still depended on the premise A. Here the only assumption has been discharged. A sentence for which there is a proof with no premises and no undischarged assumptions is called a **theorem**.
+Compare this proof with Experiment 11. There the conclusion still depended on the premise A. Here the only assumption has been discharged. A sentence for which there is a proof with no premises and no undischarged assumptions is called a **theorem**.
 
-It is worth putting the results of Experiments 02 and 10 side by side.
+It is worth putting the results of Experiments 02 and 14 side by side.
 
 | Experiment | Result | How to read it |
 | --- | --- | --- |
 | 02. Recirculation | A ⊢ A | Given A, we may infer A. |
-| 10. Echo symmetry | ⊢ A → A | We can prove ‘if A, then A’ without any premises. |
+| 14. Echo symmetry | ⊢ A → A | We can prove ‘if A, then A’ without any premises. |
 
 The first illustrates a rule of inference. The second establishes a theorem. Neither gives us a proof of A from no premises.
 
 See [*forall x*, Chapter 20, exercise A1](https://forallx.openlogicproject.org/html/Ch20.html#Sx1) and [*Logic 2010*, T1](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=39).
 
-### 11. Same shape
+### 15. Same shape
 
 > ⊢ (A ∧ B) → (A ∧ B)
 
@@ -185,7 +233,13 @@ This is an example of **uniform substitution**. Each occurrence of the same lett
 
 Run the collider empty and open the **Singularity**. Select Echo symmetry. The two clouds have the same shape. Select either one and construct the Bond of Rho and Delta in the Synth. Before returning to BOOM, predict what will occupy the other position. Inspect the completed Resonance and extract it.
 
-*Further exercise. The missing key.* Given (B → B) → C, obtain C. Which instance of Echo symmetry supplies the missing antecedent? Try the experiment a second time, proving that antecedent on a virtual track.
+An instance of a theorem needs no virtual sample. Even if we obtain it on an alternate track, it is available on the original track as well.
+
+### 0.B. The missing nucleus
+
+> (B → B) → C ⊢ C
+
+Which instance of Echo symmetry supplies the missing antecedent? Try the experiment a second time, proving that antecedent on a virtual track.
 
 ## Chapter 1. The parts of a sentence
 
@@ -392,7 +446,7 @@ Find a proof of each of the following. Where two different proofs are possible, 
 
 ## Notes on teaching the sequence
 
-This is a proposed order of experiments for Chapters 0–8. The notation and written proofs are for the people designing the lessons. Students should be able to solve the experiments by inspecting the particles and operating the collider. The questions suggest points for discussion during playtesting. They need no separate quiz screen.
+Chapter 0 is playable. Chapters 1–8 are proposals. The notation and written proofs are for the people designing the lessons. Students should be able to solve the experiments by inspecting the particles and operating the collider. The questions suggest points for discussion during playtesting. They need no separate quiz screen.
 
 ### The first session
 
@@ -400,11 +454,11 @@ Let the player fire the accelerator in the first minute. In Experiment 02 the ta
 
 Experiment 05 is the first problem to be attempted without directions. If a player stops after extracting one part, ask what remains in the collection. If necessary, draw attention to the two parts of the target. Keep the complete solution in optional help. Withdraw each hint as soon as the player carries out the relevant step.
 
-In Experiment 08, try interchanging the nucleus and satellite and changing the available samples accordingly. Can the player still identify the required input? In Experiment 09, keep the original collection visible and show where each result will go. Ask the player to predict what will be available on the original track after the return.
+In Experiment 08, try interchanging the nucleus and satellite and changing the available samples accordingly. Can the player still identify the required input? After Experiment 09, can the player switch tracks unaided? In Experiment 10, ask which Delta they used. Before the return in Experiment 11, ask which particle they expect to find on the original track.
 
 A useful way to check understanding of conditional proof is to ask a question away from the collider. Suppose I calculate what my train ticket would cost if I qualified for a student discount. What have I learned about the fare? What have I learned about whether I qualify?
 
-In Experiment 11, accept a fresh proof of the conditional as well as an application of Echo symmetry. In Chapter 3, offer a replay of the second argument with different particles after the player proves T4. This lets the player compare the longer proof with the newly available collision.
+In Experiment 15, accept a fresh proof of the conditional as well as an application of Echo symmetry. In Chapter 3, offer a replay of the second argument with different particles after the player proves T4. This lets the player compare the longer proof with the newly available collision.
 
 ### References and scope
 
@@ -417,6 +471,6 @@ Disjunctive syllogism and proof by cases are distinct rules. A direct proof by c
 ### Consequences for the game
 
 - The [previous campaign](previous-campaign.md) began with eight construction lessons. [Chapter 0](../src/nucleus/chapter-0.txt) now starts with a draft in 0.01, introduces a live sample in 0.02 and asks the player to construct Pion in 0.06. The original double inversion problem from First light moves to Chapter 4.
-- [Lesson prompts](tutorial.md) and [loading limits](../src/nucleus/study.ts) use assignment IDs and control identifiers. Titles can be translated freely. [The order of the levels](../src/nucleus/levels.ts) determines when several operations become available. Introduce a suggested assumption in Experiment 09 and teach the choice of an arbitrary assumption in Chapter 2. Other legitimate solutions should remain available.
-- [Recirculation](../src/nucleus/boom.ts) appears in [Discoveries](../src/nucleus/discoveries.ts) after the player recovers a sample unchanged. Chapter 0 awards one star, Echo symmetry, for completing 0.10. The [proof engine](../src/logic/theorems.ts) also supports T2–T4. Each additional reusable law needs a verified pattern. A law must be unavailable in the experiment in which it is first proved.
-- [Campaign progress](../src/nucleus/campaign.ts) is stored by assignment ID. The bonus opens after all eleven main assignments. When adding Chapter 1, keep that requirement local to Chapter 0.
+- [Lesson prompts](tutorial.md) and [loading limits](../src/nucleus/study.ts) use assignment IDs and control identifiers. Titles can be translated freely. [The order of the levels](../src/nucleus/levels.ts) determines when operations become available. Experiment 09 introduces Delta through the cloud. Experiment 11 offers the same assumption directly from the shape of the target. The player can choose other assumptions from Experiment 10 onward.
+- [Recirculation](../src/nucleus/boom.ts) appears in [Discoveries](../src/nucleus/discoveries.ts) after the player recovers a sample unchanged. Chapter 0 awards one star, Echo symmetry, for completing 0.14. The [proof engine](../src/logic/theorems.ts) also supports T2–T4. Each additional reusable law needs a verified pattern. A law must be unavailable in the experiment in which it is first proved.
+- [Campaign progress](../src/nucleus/campaign.ts) is stored by assignment ID. The bonus opens after all fifteen main assignments. When adding Chapter 1, keep that requirement local to Chapter 0.

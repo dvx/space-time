@@ -102,22 +102,83 @@ compare # Fuller
 
 === lesson_0_09 ===
 = entry
-virtual-sample # Voss
-watch-return # Fuller
+first-run # Voss
+getting-to-it # Fuller
+calibration # Voss
+faulty-injector # Voss
+twice # Fuller
+on-the-floor # Voss
 -> DONE
 
-= track_return
-release-question # Voss
-release-answer # Fuller
+= boom_ready
+three-years # Fuller
+wormhole # Fuller
+other-delta # Fuller
+six-years # Voss
+-> DONE
+
+= track_opened
+samples # Fuller
+virtual-particle # Fuller
+smash # Voss
 -> DONE
 
 === lesson_0_10 ===
+= entry
+control # Fuller
+-> DONE
+
+= virtual_sigma
+leave-everything # Fuller
+-> DONE
+
+= original_resumed
+repeat # Fuller
+blue-fellow # Voss
+-> DONE
+
+=== lesson_0_11 ===
+= bond_ready
+bond-found # Fuller
+information # Fuller
+-> DONE
+
+= wormhole_ready
+center # Voss
+-> DONE
+
+= wormhole_selected
+nucleus # Fuller
+satellite # Fuller
+-> DONE
+
+=== lesson_0_12 ===
+= entry
+delivery # Voss
+prediction # Fuller
+-> DONE
+
+= delivery_complete
+same-bond # Voss
+-> DONE
+
+=== lesson_0_13 ===
+= entry
+question # Fuller
+your-turn # Voss
+-> DONE
+
+=== lesson_0_14 ===
+= entry
+assume-rho # Fuller
+-> DONE
+
 = track_return
 empty-chamber # Voss
 supply-rho # Fuller
 -> DONE
 
-=== lesson_0_11 ===
+=== lesson_0_15 ===
 = entry
 generalize # Fuller
 -> DONE

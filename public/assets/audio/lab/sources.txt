@@ -76,6 +76,11 @@ spin-down.ogg
   Freesound: 94986, 667277, 774235, 454375, 816652
   Sci-Fi Sounds: impactMetal_002, engineCircular_000, spaceEngineLarge_004
 
+wormhole.ogg
+  Pixabay, "Chisper Teleport In Arrival" (Pixabay Content License)
+  https://pixabay.com/sound-effects/chisper-teleport-in-arrival-645300/
+  Full duration, unmodified.
+
 Freesound mechanical recordings, CC0 1.0
 LordForklift, Metal Slide 8
 https://freesound.org/people/LordForklift/sounds/448407/

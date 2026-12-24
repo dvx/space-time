@@ -8,8 +8,13 @@
 0.06 ;  ; A->B ;  ;  ; build-resonance ; A
 0.07 ; A, A->B ; B ;  ;  ; transfer ;
 0.08 ; A&C, A->B ; B ;  ;  ; hidden ;
-0.09 ; A ; B->(A&B) ;  ;  ; virtual ;
-0.10 ;  ; A->A ; t1 ;  ; echo ;
-0.11 ;  ; (A&B)->(A&B) ;  ; t1 ; same-shape ;
+# Alternate universes
+0.09 ; A ;  ;  ;  ; orientation ;
+0.10 ; B->C, A&B ; C ;  ;  ; control ;
+0.11 ; A ; B->(A&B) ;  ;  ; virtual ;
+0.12 ; B->(A&B), B ; A&B ;  ;  ; delivery ;
+0.13 ; A->B, B->C ; A->C ;  ;  ; missing-sample ;
+0.14 ;  ; A->A ; t1 ;  ; echo ;
+0.15 ;  ; (A&B)->(A&B) ;  ; t1 ; same-shape ;
 # Optional challenges
 0.B ; (B->B)->C ; C ;  ;  ; missing ;

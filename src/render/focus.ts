@@ -64,7 +64,14 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
   right.material.uniforms.digital = { value: 1 }
   signal.add(plane, left, right)
   let previous: string | undefined
-  return (z: number, world = room, camera = eye, virtual = false, compare = false) => {
+  return (
+    z: number,
+    world = room,
+    camera = eye,
+    virtual = false,
+    compare = false,
+    lens?: (renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) => void,
+  ) => {
     renderer.getDrawingBufferSize(size)
     const blur = T.MathUtils.smoothstep(z, 0, 0.82)
     const ratio = 1 + blur * 3.8
@@ -86,7 +93,8 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
       previous = id
       camera.layers.set(0)
       renderer.setRenderTarget(far)
-      renderer.render(world, camera)
+      if (lens) lens(renderer, world, camera, z)
+      else renderer.render(world, camera)
       if (spacing > 0.04) {
         const gain = 1 - 0.36 * T.MathUtils.smoothstep(z, 0, 0.4)
         samples.forEach((m, j) => (m.material.opacity = (gain * [1, 4, 6, 4, 1][j]) / 16))

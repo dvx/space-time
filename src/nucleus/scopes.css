@@ -1,68 +1,41 @@
-#goal[data-kind='cd'] #target .tile {
-  border-color: #a289d568;
-}
-#goal[data-kind='show'] #target .tile {
-  border-color: #7defcd80;
-}
-#goal[data-kind='id'] #target .tile {
-  border-color: #fc543d90;
-}
-#goal[data-kind='id'] #targetLabel {
-  color: #ff8370;
-}
-#goal[data-kind='cd'] #targetLabel {
-  color: #cfb3ff;
-  font-size: 12px;
-  letter-spacing: 0;
-}
-#goal[data-kind='show'] #targetLabel {
-  color: var(--green);
+/* The assignment stays on the original track even when viewing an alternate. */
+#goal.withTracks {
+  --accent: var(--original);
 }
 #targetStack {
   grid-column: 1/-1;
   display: flex;
-  gap: 4px;
+  gap: calc(4 * var(--ui));
   flex-direction: column;
-  max-height: calc(100vh - 310px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
+  margin-top: calc(8 * var(--ui));
 }
-.parentGoal {
-  /* Keep the expanding hover corners out of the stack's scroll bounds. */
-  overflow: clip;
-  flex: none;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  background: #040d16a8;
-  border-left: 1px solid #60778566;
+.trackReference {
   display: flex;
   align-items: center;
-  gap: calc(4 * var(--ui));
-  padding: 1px;
-  color: #b8cfdb;
-  font: 700 calc(12 * var(--ui)) Barlow;
-  opacity: 0.82;
+  gap: calc(5 * var(--ui));
+  padding: calc(3 * var(--ui)) 0;
+  color: var(--neutral);
+  font: 700 calc(15 * var(--ui))/1.1 var(--condensed);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px black;
 }
-.parentGoal .reference {
-  width: calc(38 * var(--ui));
-  height: calc(38 * var(--ui));
+.trackReference canvas {
+  width: calc(40 * var(--ui));
+  height: calc(40 * var(--ui));
   flex: none;
 }
-#goal #target .tile {
-  background: transparent;
-}
-#goal #target .tile:hover:enabled {
-  background: #32516127;
-}
-.parentGoal {
-  background: linear-gradient(90deg, transparent calc(37 * var(--ui)), #040d16b5 calc(43 * var(--ui)));
-}
-.parentGoal small {
-  color: #9aa8b6;
+.trackReference small {
+  color: var(--track-color);
   display: block;
-  font: calc(11 * var(--ui))/1 Share;
+  font: calc(13 * var(--ui))/1.35 var(--mono);
   text-transform: uppercase;
+}
+.routeHome {
+  display: block;
+  text-align: center;
+  font: calc(18 * var(--ui))/1.4 var(--mono);
+  color: var(--original);
+  text-shadow: 0 1px 4px #000;
 }
 #aim {
   position: absolute;
@@ -333,7 +306,6 @@ body:has(#builder[inert]) #deck {
   display: none;
 }
 
-/* The explosion denotes the event. The smaller sample is its product. */
 .annihilationIcon {
   display: inline-block;
   width: 16px;
@@ -347,68 +319,18 @@ body:has(#builder[inert]) #deck {
 }
 #eventTarget {
   grid-column: 1/-1;
-  grid-row: 2;
+  grid-row: 4;
   display: flex;
   align-items: center;
-  flex-direction: column;
-  color: #ff9074;
-  font: 700 14px/1 Barlow;
+  justify-content: center;
+  color: var(--track-color);
+  font: 700 calc(16 * var(--ui))/1 var(--condensed);
   letter-spacing: 0.035em;
-  gap: 9px;
   text-shadow: 0 1px 4px #000;
-}
-#eventTarget .annihilationIcon {
-  width: var(--target-size);
-  height: var(--target-size);
-  margin: 0;
-  mask-size: 67%;
-  background: linear-gradient(155deg, #ffca8e 10%, #ff8d5d 46%, #ff503c 85%);
-}
-#eventTarget .annihilationIcon {
-  filter: brightness(1.05);
-}
-#eventTarget {
-  filter: drop-shadow(0 0 9px #ff4a272e);
-}
-#goal[data-event='true'] #target {
-  grid-column: 1;
-  grid-row: 3;
-  width: 40px;
-}
-#goal[data-event='true'] #target .tile {
-  width: 40px;
-  height: 40px;
-  border-color: #9964534f;
-}
-#goal[data-event='true'] #targetName {
-  grid-column: 1/-1;
-  grid-row: 3;
-  justify-self: start;
-  text-align: left;
-  margin-left: 47px;
-  font-size: 13px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-#goal[data-event='true'] #targetName::before {
-  content: 'Product';
-  display: block;
-  color: #bd9e91;
-  text-transform: uppercase;
-  font: 11px/1.2 Share;
-  letter-spacing: 0.05em;
-  margin-bottom: 2px;
-}
-.parentGoal .annihilationIcon {
-  width: 25px;
-  height: 25px;
-  margin: 6px 7px;
-  color: #ff8767;
 }
 summary .annihilationIcon {
   color: #ff8767;
 }
-
 #builder #partName {
   pointer-events: none;
 }
@@ -497,38 +419,4 @@ summary .annihilationIcon {
   #builder #formCue {
     animation: none;
   }
-}
-
-/* Center the chamber instruments on the working orbit. */
-body.derivation #rack {
-  top: 50%;
-  translate: 0 -50%;
-}
-body.derivation #goal {
-  top: calc(50% - var(--target-size) / 2 - 20px);
-  right: max(16px, 11vw);
-}
-body.derivation #targetStack {
-  max-height: calc(50vh - 172px);
-}
-#targetStack.inactive {
-  pointer-events: none;
-}
-button.parentGoal {
-  width: 100%;
-  cursor: pointer;
-  text-align: left;
-}
-button.parentGoal.up {
-  justify-content: center;
-  min-height: 26px;
-  background: none;
-  border-left: none;
-}
-button.parentGoal:hover,
-button.parentGoal:focus-visible {
-  opacity: 1;
-  color: white;
-  background-color: #0e212e;
-  border-left-color: var(--cyan);
 }

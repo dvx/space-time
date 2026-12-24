@@ -31,7 +31,7 @@ import { zoomPlot } from '@ui/zoom-plot'
 import { campaign, completeLevel, persist, unlocks, gate, fresh, type Progress } from './campaign'
 import { construction, transfers, type SynthItem, type SynthProposal } from './construction'
 import { renderInventory, renderControls } from './controls'
-import { makeTracks, returnDuration, trackColor } from './tracks'
+import { makeTracks, trackColor } from './tracks'
 import { makeVictory } from './victory'
 import { clock } from './dial'
 import { discoveries, pendingDiscovery, rememberReaction } from './discoveries'
@@ -89,6 +89,7 @@ interface Reading {
   row: EventRow
   outcomes: Outcome[]
   selection?: { index: number; outcome: Outcome; hasNewDraft: boolean }
+  returning?: { outcome: Outcome; progress: number }
   t: number
   running: boolean
   yaw: number
@@ -149,11 +150,14 @@ const time = clock(),
 const dialog = $('dialog')
 const experimentMode = () =>
   actors.length === 1 ? 'solo' : actors.length === 2 ? 'collision' : null
-const busy = () => !!play || !!reading?.running || victory?.active
+let delivering = false
+const busy = () => !!play || !!reading?.running || !!reading?.returning || delivering || victory?.active
 const capacity = () => (level.control === 'beam' ? 1 : 2)
-const canAdd = () => isExperiment(level) && !state.solved && actors.length < capacity()
+const canAdd = () =>
+  isExperiment(level) && level.control !== 'orientation' && !state.solved && actors.length < capacity()
 const flight = 1.5,
-  spread = 2.08
+  spread = 2.08,
+  detectorMargin = 46
 const stagedByTrack = new Map<number, string[]>()
 let tracks: ReturnType<typeof makeTracks>,
   victory: ReturnType<typeof makeVictory>,
@@ -236,7 +240,7 @@ function placeCamera() {
 function spawn(id: string, angle: number): Actor {
   const key = formulaOf(id),
     node = inventory.get(id)
-  const ball = stagedParticle(key, fx, node?.rule === 'ass')
+  const ball = stagedParticle(key, fx, !!node?.deps.length)
   ball.position.copy(pos(angle))
   scene.add(ball)
   const item = { ball, key, id, node, angle, lane: 0, x: 0, y: 0, px: 0, visible: false, grow: 1 }
@@ -340,10 +344,13 @@ function drawProof(change?: Change) {
   renderInventory({ level, state, proof, reading, inventory, palette, bindTile, visit }, change)
   hoveredTrack = undefined
   cues.rings(proof.tracks.length === 1 && !state.solved)
-  const kind = [...proof.frames].reverse().find((s) => s.assumption)?.kind || 'normal'
+  const active = proof.current()
+  const kind = active.kind
+  const hue = trackColor(active)
+  document.body.style.setProperty('--track-color', hue)
   const complete = state.solved && isExperiment(level)
   $('completion').hidden = !complete
-  const shifting = vessel.setMode(complete ? 'complete' : kind, az, reduced.matches)
+  const shifting = vessel.setMode(complete ? 'complete' : kind, az, reduced.matches, hue)
   // Loading a level restores the lights without a track transition.
   if (shifting && change) sound(kind === 'normal' || change.closed ? 'spin-down' : 'spin-up')
   document.body.dataset.mode = kind
@@ -366,22 +373,23 @@ function record(step: Step, origin?: Point) {
     clearStage()
   }
   dismiss()
-  const returned = change.closed
   const shifting = drawProof(change)
-  if (objectivesMet()) finish(change)
+  if (change.closed && change.node) {
+    persist()
+    if (!objectivesMet()) restoreStage()
+    deliver(change, change.node)
+  } else if (objectivesMet()) finish(change)
   else {
-    if (returned && change.node) {
-      restoreStage()
-      notify(particleName(change.node.f) + ' returned to the parent track.')
-    }
     if (!shifting && !change.opened) sound('extract')
     if (!shifting && change.opened?.assumption) sound('contact')
     persist()
   }
   if (proof.tracks.length > 1 && !change.duplicate) face(trackAngle(proof.current()))
   controls()
-  animateChange(change, origin)
-  if (!state.solved) teach('move')
+  if (!change.closed && !state.solved) {
+    animateChange(change, origin)
+    teach('move')
+  }
   return true
 }
 
@@ -418,11 +426,15 @@ function visit(id: number) {
   transfer.clear()
   dismiss()
   hideNotice()
-  if (state.steps.at(-1)?.[0] === 'focus') state.steps.pop()
+  if (level.control !== 'orientation' && state.steps.at(-1)?.[0] === 'focus') state.steps.pop()
   state.steps.push(step)
   drawProof(change)
   restoreStage()
   face(trackAngle(next))
+  if (proof.complete()) {
+    finish()
+    return
+  }
   controls()
   persist()
   teach('focus', true)
@@ -556,7 +568,6 @@ function openLetter(done: () => void) {
   })
 }
 
-const transferDuration = 500
 function finish(change?: Change) {
   const discovery = pendingDiscovery(index)
   completeLevel(index)
@@ -581,7 +592,8 @@ function finish(change?: Change) {
     if (build?.firstPart) {
       $('completion').hidden = true
       dialogue('rho_placed', showChoices)
-    } else if (change?.closed) dialogue('track_return', showChoices)
+    } else if (level.control === 'delivery') dialogue('delivery_complete', showChoices)
+    else if (change?.closed) dialogue('track_return', showChoices)
     else showChoices()
   }
 
@@ -592,9 +604,11 @@ function finish(change?: Change) {
     victory.matchDraft(level.goal, build.draft, target && center(target), matched, done)
   } else if (change?.node) {
     const from = samplePosition(change.node)
-    const delay = change.closed ? returnDuration + transferDuration : 0
-    victory.play(level.goal, from, center($('target')), matched, done, delay)
-  } else done()
+    victory.play(level.goal, from, center($('target')), matched, done)
+  } else {
+    sound('contact')
+    done()
+  }
 }
 
 // Leave Replay and Next available while the new discovery can be opened from the rail.
@@ -755,11 +769,13 @@ function begin(
   look = inspection
   hideNotice()
   const outcome = reading?.selection?.outcome
-  $('collect').disabled = !outcome?.step
-  const destination = $('destination')
-  destination.hidden = !outcome?.destination
-  destination.textContent = outcome?.destination ? '↑ ' + outcome.destination : ''
-  destination.style.color = outcome?.destinationColor ?? ''
+  const button = $('collect')
+  button.disabled = !outcome?.step
+  const destination = outcome?.destination
+  if (destination) inspection.approach = { from: 0, elapsed: 0 }
+  button.textContent = destination
+    ? tutorialText('common', 'return-action', { destination })
+    : tutorialText('common', 'extract-action')
   dismiss()
   teach(reading ? 'result' : 'inspect', true)
   if (level.control === 'beam' && reading && item.key === 'A~~') dialogue('rho2')
@@ -852,7 +868,7 @@ function leave() {
   mouse.x = -1000
   canvas.style.cursor = 'grab'
   controls()
-  if (!suspended) teach(reading ? 'boom' : actors.length ? 'stage' : 'resume', true)
+  if (!suspended && !reading?.returning) teach(reading ? 'boom' : actors.length ? 'stage' : 'resume', true)
 }
 
 function depth(level: number) {
@@ -873,6 +889,7 @@ function depth(level: number) {
     look.returning = { start: look.z, angle: az, delta: wrap(look.item.angle - az) }
   }
   const inspectionChanged = !goal || !look.goal
+  if (look.approach) look.approach = { from: look.z, elapsed: 0 }
   look.goal = goal
   if (reading && inspectionChanged) controls()
   if (!goal) {
@@ -889,9 +906,18 @@ function focusFrame(now: number) {
   const dt = clamp(now - f.at, f.z === 0 ? 12 : 1, 95)
   f.at = now
   f.dt = Math.min(dt, 48) / 1000
-  const speed = f.goal === 0 ? 0.02 : 0.009
-  f.z = mix(f.z, f.goal, reduced.matches ? 1 : 1 - Math.exp(-dt * speed))
-  if (Math.abs(f.z - f.goal) < (f.goal === 0 ? 0.012 : 0.002)) f.z = f.goal
+  if (f.approach) {
+    // Ease in from the exact diameter of the lens and reverse from the current
+    // camera depth, including when the player backs out partway through.
+    const { from } = f.approach
+    const duration = (f.goal > from ? 805 : 540) * Math.max(0.32, Math.abs(f.goal - from))
+    f.approach.elapsed += Math.min(dt, 48)
+    f.z = f.approach.elapsed >= duration ? f.goal : mix(from, f.goal, ease(f.approach.elapsed / duration))
+  } else {
+    const speed = f.goal === 0 ? 0.02 : 0.009
+    f.z = mix(f.z, f.goal, reduced.matches ? 1 : 1 - Math.exp(-dt * speed))
+    if (Math.abs(f.z - f.goal) < (f.goal === 0 ? 0.012 : 0.002)) f.z = f.goal
+  }
   if (f.returning) {
     const { start, angle, delta } = f.returning
     const t = ease((start - f.z) / Math.min(start, 0.28))
@@ -994,7 +1020,11 @@ function openEvent(row: EventRow, origin: Point | null) {
           if (!reading?.running) teach('boom', true)
         })
       : null
-  const det = makeDetector(fx, { ...row, products: outcomes, gate: laws?.gate })
+  const det = makeDetector(fx, {
+    ...row,
+    products: outcomes,
+    gate: laws?.gate,
+  })
   reading = {
     det,
     laws,
@@ -1073,6 +1103,7 @@ function resumeReading() {
 
 function chamber() {
   if (!reading || look) return
+  const returning = reading.returning
   hideNotice()
   reading.laws?.dispose()
   reading.det.dispose()
@@ -1083,14 +1114,21 @@ function chamber() {
   wheel.hold()
   time(flight, state.solved ? 4 : -1)
   controls()
-  teach('resume', true)
+  if (!returning) teach('resume', true)
 }
 
 function collect() {
-  if (build || slide || extract.hidden || !reading) return
+  if (build || slide || extract.hidden || !reading || reading.returning) return
   if (look?.source !== 'result' || !resolved()) return
   const outcome = reading.selection?.outcome
   if (!outcome?.step) return
+  if (outcome.destination) {
+    reading.returning = { outcome, progress: 0 }
+    sound('wormhole')
+    dismiss()
+    depth(0)
+    return
+  }
   leave()
   chamber()
   if (record(outcome.step, { x: w / 2, y: h / 2 })) rememberReaction(outcome)
@@ -1098,6 +1136,7 @@ function collect() {
 
 function start() {
   if (build || play || look || reading || drag || !ready || state.solved || level.workshop) return
+  if (level.control === 'orientation' && proof.visits()) return
   const method = experimentMode()
   if (!method && (!level.virtuals || actors.length)) return
   hideNotice()
@@ -1128,7 +1167,7 @@ function start() {
         key,
         angle,
         lane,
-        virtual: node?.rule === 'ass',
+        virtual: !!node?.deps.length,
       })),
       impact: anchor,
     }
@@ -1191,7 +1230,7 @@ function drawEvent(dt: number) {
     h,
     hover: r.laws?.active ? null : r.hit,
     origin: r.origin,
-    margin: 46,
+    margin: detectorMargin,
   })
   if (!r.laws?.active) reticle.point(r.det.target(r.hit))
   if (r.origin && r.t < 0.166) {
@@ -1202,7 +1241,7 @@ function drawEvent(dt: number) {
     renderer.autoClear = false
     renderer.clearDepth()
   }
-  renderer.render(r.det.scene, r.det.camera)
+  r.det.draw(renderer, r.returning?.progress)
   renderer.autoClear = true
 }
 
@@ -1273,8 +1312,19 @@ function paint(now: number) {
   }
   if (slide && (play || (look && !reading))) settleBench()
   if (look && !slide) focusFrame(now)
+  if (reading?.returning?.progress === 1) {
+    const { outcome } = reading.returning
+    chamber()
+    if (outcome.step && record(outcome.step)) rememberReaction(outcome)
+  }
   const dt = clamp((now - last) / 1000, 0, 0.42)
   last = now
+  // Advance the return spiral while the inspection camera pulls back, so the
+  // wormhole collapse and the zoom-out run concurrently.
+  if (reading?.returning) {
+    reading.returning.progress = Math.min(1, reading.returning.progress + dt / 0.83)
+    invalidate()
+  }
   if (vessel.updateMode(now)) invalidate()
   if (!reading && !look && !play && !build && cues.animate(now, reduced.matches)) invalidate()
   const elapsed = play ? Math.max(0, (now - play.started) / 1000) : 0
@@ -1325,9 +1375,15 @@ function paint(now: number) {
     focusCursor()
     const compare = look.source === 'compare'
     const virtual =
-      look.item.node?.rule === 'ass' ||
+      !!look.item.node?.deps.length ||
       (look.source === 'result' && !!reading?.selection?.outcome.virtual)
-    focus(look.z, look.world, look.eye, compare || virtual, compare)
+    const event = reading
+    const lens = look.approach
+      ? event?.det.lens &&
+        ((renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) =>
+          event.det.lens!(renderer, scene, camera, zoom, event.returning?.progress ?? 0))
+      : undefined
+    focus(look.z, look.world, look.eye, compare || virtual, compare, lens)
     if (!reduced.matches) request()
   } else if (reading?.laws && !build) {
     const active = reading.laws.active
@@ -1350,7 +1406,7 @@ function paint(now: number) {
   if (slide) travel(now)
   if (
     look?.source !== 'compare' &&
-    transfer.draw(renderer, camera, w, h, reduced.matches ? 0 : now)
+    transfer.draw(renderer, camera, w, h, now)
   )
     invalidate()
   if (victory.draw(renderer, camera, w, h, now)) invalidate()
@@ -1383,7 +1439,7 @@ function rotate(d: number, vertical = 0) {
 }
 
 function overEvent() {
-  if (!reading || reading.running) return null
+  if (!reading || reading.running || reading.returning) return null
   const display = reading.laws?.active ? reading.laws : reading.det
   return display.hit(mouse.x, mouse.y)
 }
@@ -1525,7 +1581,7 @@ function bindTile(b: HTMLButtonElement, key: string, target: boolean) {
   }
 }
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !ready || drag || victory.active) return
+  if (e.button !== 0 || !ready || drag || victory.active || delivering || reading?.returning) return
   coords(e)
   // A drag may start on the impact flash before the BOOM scene is ready.
   if (play) return grab(e, { type: 'rotate', awaitEvent: true })
@@ -1675,7 +1731,7 @@ function pointerMove(e: PointerEvent) {
     startHold(g)
     highlight(null)
     document.body.classList.add('carrying')
-    transfer.grab(formulaOf(g.key), inventory.get(g.key)?.rule === 'ass')
+    transfer.grab(formulaOf(g.key), !!inventory.get(g.key)?.deps.length)
   }
   if (g.type === 'move') rack.classList.toggle('accept', overRack())
   if (g.type === 'tile' || g.type === 'move') {
@@ -2076,6 +2132,7 @@ function previewDrag(g: Drag & { type: 'build' }) {
 function draggablePart(p?: SynthItem | null) {
   if (!p || !build) return false
   if (build.firstPart) return !build.key() && p.f === build.firstPart
+  if (build.material && level.control === 'orientation' && !p.fromModel) return !build.key()
   if (!p.fromModel) return !(level.workshop && p.f === level.goal)
   return p.whole || p.peel || !!p.path
 }
@@ -2323,11 +2380,34 @@ function center(node: Element) {
   return { x: r.left - stageOrigin.x + r.width * 0.5, y: r.top - stageOrigin.y + r.height * 0.5 }
 }
 
-function samplePosition(node: NonNullable<Change['node']>) {
-  const slot = [...strip.querySelectorAll<HTMLButtonElement>(':scope > button')].find(
+function sampleSlot(node: NonNullable<Change['node']>) {
+  return [...strip.querySelectorAll<HTMLButtonElement>(':scope > button')].find(
     (b) => b.dataset.key === tag(node),
   )
-  return center(slot?.firstElementChild ?? rack)
+}
+
+function samplePosition(node: NonNullable<Change['node']>) {
+  return center(sampleSlot(node)?.firstElementChild ?? rack)
+}
+
+// Reserve the slot now, but reveal it and start the match only on contact.
+function deliver(change: Change, node: NonNullable<Change['node']>) {
+  delivering = true
+  const slot = sampleSlot(node)
+  if (slot) {
+    slot.classList.remove('new')
+    slot.style.visibility = 'hidden'
+  }
+  const source = { x: w / 2, y: (h - detectorMargin) / 2 }
+  const target = center(slot?.firstElementChild ?? rack)
+  transfer.emerge(node.f, source, target, trackColor(proof.current()), () => {
+    delivering = false
+    if (slot) slot.style.removeProperty('visibility')
+    sound('contact', 0.14, 1.2)
+    if (objectivesMet()) finish(change)
+    else teach('move')
+    controls()
+  })
 }
 
 function fly(f: Formula, from: Point, to: Point, ms = 420, delay = 0) {
@@ -2338,51 +2418,11 @@ function fly(f: Formula, from: Point, to: Point, ms = 420, delay = 0) {
 
 function animateChange(change: Change, origin?: Point) {
   if (reduced.matches) return
-  const { node, opened, closed } = change
-  if (state.solved && !closed) return
-  const target = center($('target'))
-  if (opened?.kind === 'id') {
-    const mark = center($('eventTarget'))
-    $('target').animate(
-      [
-        {
-          transform:
-            'translate(' + (mark.x - target.x) + 'px,' + (mark.y - target.y) + 'px) scale(3)',
-        },
-        { transform: 'none' },
-      ],
-      { duration: 350, easing: 'ease-out' },
-    )
-    $('eventTarget').animate([{ opacity: 0 }, { opacity: 1 }], {
-      delay: 120,
-      duration: 310,
-      fill: 'backwards',
-    })
-  } else if (!state.solved && (opened || closed)) {
-    $('target').animate(
-      [
-        { transform: 'scale(.66)', opacity: 0.22 },
-        { transform: 'scale(1.06)', offset: 0.75 },
-        { transform: 'scale(1)', opacity: 1 },
-      ],
-      { duration: 330, easing: 'ease-out' },
-    )
-  }
+  const { node, opened } = change
   if (!node) return
   const final = samplePosition(node)
-  if (opened) fly(node.f, origin ?? target, final, 510)
-  else if (closed) {
-    placeCamera()
-    const angle = T.MathUtils.degToRad(closed.end!) - trackAngle(proof.current())
-    const point = pos(az + angle).project(camera)
-    const join = { x: ((point.x + 1) * w) / 2, y: ((1 - point.y) * h) / 2 }
-    const color = trackColor(proof.current())
-    transfer.fly(node.f, origin ?? { x: w / 2, y: h / 2 }, join, returnDuration, 0, () => {
-      transfer.pulse(join, color)
-      if (!state.solved) sound('contact', 0.14, 1.2)
-    })
-    fly(node.f, join, final, transferDuration, returnDuration)
-  } else if (origin) fly(node.f, origin, final)
+  if (opened) fly(node.f, origin ?? { x: w / 2, y: h / 2 }, final, 510)
+  else if (origin) fly(node.f, origin, final)
 }
 // Hints read the live experiment but never supply proof steps.
 const callout = $('lesson')

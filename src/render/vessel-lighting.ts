@@ -8,7 +8,6 @@ export function vesselLighting(
   scene: T.Scene,
   lights: T.MeshBasicMaterial,
   spill: T.MeshBasicMaterial,
-  conditionalLamps: readonly number[],
 ) {
   const lighting = new T.Group()
   lighting.name = 'Static lights'
@@ -18,7 +17,8 @@ export function vesselLighting(
     lighting.add(l)
   }
   // A little diffuse bounce makes the seams readable away from the lamps.
-  lighting.add(new T.HemisphereLight(0xd4e4ff, 0x8ba0bd, 0.105))
+  const bounce = new T.HemisphereLight(0xd4e4ff, 0x8ba0bd, 0.105)
+  lighting.add(bounce)
   light(0, 0.33, 4.19, 0xd7e9ff, 1.08, 5.5)
   light(-1.77, -0.83, 3.7, 0x95c8fa, 1.85, 4.5)
   light(2.6, 1.13, 2.63, 0xffe6c8, 1.74, 4.2)
@@ -69,16 +69,13 @@ export function vesselLighting(
     rings.push({ m, base, panels, rgb, gain, to: base.clone() })
     bands.add(mesh)
   }
-  const emitters = lighting.children.filter((l): l is T.PointLight => l instanceof T.PointLight)
-  const baseColors = emitters.map((l) => l.color.clone())
-  const modes: Record<string, readonly number[]> = {
-    cd: conditionalLamps,
-    complete: [0x6effb5, 0x29e792],
-    id: [0xff907e, 0xff493b],
-  }
+  // Tint the steel and its reflections, leaving particle emission unchanged.
+  const houseLights = lighting.children.filter((l): l is T.Light => l instanceof T.Light)
+  const sources = [...houseLights.map(l => l.color), bounce.groundColor].map(color => ({
+    color, base: color.clone(), from: color.clone(), to: color.clone(),
+  }))
   let active: string | undefined
-  let shift: { start: number; colors: readonly number[] | undefined; returning: boolean } | null =
-    null
+  let shift: { start: number; returning: boolean; illumination: number } | null = null
   let ignition: { elapsed: number; last: number | null } | null = null
   function power(state: string) {
     if (ignition) {
@@ -112,27 +109,38 @@ export function vesselLighting(
       rgb.needsUpdate = true
     }
   }
-  function setMode(kind: string, az = 0, still = false) {
-    const next = kind === 'cd' || kind === 'id' || kind === 'complete' ? kind : 'normal'
+  function setMode(kind: string, az = 0, still = false, track?: string) {
+    const alternate = kind === 'cd' || kind === 'id'
+    const next = alternate && track ? track : kind
     if (next === active) return false
     const animate = active !== undefined && !still
     active = next
-    const colors = modes[next]
+    const color = alternate ? new T.Color(track) : kind === 'complete' ? new T.Color(0x6effb5) : null
+    const spillColor = color?.clone().offsetHSL(0, 0.16, -0.13)
+    for (const source of sources) {
+      source.from.copy(source.color)
+      source.to.copy(source.base)
+      if (color && spillColor) {
+        if (alternate) source.to.lerp(spillColor, 0.92).multiplyScalar(1.55)
+        else source.to.lerp(color, 0.28)
+      }
+    }
     // Begin on the visible left edge, then travel around the far wall.
     // Reversing mid-sweep starts each section at its current illumination.
     const start = az - 1.16
     for (const { m, base, panels, to } of rings) {
       to.copy(base)
-      if (colors) {
-        if (m === lights || m === spill) to.setHex(colors[m === lights ? 0 : 1])
-        else to.lerp(new T.Color(colors[1]).multiplyScalar(houseLevel), 0.5)
+      if (color && spillColor) {
+        if (m === lights) to.copy(color)
+        else if (m === spill) to.copy(spillColor)
+        else to.copy(spillColor).multiplyScalar(houseLevel * 1.35)
       }
       panels.forEach((panel, i) => {
         panel.from.copy(panel.color)
         panel.phase = T.MathUtils.euclideanModulo(((i % sides) + 0.5) / sides - start / turn, 1)
       })
     }
-    shift = { start: performance.now(), colors, returning: next === 'normal' }
+    shift = { start: performance.now(), returning: next === 'normal', illumination: 0 }
     if (!animate) updateMode(shift.start + sweepMs)
     return animate
   }
@@ -148,6 +156,13 @@ export function vesselLighting(
       }
     } else if (!shift) return false
     const t = T.MathUtils.clamp((now - shift.start) / sweepMs, 0, 1)
+    // The walls are cached separately from the moving light bands.
+    const illumination = Math.round(T.MathUtils.smoothstep(t, 0, 0.46) * 8)
+    if (illumination !== shift.illumination) {
+      shift.illumination = illumination
+      for (const source of sources) source.color.lerpColors(source.from, source.to, illumination / 8)
+      scene.userData.exposure = (scene.userData.exposure ?? 0) + 1
+    }
     const front = shift.returning ? t * (1.95 - 0.77 * t) : t * (0.41 + 0.77 * t)
     for (const { m, panels, to } of rings) {
       for (const panel of panels) {
@@ -163,13 +178,7 @@ export function vesselLighting(
     }
     writeLamps()
     if (t < 1) return true
-    const { colors } = shift
     shift = null
-    emitters.forEach((l, i) => {
-      l.color.copy(baseColors[i])
-      if (colors) l.color.lerp(new T.Color(colors[0]), 0.28)
-    })
-    scene.userData.exposure = (scene.userData.exposure ?? 0) + 1
     return true
   }
   return { bands, lighting, wireRing, power, setMode, updateMode }

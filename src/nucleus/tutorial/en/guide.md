@@ -62,11 +62,13 @@ Each beam ends in a possible result. Drag to rotate the display. Click a particl
 
 ## virtual-tracks-title
 
-Virtual tracks
+Opening and switching tracks
 
 ## virtual-tracks
 
-Run empty. Inspect a particle marked **Resonance** or inspect the cloud and click it to draft a particle in the Synth. Select **Extract** in BOOM to open a virtual track. You can use your original samples there too.
+Run empty. Inspect the cloud in BOOM and click it again to open the Synth. Draft the particle you want, then press **Synth** to go back to BOOM. If BOOM already offers the particle marked **Resonance**, you can select it directly. Choose **Extract** to open a track in an alternate universe where that sample is available.
+
+Click a track number on the left to switch tracks. **EXP-001** is always the original. The new track has your original samples plus the virtual particle. Switching back leaves the virtual particle and anything you made with it on the other track.
 
 ## return-title
 
@@ -74,7 +76,11 @@ Bringing a result back
 
 ## return
 
-On the virtual track, run your chosen satellite alone. Extract the Resonance marked **↑**. The virtual particle becomes its nucleus. The number beside the arrow tells you where the Resonance will go.
+Only information can pass through the wormhole. A Resonance records what you could produce if you had the missing sample.
+
+On the alternate track, run one sample alone. Inspect the Resonance at the wormhole in the center of BOOM. The virtual particle is its nucleus. The sample you ran is its satellite.
+
+The track next to the arrow on **Extract** receives the Resonance. Supply the nucleus there to release the satellite.
 
 ## singularity-title
 

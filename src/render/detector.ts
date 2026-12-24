@@ -4,6 +4,7 @@ import { nucleus, tint, type assets } from './orbits'
 import { top } from '@logic/formula'
 import { dissolve } from './dissolve'
 import { spirit } from './spirit'
+import { wormhole } from './wormhole'
 
 export type { DetectorProduct }
 
@@ -79,7 +80,12 @@ export function makeDetector(
     mode,
     annihilated = false,
     gate,
-  }: { products?: DetectorProduct[]; mode: string; annihilated?: boolean; gate?: DetectorGate },
+  }: {
+    products?: DetectorProduct[]
+    mode: string
+    annihilated?: boolean
+    gate?: DetectorGate
+  },
 ) {
   // A long lens keeps the near and far rims close to the same size.
   const fov = 14,
@@ -113,8 +119,13 @@ export function makeDetector(
   event.add(bands, jets)
   const rand = Math.random
   const solo = mode === 'solo'
-  const outgoing = annihilated ? [] : products
-  const { bearing, paths, constituents, jetAxes, signal } = planEvent(products, solo, annihilated)
+  // The center belongs to the return. Keep proof indices intact when other
+  // detector products (including editable clouds) follow it in the reading.
+  const returnIndex = products.findIndex((p) => !!p.destination)
+  const outgoing = products
+    .map((p, index) => ({ ...p, index }))
+    .filter((p) => p.index !== returnIndex)
+  const { bearing, paths, constituents, jetAxes, signal } = planEvent(outgoing, solo)
   // Readout cells brighten around jet intersections.
   const cells: {
     r: number
@@ -438,12 +449,19 @@ export function makeDetector(
     event.add(gate.tip)
     attachTip(track, gate.tip)
   }
-  const remnant = annihilated && products.length ? emitter(products[0].key) : null
+  const portal = returnIndex < 0 ? null : wormhole(products[returnIndex].destinationColor ?? '#89c5ee')
   const center = new T.Vector2()
-  const centerHit = { product: 0 }
+  const centerHit = { product: returnIndex }
   let hitRadius = 0
-  if (remnant) groups.push({ result: remnant })
-  outgoing.forEach(({ key, virtual, destinationColor }, i) => {
+  if (portal) {
+    // Focus the real inspection camera at the origin. The particle is only
+    // revealed in inspection, never superimposed on the wormhole.
+    const result = new T.Group()
+    result.scale.setScalar(0.031)
+    event.add(result)
+    groups[returnIndex] = { result }
+  }
+  outgoing.forEach(({ key, virtual, index }, i) => {
     const pair = constituents[i],
       fork = pair.length === 2
     const { angle, ends, dir, flip } = paths[i]
@@ -451,12 +469,12 @@ export function makeDetector(
     const vertex = fork ? radial(distance, angle, between(0.135, 0.3) * dir) : start
     const splitAt = fork ? distance * 0.85 : 0.018
     // Every part of a fork returns the same hit, even when two products share an arm color.
-    const hit = { product: i }
+    const hit = { product: index }
     const g: EventGroup = { result: emitter(key, virtual) }
     if (fork) {
       const stem = register(
         bridge(start, vertex, between(-0.03, 0.03), between(-0.055, 0.055)),
-        destinationColor ?? (top(key) === '~' ? 0xffca5c : 0xb0e9ff),
+        top(key) === '~' ? 0xffca5c : 0xb0e9ff,
         0.82,
         'stem',
         splitAt,
@@ -483,18 +501,10 @@ export function makeDetector(
       // Keep live tips in the gap between the two readout bands.
       const end = radial(endRadius * (1 - depth / radius), ends[j], depth)
       const path = bridge(vertex, end, between(0.012, 0.067) * side * dir, between(-0.09, 0.09))
-      const o = register(
-        path,
-        destinationColor ?? armColor(child),
-        0.99,
-        'product',
-        1,
-        splitAt,
-        hit,
-      )
+      const o = register(path, armColor(child), 0.99, 'product', 1, splitAt, hit)
       attachTip(o, fork ? emitter(child, virtual) : g.result)
     }
-    groups.push(g)
+    groups[index] = g
   })
   const animated = outgoing.some(({ key, parts, virtual }) => virtual || !key || parts?.includes(''))
   let settled: DetectorFrame | null = null
@@ -718,18 +728,16 @@ export function makeDetector(
     flash.scale.set(0.16 + shock * 0.49, 0.12 + shock * 0.26, 1)
     flash.material.opacity = 0.57 + 0.43 * shock
     tip.visible = false
-    if (remnant) {
-      // Let the impact glare clear off the nucleus already underneath it.
-      const glare = 1 - smooth((t - 0.21) / 0.32)
+    if (portal) {
+      const opening = smooth(t / 0.53)
       for (const light of [core, haze, flash]) {
-        light.visible = glare > 0
-        light.material.opacity *= glare
+        light.visible = opening < 1
+        light.material.opacity *= 1 - opening
       }
-      remnant.quaternion.copy(camera.quaternion)
-      remnant.scale.setScalar((0.09 * distance) / radius)
-      remnant.userData.highlight?.(hover === centerHit)
-      project(remnant.position, center)
-      hitRadius = Math.max(28, projectedRadius(remnant))
+      project(start, center)
+      hitRadius = portal.place(h, bands.scale.x, dark, hover === centerHit)
+    }
+    if (annihilated) {
       traces.visible = dots.visible = mesh.visible = t < 1
       if (t === 1) return
     }
@@ -842,9 +850,7 @@ export function makeDetector(
     return found
   }
   function hit(x: number, y: number): DetectorHit | null {
-    if (remnant) {
-      return Math.hypot(x - center.x, y - center.y) <= hitRadius ? centerHit : null
-    }
+    if (portal && Math.hypot(x - center.x, y - center.y) <= hitRadius) return centerHit
     if (!results.length) return null
     // A crossing fragment cannot steal a hit from a product.
     pointed = closest(results, x, y) ?? closest(debris, x, y)
@@ -852,15 +858,19 @@ export function makeDetector(
   }
   function target(selected: DetectorHit | null) {
     if (!selected) return null
-    if (remnant)
-      return selected === centerHit && hitRadius ? { x: center.x, y: center.y, r: hitRadius } : null
+    if (selected === centerHit) return { x: center.x, y: center.y, r: hitRadius, outlineOnly: true }
     if (!pointed || pointed.hit !== selected || pointed.active < 2) return null
     const { x, y } = pointed.projected[pointed.active]
     const node = pointed.tip ?? (selected.product == null ? null : groups[selected.product]?.marker)
     const r = node ? Math.max(pointed.reach, projectedRadius(node)) : pointed.reach
     return { x, y, r, outlineOnly: selected.gate }
   }
+  function draw(renderer: T.WebGLRenderer, collapse = 0) {
+    if (portal) portal.draw(renderer, scene, camera, 0, collapse)
+    else renderer.render(scene, camera)
+  }
   function dispose() {
+    portal?.dispose()
     scene.traverse((o) => {
       if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Points) o.geometry.dispose()
       if ('material' in o && o.material instanceof T.Material) o.material.dispose()
@@ -868,5 +878,5 @@ export function makeDetector(
     })
     scene.clear()
   }
-  return { scene, camera, update, animated, hit, target, dispose, resolve }
+  return { scene, camera, update, draw, lens: portal?.draw, animated, hit, target, dispose, resolve }
 }

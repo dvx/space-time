@@ -86,8 +86,11 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   const tracks: Frame[] = [root]
   const frames: Frame[] = [root]
   const current = () => frames[frames.length - 1]
-  // A sample can itself be the target. Only extraction finishes the experiment.
-  const complete = () => !!root.result
+  // The first visit is opening the track. The next three are actual switches,
+  // including when the lesson is reconstructed from its saved steps.
+  const orientation = level.control === 'orientation'
+  let visits = 0
+  const complete = () => orientation ? visits === 4 : !!root.result
 
   // Keep the collection object shared with the palette and discoveries panel.
   function restore() {
@@ -100,6 +103,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     if (!Number.isInteger(id)) return null
     const selected = tracks[id]
     if (!selected || selected.archived) return null
+    if (orientation && selected !== current()) visits++
     frames.length = 0
     let frame = selected
     while (frame.parent !== null) {
@@ -127,6 +131,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
 
   function canAssume(f: Formula) {
     // Reserve space for at least a single-particle satellite.
+    if (orientation && (visits || f !== 'B')) return false
     return !complete() && level.virtuals && isFormula(f) && lab.fits(f, true)
   }
 
@@ -151,6 +156,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     parent.children.push(frame)
     tracks.push(frame)
     frames.push(frame)
+    if (orientation) visits++
     const { assumption } = frame
     frame.samples.set(tag(assumption), assumption)
     restore()
@@ -216,9 +222,14 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return { ...result, mode: method, inputs: b ? [a, b] : [a] }
   }
 
-  // Share an established result only with tracks below its destination.
-  function publish(node: Particle) {
-    const recipient = current()
+  // A theorem, or an experiment made entirely from original samples, also
+  // holds at home. A virtual ingredient limits the result to its own subtree.
+  function home(node: Particle) {
+    const dependency = node.deps.at(-1)
+    return dependency?.track ? tracks[dependency.track] : root
+  }
+
+  function publish(node: Particle, recipient: Frame) {
     const id = tag(node)
     if (recipient === root && node.f === level.goal) root.result = node
     for (const frame of subtree(recipient)) {
@@ -230,11 +241,12 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   function accept(node: Particle | null | undefined): Change | null {
     if (!node) return null
     const prior = inventory.get(tag(node))
-    if (prior && (current() !== root || node.f !== level.goal))
+    const recipient = home(node)
+    if (prior && (recipient !== root || node.f !== level.goal))
       return { node: prior, duplicate: true }
     reopen()
     current().head += 2
-    publish(node)
+    publish(node, recipient)
     return { node }
   }
 
@@ -264,7 +276,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       frame.openEnded = true
       frame.target = frame.goal = frame.assumption.f
     }
-    publish(node)
+    publish(node, parent)
     return { closed: frame, node }
   }
 
@@ -277,6 +289,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
 
   function apply(step: Step, at: number): Change | null {
     if (!Array.isArray(step) || complete()) return null
+    if (orientation && step[0] !== 'focus' && step[0] !== 'assume') return null
     if (step[0] === 'reopen') return reopen()
     if (step[0] === 'theorem') return accept(theorem(step[1], step[2]))
     if (step[0] === 'add') {
@@ -308,8 +321,9 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     current,
     children: () => current().children.filter((track) => !track.archived),
     complete,
+    visits: () => visits,
     empty,
-    theorems: () => (complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
+    theorems: () => (orientation || complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
     theorem,
     canSuperpose,
     canAssume,

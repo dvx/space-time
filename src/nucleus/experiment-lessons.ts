@@ -4,7 +4,9 @@ import type { Guidance, LessonEvent } from './teaching'
 import type { Material } from './boom'
 
 export function materialHint(lessonId: string, { model }: Material, shape = false) {
-  if (shape && lessonId === '0.11') {
+  if (!shape && (lessonId === '0.09' || lessonId === '0.10'))
+    return tutorialText('0.09', !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
+  if (shape && lessonId === '0.15') {
     if (!model) return tutorialText(lessonId, 'shape-empty')
     if (model === 'A') return tutorialText(lessonId, 'shape-rho')
     if (model === 'AB&') return tutorialText(lessonId, 'shape-bond')
@@ -49,6 +51,23 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
       if (row.mode === 'solo' && frame.samples.get(row.inputs[0])?.f === 'AB>')
         return say('boom-pion-alone')
       return
+    case 'orientation':
+    case 'control': {
+      if (reading.laws?.active) return
+      if (row.mode === 'empty') {
+        const cloud = (key: string) => tip('reading', tutorialText('0.09', key), true)
+        if (!result) return cloud('boom-find-cloud')
+        if (!result.edit) return cloud('boom-other-selected')
+        if (!result.key) return cloud('boom-cloud-selected')
+        return cloud(result.key === 'B' ? 'boom-delta-selected' : 'boom-wrong-draft')
+      }
+      if (level.control === 'orientation') return say('boom-loaded-run')
+      const desired = row.mode === 'solo' && !frame.assumption ? 'B' : 'C'
+      const name = desired === 'B' ? 'delta' : 'sigma'
+      if (!outcomes.some((o) => o.key === desired)) return say('boom-no-' + name)
+      if (!result) return say('boom-find-' + name)
+      return say(result.key === desired ? 'boom-keep-' + name : 'boom-other-selected')
+    }
     case 'echo':
       if (frame.kind === 'cd' && result?.key === 'A' && outcomes.some((o) => o.key === level.goal))
         return say('boom-recirculation-selected')
@@ -82,6 +101,8 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
   const orbit = outcomes.find((o) => o.step?.[0] === 'return' && o.key === level.goal)
   if (orbit) {
     const destination = orbit.destination ?? ''
+    if (!result) dialogue('wormhole_ready')
+    if (result === orbit) dialogue('wormhole_selected')
     if (result === orbit) return say('return-selected', { destination })
     if (result) return say('return-other-selected', { destination })
     return say('return-available')
@@ -94,7 +115,7 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
 }
 
 export function explainBranch(
-  { level, actors, proof, inventory, tip }: Guidance,
+  { level, actors, proof, inventory, tip, dialogue }: Guidance,
   event: LessonEvent,
 ) {
   const frame = proof.current()
@@ -102,6 +123,35 @@ export function explainBranch(
   const originalTrack = () =>
     say(tutorialText('common', 'return-to-original-track', { track: experimentId(0) }))
   const loaded = actors.map((a) => a.key)
+
+  if (level.control === 'orientation') {
+    const visits = proof.visits()
+    if (!visits) return say(tutorialText(level.id, 'track-empty'))
+    if (visits === 1) dialogue('track_opened')
+    const key = visits === 1 ? 'track-home' : visits === 2 ? 'track-resume-delta' : 'track-finish'
+    return say(tutorialText(level.id, key, { track: experimentId(visits === 2 ? 1 : 0) }))
+  }
+  if (level.control === 'control') {
+    const delta = proof.tracks[0].children.find((child) => child.assumption.f === 'B')
+    const virtualSigma = delta && [...delta.samples.values()].some(
+      (p) => p.f === 'C' && p.deps.some((dep) => dep.track === delta.id),
+    )
+    const guide = (key: string) => say(tutorialText(level.id, key))
+    const pair = loaded.includes('B') && loaded.includes('BC>')
+    if (frame.assumption) {
+      if (frame !== delta) return originalTrack()
+      if (!virtualSigma) return guide(pair ? 'run' : 'track-virtual')
+      dialogue('virtual_sigma')
+      return say(tutorialText(level.id, 'track-home', { track: experimentId(0) }))
+    }
+    if (virtualSigma) dialogue('original_resumed')
+    if (inventory.has('B')) return guide(pair ? 'run' : 'track-repeat')
+    if (virtualSigma || loaded.includes('AB&'))
+      return guide(loaded.length === 1 && loaded[0] === 'AB&' ? 'run' : 'track-separate')
+    if (delta)
+      return say(tutorialText('0.09', 'track-resume-delta', { track: experimentId(delta.id) }))
+    return say(tutorialText('0.09', loaded.length ? 'track-unload' : 'track-empty'))
+  }
 
   if (level.control === 'same-shape') {
     if (frame.kind === 'normal' && !loaded.length)
@@ -123,6 +173,7 @@ export function explainBranch(
 
   if (frame.parent !== 0 || frame.assumption.f !== 'B') return originalTrack()
   if ([...inventory.values()].some((p) => p.f === 'AB&')) {
+    dialogue('bond_ready')
     if (loaded.length === 1 && loaded[0] === 'AB&')
       return say(tutorialText(level.id, 'track-bond-loaded'))
     return say(tutorialText(level.id, 'track-bond-available'))

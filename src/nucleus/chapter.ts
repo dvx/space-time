@@ -46,6 +46,10 @@ export const reactions: Record<string, Pattern> = {
   },
   '0.09': {
     ...discovery('0.09'),
+    pattern: ['A', 'B'],
+  },
+  '0.11': {
+    ...discovery('0.11'),
     rule: 'cd',
     pattern: ['BAB&>'],
   },
@@ -62,7 +66,7 @@ export const laws: Record<string, Law> = {
     ref: 'DN',
   },
   t1: {
-    ...discovery('0.10'),
+    ...discovery('0.14'),
     pattern: [theoremShape('t1')],
     ref: 'T1',
   },
@@ -80,8 +84,19 @@ export const examples: Record<string, string[][]> = {
     ['AC&', '→', 'A'],
     ['AB>', '+', 'A', '→', 'B'],
   ],
-  '0.09': [['A', '+', 'B', '→', 'AB&'], ['BAB&>']],
-  '0.10': [['AA>']],
-  '0.11': [['AB&AB&>']],
+  '0.09': [],
+  '0.10': [
+    ['AB&', '→', 'B'],
+    ['BC>', '+', 'B', '→', 'C'],
+  ],
+  '0.11': [['A', '+', 'B', '→', 'AB&'], ['BAB&>']],
+  '0.12': [['BAB&>', '+', 'B', '→', 'AB&']],
+  '0.13': [
+    ['AB>', '+', 'A', '→', 'B'],
+    ['BC>', '+', 'B', '→', 'C'],
+    ['AC>'],
+  ],
+  '0.14': [['AA>']],
+  '0.15': [['AB&AB&>']],
   '0.B': [['BB>C>', '+', 'BB>', '→', 'C']],
 }

@@ -18,11 +18,7 @@ function slowLighting(renderer: T.WebGLRenderer) {
 }
 
 // The central column occludes circulating beams through depth testing.
-export async function installVessel(
-  scene: T.Scene,
-  renderer: T.WebGLRenderer,
-  conditionalLamps = [0xd6b6ff, 0xaa73ff],
-) {
+export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
   const reader = new T.TextureLoader()
   const files = Promise.all([
     new GLTFLoader().loadAsync('/assets/paramak.glb'),
@@ -281,12 +277,7 @@ export async function installVessel(
 
   const rig = new T.Group(),
     survey = new T.Group()
-  const { bands, lighting, wireRing, power, setMode, updateMode } = vesselLighting(
-    scene,
-    lights,
-    spill,
-    conditionalLamps,
-  )
+  const { bands, lighting, wireRing, power, setMode, updateMode } = vesselLighting(scene, lights, spill)
   rig.name = 'Paramak steelwork'
   survey.name = 'Survey points'
   for (const [mat, halves] of batches) {

@@ -25,6 +25,13 @@ export type Beat =
   | 'bonds_ready'
   | 'target_hovered'
   | 'pion'
+  | 'track_opened'
+  | 'virtual_sigma'
+  | 'original_resumed'
+  | 'bond_ready'
+  | 'wormhole_ready'
+  | 'wormhole_selected'
+  | 'delivery_complete'
   | 'track_return'
   | 'tesseract'
 type Line = [speaker: keyof typeof profiles, text: string]

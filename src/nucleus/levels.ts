@@ -49,7 +49,8 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
     .split(';')
     .map((s) => s.trim())
   const givens = inputs ? inputs.split(',').map(parse) : []
-  const goal = parse(target)
+  // The navigation lesson ends on the original track without producing a particle.
+  const goal = control === 'orientation' ? '' : parse(target)
   const atoms = /[A-E]/.test(goal + givens.join('')) ? 'ABCDE' : 'PQRST'
   if (control) controls.add(control)
   levels.push({
@@ -69,7 +70,7 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
     control,
     workshop: control.startsWith('build-'),
     seed: initial ? parse(initial) : undefined,
-    virtuals: controls.has('virtual'),
+    virtuals: controls.has('orientation'),
     annihilation: controls.has('annihilation'),
   })
 }

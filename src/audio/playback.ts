@@ -16,6 +16,7 @@ const clips: Record<string, number> = {
   'spin-down': 0.184,
   'slide-up': 0.31,
   'slide-down': 0.3,
+  wormhole: 0.42,
 }
 interface Voice {
   stop(): void

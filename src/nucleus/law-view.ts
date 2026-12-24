@@ -72,7 +72,10 @@ export function lawView(
     const { id } = selected
     const verified = models.every(Boolean) && proof.theorem(id, models)
     const outcome: Outcome = { key: theoremShape(id, models) }
-    if (verified) outcome.step = ['theorem', id, models.slice()]
+    if (verified) {
+      outcome.node = verified
+      outcome.step = ['theorem', id, models.slice()]
+    }
     reticle.clear()
     model = lawParticle(selected, models, fx)
     return {

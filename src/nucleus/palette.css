@@ -15,6 +15,18 @@
 #palette.byExperiment .experimentHeading:first-child {
   padding-top: 0;
 }
+#palette.byExperiment .experimentHeading::before {
+  content: '';
+  width: calc(5 * var(--ui));
+  height: calc(5 * var(--ui));
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.28;
+}
+#palette.byExperiment .experimentHeading[aria-current]::before {
+  opacity: 1;
+  box-shadow: 0 0 7px currentColor;
+}
 #palette.byExperiment .experimentHeading::after {
   content: '';
   flex: 1;
@@ -25,14 +37,17 @@
 #palette.byExperiment .experimentHeading[aria-current]::after {
   opacity: 0.85;
 }
-#palette.byExperiment .experimentHeading[data-locked] {
+#palette.byExperiment .experimentHeading:not([aria-current], [data-next]) {
   opacity: 0.64;
 }
 #palette.byExperiment .experimentHeading:enabled:hover {
   opacity: 1;
-  text-decoration: underline;
+  filter: brightness(1.27);
 }
-#palette.byExperiment .tile[data-locked]:disabled {
-  opacity: 0.42;
-  pointer-events: none;
+#palette.byExperiment .experimentHeading[data-next]::after {
+  opacity: 1;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+#palette.byExperiment.orientation .tile:disabled {
+  opacity: 1;
 }

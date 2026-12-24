@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { phase } from '@render/phase'
-import type { WorkbenchTextures } from './workbench'
+import { consoleLayout, type WorkbenchTextures } from './workbench'
 import { createModelView, placeModel, type Point, type PlacedModel } from './model-view'
 import { trail, transferSparks } from './transfer-sparks'
+
+const emergenceDuration = 1100
 
 interface Dragged extends PlacedModel {
   trail: ReturnType<typeof trail>
@@ -31,6 +33,7 @@ export function transfers(fx: WorkbenchTextures) {
     ms: number
     delay: number
     onArrive?: () => void
+    wake?: ReturnType<typeof trail>
     start: number | null
   }[] = []
   let held: Dragged | null = null
@@ -91,11 +94,21 @@ export function transfers(fx: WorkbenchTextures) {
     clear()
     sparks.dispose()
   }
-  function fly(f: string, from: Point, to: Point, ms: number, delay: number, onArrive?: () => void) {
-    paths.push({ item: createModelView(world, fx, f), from, to, ms, delay, onArrive, start: null })
+  function fly(
+    f: string,
+    from: Point,
+    to: Point,
+    ms: number,
+    delay: number,
+    onArrive?: () => void,
+    wake?: ReturnType<typeof trail>,
+  ) {
+    const item = createModelView(world, fx, f)
+    paths.push({ item, from, to, ms, delay, onArrive, wake, start: null })
   }
-  function pulse(at: Point, color: string) {
-    sparks.poof({ palette: [new T.Color(color)], remainder: 0 }, at, 17)
+  function emerge(f: string, from: Point, to: Point, color: string, onArrive: () => void) {
+    const wake = { palette: [new T.Color(color)], remainder: 0 }
+    fly(f, from, to, emergenceDuration, 0, onArrive, wake)
   }
   function draw(
     renderer: T.WebGLRenderer,
@@ -133,7 +146,7 @@ export function transfers(fx: WorkbenchTextures) {
     for (let i = paths.length - 1; i >= 0; i--) {
       const p = paths[i]
       p.start ??= time
-      const u = reduced.matches ? 1 : (time - p.start - p.delay) / p.ms
+      const u = (time - p.start - p.delay) / p.ms
       p.item.model.root.visible = u >= 0
       if (u < 0) continue
       if (u >= 1) {
@@ -142,22 +155,23 @@ export function transfers(fx: WorkbenchTextures) {
         p.onArrive?.()
         continue
       }
-      const k = u * u * (3 - 2 * u),
-        a = p.from,
-        b = p.to
-      placeModel(
-        p.item,
-        eye,
-        w,
-        h,
-        a.x + (b.x - a.x) * k,
-        a.y + (b.y - a.y) * k + Math.min(74, Math.abs(b.x - a.x) * 0.1) * Math.sin(k * Math.PI),
-        40 + 16 * Math.sin(k * Math.PI) - k * 21,
-        0.44,
-        t,
-      )
+      const { from, to, wake } = p
+      // Let the returning sample resolve at the aperture before it flies to the rack.
+      const k = T.MathUtils.smoothstep(u, wake ? 0.44 : 0, 1)
+      const arc = Math.sin(k * Math.PI)
+      const x = T.MathUtils.lerp(from.x, to.x, k)
+      const y =
+        T.MathUtils.lerp(from.y, to.y, k) + Math.min(74, Math.abs(to.x - from.x) * 0.1) * arc
+      let r = 40 + 16 * arc - k * 21
+      if (wake) {
+        const { unit, pickSize } = consoleLayout(w, h)
+        const bloom = (3 + 112 * T.MathUtils.smoothstep(u, 0, 0.23)) * unit
+        const fit = p.item.f.length === 1 ? 0.365 : 0.389
+        r = T.MathUtils.lerp(bloom, pickSize * fit, k)
+        if (k > 0) sparks.follow(wake, p.item, { x, y }, time)
+      }
+      placeModel(p.item, eye, w, h, x, y, r, 0.44, t)
     }
-    if (reduced.matches) sparks.clear()
     const glowing = sparks.draw(eye, w, h, time)
     if (!glowing && !held?.r && !paths.length && !snaps.length) return false
     const mask = eye.layers.mask
@@ -181,7 +195,7 @@ export function transfers(fx: WorkbenchTextures) {
     snap,
     clear,
     fly,
-    pulse,
+    emerge,
     draw,
     dispose,
   }

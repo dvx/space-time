@@ -54,7 +54,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
   const results: Outcome[] = row.products.map((node) => ({
     key: node.f,
     node,
-    virtual: node.rule === 'r' && frame.samples.get(a)?.rule === 'ass',
+    virtual: node.deps.length > 0,
     step: [row.mode, a, b ?? null, identity(node)],
     ...(row.annihilated && destination),
   }))
@@ -68,6 +68,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
     results.push({
       key: resonance.f,
       node: resonance,
+      virtual: resonance.deps.length > 0,
       step: ['return', a],
       ...destination,
     })
@@ -106,6 +107,7 @@ export function materialize(
   return {
     key: node.f,
     node,
+    virtual: node.deps.length > 0,
     parts: parts(node.f),
     edit: { model, fork },
     step: ['add', row.inputs[0], model, fork.side],
@@ -113,7 +115,7 @@ export function materialize(
 }
 
 export function outcomeLabel(o: Outcome) {
-  if (o.destination) return name(o.key) + ' · ↑ ' + o.destination
+  if (o.destination) return name(o.key)
   if (o.node?.rule === 'r') return name(o.key) + ' · Recirculation'
   if (o.method === 'id') return name(o.key) + ' · Annihilation'
   if (o.method === 'cd') return name(o.key) + ' · Resonance'

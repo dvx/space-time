@@ -300,7 +300,7 @@ export function renderDrawer(
         const slot = element('div', null, 'traySlot')
         slot.dataset.id = id
         slot.dataset.section = kind
-        const label = picker(p.f, virtual === p.f, true)
+        const label = picker(p.f, virtual?.has(p.f), true)
         label.dataset.index = String(index)
         if (heading) label.setAttribute('aria-label', heading + ' · ' + label.textContent)
         if (kind === 'target' && build.purpose === 'lesson') label.disabled = true

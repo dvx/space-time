@@ -2,7 +2,7 @@ import { levels, mainCount } from './levels'
 import type { Step } from './scopes'
 import type { Formula } from '@logic/formula'
 
-const saveName = 'spacetime.chapter.0.v2'
+const saveName = 'spacetime.chapter.0.v3'
 export interface Progress {
   runs: number
   steps: Step[]

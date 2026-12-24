@@ -30,6 +30,7 @@ body:has(.dialogue[open]) #lesson {
   inset-block: auto var(--offset);
   cursor: pointer;
   background: #090909;
+  overflow: hidden;
 }
 .dialogue:focus-visible {
   outline: none;
@@ -180,7 +181,7 @@ body.building .dialogue {
   flex: 1;
   max-height: calc(124 * var(--ui));
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 #lesson p strong,
 #dismiss:hover {

@@ -2,7 +2,7 @@
 
 [The letter](#berkeley) · [The Synth](#001--the-synth) · [First light](#002--first-light) · [Unlocks](#unlocks) · [Design notes and proofs](#design-notes) · [Next steps](#next-steps)
 
-The [opening](../src/nucleus/tutorial/en/intro.md) and [Chapter 0 dialogue](../src/nucleus/tutorial/en) are playable. Edit the live text and [Ink triggers](../src/nucleus/tutorial/triggers.ink) using the [tutorial guide](tutorial.md). Chapters 1–8 are proposals.
+The [opening](../src/nucleus/tutorial/en/intro.md) and all of [Chapter 0](../src/nucleus/chapter-0.txt) are playable. Edit the [live text](../src/nucleus/tutorial/en) and [Ink triggers](../src/nucleus/tutorial/triggers.ink) using the [tutorial guide](tutorial.md). Chapters 1–8 are proposals.
 
 ### Reading the script
 
@@ -286,43 +286,60 @@ Collide a Resonance with a sample matching its nucleus to release the satellite.
 
 **Hint** · “You need a loose Rho. Which sample can give you one?”
 
-### 0.09 · Virtual Delta
+### 0.09 · The empty chamber
 
-*Start with Rho alone. The target has Delta at the center and the entire Rho–Delta Bond in orbit.*
+*Start with Rho alone. This is a navigation lesson. The right panel lists the tracks to visit.*
 
-**Voss**
+In [the opening exchange](../src/nucleus/tutorial/en/0.09.md), Voss recalls finding a Delta in the empty chamber. After the first empty run, Fuller explains how the detector picked up an experiment in an alternate universe.
 
-> We’re a Delta short. I’d like to try something. How about a virtual one?
+1. Inspect the cloud in BOOM, then click it again to open the Synth.
+2. Draft Delta, press **Synth** and choose **Extract**. The new track, **EXP-002**, contains Rho and a virtual Delta.
+3. Select **EXP-001** on the left. Rho is available on the original track. Delta stays on the alternate track.
+4. Revisit **EXP-002** and switch back to **EXP-001** to complete the lesson.
 
-**Fuller**
+**Discovery · Alternate universes**
 
-> You can collide it with Rho on the virtual track. Keep an eye on what comes back.
+The track numbers let the player revisit an experiment. Switching alone carries no samples between tracks.
 
-**Quest** · Make the Resonance with Delta at its center and the Bond in orbit.
+### 0.10 · The control experiment
 
-| Where | Tutorial AI |
+**Quest** · Release Sigma on the original track.
+
+*Supply Photon and Zeinnium. Keep Sigma visible as the final target on both tracks.*
+
+| Track | Procedure |
 | --- | --- |
-| Original track | Leave the chamber empty. Press **Run**. |
-| In BOOM | Inspect **Delta · Resonance**. Select **Extract** to open a virtual track. |
-| New track | Rho came with you. Collide it with the virtual Delta and extract their Bond. |
-| Bond extracted | Run the Bond alone to put it in orbit around Delta. |
-| In BOOM | Extract the Resonance marked **↑**. The number beside the arrow is its destination. |
+| Original | Repeat the empty run and use the cloud to introduce a virtual Delta. |
+| Alternate | Collide the virtual Delta with Photon. Extract Sigma and switch to EXP-001. |
+| Original | Run Zeinnium alone to recover Delta. Collide that Delta with Photon and extract Sigma. |
 
-**Voss** · *Back on the original track.*
+The first Sigma depends on the virtual Delta. The second depends only on the supplied samples. A player who spots the direct solution can use it immediately. The [control experiment dialogue](../src/nucleus/tutorial/en/0.10.md) follows the events the player actually sees.
 
-> There’s our Bond, in orbit around a Delta. Now, what would it take to knock it out of orbit?
+### 0.11 · A message home
 
-**Fuller**
+**Quest** · Make a Resonance with Delta at the center and Zeinnium in orbit.
 
-> A sample of Delta. Precisely what we were missing.
+Start with Rho. Run empty and inspect **Delta · Resonance**. Select **Extract** to open a track with a virtual Delta. Collide Rho and Delta and extract Zeinnium.
 
-**Discovery · Virtual tracks**
+Run Zeinnium alone. Voss directs attention to the small wormhole in the center of BOOM. Clicking it or zooming in reveals the Resonance. Fuller identifies its nucleus and satellite. Select **Extract ↑ EXP-001**. The wormhole draws in BOOM and the Resonance moves into the original collection on the left. The [lesson prompts](../src/nucleus/tutorial/en/0.11.md) distinguish the return from a beam that keeps the Bond on its own track.
 
-An empty run lets you open a track with a virtual particle. You can use all your original samples there. To bring a result back, run it alone and extract the Resonance marked **↑**. The virtual particle becomes the nucleus. The sample you ran becomes the satellite.
+**Discovery · Returning a Resonance**
 
-*Recirculating the Bond leaves it on the virtual track. If the player picks that beam, point out the destination on the return beam next time.*
+The wormhole transmits information. The Resonance records what the player can produce given a particular sample. Its nucleus is the virtual particle and its satellite is the sample the player ran.
 
-### 0.10 · Echo symmetry
+### 0.12 · Special delivery
+
+**Quest** · Release Zeinnium from the Resonance.
+
+Supply the Resonance from 0.11 and an actual Delta. Let the player reproduce the prediction by colliding the two samples. Voss reacts when Zeinnium is recovered.
+
+### 0.13 · The missing sample
+
+**Quest** · Make a Resonance with Rho at the center and Sigma in orbit.
+
+Supply Pion and Photon. Leave the solution in the Guide. On a track with a virtual Rho, release Delta from Pion, then Sigma from Photon. Run Sigma alone and return the Resonance through the wormhole.
+
+### 0.14 · Echo symmetry
 
 *The collection is empty. Inspect Gamma. There’s a Rho at its center and another in orbit.*
 
@@ -330,7 +347,7 @@ An empty run lets you open a track with a virtual particle. You can use all your
 
 **Hint** · “Run empty and open a track with Rho. You already have the satellite. Run Rho alone.”
 
-**Tutorial AI** · *If the player inspects plain Rho.* “Recirculation keeps Rho here. Look for **Gamma · ↑**.”
+*If the player inspects plain Rho, distinguish Recirculation from returning Gamma through the central wormhole.*
 
 **Voss** · *After Gamma returns.*
 
@@ -346,7 +363,7 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 
 *Two runs suffice. The virtual Rho itself can serve as the satellite. No duplicate extraction is required.*
 
-### 0.11 · Same shape
+### 0.15 · Same shape
 
 **Fuller**
 
@@ -413,7 +430,7 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 
 ## Chapter 2. Virtual tracks
 
-*In 0.09 we put an entire Bond in orbit around a virtual Delta. In 2.01 we only need Rho in orbit, and Rho is already available.*
+*In 0.11 we put an entire Bond in orbit around a virtual Delta. In 2.01 we only need Rho in orbit, and Rho is already available.*
 
 | Experiment | Quest |
 | --- | --- |
@@ -430,7 +447,7 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 
 > You’ve already got your satellite. Where’s Delta in Omega?
 
-**Tutorial AI** · “Run Rho alone. Look for Omega with a return arrow.”
+**Tutorial AI** · “Run Rho alone. Inspect the wormhole to find Omega.”
 
 ### Choosing a virtual particle
 
@@ -617,11 +634,11 @@ Collide a Superposition with an inverted copy of one of its parts to release the
 | In BOOM | Inspect **Rho · Annihilation**. Select **Extract** to open a track with Rho. |
 | Virtual track | Collide Rho with the Resonance. Extract Rho-1. |
 | Rho-1 on the virtual track | Collide Rho-1 with the virtual Rho. |
-| After the flash | Inspect the particle at the center of BOOM. Extract **Rho-1 · ↑**. |
+| After the flash | Inspect the wormhole in the center of BOOM. Select **Extract ↑ EXP-001**. |
 
-**Fuller** · *As the return beam appears.*
+**Fuller** · *As the player inspects the wormhole.*
 
-> There’s Rho-1 again. This time it has a return arrow.
+> There’s Rho-1 again. This time we can bring it back.
 
 **Hint** · *6.02.* “Use Rho with each Resonance. Which two products can you annihilate?”
 
@@ -653,7 +670,7 @@ On a virtual track, collide a particle with its inversion. The particle that ope
 | 7.04 · A complete pair | Release Sigma using a Superposition of Delta and Delta-1. |
 | 7.B · Another form of Pion | Starting with Pion, obtain a Superposition of Rho-1 and Delta. |
 
-**Hint** · *7.01.* “Open a track with Rho-1. Use it to release both satellites.” After Annihilation, “You started this track with Rho-1. Extract Rho.”
+**Hint** · *7.01.* “Open a track with Rho-1. Use it to release both satellites.” After Annihilation, “You started this track with Rho-1. Return Rho.”
 
 ### A common satellite
 
@@ -672,9 +689,9 @@ On a virtual track, collide a particle with its inversion. The particle that ope
 1. “Run empty. On the Annihilation branch, look for a shell around the entire target. Extract that particle.”
 2. “Run empty on the new track. Inspect the cloud branch. Click the cloud, draft Rho and press **Synth**. Select **Extract** to open another track.”
 3. “Run Rho. Pick the fork with Rho first. Draft Rho-1 on the other arm and extract the Superposition.”
-4. “Collide the Superposition with its inversion. Extract Rho-1 with the return arrow.”
+4. “Collide the Superposition with its inversion. Inspect the wormhole and return Rho-1 to the middle track.”
 5. “Run Rho-1. Pick the fork with Rho-1 second. Fill the first arm with Rho and extract the Superposition.”
-6. “Annihilate the pair again. Extract the Superposition for the original track.”
+6. “Annihilate the pair again. Return the Superposition to the original track.”
 
 *The two forks have to produce exactly the same arrangement. After the first return the player has Rho-1 on the middle track. After the second they have the Superposition on the original track.*
 
@@ -730,7 +747,7 @@ On a virtual track, collide a particle with its inversion. The particle that ope
 
 | Load | What to do |
 | --- | --- |
-| One sample | Run it alone. Inspect the ends of the beams to see what you can recover. |
+| One sample | Run it alone. Inspect the ends of the beams to see what you can recover. On an alternate track, inspect the central wormhole and use **Extract** with the up arrow to send a Resonance back. |
 | Two samples | Load both and press **Run** to collide them. Both originals remain in your collection. |
 | Empty | Run the empty chamber to open a virtual track. Once you’ve discovered a law, you can also visit the Singularity here. |
 
@@ -748,27 +765,32 @@ Click a shape to fill it in the Synth. Press **Synth** to return. Every copy of 
 | 0.02 | Run a sample of Rho, inspect a beam and extract Rho. |
 | 0.03 | Load two samples. Choose between the two Bonds. |
 | 0.06 | Construct a compound particle in the Synth. Run a supplied sample in 0.07. |
-| 0.09 | Run empty. Open a virtual track and return a Resonance. |
-| 0.11 | Visit the first star and put an entire Bond in a single shape. |
-| 2.02 | Choose the virtual particle by clicking the cloud in BOOM. |
+| 0.09 | Run empty. Use the cloud in BOOM to open a track with a virtual Delta. Switch between tracks. |
+| 0.10 | Produce the same particle with a virtual sample and with an original sample. |
+| 0.11 | Inspect the central wormhole, then select **Extract ↑ EXP-001** to bring back a Resonance. |
+| 0.12 | Supply the nucleus to reproduce the predicted Bond. |
+| 0.13 | Make a prediction using two successive collisions without step-by-step prompts. |
+| 0.14 | Prove Echo symmetry and unlock the first star. |
+| 0.15 | Visit the first star and put an entire Bond in a single shape. |
+| 2.02 | Infer which virtual particle to draft from the nucleus inside the supplied Resonance. |
 | 2.03 | Open a virtual track inside another one. Follow the destination on each return. |
 | 4.01 | Use the inversion ring. Compare the two places a shell can go. |
 | 5.01 | Fill the empty arm of a Superposition. |
 | 6.01 | Trigger Annihilation. Find the return at the center of BOOM. |
 
-*Record a reaction in Discoveries the first time the player gets it. If they find it early, let them use it. In particular, the cloud and nested tracks are available from 0.09. The later assignments introduce their use.*
+*The navigation lesson in 0.09 limits the player to opening the track with Delta and visiting the two tracks. From 0.10 onward the player can choose other virtual particles and explore nested tracks. The later assignments teach their use.*
 
 ## Design notes
 
 **For the team only.** The player is learning how to operate a collider. Keep the formal vocabulary, exercise numbers and proof notation here and in the [curriculum](curriculum.md). Dialogue, objectives, help and Discoveries should describe what a physicist can see, try or predict. When a result is surprising, let the player inspect it.
 
-The 51 numbered assignments carry the main sequence. The nine bonuses marked **B** open in Experiments on chapter completion. A new assignment supplies its own samples. A run is one use of the machine within the assignment. A player may find a different valid route to the target. Tie dialogue about a particular route to the events that actually occurred.
+The fifteen numbered assignments in Chapter 0 unlock its bonus, **0.B · The missing nucleus**. Each proposed chapter also ends with a bonus. A new assignment supplies its own samples. A run is one use of the machine within the assignment. A player may find a different valid route to the target. Tie dialogue about a particular route to the events that actually occurred.
 
 ### Laws and rewards
 
 | Earned | Name in the game | Formal reference | First use | Current support |
 | --- | --- | --- | --- | --- |
-| 0.10 | Echo symmetry | T1, identity | 0.11 | Star |
+| 0.14 | Echo symmetry | T1, identity | 0.15 | Star |
 | 1.04 | Exchange | Commutativity of conjunction | 1.05 | Proposed star |
 | 2.03 | Spectator effect | T2 | 2.04 | Star |
 | 2.06 | Resonant capture | T3 | 2.07 | Star |
@@ -796,9 +818,13 @@ A, B, C, D and E refer to Rho, Delta, Sigma, Tau and Lambda in the [particle cat
 | 0.06 | Draft A → B with A on the bench |
 | 0.07 | A, A → B ⊢ B |
 | 0.08 | A ∧ C, A → B ⊢ B |
-| 0.09 | A ⊢ B → (A ∧ B) |
-| 0.10 | ⊢ A → A |
-| 0.11 | ⊢ (A ∧ B) → (A ∧ B) |
+| 0.09 | Start with A, open a track with B and visit both tracks. |
+| 0.10 | B → C, A ∧ B ⊢ C |
+| 0.11 | A ⊢ B → (A ∧ B) |
+| 0.12 | B → (A ∧ B), B ⊢ A ∧ B |
+| 0.13 | A → B, B → C ⊢ A → C |
+| 0.14 | ⊢ A → A |
+| 0.15 | ⊢ (A ∧ B) → (A ∧ B) |
 | 0.B | (B → B) → C ⊢ C |
 | 1.01 | (A ∧ B) ∧ C ⊢ B |
 | 1.02 | A, B, (A ∧ B) → C ⊢ C |
@@ -854,8 +880,9 @@ A, B, C, D and E refer to Rho, Delta, Sigma, Tau and Lambda in the [particle cat
 
 ### Points to preserve in the proofs
 
-- In 0.02 the given sample already matches the target. Extraction still matters. Recirculation uses a premise. Echo symmetry, in 0.10, discharges an assumption. Only Echo symmetry earns a star.
-- In 0.09 and 2.03 a returned conditional travels exactly one track up. Its satellite may still depend on an outer assumption.
+- In 0.02 the given sample already matches the target. Extraction still matters. Recirculation uses a premise. Echo symmetry, in 0.14, discharges an assumption. Only Echo symmetry earns a star.
+- In 0.10 two samples of Sigma can have different dependencies. A product is available from the deepest track it depends on down through its descendants. Products made solely from original samples and instances of theorems are available on EXP-001 even when obtained elsewhere.
+- In 0.11, 0.13 and the proposed 2.03, returning takes the player and a conditional exactly one track up. The conditional may still depend on an outer assumption.
 - In 4.01 the negation applies to one conjunct. In 4.02 it applies to the entire conjunction. The two drafts are distinguishable by asking whether Delta follows.
 - In 5.01 the second arm is supplied by disjunction introduction. The new disjunction gives no independent proof of Delta. In 5.02 disjunctive syllogism supplies one.
 - In 6.01 the first Rho-1 depends on the assumption of Rho. Annihilation discharges that assumption. Keep the desired particle visible as the target throughout. In 6.02 and 7.01 the same collision of Delta and Delta-1 discharges opposite assumptions.
@@ -866,7 +893,7 @@ A, B, C, D and E refer to Rho, Delta, Sigma, Tau and Lambda in the [particle cat
 ## Next steps
 
 1. Read the letter and play 0.01 through 0.05 in sequence. Try the same assignments with all dialogue skipped. Can the player recover Delta, then reverse the Bond without a prompt?
-2. Before the last run in 0.09, ask which track has the Bond. After 0.10, ask what it would take to release a Rho from Gamma.
+2. In 0.10, ask which Delta produced each Sigma. Before the last run in 0.11, ask what the player expects to bring home. After 0.14, ask what it would take to release a Rho from Gamma.
 3. Compare 2.02 with 2.04 and 3.02 with 3.05. Ask what the new law saved. Decide whether Reverse transfer merits another endpoint.
 4. Before the closing collision, let the player predict the result by inspecting the nucleus.
 
@@ -876,5 +903,5 @@ A, B, C, D and E refer to Rho, Delta, Sigma, Tau and Lambda in the [particle cat
 - [Progress](../src/nucleus/campaign.ts) uses the IDs in [Chapter 0](../src/nucleus/chapter-0.txt). The Synth and First light have separate completion and replay states.
 - In [The Synth](../src/nucleus/tutorial/en/0.01.md) keep the finished draft visible until the player selects **Next**. Keep that progress when resuming. The Guide offers **Read letter** in both opening lessons.
 - In later construction exercises leave the completed answer out of the parts drawer.
-- In BOOM, inspect a branch before clicking its cloud. Pressing **Synth** returns to the same branch. Preserve the [particle target](../src/nucleus/controls.ts) during Annihilation and the destination on each return.
+- In BOOM, inspect a branch before clicking its cloud. Pressing **Synth** returns to the same branch. Keep the [original particle target](../src/nucleus/controls.ts) visible across tracks, including during Annihilation. A suggested satellite is a secondary cue. Put the receiving track number after the up arrow on **Extract**.
 - Use [Discoveries](../src/nucleus/discoveries.ts) for reference and the [Singularity](../src/nucleus/tesseract.ts) to apply laws. Each additional star needs a position, a pattern and a proof the existing verifier can check.

@@ -65,10 +65,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: calc(14 * var(--ui)) var(--inset) calc(18 * var(--ui));
-}
-#dialog #modalBody {
-  scrollbar-color: var(--eu-border) transparent;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 #dialog :is(button, summary, a):focus-visible {
   outline: 1px solid var(--eu-ink);
@@ -234,7 +231,6 @@
 #dialog b,
 #dialog .musicCredit a {
   color: var(--eu-accent);
-  text-decoration-color: var(--eu-border);
 }
 #dialog b {
   font:
@@ -248,7 +244,6 @@
 }
 #dialog .musicCredit a:is(:hover, :focus-visible) {
   color: var(--eu-ink);
-  text-decoration-color: currentColor;
 }
 #dialog details {
   border-bottom-color: var(--eu-border-soft);

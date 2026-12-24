@@ -108,14 +108,14 @@ export function construction({
     return formula(f) ? '' : 'This particle is incomplete.'
   }
   function setSaved(models: string[], reveal?: string) {
-    if (firstPart) {
-      drawer.set([{ kind: 'parts', label: '', parts: [firstPart] }])
+    if (firstPart || (level.control === 'orientation' && material)) {
+      drawer.set([{ kind: 'parts', label: '', parts: [firstPart || 'B'] }])
       return
     }
     const sections: TraySection[] = []
     const blocks = new Set(lesson?.shelf ?? level.atoms)
     const current = proof.current()
-    const target = current.goal || current.target
+    const target = level.goal
     // Whole formulas keep their provenance. Their proper subformulas are
     // also available as loose parts, without becoming premises.
     function addParts(f: string) {
@@ -124,9 +124,11 @@ export function construction({
     if (!training) {
       for (const frame of proof.frames) {
         const samples = new Set<string>()
+        const virtual = new Set<string>()
         for (const [id, sample] of localSamples(proof, frame)) {
           if (current.samples.get(id) !== sample || problem(sample.f)) continue
           samples.add(sample.f)
+          if (sample.deps.length) virtual.add(sample.f)
           addParts(sample.f)
         }
         if (samples.size)
@@ -135,30 +137,22 @@ export function construction({
             label: experimentId(frame.id),
             color: trackColor(frame),
             parts: [...samples],
-            virtual: frame.assumption?.f,
+            virtual,
           })
       }
       models = models.filter((f) => !problem(f))
       for (const f of models) addParts(f)
-      if (level.control !== 'synth') addParts(target)
+      if (level.control !== 'synth' && target) addParts(target)
     }
     if (!lesson || lesson.invert) blocks.add('~')
     sections.push({ kind: 'parts', label: '', parts: [...blocks] })
     if (models.length) sections.push({ kind: 'saved', label: 'Saved', parts: models })
-    if (level.control !== 'synth' && !(training && full === target)) {
-      const label =
-        current.kind === 'cd'
-          ? current.openEnded
-            ? 'Nucleus'
-            : 'Satellite'
-          : current.kind === 'id'
-            ? 'Product'
-            : 'Target'
+    if (level.control !== 'synth' && target && !(training && full === target)) {
       sections.push({
         kind: 'target',
-        label,
+        label: 'Target',
         parts: [target],
-        color: current.kind === 'normal' ? 'var(--amber)' : trackColor(current),
+        color: 'var(--amber)',
       })
     }
     drawer.set(sections, reveal)

@@ -72,6 +72,14 @@ Press **Synth** to return to BOOM. **Reset** clears the draft.
 
 Select **{{track}}** to return to the original track.
 
+## extract-action
+
+Extract
+
+## return-action
+
+Extract ↑ {{destination}}
+
 ## dn-name
 
 Double inversion

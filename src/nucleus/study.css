@@ -125,8 +125,7 @@ button:disabled {
   max-height: calc(100vh - 122px);
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: #405359 transparent;
+  scrollbar-width: none;
 }
 #palette:empty {
   display: none;
@@ -447,19 +446,11 @@ body.examining #completion {
 }
 #resultActions {
   display: grid;
-  gap: 8px;
   position: absolute;
   top: 50%;
   right: calc(50% + var(--offset, 22vh));
   translate: 0 -50%;
   pointer-events: auto;
-}
-#destination {
-  font:
-    calc(16 * var(--ui))/1 var(--eva-mono),
-    monospace;
-  text-align: center;
-  text-shadow: 0 1px 3px black;
 }
 #resultActions button {
   font-size: calc(20 * var(--ui));
@@ -637,8 +628,7 @@ body.carrying #chamber {
 
 #dialog {
   width: min(446px, 88vw);
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-width: none;
 }
 #dialog .level {
   grid-template-columns: 26px 1fr 74px 106px;
@@ -820,8 +810,7 @@ body.comparing #goal {
 }
 .musicCredit a {
   color: inherit;
-  text-decoration-color: #395361;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 .musicCredit a:hover,
 .musicCredit a:focus-visible {

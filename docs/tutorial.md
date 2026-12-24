@@ -8,7 +8,9 @@
 | The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/tutorial/en/0.01.md) |
 | First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/tutorial/en/0.02.md) |
 | Other experiments, their titles, objectives, hints, walkthroughs and discoveries | [One file per experiment](../src/nucleus/tutorial/en), starting with [0.03.md](../src/nucleus/tutorial/en/0.03.md) |
-| Speaker names, shared prompts and Voss's first reaction to the Tesseract | [common.md](../src/nucleus/tutorial/en/common.md) |
+| Track navigation, the control experiment and the first wormhole return | [0.09.md](../src/nucleus/tutorial/en/0.09.md), [0.10.md](../src/nucleus/tutorial/en/0.10.md), [0.11.md](../src/nucleus/tutorial/en/0.11.md) |
+| Track labels, route checklist and final target label | [tracks.md](../src/nucleus/tutorial/en/tracks.md) |
+| Speaker names, extraction and return button labels, shared prompts and Voss's first reaction to the Tesseract | [common.md](../src/nucleus/tutorial/en/common.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/tutorial/en/guide.md) |
 
 ## Change one instruction
@@ -71,15 +73,31 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 | `sample_loaded` | The player loads Rho in 0.02 or either starting sample in 0.03. |
 | `pair_loaded` | In 0.03 Rho and Delta are both on the track, in either order. |
 | `wrong_sample` | In 0.02 or 0.03 the player loads an unexpected sample or a duplicate. |
-| `boom_ready` | BOOM finishes drawing the beams. In 0.02 Voss and Fuller speak before the AI introduces the detector. |
+| `boom_ready` | BOOM finishes drawing the beams. In 0.02 the scientists introduce the detector. In 0.09 they explain the readings from the empty chamber. |
 | `rho2` | The player inspects Rho-2 in BOOM in 0.02. |
 | `bonds_ready` | In 0.03 BOOM shows the two Bonds from the collision of Rho and Delta. |
 | `target_hovered` | In 0.03 the pointer is over Zeinnium in BOOM. Moving away restores the comparison prompt. |
 | `pion` | The player inspects Pion in the chamber in 0.07. |
-| `track_return` | The player returns with the result in 0.09 or 0.10. |
+| `track_opened` | In 0.09 the player opens the alternate track with a virtual Delta. |
+| `virtual_sigma` | In 0.10 the player recovers Sigma using the virtual Delta. |
+| `original_resumed` | In 0.10 the player switches back to EXP-001 after making that Sigma. |
+| `bond_ready` | In 0.11 Zeinnium is available on the track with the virtual Delta. |
+| `wormhole_ready` | In 0.11 the player runs Zeinnium alone and the wormhole appears in the center of BOOM. |
+| `wormhole_selected` | In 0.11 the player clicks or zooms in on the wormhole to reveal the Resonance. Fuller identifies its nucleus and satellite before the player selects **Extract ↑ EXP-001**. |
+| `delivery_complete` | In 0.12 the player recovers Zeinnium using the supplied Delta and Resonance. |
+| `track_return` | A return solves the experiment. In 0.14 the player brings back Gamma. |
 | `common.tesseract` | The first time the player opens the Tesseract in this campaign. Use scientist lines here. |
 
 For contextual hints, the game picks passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/tutorial/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
+
+### Alternate universes
+
+The [Chapter 0 assignments](../src/nucleus/chapter-0.txt) are playable. Chapters 1–8 in the [campaign proposal](campaign-proposal.md) are plans. Keep the following distinctions when editing the Chapter 0 prompts.
+
+- **0.09** has a route checklist instead of a particle target. Opening EXP-002 is the first visit. The AI uses `track-home`, `track-resume-delta` and `track-finish` for the three switches that follow. Both 0.09 and 0.10 use the cloud prompts from 0.09.
+- **0.10** compares two ways to produce Sigma. The original target stays visible. A sample depends on the virtual Delta only if the player used it in the derivation. The player may also solve the experiment directly from the original samples.
+- **0.11** teaches the two steps of a return. First inspect the central wormhole. Then use the button that names the receiving track. The wormhole draws in BOOM and the Resonance moves into that track’s collection. Switching tracks alone changes the view.
+- **0.12** and **0.13** leave the player to apply the prediction and make another one. **0.14** earns Echo symmetry and **0.15** teaches the Singularity. The diagrams and discovery links live in [chapter.ts](../src/nucleus/chapter.ts).
 
 Game state determines what the player can do. Adding a new kind of trigger, changing what unlocks or changing a run's outcomes requires game code.
 

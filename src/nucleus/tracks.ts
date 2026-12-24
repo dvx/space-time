@@ -8,8 +8,11 @@ export function experimentId(id: number) {
   return 'EXP-' + String(id + 1).padStart(3, '0')
 }
 
+// Color follows the track ID, even if the branch is reopened or moves in the list.
+const trackColors = ['#89c5ee', '#c3a0ff', '#5de4cf', '#ffb265', '#ff89b1', '#afdc6a']
 export function trackColor(frame: Frame) {
-  return frame.kind === 'cd' ? '#c8afff' : frame.kind === 'id' ? '#ff7963' : '#78acc5'
+  return (trackColors[frame.id] ??=
+    '#' + new T.Color().setHSL((frame.id * 0.618034) % 1, 0.8, 0.72, T.SRGBColorSpace).getHexString())
 }
 
 export const returnDuration = 480

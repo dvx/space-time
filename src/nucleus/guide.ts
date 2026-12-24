@@ -71,8 +71,10 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
   section('boom')
   if (level.virtuals) {
     section('virtual-tracks')
-    section('return')
-    if (unlocks.has('t1') && level.unlock !== 't1') section('singularity')
+    if (level.control !== 'orientation') {
+      section('return')
+      if (unlocks.has('t1') && level.unlock !== 't1') section('singularity')
+    }
   }
   if (!build) synthSections()
 }

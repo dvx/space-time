@@ -34,6 +34,7 @@ export interface Inspection {
   goal: number
   at: number
   reveal: number
+  approach?: { from: number; elapsed: number }
   pull: T.Vector2
   velocity: T.Vector2
   dt: number

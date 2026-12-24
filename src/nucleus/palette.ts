@@ -13,6 +13,7 @@ import type { TrayItem } from './carousel'
 import type { ConsoleLayout } from './workbench'
 import { createModelView, placeModel } from './model-view'
 import { element } from './dom'
+import { tutorialText } from './tutorial'
 import './palette.css'
 
 // Describe the metaparticles in rule diagrams using the same terms as the guide.
@@ -160,7 +161,7 @@ export function makePalette(
     strip.scissorTest = true
     trayIds.clear()
     for (const { section, f, slot } of items) {
-      const id = (section.virtual === f ? '?' : '') + f
+      const id = (section.virtual?.has(f) ? '?' : '') + f
       trayIds.add(id)
       const d = Math.round(
         (section.kind === 'target' ? layout.targetSize : layout.pickSize) * scale,
@@ -278,6 +279,7 @@ export function makePalette(
     grouped: boolean,
     change: Change | undefined,
     visit: (id: number) => void,
+    nextTrack?: number,
   ) {
     const old = new Map(
       [...strip.querySelectorAll<HTMLButtonElement>(':scope > button[data-sample]')].map((b) => [
@@ -291,30 +293,34 @@ export function makePalette(
     let destination: HTMLElement | undefined
     strip.classList.toggle('byExperiment', grouped)
     for (const frame of grouped ? trackRows(proof.tracks[0]) : [current]) {
-      const available = !grouped || proof.frames.includes(frame)
       if (grouped) {
-        const heading = element('button', experimentId(frame.id), 'experimentHeading')
+        const code = experimentId(frame.id)
+        const name = tutorialText('tracks', frame.assumption ? 'alternate' : 'original')
+        const heading = element('button', code, 'experimentHeading')
         heading.type = 'button'
+        heading.dataset.track = String(frame.id)
         heading.onclick = () => visit(frame.id)
         heading.style.color = trackColor(frame)
-        heading.toggleAttribute('data-locked', !available)
+        heading.toggleAttribute('data-next', frame.id === nextTrack)
+        const track = frame.assumption ? code + ' · ' + particleName(frame.assumption.f) : code
+        const action = tutorialText('tracks', frame === current ? 'active' : 'visit', { track })
+        heading.setAttribute('aria-label', name + ' · ' + action)
         if (frame === current) {
           heading.setAttribute('aria-current', 'true')
           destination ??= heading
         }
         rows.push(heading)
+        // A different branch can be visited, but its samples can't be staged here.
+        if (!proof.frames.includes(frame)) continue
       }
       for (const [id, n] of grouped ? localSamples(proof, frame) : frame.samples) {
+        if (current.samples.get(id) !== n) continue
         const local = frame.id + '/' + id
-        const b = old.get(local) ?? tile(n.f, n.rule === 'ass')
-        const locked = !available || current.samples.get(id) !== n
+        const b = old.get(local) ?? tile(n.f, n.deps.length > 0)
         b.dataset.sample = local
-        b.toggleAttribute('data-locked', locked)
-        b.inert = b.disabled = locked
-        if (locked) delete b.dataset.key
-        else b.dataset.key = id
-        b.classList.toggle('new', !locked && id === inserted && !change?.duplicate)
-        if (!locked && id === inserted) destination = b
+        b.dataset.key = id
+        b.classList.toggle('new', id === inserted && !change?.duplicate)
+        if (id === inserted) destination = b
         rows.push(b)
       }
     }
