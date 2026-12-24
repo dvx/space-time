@@ -2,7 +2,7 @@
 import { parts, opposite, isFormula, type Formula } from '@logic/formula'
 import { theorems, type TheoremId } from '@logic/theorems'
 import { identity as tag, type Lab, type Particle, type ReactionFrame } from '@game/reactions'
-import type { Level } from './levels'
+import type { Level } from './campaign/levels'
 
 export type Collection = Map<string, Particle>
 export type RunMode = 'solo' | 'collision'

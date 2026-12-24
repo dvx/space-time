@@ -4,7 +4,7 @@
 
 *We’re glad you’ve reconsidered our offer.*
 
-*If you join Gammatomics, you’ll have at your disposal the most powerful particle accelerator ever built, a laboratory of your own and, as you specifically requested, a full complement of lab assistants.*
+*If you join the Gammatomics Corporation, you’ll have at your disposal the most powerful particle accelerator ever built, a laboratory of your own and, as you specifically requested, a full complement of lab assistants.*
 
 ## signed
 

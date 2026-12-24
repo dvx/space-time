@@ -1,6 +1,6 @@
 import '@audio/playback'
-import { campaign } from './campaign'
-import { $ } from './dom'
+import { campaign } from './campaign/campaign'
+import { $ } from './ui/dom'
 
 // A restored document can hold an older campaign than the one we just left.
 window.addEventListener('pageshow', (event) => {

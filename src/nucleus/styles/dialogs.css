@@ -1,0 +1,526 @@
+/* Modals, experiment/discovery lists, guide diagrams and discard alert */
+#dialog {
+  --eu-ink: var(--cream);
+  --eu-muted: #c0b6aa;
+  --eu-accent: var(--amber);
+  --eu-mint: var(--mint);
+  --eu-border: #ffa45955;
+  --eu-border-soft: #ffdbb421;
+  --inset: calc(24 * var(--ui));
+  inset: 50% auto auto 50%;
+  margin: 0;
+  padding: 0;
+  width: min(calc(524 * var(--ui)), 90vw);
+  max-height: none;
+  overflow: hidden;
+  scrollbar-width: none;
+  border: 1px solid var(--eu-border);
+  background: #090909d9;
+  color: var(--eu-ink);
+  box-shadow: 0 12px 42px #0006;
+  font: 700 calc(16 * var(--ui))/1.25 var(--condensed);
+}
+#dialog::before,
+#dialog::after {
+  content: '';
+  position: absolute;
+  width: calc(14 * var(--ui));
+  height: calc(6 * var(--ui));
+  border: solid var(--eu-accent);
+  pointer-events: none;
+}
+#dialog::before {
+  inset: 0 auto auto 0;
+  border-width: 1px 0 0 1px;
+}
+#dialog::after {
+  inset: auto 0 0 auto;
+  border-width: 0 1px 1px 0;
+}
+#dialog:has(.level) {
+  width: min(calc(580 * var(--ui)), 90vw);
+}
+#dialog:has(#modalBody > p:only-child) {
+  width: min(calc(434 * var(--ui)), 90vw);
+}
+#dialog::backdrop {
+  background: #0203066b;
+  backdrop-filter: blur(6px);
+}
+#dialog .eu-dialog-inner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(86vh, calc(800 * var(--ui)));
+  padding: 0;
+}
+#dialog .dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12 * var(--ui));
+  padding: calc(12 * var(--ui)) var(--inset);
+  border-bottom: 1px solid var(--eu-border-soft);
+}
+#dialog #modalTitle {
+  margin: 0;
+  color: var(--eu-ink);
+  font: 700 calc(20 * var(--ui))/1.15 var(--condensed);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+#dialog #modalBody {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: calc(14 * var(--ui)) var(--inset) calc(18 * var(--ui));
+  scrollbar-width: none;
+}
+#dialog :is(button, summary, a):focus-visible {
+  outline: 1px solid var(--eu-ink);
+  outline-offset: -1px;
+}
+#dialog .eu-dialog-actions {
+  display: flex;
+  align-items: center;
+}
+#dialog .eu-dialog-actions:empty {
+  display: none;
+}
+#dialog #modalActions:not(:empty) {
+  margin: 0;
+  gap: calc(10 * var(--ui));
+  border-top: 1px solid var(--eu-border-soft);
+  padding: calc(10 * var(--ui)) var(--inset);
+}
+#dialog #modalActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  gap: 6px;
+  height: calc(30 * var(--ui));
+  padding: 0 calc(12 * var(--ui));
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  box-shadow: none;
+  border: 1px solid var(--action);
+  color: var(--action);
+  background: transparent;
+}
+#dialog #modalActions button:enabled:hover {
+  background: color-mix(in srgb, var(--action) 14%, transparent);
+  border-color: var(--action);
+  color: var(--action);
+}
+#dialog #modalActions button:first-child:not(:only-child) {
+  margin-right: auto;
+}
+#dialog #modalActions button:first-child:not(:only-child),
+#dialog #modalActions button:not(.eu-btn),
+#dialog #close {
+  height: calc(28 * var(--ui));
+  padding: 0 calc(4 * var(--ui));
+  font: 700 calc(14 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--neutral);
+  background: transparent;
+  border: none;
+}
+#dialog #modalActions button:first-child:not(:only-child):hover,
+#dialog #modalActions button:not(.eu-btn):hover,
+#dialog #close:hover {
+  color: white;
+  background: transparent;
+}
+#dialog #modalActions button[data-intent='danger']:last-child,
+#dialog #modalActions button[data-intent='commit'] {
+  color: #140605;
+  background: var(--action);
+  border-color: var(--action);
+}
+
+/* Experiments and Discoveries */
+#dialog .count {
+  margin: calc(14 * var(--ui)) 0 0;
+  color: var(--eu-muted);
+  font: 400 calc(13 * var(--ui))/1.35 var(--mono);
+}
+#dialog .count:first-child {
+  margin: 0;
+}
+#dialog h3,
+#dialog .chapterHeading,
+#dialog .act {
+  margin: calc(18 * var(--ui)) 0 calc(4 * var(--ui));
+  color: var(--eu-accent);
+  font: 700 calc(16 * var(--ui))/1.2 var(--condensed);
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+#dialog .chapterHeading,
+#dialog .act {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--ui));
+}
+#dialog :is(.chapterHeading, .act)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--eu-border);
+}
+#dialog .chapterHeading ~ .act {
+  font-size: calc(14 * var(--ui));
+  color: var(--eu-muted);
+  letter-spacing: 0.08em;
+  margin-top: calc(14 * var(--ui));
+}
+#dialog .chapterHeading ~ .act::after {
+  background: none;
+}
+#dialog .level {
+  display: grid;
+  grid-template-columns: calc(24 * var(--ui)) minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  background: none;
+  gap: calc(8 * var(--ui));
+  height: auto;
+  min-height: calc(32 * var(--ui));
+  padding: calc(5 * var(--ui)) calc(9 * var(--ui));
+  border: none;
+  font: 700 calc(16 * var(--ui))/1.25 var(--condensed);
+}
+#dialog .level.lawRow {
+  grid-template-columns: calc(36 * var(--ui)) minmax(0, 1fr) auto;
+  min-height: calc(34 * var(--ui));
+}
+#dialog .level .levelName {
+  color: var(--eu-ink);
+  white-space: normal;
+}
+#dialog .level > span:first-child,
+#dialog .level .ref {
+  color: var(--eu-muted);
+  font: 400 calc(13 * var(--ui))/1.2 var(--mono);
+}
+#dialog .level small {
+  color: var(--eu-muted);
+  font: 700 calc(14 * var(--ui))/1.2 var(--condensed);
+  text-align: right;
+  white-space: normal;
+  line-height: 1.06;
+}
+#dialog .level.lawRow small {
+  white-space: nowrap;
+}
+#dialog .level:enabled:hover {
+  background: #ffbc7f10;
+}
+#dialog .level.active {
+  background: transparent;
+  box-shadow: inset 1px 0 var(--eu-accent);
+}
+#dialog .level:is(.active, :enabled:hover) :is(span:first-child, .levelName, small) {
+  color: var(--eu-accent);
+}
+#dialog .level[data-complete='true']:enabled > small {
+  color: var(--eu-mint);
+}
+/* Preserve the accessible status and avoid repeating it on every finished row. */
+#dialog .level[data-complete='true']:not(.lawRow) > small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-indent: 100%;
+  justify-self: end;
+  width: calc(11 * var(--ui));
+  height: calc(6 * var(--ui));
+  border: solid var(--eu-mint);
+  border-width: 0 0 1px 1px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+#dialog .level:disabled {
+  opacity: 0.64;
+}
+
+/* Guide and experiment records */
+#dialog p,
+#dialog .lawText p {
+  margin: calc(10 * var(--ui)) 0;
+  color: var(--eu-ink);
+  font:
+    400 calc(14 * var(--ui))/1.55 Space,
+    Shippori,
+    sans-serif;
+}
+#dialog #modalBody > p:first-child {
+  margin-top: 0;
+}
+#dialog #modalBody > p:last-child {
+  margin-bottom: 0;
+}
+#dialog b,
+#dialog .musicCredit a {
+  color: var(--eu-accent);
+}
+#dialog b {
+  font:
+    700 calc(15 * var(--ui))/1.2 var(--condensed),
+    Shippori,
+    serif;
+}
+#dialog .musicCredit {
+  border-top: 1px solid var(--eu-border-soft);
+  padding-top: 12px;
+  margin: 14px 0 0;
+  font: 700 calc(14 * var(--ui))/1.4 var(--condensed);
+}
+.musicCredit a {
+  text-decoration: none;
+}
+#dialog .musicCredit a:is(:hover, :focus-visible) {
+  color: var(--eu-ink);
+}
+#dialog details {
+  border-bottom: 1px solid var(--eu-border-soft);
+  padding: 0;
+}
+#dialog summary {
+  display: flex;
+  align-items: center;
+  padding: calc(8 * var(--ui)) 0;
+  color: var(--eu-ink);
+  font: 700 calc(16 * var(--ui))/1.25 var(--condensed);
+  cursor: pointer;
+  list-style: none;
+}
+#dialog summary::-webkit-details-marker {
+  display: none;
+}
+#dialog summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--eu-accent);
+  font: 700 calc(18 * var(--ui))/1 var(--condensed);
+}
+#dialog details[open] summary::after {
+  content: '−';
+}
+#dialog details[open] > summary,
+#dialog summary:hover {
+  color: var(--eu-accent);
+}
+#dialog summary + p {
+  margin-top: 0;
+}
+summary .annihilationIcon {
+  color: #ff8767;
+}
+
+/* Diagrams and reaction patterns */
+.example {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+}
+.example canvas {
+  height: 62px;
+  width: 62px;
+}
+#dialog .example,
+#dialog .exposure .sample {
+  color: var(--eu-ink);
+  background: transparent;
+  padding-block: calc(6 * var(--ui));
+  font: 700 calc(15 * var(--ui))/1.15 var(--condensed);
+}
+#dialog .example + .example {
+  border-top: 1px solid var(--eu-border-soft);
+}
+#dialog .example .sample {
+  text-align: center;
+  color: var(--eu-ink);
+  font: inherit;
+}
+#dialog .example .sample canvas {
+  display: block;
+  margin: auto;
+}
+#dialog .example .sample span {
+  display: block;
+  padding: 4px;
+}
+#dialog .example .relation {
+  font: 700 calc(18 * var(--ui))/1.2 var(--condensed);
+}
+#dialog .example .relation,
+#dialog .exposure .sample:last-child small {
+  color: var(--eu-accent);
+}
+#dialog .exposure {
+  margin: 6px 0;
+  align-items: start;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  background: transparent;
+}
+#dialog .exposure .sample canvas {
+  width: 75px;
+  height: 75px;
+}
+#dialog .exposure .sample small {
+  display: block;
+  color: var(--eu-mint);
+  font: 700 calc(14 * var(--ui))/1.15 var(--condensed);
+}
+#dialog details > .example:last-child,
+#dialog .shellPairs {
+  margin-bottom: calc(12 * var(--ui));
+}
+#dialog .shellPairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.shellPairs .example {
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 2px 10px;
+}
+.shellPairs .example + .example {
+  border: 0;
+}
+.shellPairs .sample {
+  display: grid;
+  justify-items: center;
+}
+
+/* Reaction patterns and laws */
+#dialog .lawBanner {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--ui));
+  padding: 0;
+  background: transparent;
+  margin: 0 0 calc(12 * var(--ui));
+}
+#dialog .lawBanner canvas {
+  width: calc(76 * var(--ui));
+  height: calc(76 * var(--ui));
+}
+#dialog .lawBanner.theorem canvas {
+  width: calc(196 * var(--ui));
+  height: calc(196 * var(--ui));
+}
+#dialog .lawSub {
+  font: 700 calc(14 * var(--ui))/1.2 var(--condensed);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--eu-accent);
+}
+#dialog .lawName {
+  margin: calc(3 * var(--ui)) 0;
+  font: 700 calc(23 * var(--ui))/1.12 var(--condensed);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--eu-ink);
+}
+.lawTabs {
+  display: flex;
+  gap: 15px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+#dialog .lawTabs button[aria-pressed='true'] {
+  color: var(--cyan);
+  border-bottom: 2px solid var(--cyan);
+}
+#dialog .lawText p.note {
+  font:
+    400 calc(13 * var(--ui))/1.5 Space,
+    Shippori,
+    sans-serif;
+  color: var(--eu-muted);
+}
+
+/* Completion and discard confirmation alerts */
+:is(#completion, #clearDialog) .eu-alert-body {
+  padding: calc(19 * var(--ui)) calc(21 * var(--ui)) calc(20 * var(--ui));
+}
+:is(#completion, #clearDialog) .eu-alert-head {
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(10 * var(--ui));
+}
+:is(#completion, #clearDialog) .eu-alert-title {
+  font: 700 calc(33 * var(--ui))/1 var(--condensed);
+  margin: 0;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+:is(#completion, #clearDialog) .eu-alert-jp {
+  font:
+    800 calc(21 * var(--ui))/1 Shippori,
+    serif;
+  transform: none;
+}
+.resultChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(10 * var(--ui));
+  margin-top: calc(18 * var(--ui));
+}
+:is(#completion, #clearDialog) button {
+  height: calc(36 * var(--ui));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--action);
+  font: 700 calc(17 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  gap: calc(8 * var(--ui));
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+}
+:is(#completion, #clearDialog) button svg {
+  width: calc(15 * var(--ui));
+  height: calc(15 * var(--ui));
+  flex: none;
+}
+.resultChoices button:is(#advance, #confirmClear) {
+  background: var(--action);
+  color: #0d0908;
+  border-color: var(--action);
+}
+:is(#completion, #clearDialog) button:hover {
+  background: #ffffff17;
+}
+:is(#completion, #clearDialog) :is(#advance, #confirmClear):hover {
+  background: color-mix(in srgb, var(--action) 76%, white);
+}
+:is(#completion, #clearDialog) button:focus-visible {
+  outline: 1px solid var(--action);
+  outline-offset: 3px;
+}
+#clearDialog {
+  padding: 0;
+  border: none;
+  background: none;
+}
+#clearDialog::backdrop {
+  background: #03050691;
+  backdrop-filter: blur(4px);
+}
+#clearDialog .eu-alert {
+  --eu-accent: var(--danger);
+  --eu-alert: var(--danger);
+  --eu-surface: #100b0a;
+  grid-template-columns: calc(15 * var(--ui)) 1fr;
+  width: calc(345 * var(--ui));
+  border-width: 1px;
+}
+

@@ -1,0 +1,189 @@
+@font-face {
+  font-family: Space;
+  src: url(/assets/fonts/space-grotesk-latin-wght-normal.woff2) format('woff2');
+  font-weight: 300 700;
+}
+@font-face {
+  font-family: Barlow;
+  src: url(/assets/fonts/barlow.woff2);
+  font-weight: 700;
+}
+@font-face {
+  font-family: League;
+  src: url(/assets/fonts/league.woff2);
+}
+@font-face {
+  font-family: Share;
+  src: url(/assets/fonts/share.woff2);
+}
+@font-face {
+  font-family: Shippori;
+  src: url(/assets/fonts/shippori.ttf);
+  font-weight: 800;
+}
+:root {
+  color-scheme: dark;
+  --eva-telop: Barlow;
+  --eva-display: League;
+  --eva-mono: Share;
+  --eva-mincho: Shippori;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.eu-shell {
+  /* Assign intent to the control that performs the action. See ACTIONS.md. */
+  --neutral: #f2ede3;
+  --operate: #ffac39;
+  --synth: #57e6ff;
+  --commit: var(--mint);
+  --danger: #ff5545;
+  --unavailable: #999a9e;
+  --action: var(--neutral);
+  --stripes: repeating-linear-gradient(
+    -55deg,
+    currentColor 0 calc(5 * var(--ui)),
+    transparent calc(5 * var(--ui)) calc(10 * var(--ui))
+  );
+  /* measure() updates these reference units together with the WebGL workbench. */
+  --ui: 1px;
+  --side: calc(43 * var(--ui));
+  --target-size: calc(148 * var(--ui));
+  --help-y: calc(72 * var(--ui));
+  --accent: var(--amber);
+  --green: var(--mint);
+  --action-width: calc(206 * var(--ui));
+  --run-gap: calc(32 * var(--ui));
+  --line: #26606c;
+  --cyan: #6de4f3;
+  --muted: #94a4b7;
+  --pink: #fd5992;
+  --gold: #ffbe6b;
+  --tile: 48px;
+  --rim: #192c3ab8;
+  background: #010407;
+  color: #e3f0f9;
+  font:
+    500 13px/1.35 Space,
+    system-ui,
+    sans-serif;
+}
+[data-intent='operate'] {
+  --action: var(--operate);
+}
+[data-intent='synth'] {
+  --action: var(--synth);
+}
+[data-intent='commit'] {
+  --action: var(--commit);
+}
+[data-intent='danger'] {
+  --action: var(--danger);
+}
+button:disabled {
+  --action: var(--unavailable);
+}
+body.building {
+  --accent: var(--synth);
+}
+body:is(.substituting, .finished) {
+  --accent: var(--mint);
+}
+body:is([data-mode='cd'], [data-mode='id']):not(.finished):not(.building) {
+  --accent: var(--track-color);
+}
+button {
+  cursor: pointer;
+  line-height: 1;
+  white-space: nowrap;
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+button:focus-visible,
+input:focus-visible,
+dialog:focus-visible {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: default;
+}
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #000204;
+}
+#chamber,
+#loading {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#chamber {
+  outline: none;
+  cursor: grab;
+}
+#loading {
+  display: grid;
+  place-items: center;
+  background: #03070b;
+  color: var(--cyan);
+  font: 700 calc(17 * var(--ui))/1.15 var(--condensed);
+  letter-spacing: 0.04em;
+}
+body.carrying,
+body.carrying *,
+body.carrying #chamber {
+  cursor: grabbing;
+}
+.eu-btn[data-hazard] {
+  --label-inset: 1.35em;
+}
+.eu-btn[data-hazard]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.55em;
+  background: var(--stripes);
+  pointer-events: none;
+}
+.annihilationIcon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -3px;
+  background: currentColor;
+  mask: url('/assets/fx/spiky-eclipse.svg') center/contain no-repeat;
+  pointer-events: none;
+  flex: none;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

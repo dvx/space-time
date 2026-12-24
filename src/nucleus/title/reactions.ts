@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { glow, mist, plasma } from '@render/plasma'
 import type { Textures } from '@render/orbits'
-import { stagedParticle } from '../staged'
+import { stagedParticle } from '../chamber/staged'
 import { ionTrail } from './trail'
 import fieldShader from './field.glsl?raw'
 

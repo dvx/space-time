@@ -1,6 +1,6 @@
 # Console action colors
 
-Choose the color from what happens **on this click**. The same action keeps its color in every view. The palette lives at the top of [console.css](./console.css). Reuse its tokens for every button.
+Choose the color from what happens **on this click**. The same action keeps its color in every view. The palette lives at the top of [base.css](./styles/base.css). Reuse its tokens for every button.
 
 | Intent | Color | When to use it | Examples |
 | --- | --- | --- | --- |
@@ -13,8 +13,8 @@ Choose the color from what happens **on this click**. The same action keeps its 
 
 ## Adding a control
 
-- Set `data-intent` on the button. Use `var(--action)` for the label, border or fill. The footer keys and dialogs use [deck.css](./deck.css) and [dialogs.css](./dialogs.css).
-- Update the intent when a command changes. See [controls.ts](./controls.ts) for chamber controls and [synth-panel.ts](./synth-panel.ts) for Save draft and Next. Pass the intent as the third argument to a shared dialog action.
+- Set `data-intent` on the button. Use `var(--action)` for the label, border or fill. The footer keys and dialogs use [deck.css](./styles/deck.css) and [dialogs.css](./styles/dialogs.css).
+- Update the intent when a command changes. See [controls.ts](./ui/controls.ts) for chamber controls and [synth-panel.ts](./synth/synth-panel.ts) for Save draft and Next. Pass the intent as the third argument to a shared dialog action.
 - Give the primary action a solid face. Keep Extract beside the inspected result, grey until a valid result is ready and mint when available.
 - Stripes are opt-in. Use `data-hazard` on Reset (clears the draft) and Extract (records the result). The Run switch has its own striped edge.
 - Put Japanese text in a `lang="ja"` element or a `data-jp` attribute on the control. For changing labels, read the attribute with CSS `attr(data-jp)` to avoid relying on stylesheet encoding.
@@ -32,9 +32,9 @@ Choose the color from what happens **on this click**. The same action keeps its 
 
 ## Resolution and the drafting table
 
-- Design at **1920 × 1080**. [consoleLayout](./workbench.ts) scales the controls with the smaller of the two viewport ratios. A 16-unit label uses `calc(16 * var(--ui))` in CSS. At 3840 × 2160 it occupies 32 CSS pixels. Leave the camera and pointer in viewport coordinates.
+- Design at **1920 × 1080**. [consoleLayout](./synth/workbench.ts) scales the controls with the smaller of the two viewport ratios. A 16-unit label uses `calc(16 * var(--ui))` in CSS. At 3840 × 2160 it occupies 32 CSS pixels. Leave the camera and pointer in viewport coordinates.
 - Both palettes use a 72-unit particle and 108-unit button. Only the target gets a larger preview. Fill each section in pairs from top to bottom, then left to right. Space columns across the full width. The arrows are fixed guides that let pointer input pass through.
-- Start with available premises and conclusions grouped under their originating [experiment colors](./tracks.ts). Follow with loose parts and Invert, Saved in mint, and the target in amber or its active track color. Repeat a formula wherever it serves a separate role. Inherited premises keep their original bracket.
+- Start with available premises and conclusions grouped under their originating [experiment colors](./chamber/tracks.ts). Follow with loose parts and Invert, Saved in mint, and the target in amber or its active track color. Repeat a formula wherever it serves a separate role. Inherited premises keep their original bracket.
 - Drag between particles to spin the whole strip. The wheel and arrow keys move through the same continuous loop. Move the grid, brackets, labels and particles together all the way to the screen edges. Dragging the target onto the workbench uses the same interaction as any other part. Introductory assembly lessons keep their assigned inputs. Only samples in the current proof scope are available for chamber runs.
 - On entry, darken the center first. On exit, reveal the chamber through the center first. Cue an arc just before each tile breaks away. Allow occasional independent arcs on intact tiles while open. Keep reassembly and shutdown quiet.
 - The ruler uses the [EVA-UI Phase Plot](https://www.ff.bio/ui/evangelion/components/phase-plot) signed scale and [Topographic Map](https://www.ff.bio/ui/evangelion/components/topo-map) edge ticks. Read the pointer from center zero and hold the source tick during a drag. Fade the readout on exit.
@@ -46,7 +46,7 @@ A **draft** is a particle structure built in the Synth. **Save draft** keeps tha
 
 Check the whole draft against the entire drawer, including offscreen columns and the target, even when the player is editing one part. Skip the warning for any exact match or an empty workbench. Lessons track their own progress.
 
-For a new draft, use the same [warning](./discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave the Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
+For a new draft, use the same [warning](./ui/discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave the Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
 
 ## Editing a BOOM cloud
 
@@ -69,10 +69,10 @@ Click a cloud to edit every copy of its shape in the Synth. Returning from the S
 ## Particle targeting
 
 - Use `palette.picker(key)` in both the collection and the Synth. The shared control draws the live particle above its name. Size it once with `--pick-size`. Keep resting particles clear of crosshairs.
-- Use `palette.icon(key)` for target and diagram previews. The palette and drawer share the same Three.js model, framing, glow and transparency. Keep masks, color correction and edge falloff in [palette.ts](./palette.ts). The grid and motion trails belong to the Synth surface.
+- Use `palette.icon(key)` for target and diagram previews. The palette and drawer share the same Three.js model, framing, glow and transparency. Keep masks, color correction and edge falloff in [palette.ts](./ui/palette.ts). The grid and motion trails belong to the Synth surface.
 - For another interactive element, use `data-reticle` on the control. It frames hover and keyboard focus. Keep physical keys and static diagrams out of targeting.
 - For a 3D target, feed the existing hit or `model.bounds(path, camera, w, h)` to `reticle.point` each frame. Use canvas-local CSS pixels. Cyan follows the pointer, mint marks a valid drop or persistent selection. Call `reticle.select` for the latter. Pass `null` when a target goes away and call `reticle.clear()` on a scene change.
-- Recompute the frame through every zoom step. Use the same branch as picking, including repeated particles. The frame follows the camera directly and its shading fades as the particle grows. Shared styling lives in [reticle.css](./reticle.css).
+- Recompute the frame through every zoom step. Use the same branch as picking, including repeated particles. The frame follows the camera directly and its shading fades as the particle grows. Shared styling lives in [reticle.css](./ui/reticle.css).
 
 ## Visual review
 

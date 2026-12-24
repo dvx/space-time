@@ -1,0 +1,400 @@
+/* Lower deck, matte keycaps, game menu and floating launch switch */
+#deck {
+  --key-height: calc(36 * var(--ui));
+  --key-gap: calc(11 * var(--ui));
+  --key-inset: calc(19 * var(--ui));
+  position: fixed;
+  bottom: 0;
+  inset-inline: 0;
+  min-height: var(--deck-height);
+  padding: 0 var(--side);
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--ui));
+  background: #202022;
+  border-top: 1px solid #343437;
+  box-shadow: 0 -2px 8px #0004;
+  z-index: 3;
+}
+body:has(#builder[inert]) #deck {
+  z-index: 2;
+}
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--key-gap);
+}
+body.finished:not(.examining) #toolbar {
+  opacity: 0.5;
+}
+
+#deck > #creator,
+#deck #toolbar > #menu {
+  height: var(--key-height);
+  padding: 0 var(--key-inset);
+  border: none;
+  border-radius: calc(3 * var(--ui));
+  background: #3b3b3e;
+  box-shadow:
+    0 3px #19191b,
+    0 3px 0 1px #0c0c0e,
+    0 0 0 1px #121214;
+  color: var(--action);
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  text-shadow: none;
+  transition:
+    translate 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background-color 100ms;
+}
+#deck > #creator {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  width: calc(170 * var(--ui));
+  justify-content: center;
+  align-items: center;
+  gap: calc(9 * var(--ui));
+}
+.synthMark {
+  flex: none;
+  width: calc(20 * var(--ui));
+  height: calc(22 * var(--ui));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+#deck #toolbar #menu {
+  --key-inset: 0px;
+  width: var(--key-height);
+  display: grid;
+  place-items: center;
+}
+#deck #menu span {
+  width: 1em;
+  height: 0.1em;
+  background: currentColor;
+  box-shadow:
+    0 -0.33em currentColor,
+    0 0.33em currentColor;
+}
+#deck > #creator:disabled,
+#deck #toolbar > button:disabled {
+  opacity: 1;
+  color: var(--action);
+  background: #302f32;
+}
+/* Downstroke shortens the visible front of the key by the same amount. */
+#deck > #creator:enabled:active,
+#deck #toolbar > #menu:enabled:active,
+#deck #toolbar #menu:has(+ #gameMenu:popover-open) {
+  translate: 0 2px;
+  transition-duration: 35ms;
+  background: #353538;
+  box-shadow:
+    0 1px #19191b,
+    0 1px 0 1px #0c0c0e,
+    0 -2px 0 1px #121214;
+}
+#deck > #creator[data-cloud][aria-expanded='false'] {
+  color: var(--synth);
+  background: color-mix(in srgb, var(--synth) 17%, #3b3b3e);
+  box-shadow:
+    0 3px #19191b,
+    0 3px 0 1px #0c0c0e,
+    0 0 0 1px #121214,
+    inset 0 0 0 1px color-mix(in srgb, var(--synth) 55%, transparent),
+    0 0 calc(18 * var(--ui)) color-mix(in srgb, var(--synth) 33%, transparent);
+  text-shadow: 0 0 calc(8 * var(--ui)) currentColor;
+}
+/* Latch the key down until the drawer closes, including during a drag. */
+#deck > #creator[aria-expanded='true'] {
+  translate: 0 3px;
+  color: #091013;
+  background: var(--action);
+  box-shadow:
+    0 -3px 0 1px #0c0c0e,
+    0 0 0 1px #0c0c0e,
+    inset 0 3px 5px #09101385,
+    inset 0 -1px #ffffff59;
+}
+#deck > #creator[aria-expanded='true']:enabled:active {
+  translate: 0 4px;
+}
+
+/* The chapter selector sits inside the panel. */
+#deck #toolbar #levels {
+  display: flex;
+  align-items: center;
+  max-width: 30vw;
+  height: var(--key-height);
+  padding: 0 calc(13 * var(--ui));
+  gap: calc(10 * var(--ui));
+  border-radius: calc(3 * var(--ui));
+  background: #131315;
+  color: var(--action);
+  box-shadow: inset 0 2px 3px #09090b;
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  text-shadow: none;
+}
+#deck #levels #title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--action);
+}
+#deck #toolbar #levels #number {
+  color: var(--action);
+  font: 400 calc(12 * var(--ui))/1 var(--mono);
+  letter-spacing: 0.035em;
+}
+#deck #toolbar #levels::after {
+  content: '';
+  display: block;
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid var(--action);
+  border-bottom: 1px solid var(--action);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+#deck #gameMenu {
+  position: fixed;
+  inset: auto auto calc(var(--deck-height) - 4 * var(--ui)) var(--side);
+  margin: 0;
+  padding: calc(6 * var(--ui));
+  min-width: calc(196 * var(--ui));
+  border: 1px solid #935230;
+  border-top: 3px solid var(--orange);
+  background: #0b0707;
+  box-shadow: 0 3px 18px #0008;
+}
+#deck #gameMenu :is(button, a) {
+  display: block;
+  width: 100%;
+  height: calc(38 * var(--ui));
+  padding: calc(10 * var(--ui)) calc(14 * var(--ui));
+  text-align: left;
+  color: var(--action);
+  font: 700 calc(16 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.035em;
+}
+#deck #gameMenu button:enabled:hover {
+  color: white;
+  background: #23586866;
+}
+#deck #gameMenu a {
+  border-top: 1px solid var(--rust);
+}
+#deck #gameMenu a:hover {
+  background: transparent;
+  color: white;
+  text-shadow: 0 0 12px currentColor;
+}
+
+/* The launch switch floats above the foot controls and retains a stationary hitbox. */
+#ignition {
+  position: fixed;
+  z-index: 2;
+  bottom: calc(var(--deck-height) + var(--run-gap));
+  right: var(--side);
+  width: var(--action-width);
+  height: calc(50 * var(--ui));
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#ignition :is(#run, #exit) {
+  grid-area: 1/1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  padding: 0;
+  font: 700 calc(28 * var(--ui))/0.9 var(--condensed);
+  text-transform: uppercase;
+  color: #1b1002;
+  transition: opacity 0.19s ease-out;
+}
+body #ignition :is(#run, #exit)[inert] {
+  pointer-events: none;
+  opacity: 0;
+}
+#ignition :is(#run, #exit) span {
+  pointer-events: none;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition:
+    translate 0.14s ease-out,
+    transform 0.23s cubic-bezier(0.22, 0.79, 0.24, 1),
+    background-color 0.16s,
+    border-color 0.16s;
+  width: 100%;
+  height: 100%;
+  padding: 0 calc(15 * var(--ui)) 0 calc(28 * var(--ui));
+  letter-spacing: 0.08em;
+  border: 2px solid var(--action);
+  background: var(--action);
+}
+#ignition #run[inert] span {
+  transform: translateY(-9px);
+}
+#ignition #exit[inert] span {
+  transform: translateY(9px);
+}
+#ignition :is(#run, #exit) span::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(14 * var(--ui));
+  background: var(--stripes);
+}
+#ignition :is(#run, #exit) b {
+  font:
+    800 calc(18 * var(--ui))/1 Shippori,
+    serif;
+  letter-spacing: 0;
+}
+#ignition :is(#run, #exit) kbd {
+  font: calc(13 * var(--ui))/1 var(--mono);
+  letter-spacing: 0.03em;
+  border: 1px solid currentColor;
+  padding: calc(4 * var(--ui)) calc(6 * var(--ui));
+}
+#ignition #run:enabled:not([inert]) span {
+  animation: hotSwitch 3.8s linear infinite;
+}
+#ignition #run:enabled:not([inert]):is(:hover, :focus-visible) span {
+  animation: none;
+  background: color-mix(in srgb, var(--action) 78%, white);
+  border-color: #ffdc8b;
+  box-shadow:
+    0 0 16px #ffb93899,
+    0 0 44px #ff84054c;
+}
+#ignition :is(#run, #exit):active:enabled span {
+  scale: 0.97;
+}
+#ignition :is(#run, #exit):disabled {
+  color: var(--action);
+  opacity: 1;
+}
+#ignition :is(#run, #exit):disabled span {
+  background: #151519ea;
+  border-color: #606066;
+}
+@keyframes hotSwitch {
+  0%,
+  52%,
+  58%,
+  100% {
+    box-shadow:
+      0 0 16px #ffae305e,
+      0 0 39px #ff850628;
+  }
+  36%,
+  55%,
+  84% {
+    box-shadow:
+      0 0 20px #ffb53897,
+      0 0 49px #ff890547;
+    background: color-mix(in srgb, var(--action) 88%, white);
+  }
+  54% {
+    box-shadow: 0 0 8px #ffae1443;
+    background: color-mix(in srgb, var(--action) 90%, black);
+  }
+}
+#ignition #exit span {
+  font-size: calc(20 * var(--ui));
+  letter-spacing: 0.025em;
+  padding: 0 calc(10 * var(--ui));
+  color: var(--action);
+  background: #101013e8;
+  border-width: 1px;
+}
+#ignition #exit span::before {
+  display: none;
+}
+#ignition #exit:enabled:is(:hover, :focus-visible) span {
+  background: var(--action);
+  color: #111013;
+  box-shadow: 0 0 16px #fff3dc44;
+}
+#ignition #exit b {
+  font-size: calc(14 * var(--ui));
+}
+#ignition #exit kbd {
+  font-size: calc(12 * var(--ui));
+  padding: calc(4 * var(--ui));
+}
+#ignition #clear {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  height: calc(24 * var(--ui));
+  padding: 0 calc(10 * var(--ui));
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--ui));
+  border: 1px solid #f2ede397;
+  color: var(--action);
+  background: repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px), #111116aa;
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  text-shadow: 0 0 7px #fff3dc75;
+  box-shadow: inset 0 0 9px #fff2;
+}
+#ignition #clear::before {
+  content: '';
+  width: calc(10 * var(--ui));
+  height: calc(10 * var(--ui));
+  background:
+    linear-gradient(45deg, transparent 44%, currentColor 45% 55%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, currentColor 45% 55%, transparent 56%);
+}
+#ignition #clear:hover:enabled {
+  border-color: currentColor;
+  box-shadow:
+    inset 0 0 14px #fff3,
+    0 0 13px #fff2;
+}
+
+/* Countdown dial */
+#ignition #clock {
+  position: absolute;
+  width: calc(48 * var(--ui));
+  bottom: calc(100% + 7px);
+  right: 0;
+  opacity: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px #000);
+  transition:
+    filter 0.18s,
+    opacity 0.18s;
+}
+#digits svg {
+  display: block;
+  width: 100%;
+}
+#ignition #digits .eu-7seg-on {
+  fill: var(--operate);
+}
+#ignition #clock.lit {
+  filter: drop-shadow(0 0 4px #fc211571);
+}
+#ignition #clock.lit .eu-7seg-on {
+  fill: #ffcf77;
+}
+#ignition #digits .eu-7seg-off {
+  fill: #502e2373;
+}

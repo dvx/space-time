@@ -1,0 +1,471 @@
+/* Synth work area, orthographic particle drawer and form chooser */
+#builder {
+  --tool-offset: min(24vw, 43vh);
+  pointer-events: none;
+  position: fixed;
+  inset: 0 0 var(--deck-height);
+  z-index: 1;
+  text-align: center;
+}
+#builder[inert] {
+  pointer-events: none;
+}
+#builder > :not(#tray) {
+  opacity: var(--reveal, 1);
+}
+#builder #synthHead {
+  display: none;
+}
+body.movingBench :is(#phasePanel, #resultActions, #ignition) {
+  visibility: hidden;
+}
+body.training.finished :is(#buildActions, #trayLabels) {
+  visibility: hidden;
+}
+
+#draftName,
+#chooseShape,
+#draftTools,
+#partName {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+}
+#builder #draftName {
+  top: 5.5vh;
+  font: 700 calc(22 * var(--ui))/1.1 var(--condensed);
+  color: var(--cream);
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+#builder #draftTools {
+  top: max(9vh, calc(64 * var(--ui)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+#builder #draftTools:has(#wholeModel[hidden]) {
+  display: none;
+}
+#builder #chooseShape {
+  top: max(14vh, calc(98 * var(--ui)));
+  width: max-content;
+  max-width: 46vw;
+  color: #bce4dc;
+  text-shadow: 0 2px 4px black;
+}
+#builder:has(#wholeModel:not([hidden])) #chooseShape {
+  top: 62vh;
+}
+#builder:has(#wholeModel:not([hidden])):has(#partName:not(:empty)) #chooseShape {
+  display: none;
+}
+#builder #partName {
+  top: 62vh;
+  width: 63vw;
+  min-height: 1em;
+  color: #a4d8c8;
+  text-shadow: 0 1px 3px black;
+  translate: -50% 0;
+  pointer-events: none;
+}
+#builder #partName:empty {
+  display: none;
+}
+#builder #partName[data-preview='true'] {
+  color: #ffc778;
+}
+
+#builder :is(#chooseShape, #partName, #emptyField),
+#builder button,
+#builder #arrangeChoices button,
+#builder #formCue,
+#builder #arrangePair {
+  font: 700 calc(16 * var(--ui))/1.2 var(--condensed);
+  letter-spacing: 0.035em;
+}
+body.substituting .substitution .inputs .trayHit {
+  font: 700 calc(16 * var(--ui))/1.1 var(--condensed);
+  letter-spacing: 0.045em;
+  color: #efe7dd;
+}
+
+#builder button {
+  padding: 7px 12px;
+  background: #0f0907e3;
+  border: 1px solid #af663e8a;
+  color: #ffbe8a;
+}
+#builder button:hover:enabled,
+#builder button[aria-pressed='true'] {
+  border-color: #8aedc5;
+  color: #95edce;
+  background: #051d17;
+}
+#builder button:disabled {
+  opacity: 0.45;
+}
+#builder #draftTools button {
+  padding: 7px 10px;
+  background: #030a10c9;
+  border-color: #50626a70;
+  color: #cfdae1;
+}
+#builder #draftTools button:hover:enabled {
+  background: #163847a6;
+  border-color: #75d7d9;
+}
+
+#builder #emptyField {
+  position: absolute;
+  left: 50%;
+  top: 39.1vh;
+  translate: -50% -50%;
+  color: var(--synth);
+  padding: calc(18 * var(--ui)) calc(28 * var(--ui));
+  border: none;
+}
+body:has(.dialogue[open]) #builder.firstDraft #emptyField {
+  visibility: hidden;
+}
+#builder.firstDraft #emptyField {
+  font-size: calc(20 * var(--ui));
+  text-shadow: 0 0 12px #57e6ff66;
+}
+#builder.firstDraft #emptyField::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: calc(210 * var(--ui));
+  aspect-ratio: 1;
+  border: 1px solid #57e6ff75;
+  border-radius: 50%;
+  box-shadow: inset 0 0 calc(36 * var(--ui)) #57e6ff21;
+}
+
+/* Reserve the same two rows even when a mode only needs one action. */
+#builder #buildActions {
+  --tool-height: calc(46 * var(--ui));
+  position: absolute;
+  inset: 39.1vh 0 auto;
+  pointer-events: none;
+}
+#buildActions > div {
+  position: absolute;
+  top: 0;
+  translate: 0 -50%;
+  width: calc(186 * var(--ui));
+  display: grid;
+  grid-template-rows: repeat(2, var(--tool-height));
+  gap: calc(8 * var(--ui));
+}
+#buildActions > div:first-child {
+  right: calc(50% + var(--tool-offset));
+}
+#buildActions > div:last-child {
+  left: calc(50% + var(--tool-offset));
+}
+#builder #buildActions button.eu-btn {
+  pointer-events: auto;
+  height: var(--tool-height);
+  font-size: calc(18 * var(--ui));
+}
+#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], :hover, :focus-visible) {
+  background: var(--eu-surface);
+  color: var(--action);
+  box-shadow: none;
+}
+#builder #buildActions button.eu-btn:not([data-jp]) {
+  justify-content: center;
+}
+
+/* The moving grid is drawn with the particles. The ruler and guides stay fixed. */
+#tray {
+  --origin: calc(50% - 12 * var(--ui));
+  --sy-frame: color-mix(in srgb, var(--synth) 52%, transparent);
+  --sy-ink: var(--synth);
+  --x: 50%;
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--tray-height);
+  overflow: hidden;
+}
+body.building:not(.training) #builder:not(.firstDraft) #tray {
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+}
+body.building:not(.training) #tray[data-panning] {
+  cursor: grabbing;
+}
+#tray > .eu-sync-svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+#trayCursor {
+  position: absolute;
+  inset: 0;
+  color: var(--synth);
+  font: 400 calc(14 * var(--ui))/1 var(--mono);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+#tray[data-tracking] #trayCursor {
+  opacity: 1;
+}
+#trayCursor::before {
+  content: '';
+  position: absolute;
+  left: var(--x);
+  translate: -50% 0;
+  width: 1em;
+  height: 0.65em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#trayCursor span {
+  position: absolute;
+  top: calc(15 * var(--ui));
+  left: clamp(2em, var(--x), 100% - 2em);
+  translate: -50% 0;
+  text-shadow: 0 0 0.6em var(--sy-frame);
+}
+#trayLabels {
+  position: absolute;
+  inset: 0;
+}
+.trayBracket {
+  --arm: calc(12 * var(--ui));
+  --rule: linear-gradient(currentColor, currentColor);
+  position: absolute;
+  left: 50%;
+  top: calc(42 * var(--ui));
+  bottom: calc(31 * var(--ui));
+  translate: -50% 0;
+  color: var(--synth);
+  display: flex;
+  font: 400 calc(15 * var(--ui))/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  background:
+    var(--rule) left top / var(--ui) var(--arm),
+    var(--rule) right top / var(--ui) var(--arm),
+    var(--rule) left bottom / var(--ui) var(--arm),
+    var(--rule) right bottom / var(--ui) var(--arm),
+    var(--rule) left bottom / var(--arm) var(--ui),
+    var(--rule) right bottom / var(--arm) var(--ui);
+  background-repeat: no-repeat;
+}
+.trayBracket::before,
+.trayBracket::after {
+  content: '';
+  /* Let the heading ride along the edge if the rest of its group extends
+     offscreen. The two bracket ends remain attached to their columns. */
+  flex: 1 1 max(0px, var(--lead, 0px));
+  height: var(--ui);
+  background: currentColor;
+  opacity: 0.65;
+}
+.trayBracket::after {
+  flex-basis: max(0px, -1 * var(--lead, 0px));
+}
+.trayBracket span {
+  white-space: nowrap;
+  padding-inline: calc(9 * var(--ui));
+  translate: 0 -0.45em;
+  height: 1em;
+}
+.trayBracket[data-section='parts'] {
+  opacity: 0.36;
+}
+.trayBracket[data-section='saved'] {
+  color: var(--commit);
+}
+#builder .traySlot {
+  position: absolute;
+  left: 50%;
+  top: var(--origin);
+  translate: -50% calc(var(--pick-size) / -2);
+}
+#builder .traySlot[data-section='target'] {
+  --pick-size: var(--target-size);
+  --tray-pitch: var(--target-size);
+}
+#builder .traySlot[data-section='target'] button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#builder.pointing .traySlot {
+  filter: grayscale(0.65) opacity(0.38);
+}
+
+/* Both pickers are built by makePalette.picker. Their containers only position them. */
+:is(#rack, #builder) .particlePick {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  align-content: start;
+  width: var(--tray-pitch);
+  gap: calc(4 * var(--ui));
+  padding: 0 0 calc(6 * var(--ui));
+  pointer-events: auto;
+  color: var(--neutral);
+  font: 700 calc(16 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.045em;
+  text-shadow: 0 1px 5px #000;
+  cursor: grab;
+  --arm: calc(9 * var(--ui));
+  --stroke: calc(2 * var(--ui));
+}
+:is(#rack, #builder) button.particlePick,
+#builder button.particlePick:hover:enabled {
+  background: transparent;
+  border: 0;
+}
+.particlePick .trayParticle {
+  width: var(--pick-size);
+  height: var(--pick-size);
+  pointer-events: none;
+}
+.particlePick canvas,
+.particlePick span {
+  pointer-events: none;
+}
+.particlePick canvas {
+  width: var(--pick-size);
+  height: var(--pick-size);
+}
+#builder .particlePick[data-tool] {
+  color: var(--amber);
+}
+:is(#rack, #builder) .particlePick:enabled:is(:hover, :focus-visible) {
+  color: var(--synth);
+}
+#rack .particlePick.chosen,
+#rack.accept .particlePick:enabled {
+  color: var(--commit);
+}
+#rack .particlePick:disabled {
+  cursor: default;
+}
+#builder .traySlot .forget {
+  pointer-events: auto;
+  color: var(--action);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  position: absolute;
+  top: calc(-5 * var(--ui));
+  right: 0;
+  width: calc(24 * var(--ui));
+  height: calc(24 * var(--ui));
+  font: calc(18 * var(--ui)) var(--mono);
+  opacity: 0.72;
+}
+#builder .traySlot .forget:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: transparent;
+  color: var(--danger);
+  text-shadow: 0 0 8px currentColor;
+}
+#trayGuides {
+  position: absolute;
+  inset: 0 calc(10 * var(--ui));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  translate: 0 calc(-12 * var(--ui));
+  pointer-events: none;
+  color: #afc9d2;
+}
+#trayGuides svg {
+  width: calc(14 * var(--ui));
+  height: calc(24 * var(--ui));
+  /* In a dense drawer the outer pick can extend under this mark. Let
+     drags here bubble to the table without picking up that particle. */
+  pointer-events: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 calc(3 * var(--ui)) #000);
+}
+
+/* The model itself previews each form. Keep the type just outside its field. */
+#formCue,
+#arrange {
+  position: absolute;
+  top: 39.1vh;
+  translate: 0 -50%;
+  left: calc(50% + min(17vh, 13vw) + 16px);
+  text-align: left;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 5px #000,
+    0 0 10px #000;
+  animation: formIn 0.11s ease-out;
+}
+#formCue {
+  color: #cce0dc;
+  pointer-events: none;
+}
+#formCue strong {
+  font: inherit;
+}
+#formCue span {
+  display: block;
+  color: #9cafb0;
+  font-size: calc(13 * var(--ui));
+  margin-top: calc(3 * var(--ui));
+}
+#builder #arrange {
+  pointer-events: auto;
+  outline: 0;
+  z-index: 3;
+  padding: calc(5 * var(--ui)) 0 calc(6 * var(--ui));
+  background: #080f13f7;
+  border-left: 1px solid var(--synth);
+}
+#arrangePair {
+  color: #96aeaa;
+  font-size: calc(13 * var(--ui));
+  padding: 1px calc(26 * var(--ui)) calc(5 * var(--ui)) calc(13 * var(--ui));
+}
+#builder #arrangeChoices button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  min-width: calc(146 * var(--ui));
+  margin-left: -1px;
+  padding: calc(8 * var(--ui)) calc(24 * var(--ui)) calc(8 * var(--ui)) calc(13 * var(--ui));
+  color: #c2cfce;
+  border: none;
+  border-left: 1px solid transparent;
+  background: none;
+  transition:
+    color 0.1s,
+    border-color 0.1s;
+}
+#builder #arrangeChoices button[aria-current='true'] {
+  color: #89d7c1;
+}
+#builder #arrangeChoices button:is(:hover, :focus-visible) {
+  color: #effffc;
+  border-color: #99e8cf;
+  outline: 0;
+  background: linear-gradient(90deg, #69efcf1a, transparent);
+}
+#builder #arrangeChoices button:active {
+  color: #9fe5d0;
+}
+@keyframes formIn {
+  from {
+    opacity: 0;
+    transform: translateX(-3px);
+  }
+}
+

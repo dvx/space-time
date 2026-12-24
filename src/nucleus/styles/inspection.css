@@ -1,0 +1,170 @@
+/* Inspection lens, phase plot, BOOM extract and empty-event warning */
+#particleName {
+  font: 700 calc(22 * var(--ui))/1.1 Barlow;
+  letter-spacing: 0.045em;
+  text-shadow: 0 1px 5px #000;
+}
+/* Each unresolved glyph occupies exactly the width of its final letter. */
+#particleName [data-mask] {
+  position: relative;
+  color: transparent;
+  text-shadow: none;
+}
+#particleName [data-mask]::after {
+  content: attr(data-mask);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font: 400 calc(16 * var(--ui))/1 Share;
+  color: var(--sy-frame);
+  opacity: 0.7;
+}
+#phasePanel {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px #000);
+}
+#phasePanel::before {
+  content: '';
+  position: absolute;
+  inset: -16% -14%;
+  z-index: -1;
+  background: radial-gradient(ellipse closest-side, #030204a6 30%, #03020470 73%, transparent);
+}
+#phasePanel .eu-sync-ro {
+  align-items: flex-start;
+  padding: 0 0 calc(12 * var(--ui)) 0.6%;
+  color: var(--amber);
+}
+#phasePanel .eu-sync-cap {
+  font-size: 19px;
+}
+#phasePanel .eu-sync-cap-jp,
+#phasePanel .eu-sync-unit {
+  font-size: 16px;
+}
+#phasePanel .eu-sync-lbl {
+  font-size: 20px;
+  letter-spacing: 0.035em;
+}
+#phasePanel .symbol {
+  font:
+    500 21px 'DejaVu Sans',
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+}
+#phasePanel .separator {
+  opacity: 0.56;
+}
+#phasePanel .eu-sync-num {
+  font-size: 18px;
+}
+#phasePanel .eu-sync-fan {
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+#phasePanel .eu-sync-axis {
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+#phasePanel .eu-sync-num,
+#phasePanel .eu-sync-unit {
+  fill: #cbbcb1;
+}
+#aim {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  color: var(--green);
+  text-shadow: 0 1px 4px black;
+  font: 700 calc(17 * var(--ui))/1.15 var(--condensed);
+  white-space: nowrap;
+}
+#aim[data-fixed='true'] {
+  border-left: 2px solid var(--green);
+  padding: 3px 8px;
+  background: #0518169c;
+}
+
+#resultActions {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  right: min(calc(50% + var(--offset, 22vh)), calc(100% - var(--action-width) - var(--side)));
+  min-width: var(--action-width);
+  width: max-content;
+  translate: 0 -50%;
+  pointer-events: auto;
+}
+#resultActions #collect {
+  gap: 1em;
+}
+#resultActions button {
+  min-width: 138px;
+  animation: reveal 0.2s ease-out;
+}
+:is(#resultActions, #builder #buildActions) button.eu-btn {
+  position: relative;
+  justify-content: space-between;
+  height: calc(50 * var(--ui));
+  padding: 0 0.75em 0 var(--label-inset, 0.75em);
+  font: 700 calc(20 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.04em;
+  color: #061010;
+  background: var(--action);
+  border: 1px solid var(--action);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--action) 24%, transparent);
+}
+:is(#resultActions, #builder #buildActions) button[data-jp]::after {
+  content: attr(data-jp) / '';
+  font:
+    800 0.74em/1 Shippori,
+    serif;
+  letter-spacing: 0;
+}
+:is(#resultActions, #builder #buildActions) button.eu-btn:enabled:is(:hover, :focus-visible) {
+  box-shadow: 0 0 23px color-mix(in srgb, var(--action) 42%, transparent);
+}
+:is(#resultActions, #builder #buildActions) button.eu-btn:disabled {
+  background: #121215ea;
+  color: var(--action);
+  border-color: #606066;
+  opacity: 1;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+#warning {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  translate: -50% 0;
+  width: fit-content;
+  max-width: calc(560 * var(--ui));
+  pointer-events: none;
+  animation: reveal 0.24s ease-out;
+}
+#warning .eu-alert-body {
+  padding: calc(13 * var(--ui)) calc(24 * var(--ui)) calc(15 * var(--ui)) calc(19 * var(--ui));
+}
+#warning .eu-alert-head {
+  gap: calc(17 * var(--ui));
+  margin-bottom: calc(6 * var(--ui));
+}
+#warning .eu-alert-title {
+  font: 700 calc(33 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+}
+#warning .eu-alert-jp {
+  font-size: calc(24 * var(--ui));
+}
+#warning .eu-alert-desc {
+  font:
+    500 calc(15 * var(--ui))/1.4 Space,
+    sans-serif;
+  color: var(--eu-ink);
+}
