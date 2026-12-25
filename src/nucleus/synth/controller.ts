@@ -510,8 +510,24 @@ export function createSynthController(
     if (s.build) return finishBuilder()
     if (!s.reading) openEditor()
   }
-  $('saveModel').onclick = () => {
-    if (!s.build || !saveDraft()) return
+  const saveButton = $('saveModel')
+  const saveFace = saveButton.querySelector<HTMLElement>('.btnFace')!
+  // Move the entire button face inside its stationary hitbox (same feel as #run).
+  saveButton.onpointermove = (event) => {
+    if (saveButton.disabled) return
+    const box = saveButton.getBoundingClientRect()
+    const x = (event.clientX - box.left - box.width / 2) * 0.06
+    const y = (event.clientY - box.top - box.height / 2) * 0.13
+    saveFace.style.translate = x + 'px ' + y + 'px'
+  }
+  saveButton.onpointerleave = () => saveFace.style.removeProperty('translate')
+  saveButton.onclick = () => {
+    if (!s.build) return
+    if (s.suspended) {
+      resumeReading()
+      return
+    }
+    if (!saveDraft()) return
     s.build.setSaved(templates(), s.build.key())
     refreshBuilder()
   }

@@ -5,6 +5,7 @@ import { levels, mainCount, nextLabel } from './levels'
 import { illustrations } from './guide'
 import type { makePalette } from '../ui/palette'
 import { $, element, type DialogAction } from '../ui/dom'
+import { tutorialMarkup } from '../tutorial'
 
 const entries = levels.flatMap((level, index) => {
   const item = level.unlock ? laws[level.unlock] : reactions[level.id]
@@ -144,9 +145,9 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
     banner.append(palette.icon(shape), name)
     const panel = element('div', null, 'lawText')
     body.append(banner, panel)
-    panel.append(element('p', d.discovery))
+    panel.append(tutorialMarkup(d.discovery))
     if (d.pattern.length > 1) diagram(panel, d.pattern, true)
-    panel.append(element('p', d.use))
+    panel.append(tutorialMarkup(d.use))
     if (earned) {
       action(nextLabel(index), nextLevel, index >= mainCount - 1 ? 'neutral' : 'commit')
       return

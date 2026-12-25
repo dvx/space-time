@@ -173,13 +173,118 @@ body:has(.dialogue[open]) #builder.firstDraft #emptyField {
   height: var(--tool-height);
   font-size: calc(18 * var(--ui));
 }
-#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], :hover, :focus-visible) {
+#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], [data-context], :hover, :focus-visible) {
   background: var(--eu-surface);
   color: var(--action);
   box-shadow: none;
 }
 #builder #buildActions button.eu-btn:not([data-jp]) {
   justify-content: center;
+}
+/* #saveModel uses a stationary outer hitbox and a moving .btnFace (like #run)
+   so the entire button face shifts magnetically under the pointer. */
+#builder #buildActions button#saveModel {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+#builder #buildActions button#saveModel::before,
+#builder #buildActions button#saveModel::after {
+  display: none;
+}
+#builder #buildActions button#saveModel .btnFace {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.75em 0 var(--label-inset, 0.75em);
+  pointer-events: none;
+  color: #061010;
+  background: var(--action);
+  border: 1px solid var(--action);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--action) 24%, transparent);
+  transition:
+    translate 0.14s ease-out,
+    scale 0.09s ease-out,
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+#builder #buildActions button#saveModel[data-hazard] .btnFace {
+  --label-inset: 1.35em;
+}
+#builder #buildActions button#saveModel[data-hazard] .btnFace::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.55em;
+  background: var(--stripes);
+  pointer-events: none;
+}
+#builder #buildActions button#saveModel .btnFace b {
+  font:
+    800 0.74em/1 Shippori,
+    serif;
+  letter-spacing: 0;
+}
+#builder #buildActions button#saveModel:enabled:is(:hover, :focus-visible) .btnFace {
+  box-shadow: 0 0 23px color-mix(in srgb, var(--action) 42%, transparent);
+}
+#builder #buildActions button#saveModel:active:enabled .btnFace {
+  scale: 0.97;
+}
+#builder #buildActions button#saveModel:disabled .btnFace {
+  background: #121215ea;
+  color: var(--action);
+  border-color: #606066;
+  box-shadow: none;
+}
+#builder #buildActions button#saveModel[data-context] {
+  --action: #76ecff;
+  font-size: calc(20 * var(--ui));
+  letter-spacing: 0.06em;
+}
+#builder #buildActions button#saveModel[data-context='shape'] {
+  --action: #9ad4ff;
+}
+#builder #buildActions button#saveModel[data-context]:enabled .btnFace {
+  color: #051318;
+  border-width: 2px;
+  animation: synthReady 3.2s linear infinite;
+}
+#builder #buildActions button#saveModel[data-context]:enabled:is(:hover, :focus-visible) .btnFace {
+  animation: none;
+  background: color-mix(in srgb, var(--action) 78%, white);
+  border-color: #d4f8ff;
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--action) 65%, transparent),
+    0 0 42px color-mix(in srgb, var(--action) 34%, transparent);
+}
+@keyframes synthReady {
+  0%,
+  52%,
+  58%,
+  100% {
+    box-shadow:
+      0 0 14px color-mix(in srgb, var(--action) 42%, transparent),
+      0 0 34px color-mix(in srgb, var(--action) 18%, transparent);
+  }
+  36%,
+  55%,
+  84% {
+    box-shadow:
+      0 0 22px color-mix(in srgb, var(--action) 68%, transparent),
+      0 0 48px color-mix(in srgb, var(--action) 32%, transparent);
+    background: color-mix(in srgb, var(--action) 86%, white);
+  }
+  54% {
+    box-shadow: 0 0 8px color-mix(in srgb, var(--action) 28%, transparent);
+    background: color-mix(in srgb, var(--action) 90%, black);
+  }
 }
 
 /* The moving grid is drawn with the particles. The ruler and guides stay fixed. */

@@ -115,7 +115,8 @@ export function makeDetector(
   const { readout, barrel } = buildChamberBands(plan.signal, tracks)
   bands.add(readout, barrel)
 
-  const animated = outgoing.some(({ key, parts, virtual }) => virtual || !key || parts?.includes(''))
+  const animated =
+    !!portal || outgoing.some(({ key, parts, virtual }) => virtual || !key || parts?.includes(''))
   let settled: DetectorFrame | null = null
 
   function resolve(i: number | null) {

@@ -64,12 +64,12 @@ function filaments(parent: T.Object3D) {
         float tail = exp2(-9. * d * d) * smoothstep(-.1, .12, d);
         float pixel = max(.001, length(vec2(dFdx(trace.x), dFdy(trace.x))));
         float core = clamp((.53 - r) / pixel + .5, 0., min(1., 1.06 / pixel));
-        float halo = .26 * exp2(-.45 * r*r) + .1 * exp2(-.056 * r*r)
-                   + .032 * exp2(-.016 * r*r);
-        vec3 white = vec3(.92, .97, 1.);
-        vec3 ice = vec3(.66, .82, 1.);
-        vec3 line = white * core * (.86 + tail) + ice * halo * (1. + 2. * tail);
-        gl_FragColor = vec4((line + white * head * (core + halo * 4.)) * trace.y * exposure, 1.);
+        float halo = .13 * exp2(-.55 * r*r) + .045 * exp2(-.07 * r*r)
+                   + .014 * exp2(-.018 * r*r);
+        vec3 white = vec3(.86, .94, 1.);
+        vec3 ice = vec3(.58, .78, 1.);
+        vec3 line = white * core * (.34 + .32 * tail) + ice * halo * (.65 + .9 * tail);
+        gl_FragColor = vec4((line + white * head * .34 * (core + halo * 2.2)) * trace.y * exposure, 1.);
       }`,
   })
   const mesh = new T.Mesh(geometry, material)
@@ -121,6 +121,7 @@ export function makeTesseract(
       strength: { value: 1 },
       center: { value: new T.Vector2() },
       travel: { value: 0 },
+      beacon: { value: 0 },
     },
     vertexShader: `
       varying vec2 screen;
@@ -251,6 +252,7 @@ export function makeTesseract(
     time = 0
   let reveal = 0
   let heat = 0
+  let pulseBeacon = 0
   let pointed: TheoremId | null = null
   let source = 0,
     pulse = 6,
@@ -264,7 +266,9 @@ export function makeTesseract(
     const fade = smooth(reveal, 0.015, 0.83)
     signal.uniforms.amount.value = amount
     heat = damp(heat, gateHovered ? 1 : 0, 19, dt)
+    pulseBeacon = damp(pulseBeacon, reveal === 0 ? 1 : 0, 7, dt)
     signal.uniforms.aperture.value = heat
+    signal.uniforms.beacon.value = pulseBeacon
     signal.uniforms.aspect.value = w / h
     signal.uniforms.time.value = time
     disturbance = damp(disturbance, 0, 5, dt)
@@ -320,7 +324,7 @@ export function makeTesseract(
     for (const [i, vertex] of vertices.entries()) {
       const { p } = vertex
       corners.xyz.setXYZ(i, p.x, p.y, p.z)
-      const gain = fade * vertex.gain * (1 + Math.exp(-11 * vertex.wave ** 2))
+      const gain = 0.34 * fade * vertex.gain * (1 + 0.45 * Math.exp(-11 * vertex.wave ** 2))
       corners.rgba.setXYZW(i, 1, 1, 1, gain)
     }
     corners.update()
@@ -343,13 +347,13 @@ export function makeTesseract(
       const active = id === hover
       node.heat = damp(node.heat, active ? 1 : 0, 14, dt)
       const breath = Math.cos(time * 2.3 + address[id])
-      const size = 0.094 * smooth(reveal, 0.54, 0.98)
+      const size = 0.104 * smooth(reveal, 0.54, 0.98)
       star.body.visible = size > 0
       star.body.position.copy(vertex.p)
       star.body.scale.setScalar(size * (1 + 0.062 * breath + 0.47 * node.heat))
-      star.glint.scale.set(8.62 + 5.96 * node.heat, 2.98, 1)
-      star.glint.material.opacity = 0.51 + 0.095 * breath + 0.39 * node.heat
-      star.far.material.opacity = 0.19 + 0.17 * node.heat
+      star.glint.scale.set(9.4 + 6.2 * node.heat, 3.1, 1)
+      star.glint.material.opacity = 0.64 + 0.1 * breath + 0.36 * node.heat
+      star.far.material.opacity = 0.24 + 0.2 * node.heat
     }
   }
 
@@ -376,7 +380,8 @@ export function makeTesseract(
           visibility * (1 + 0.18 * Math.cos(t)),
         )
         const wave = lerp(start.wave, end.wave, along)
-        const light = strength * (0.56 + 0.4 * Math.cos(t * 3) + 1.7 * Math.exp(-13 * wave ** 2))
+        const light =
+          0.45 * strength * (0.52 + 0.36 * Math.cos(t * 3) + 0.65 * Math.exp(-13 * wave ** 2))
         dust.xyz.setXYZ(j, v.x, v.y, v.z)
         dust.rgba.setXYZW(j, 1, 1, 1, visibility * lerp(start.gain, end.gain, along) * light)
       }

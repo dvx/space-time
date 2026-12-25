@@ -78,7 +78,8 @@ export function construction({
   let lastStrip = -Infinity
   let stripLayout: ConsoleLayout | undefined
   let stripItems: typeof drawer.visible | undefined
-  const links = lesson?.forms ?? '>&|'
+  const links = lesson?.forms ?? level.forms
+  const allowInvert = lesson ? !!lesson.invert : level.invert
   const history: { full: string; address: string }[] = []
   let full = '',
     address = '',
@@ -144,7 +145,7 @@ export function construction({
       for (const f of models) addParts(f)
       if (level.control !== 'synth' && target) addParts(target)
     }
-    if (!lesson || lesson.invert) blocks.add('~')
+    if (allowInvert) blocks.add('~')
     sections.push({ kind: 'parts', label: '', parts: [...blocks] })
     if (models.length) sections.push({ kind: 'saved', label: 'Saved', parts: models })
     if (level.control !== 'synth' && target && !(training && full === target)) {
@@ -232,7 +233,7 @@ export function construction({
       return null
     const path = item.editPath
     const target = formulaAt(draft.f, path)
-    if (!link(target)) return null
+    if (!link(target) || links.length <= 1) return null
     return { path, target, part: draft.model.region(path) }
   }
   function accept(p: SynthProposal | null) {

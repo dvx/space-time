@@ -58,15 +58,15 @@ Drag a particle onto the bench.
 
 ## shape-filled
 
-Press **Synth** to put this particle in both positions.
+Press **Inject** to put this particle in both positions.
 
 ## cloud-empty
 
-Drag a particle onto the cloud. Press **Synth** to return to BOOM.
+Drag a particle onto the cloud, then press **Lock in**.
 
 ## cloud-filled
 
-Press **Synth** to return to BOOM. **Reset** clears the draft.
+Press **Lock in** to return to BOOM. **Reset** clears the draft.
 
 ## return-to-original-track
 

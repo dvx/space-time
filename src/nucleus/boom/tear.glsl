@@ -1,7 +1,7 @@
 // Scale the disk, refraction and electrical arcs together at the beam tip.
 const float lensScale = .5;
 uniform vec2 center;
-uniform float aperture, strength, travel;
+uniform float aperture, strength, travel, beacon;
 
 // Interpolate between kinks so the edge holds its shape as it flickers.
 float fracture(float y, float seed) {
@@ -18,11 +18,58 @@ vec3 tearLens(vec2 p, vec2 uv, vec2 pixel) {
   vec2 dir = p / max(.001, r);
   float edge = r - radius;
 
-  // Bend the actual detector cells around the sphere, keeping the inner
-  // rim fixed. Perturb just the corona so it can never shake the lens.
+  // Singularity gravitational ripples: subtle faded-white waves that bend and
+  // prismatically split the surrounding detector geometry while closed.
+  float waveStrength = beacon * smoothstep(.65, 1., travel);
+  float wavePull = 0.;
+  float waveShear = 0.;
+  float waveDisp = 0.;
+  vec3 waveLight = vec3(0.);
+  vec2 tang = vec2(-dir.y, dir.x);
+  if (waveStrength > .001) {
+    float angle = atan(dir.y, dir.x);
+    float quad = .72 + .28 * cos(2. * angle - time * 1.35);
+    for (int i = 0; i < 2; i++) {
+      float phase = fract(time * .32 + float(i) * .5);
+      float crest = mix(3., 210., pow(phase, .82));
+      float delta = edge - crest;
+      float width = mix(6., 16., phase);
+      float band = exp2(-delta * delta / (width * width));
+      // Bipolar derivative profile: compress ahead of the wave, stretch behind it.
+      float dipole = -(delta / width) * band;
+      float env = smoothstep(0., .12, phase) * pow(1. - phase, 1.85);
+      float shimmer = (.55 + .45 * sin(angle * 3. + time * 1.9 + float(i) * 2.1)) * quad;
+      wavePull += dipole * env * 22. * quad;
+      waveShear += band * env * 7.5 * sin(2. * angle - time * 1.35);
+      waveDisp += band * env * 4.2;
+      vec3 tint = mix(vec3(.92, .95, 1.), vec3(.68, .74, .82), phase);
+      waveLight += tint * band * env * .21 * shimmer;
+    }
+    // Faint faded-white breathing corona right outside the event horizon.
+    float breath = .5 + .5 * sin(time * 2.4);
+    waveLight += vec3(.84, .89, .96) * (.08 + .11 * breath) * exp2(-.0045 * edge * edge);
+    wavePull *= waveStrength;
+    waveShear *= waveStrength;
+    waveDisp *= waveStrength;
+    waveLight *= waveStrength;
+  }
+
+  // Bend the detector around the event horizon and through each gravitational ripple,
+  // with subtle chromatic dispersion along the passing wave crests.
   float field = exp2(-.0038 * edge * edge);
-  float pull = strength * field * radius * .68;
-  vec3 color = detectorColor(uv - pixel * dir * pull);
+  vec2 warp = dir * (field * radius * .68 + wavePull) + tang * waveShear;
+  vec2 baseUv = uv - pixel * warp * strength;
+  vec3 color;
+  if (waveDisp > .04) {
+    vec2 split = pixel * dir * waveDisp * strength;
+    color = vec3(
+      detectorColor(baseUv - split).r,
+      detectorColor(baseUv).g,
+      detectorColor(baseUv + split).b
+    );
+  } else {
+    color = detectorColor(baseUv);
+  }
 
   float tick = floor(time * 16.);
   float grain = fracture(dir.x * 13., tick) + fracture(dir.y * 15., tick + 7.);
@@ -36,6 +83,7 @@ vec3 tearLens(vec2 p, vec2 uv, vec2 pixel) {
   light += (.11 * rim + vec3(.018, .052, .18)) * exp2(-.074 * d * d);
   light += vec3(.03, .098, .25) * (1. + .6 * opening) * exp2(-.009 * d * d);
   light *= .62 + .55 * hot + .16 * grain;
+  light += waveLight;
 
   // Branches of charge flare along the rim and briefly bridge the gap.
   float branch = edge - 2.5 - 3.8 * broken - 1.7 * grain;
@@ -59,7 +107,8 @@ void main() {
   vec2 pixel = vec2(1. / aspect, 1.) * (lensScale / 1080.);
   vec2 p = (screen - center) / pixel;
   vec3 color;
-  if (strength > 0. && travel > .012 && dot(p,p) < 96. * 96.) {
+  float reach = beacon > .001 ? 290. : 96.;
+  if (strength > 0. && travel > .012 && dot(p, p) < reach * reach) {
     color = tearLens(p, screen, pixel);
   } else {
     color = detectorColor(screen);

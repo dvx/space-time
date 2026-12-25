@@ -21,6 +21,10 @@ export interface Level {
   seed?: Formula
   virtuals: boolean
   annihilation: boolean
+  /** Synth binary forms unlocked by this point in the campaign (subset of '&>|'). */
+  forms: string
+  /** Whether the Invert ring (~) is unlocked in the Synth drawer. */
+  invert: boolean
 }
 
 export function isExperiment(level: Level) {
@@ -53,6 +57,10 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
   const goal = control === 'orientation' ? '' : parse(target)
   const atoms = /[A-E]/.test(goal + givens.join('')) ? 'ABCDE' : 'PQRST'
   if (control) controls.add(control)
+  const forms =
+    (controls.has('build-resonance') ? '>' : '') +
+    (controls.has('combine') ? '&' : '') +
+    (controls.has('addition') ? '|' : '')
   levels.push({
     id,
     quest: tutorialText(id, 'quest'),
@@ -72,6 +80,8 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
     seed: initial ? parse(initial) : undefined,
     virtuals: controls.has('orientation'),
     annihilation: controls.has('annihilation'),
+    forms,
+    invert: controls.has('inversion') || controls.has('annihilation'),
   })
 }
 const bonus = levels.findIndex((l) => l.section === 'Optional challenges')

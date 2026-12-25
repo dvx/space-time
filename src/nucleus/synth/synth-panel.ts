@@ -134,9 +134,29 @@ export function renderEditorControls({
   $('editUndo').disabled = !!build.firstPart || complete || !build.canUndo
   $('editClear').disabled = !complete && !build.changed
   $('editClear').title = training ? 'Reset this lesson' : 'Clear the workbench'
-  $('saveModel').hidden = training || editing
-  $('saveModel').disabled = !f || saved
-  $('saveModel').textContent = saved ? 'Saved' : 'Save draft'
+  const save = $('saveModel')
+  const saveFace = save.querySelector<HTMLElement>('.btnFace')!
+  const saveLabel = saveFace.querySelector('span')!
+  const saveJp = saveFace.querySelector('b')!
+  save.hidden = training
+  if (editing) {
+    const inject = build.purpose === 'shape'
+    const ready = !!f && materialized
+    save.dataset.intent = 'synth'
+    save.dataset.context = build.purpose
+    save.setAttribute('data-hazard', '')
+    save.disabled = !ready
+    saveLabel.textContent = inject ? 'Inject' : 'Lock in'
+    saveJp.textContent = inject ? '適用' : '確定'
+  } else {
+    save.dataset.intent = 'commit'
+    delete save.dataset.context
+    save.removeAttribute('data-hazard')
+    save.disabled = !f || saved
+    saveLabel.textContent = saved ? 'Saved' : 'Save draft'
+    saveJp.textContent = '保存'
+  }
+  if (save.disabled) saveFace.style.removeProperty('translate')
   $('builder').classList.toggle('pointing', complete)
   if (training && !build.firstPart) {
     if (build.address && !complete) dismiss()

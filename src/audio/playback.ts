@@ -17,6 +17,9 @@ const clips: Record<string, number> = {
   'slide-up': 0.31,
   'slide-down': 0.3,
   wormhole: 0.42,
+  'type-blip': 0.085,
+  'ui-close': 0.16,
+  'ui-step': 0.11,
 }
 interface Voice {
   stop(): void
@@ -185,7 +188,11 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
       ? 'edge'
       : id === 'settle-low' || id === 'drift-low'
         ? 'release'
-        : id.split('-')[0]
+        : id === 'type-blip'
+          ? 'type'
+          : id === 'ui-close' || id === 'ui-step'
+            ? id
+            : id.split('-')[0]
   const exclusive = loop || ['spin', 'slide', 'contact', 'edge', 'release'].includes(channel)
   if (exclusive) channels.get(channel)?.stop()
   let voice: Voice

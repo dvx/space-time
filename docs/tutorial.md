@@ -23,7 +23,22 @@ In [0.01.md](../src/nucleus/tutorial/en/0.01.md), look for the following passage
 Drag **Rho** from the drawer onto the **workbench**.
 ```
 
-Edit the sentence, keeping `## place-rho` in place. The words after `##` identify the passage in every language. The single `#` at the top is the displayed title. Use plain text for titles, button labels, speaker names, objectives, discoveries and the drop target. Dialogue, prompts and the Guide accept paragraphs, **bold** and *italics*. Leave a blank line between paragraphs. Each heading must be unique within its file.
+Edit the sentence, keeping `## place-rho` in place. The words after `##` identify the passage in every language. The single `#` at the top is the displayed title. Use plain text for titles, button labels, speaker names and the drop target. Quests, dialogue, prompts, discoveries and the Guide accept **bold**, *italics*, and inline particle notation. Leave a blank line between paragraphs. Each heading must be unique within its file.
+
+### Particle notation in tutorials
+
+Use the shared particle notation instead of compound nicknames (`Zeinnium`, `Pion`, `Photon`, `Gamma`) in quests, hints and AI prompts. [notation.ts](../src/nucleus/tutorial/notation.ts) swaps the operator characters into consistent inline SVGs across platforms, and [base.css](../src/nucleus/styles/base.css) styles superscripts and gold shell underlines:
+
+| Structure | Write in Markdown | Renders as |
+| --- | --- | --- |
+| Bond (`&`) | `**Rho ⚭ Delta**` | Interlocking rings SVG (`U+26AD`) |
+| Superposition (`\|`) | `**Rho ○ Delta**` | Open ring SVG (`U+25CB`) |
+| Resonance (`>`) | `**Rho<sup>Delta</sup>**` | Satellite as superscript |
+| Equivalence / IFF (`<>`) | `**Rho ≡ Delta**` | Triple-bar SVG (`U+2261`) |
+| Inversion shells (`~`, `~~`) | `**<u>Rho</u>**`, `**<u><u>Rho</u></u>**` | Stacked gold underlines matching the 3D shells |
+| Grouping (only when a compound is a Resonance nucleus) | `**(Rho ⚭ Delta)<sup>Sigma</sup>**` | Ordinary parentheses |
+
+Shell underlines span whatever they wrap (`<u>Rho</u> ⚭ Delta` vs `<u>Rho ⚭ Delta</u>`), so no extra grouping syntax is needed for shells or Resonance satellites (`Delta<sup>Rho ⚭ Delta</sup>`).
 
 The six intro passages follow the camera shots in this order — `letter`, `signed`, `scan`, `offer`, `beam`, `planet`. The signature labels are separate. Keep the narrator's first paragraph under `signed` short so the signatures can speak for themselves.
 
@@ -94,10 +109,10 @@ For contextual hints, the game picks passages directly from the lesson Markdown.
 
 The [Chapter 0 assignments](../src/nucleus/chapter-0.txt) are playable. Chapters 1–8 in the [campaign proposal](campaign-proposal.md) are plans. Keep the following distinctions when editing the Chapter 0 prompts.
 
-- **0.09** has a route checklist instead of a particle target. Opening EXP-002 is the first visit. The AI uses `track-home`, `track-resume-delta` and `track-finish` for the three switches that follow. Both 0.09 and 0.10 use the cloud prompts from 0.09.
+- **0.09** has a route checklist instead of a particle target. Opening EXP-002 is the first visit, and switching back to EXP-001 finishes the lesson. Both 0.09 and 0.10 use the cloud prompts from 0.09.
 - **0.10** compares two ways to produce Sigma. The original target stays visible. A sample depends on the virtual Delta only if the player used it in the derivation. The player may also solve the experiment directly from the original samples.
 - **0.11** teaches the two steps of a return. First inspect the central wormhole. Then use the button that names the receiving track. The wormhole draws in BOOM and the Resonance moves into that track’s collection. Switching tracks alone changes the view.
-- **0.12** and **0.13** leave the player to apply the prediction and make another one. **0.14** earns Echo symmetry and **0.15** teaches the Singularity. The diagrams and discovery links live in [chapter.ts](../src/nucleus/chapter.ts).
+- **0.12** and **0.13** leave the player to apply the prediction and make another one. **0.14** earns Echo symmetry and **0.15** introduces the Singularity (with a pulsing first-time beacon and `boom_ready` dialogue beat). The diagrams and discovery links live in [chapter.ts](../src/nucleus/campaign/chapter.ts).
 
 Game state determines what the player can do. Adding a new kind of trigger, changing what unlocks or changing a run's outcomes requires game code.
 

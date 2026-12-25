@@ -35,7 +35,7 @@ export function renderInventory(view: InventoryView, change?: Change) {
   const { level, proof, palette, bindTile } = view
   const orientation = level.control === 'orientation'
   const visits = orientation ? proof.visits() : 0
-  const nextTrack = visits && !proof.complete() ? (visits === 2 ? 1 : 0) : undefined
+  const nextTrack = visits && !proof.complete() ? 0 : undefined
   const strip = $('palette')
   palette.populate(strip, proof, level.virtuals, change, view.visit, nextTrack)
   strip.classList.toggle('orientation', orientation)
@@ -125,8 +125,6 @@ export function renderControls(view: Controls) {
   $('chamber').inert = draftFirst && inChamber
   $('rack').hidden = draftFirst
   $('goal').hidden = view.standalone || done || draftFirst
-  $('quest').hidden = view.standalone || done || draftFirst || (build && !level.workshop)
-  $('quest').textContent = level.quest
   $('eventTarget').hidden =
     view.proof.current().kind !== 'id' || (!!reading?.row.annihilated && !reading.running)
   document.body.classList.toggle('derivation', level.virtuals && !build && !reading && !look)

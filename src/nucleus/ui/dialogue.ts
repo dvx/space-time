@@ -59,25 +59,50 @@ export function scene(id: string, beat: Beat) {
 
 // Split the translated, formatted line into graphemes once. All the text
 // participates in layout from the start, even before it becomes visible.
-function revealLine(body: HTMLElement, onReady: () => void) {
+function revealLine(
+  body: HTMLElement,
+  speaker: keyof typeof profiles,
+  onReady: () => void,
+) {
   const split = splitText(body, { chars: true, words: false, accessible: false })
   let time = 0
+  let spoken = 0
+  const baseRate = speaker === 'Fuller' ? 1.06 : 0.91
+  const timers: number[] = []
   const delays = split.chars.map((glyph: HTMLElement) => {
     const start = time
     const char = glyph.textContent ?? ''
     time += 22
     if (/[.!?…。！？]/u.test(char)) time += 120
     else if (/[,，、]/u.test(char)) time += 65
+    if (/\S/u.test(char) && !/[.!?…,:;—–-]/u.test(char)) {
+      if (spoken % 2 === 0) {
+        timers.push(
+          setTimeout(() => {
+            sound('type-blip', undefined, baseRate * (0.97 + Math.random() * 0.06))
+          }, start),
+        )
+      }
+      spoken++
+    }
     return start
   })
+  const stopAudio = () => {
+    for (const id of timers) clearTimeout(id)
+    timers.length = 0
+  }
   const reveal = animate(split.chars, {
     opacity: [0, 1],
     delay: (_, i) => delays[i ?? 0],
     duration: 65,
     ease: 'linear',
-    onComplete: onReady,
+    onComplete() {
+      stopAudio()
+      onReady()
+    },
   })
   return () => {
+    stopAudio()
     reveal.cancel()
     split.revert()
   }
@@ -129,15 +154,16 @@ export function speak(lines: Line[], onDone?: () => void): void {
     transcript.textContent = speakerName.textContent + '. ' + speech.innerText
     if (!panel.open) panel.showModal()
     signal.tune()
-    reveal = revealLine(speech, finishLine)
+    reveal = revealLine(speech, speaker, finishLine)
   }
   panel.onclick = (event) => {
     event.stopPropagation()
     if (skip.contains(event.target as Node)) return panel.close()
     if (reveal) return finishLine()
-    sound('contact', 0.1)
-    if (++index < lines.length) show(lines[index])
-    else panel.close()
+    if (++index < lines.length) {
+      sound('ui-step')
+      show(lines[index])
+    } else panel.close()
   }
   panel.onkeydown = (event) => {
     event.stopPropagation()
@@ -152,6 +178,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
     reveal?.()
     signal.dispose()
     panel.remove()
+    sound('ui-close')
     onDone?.()
   }
   document.body.append(panel)

@@ -128,8 +128,7 @@ export function explainBranch(
     const visits = proof.visits()
     if (!visits) return say(tutorialText(level.id, 'track-empty'))
     if (visits === 1) dialogue('track_opened')
-    const key = visits === 1 ? 'track-home' : visits === 2 ? 'track-resume-delta' : 'track-finish'
-    return say(tutorialText(level.id, key, { track: experimentId(visits === 2 ? 1 : 0) }))
+    return say(tutorialText(level.id, 'track-home', { track: experimentId(0) }))
   }
   if (level.control === 'control') {
     const delta = proof.tracks[0].children.find((child) => child.assumption.f === 'B')

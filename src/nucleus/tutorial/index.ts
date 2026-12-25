@@ -2,6 +2,7 @@ import { createInstance, type Resource } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
+import { hydrateNotation } from './notation'
 
 // Each file is an i18next namespace. Marked keeps heading IDs separate from prose.
 const resources: Resource = {}
@@ -50,12 +51,17 @@ export function tutorialText(id: string, key: string, values: Record<string, str
 }
 
 // Only allow the typography used by the game, even in translated content.
+// <sup> renders Resonance satellites (Rho<sup>Delta</sup>); nested <u> renders
+// stacked gold inversion shells. Operator glyphs (⚭, ○, ≡) become inline SVGs.
+const SANITIZE_OPTIONS = {
+  ALLOWED_TAGS: ['p', 'strong', 'em', 'sup', 'u'],
+  ALLOWED_ATTR: [] as string[],
+  RETURN_DOM_FRAGMENT: true as const,
+}
+
 export function tutorialMarkup(text: string) {
-  return (
-    DOMPurify.sanitize(marked.parse(text, { async: false }), {
-      ALLOWED_TAGS: ['p', 'strong', 'em'],
-      ALLOWED_ATTR: [],
-      RETURN_DOM_FRAGMENT: true,
-    }) ?? document.createDocumentFragment()
-  )
+  const frag =
+    DOMPurify.sanitize(marked.parse(text, { async: false }), SANITIZE_OPTIONS) ??
+    document.createDocumentFragment()
+  return hydrateNotation(frag)
 }

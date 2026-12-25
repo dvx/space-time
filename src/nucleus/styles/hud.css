@@ -280,33 +280,7 @@ body:is(.building, .movingBench) #goal {
   text-shadow: 0 1px 4px #000;
 }
 
-/* Quest, notices, completion overlay and compare mode */
-#quest {
-  position: fixed;
-  z-index: 2;
-  right: var(--side);
-  bottom: calc(50% + var(--target-size) / 2 + 46 * var(--ui));
-  width: calc(245 * var(--ui));
-  pointer-events: none;
-  margin: 0;
-  color: var(--neutral);
-  font:
-    500 calc(16 * var(--ui))/1.45 Space,
-    sans-serif;
-  text-align: right;
-  text-wrap: pretty;
-  text-shadow:
-    0 1px 3px #000,
-    0 1px 9px #000;
-}
-body.training #quest {
-  bottom: auto;
-  top: var(--help-y);
-}
-body:has(.dialogue[open]) #quest {
-  display: none;
-}
-
+/* Notices, completion overlay and compare mode */
 #notice,
 #completion {
   position: absolute;

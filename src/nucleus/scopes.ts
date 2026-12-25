@@ -86,11 +86,11 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   const tracks: Frame[] = [root]
   const frames: Frame[] = [root]
   const current = () => frames[frames.length - 1]
-  // The first visit is opening the track. The next three are actual switches,
-  // including when the lesson is reconstructed from its saved steps.
+  // The first visit is opening the alternate track. Returning to EXP-001
+  // completes the orientation lesson without unnecessary back-and-forth.
   const orientation = level.control === 'orientation'
   let visits = 0
-  const complete = () => orientation ? visits === 4 : !!root.result
+  const complete = () => (orientation ? visits === 2 : !!root.result)
 
   // Keep the collection object shared with the palette and discoveries panel.
   function restore() {

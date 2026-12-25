@@ -183,6 +183,12 @@ supply-rho # Fuller
 generalize # Fuller
 -> DONE
 
+= boom_ready
+micro-black-hole # Voss
+dont-touch # Fuller
+click-it # Voss
+-> DONE
+
 === common ===
 = tesseract
 first-tesseract # Voss

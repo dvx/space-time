@@ -263,6 +263,8 @@ function openTool() {
     control: 'synth',
     givens: [],
     seed: undefined,
+    forms: '>&|',
+    invert: true,
   }
   s.lab = makeLab(s.level, unlocks)
   s.proof = experiment(s.level, s.lab, s.inventory)
@@ -351,6 +353,7 @@ function enterLevel(i: number, restart: boolean) {
   if (restart && campaign.seen) {
     for (const key of Object.keys(campaign.seen))
       if (key.startsWith(s.level.id + '-')) delete campaign.seen[key]
+    if (s.level.control === 'same-shape') delete campaign.seen.tesseract
   }
   const firstDraft = s.level.control === 'build-rho'
   function beginAssignment() {
@@ -366,8 +369,9 @@ function enterLevel(i: number, restart: boolean) {
     if (!s.state.solved && !firstDraft && s.level.control !== 'beam') hud.dialogue('entry')
     invalidate()
   }
-  // The first visit can also start in the experiment picker.
-  if (firstDraft && !campaign.chamberLit) openLetter(beginAssignment)
+  // The first visit can also start in the experiment picker. Restarting 0.01
+  // replays the full introduction including the Berkeley letter.
+  if (firstDraft && (!campaign.chamberLit || restart)) openLetter(beginAssignment)
   else beginAssignment()
 }
 

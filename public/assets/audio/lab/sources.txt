@@ -81,6 +81,18 @@ wormhole.ogg
   https://pixabay.com/sound-effects/chisper-teleport-in-arrival-645300/
   Full duration, unmodified.
 
+type-blip.ogg
+  Qvantor, Terminal Text Typing Beeps (CC0), single trimmed blip
+  https://freesound.org/people/Qvantor/sounds/883506/
+
+ui-close.ogg
+  unfa, UI Close (CC0), trimmed and normalized
+  https://freesound.org/people/unfa/sounds/584183/
+
+ui-notify.ogg, ui-step.ogg
+  Qvantor, Digital Notification Blips (CC0), full triad and single-blip trim
+  https://freesound.org/people/Qvantor/sounds/879788/
+
 Freesound mechanical recordings, CC0 1.0
 LordForklift, Metal Slide 8
 https://freesound.org/people/LordForklift/sounds/448407/
