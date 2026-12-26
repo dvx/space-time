@@ -12,7 +12,7 @@ Complete **0.13 · Echo symmetry** to unlock its star in the Singularity and ope
 
 To [edit or translate the story](docs/story.md), start with the [letter](src/nucleus/story/en/intro.md), [The Synth](src/nucleus/story/en/0.01.md), [First light](src/nucleus/story/en/0.02.md) or the [shared Ink triggers](src/nucleus/story/triggers.ink).
 
-The [campaign proposal](docs/campaign-proposal.md) covers the story and the planned chapters. The [previous campaign](docs/previous-campaign.md) preserves all 43 old assignments, including the original data and a comparison with the new sequence.
+The [new campaign](docs/campaign.md) starts with a four-experiment lab tutorial and teaches conjunction first. [BOOM and the Singularity](docs/unlocks.md) lists the planned reactions, stars and unlock conditions. The playable build above uses the original chapter numbering.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 

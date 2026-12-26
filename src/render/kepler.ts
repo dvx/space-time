@@ -213,13 +213,39 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const shell = new T.MeshStandardMaterial({ color: 0x8599aa, metalness: 0.49, roughness: 0.52 })
   const cells = new T.MeshStandardMaterial({ color: 0x628cb8, emissive: 0x122b4b, metalness: 0.3 })
 
+  // Keep the planet opaque so it still hides the far rail in the schematic.
+  const schematic = { value: 0 }
+  const grid = new T.LineSegments(
+    new T.EdgesGeometry(new T.SphereGeometry(1.003, 72, 36), 0.5),
+    new T.LineBasicMaterial({ ...glow, color: 0xff5427 }),
+  )
+  ground.add(grid)
+  const skyBlue = rim.uniforms.color1.value.clone()
+  const outline = new T.MeshBasicMaterial({
+    ...glow, color: 0xff8b39, wireframe: true, side: T.FrontSide,
+  })
+  const wires = new T.Group()
+  for (const part of track.children) {
+    if (!(part instanceof T.Mesh) || part.material === halo || part.material === amber) continue
+    const wire = part.clone(false)
+    wire.material = outline
+    wire.receiveShadow = false
+    wires.add(wire)
+  }
+  track.add(wires)
+
   // The studio reflection and panel glow would otherwise fill the eclipse.
   // Use the same shadow map as the direct light, leaving the beacons independent.
-  for (const material of [housing, cells, shell, copper, halo]) {
+  for (const material of [ground.material, housing, cells, shell, copper, halo]) {
     material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader
+      shader.uniforms.schematic = schematic
+      shader.fragmentShader = 'uniform float schematic;\n' + shader.fragmentShader
         .replace('#include <shadowmap_pars_fragment>', '$&\n#include <shadowmask_pars_fragment>')
-        .replace('#include <opaque_fragment>', 'outgoingLight *= mix(0.06, 1.0, getShadowMask());\n$&')
+        .replace('#include <opaque_fragment>', `
+          outgoingLight *= mix(0.06, 1.0, getShadowMask());
+          outgoingLight = mix(outgoingLight, vec3(0.008, 0.002, 0.002), schematic);
+          $&
+        `)
     }
   }
 
@@ -425,64 +451,194 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const destination = new T.Vector3(Math.cos(berth), 0, Math.sin(berth))
     .multiplyScalar(radius * ringScale)
   const departure = new T.Vector3()
-  const engines: T.Group[] = []
   const stabilizers: T.Group[] = []
   let correction = 0
   const pulses: number[] = []
-  const wakes: Array<(dt: number) => void> = []
+  const wakes: Array<(dt: number, time: number, burn: number) => void> = []
+  function hoverPhase(time: number) {
+    return 1.67 * time + 0.42 * Math.sin(1.12 * time)
+  }
   ship.scale.setScalar(0.055)
   ship.visible = false
   scene.add(ship, camera)
 
-  // Keep a short afterimage in the lens plane so the twin streaks remain
-  // distinct even when the camera looks straight into the engines.
-  function afterimage(nozzle: T.Object3D) {
-    const segments = 20
-    const lifetime = 0.52
-    const head = new T.Vector3()
-    const path = Array.from({ length: segments + 1 }, () => new T.Vector3())
-    const strip = new T.PlaneGeometry(1, 1, 4, segments)
-    const positions = strip.getAttribute('position')
-    const colors = new T.Float32BufferAttribute(new Float32Array(4 * positions.count), 4)
-    for (let i = 0; i <= segments; i++) {
-      const fade = (1 - i / segments) ** 1.5
-      // Thin hot centre with a soft red fringe on either side.
-      for (const [j, alpha] of [0, 0.28, 1, 0.28, 0].entries()) {
-        colors.setXYZW(i * 5 + j, 1, 0.008, 0.003, alpha * fade)
+  function sparks(parent: T.Object3D, count: number, size: number, depthTest = true) {
+    const geometry = new T.BufferGeometry()
+    const positions = new T.Float32BufferAttribute(new Float32Array(count * 3), 3)
+    const colors = new T.Float32BufferAttribute(new Float32Array(count * 3), 3)
+    geometry.setAttribute('position', positions)
+    geometry.setAttribute('color', colors)
+    const cloud = new T.Points(geometry, new T.PointsMaterial({
+      ...glow, map: fx.aura, vertexColors: true, size, depthTest,
+    }))
+    cloud.frustumCulled = false
+    parent.add(cloud)
+    return { geometry, positions, colors }
+  }
+
+  // Only the struck part of the bow shield lights up. The ripple expands
+  // over the curved surface while the fragments fan out toward the stern.
+  // Stretch the ripple and all particle paths together in ship space.
+  const shield = new T.Group()
+  shield.scale.z = 1.22
+  ship.add(shield)
+  const shieldRadius = 4.6
+  const cap = new T.SphereGeometry(shieldRadius, 32, 24, 0, 2 * Math.PI, 0, 0.65)
+  const tint = new T.Float32BufferAttribute(new Float32Array(4 * cap.attributes.position.count), 4)
+  cap.setAttribute('color', tint)
+  const patch = new T.Mesh(cap, new T.MeshBasicMaterial({
+    ...glow, vertexColors: true, side: T.DoubleSide,
+  }))
+  shield.add(patch)
+  const up = new T.Vector3(0, 1, 0)
+  const flash = mist(shield, fx.aura, 0x70deff, 1, 1)
+  const samples = 64
+  const debris = sparks(shield, 2 * samples, 0.022)
+  let impactTime = 4.25
+  let azimuth = 2.1
+  let contact = 0.74
+  let strength = 0.75
+  let count = 2
+  function deflect(time: number, burn: number) {
+    const clock = time + 1.2 * burn ** 2
+    // Compress the approach, impact and sweep together while keeping hits sparse.
+    const sweepRate = 4.5
+    if (clock > impactTime + 1.42 / sweepRate) {
+      impactTime += T.MathUtils.randFloat(1.95, 3.25)
+      azimuth = T.MathUtils.randFloat(1.25, 3.5)
+      contact = T.MathUtils.randFloat(0.58, 0.91)
+      strength = T.MathUtils.randFloat(0.3, 1)
+      count = strength > 0.7 ? 2 : 1
+    }
+    const age = (clock - impactTime) * sweepRate
+    if (age < -0.48 || age > 1.42) {
+      flash.visible = patch.visible = false
+      debris.geometry.setDrawRange(0, 0)
+      return
+    }
+    flash.position.set(Math.cos(azimuth) * Math.sin(contact), Math.sin(azimuth) * Math.sin(contact), Math.cos(contact))
+    patch.quaternion.setFromUnitVectors(up, flash.position)
+    flash.position.multiplyScalar(shieldRadius)
+    flash.visible = age >= 0 && age < 0.17
+    flash.scale.setScalar(0.85 + 7 * Math.max(0, age))
+    flash.material.opacity = strength * (1 - T.MathUtils.smoothstep(age, 0, 0.17))
+    patch.visible = age >= 0 && age < 0.46
+    if (patch.visible) {
+      const fade = strength * (1 - T.MathUtils.smoothstep(age, 0.04, 0.46))
+      const { widthSegments, heightSegments, thetaLength } = cap.parameters
+      for (let row = 0; row <= heightSegments; row++) {
+        const angle = thetaLength * row / heightSegments
+        const rim = Math.exp(-(((angle - 1.35 * age) / 0.05) ** 2))
+        const alpha = fade * (0.54 * rim + 0.28 * (1 - row / heightSegments))
+        for (let j = 0; j <= widthSegments; j++) {
+          tint.setXYZW(row * (widthSegments + 1) + j, 0.15, 0.64, 1, alpha)
+        }
+      }
+      tint.needsUpdate = true
+    }
+    // The incoming grain splits at contact. Every trailing sample retraces
+    // its fragment's path on the ellipsoid, even as the ship banks.
+    const active = age < 0 ? 1 : count
+    debris.geometry.setDrawRange(0, active * samples)
+    for (let i = 0; i < active; i++) {
+      const speed = 2.5 + 0.55 * Math.cos(i * 2.4 + azimuth)
+      const spread = i === 0 ? 0 : 0.82 * Math.sin(i * 2.4 + azimuth)
+      for (let j = 0; j < samples; j++) {
+        const index = i * samples + j
+        const t = age - 0.18 * j / samples
+        const travel = Math.max(0, t) * speed
+        const arc = contact + travel
+        const direction = azimuth + spread * travel
+        const distance = shieldRadius * Math.sin(arc)
+        const z = shieldRadius * Math.cos(arc) - 11.5 * Math.min(0, t)
+        debris.positions.setXYZ(index, Math.cos(direction) * distance, Math.sin(direction) * distance, z)
+        const fade = T.MathUtils.smoothstep(t, -0.48, -0.15) * (1 - T.MathUtils.smoothstep(arc, 1.85, 2.72))
+        const light = i > 0 && t < 0 ? 0 : 0.4 * strength * fade * (1 - j / samples) ** 2
+        debris.colors.setXYZ(index, 0.36 * light, 0.83 * light, light)
       }
     }
+    debris.positions.needsUpdate = true
+    debris.colors.needsUpdate = true
+  }
+
+  // Draw one continuous ribbon per nozzle in camera space. Keep its head
+  // fixed to the current nozzle and let only the tail inherit older poses.
+  function exhaust(nozzle: T.Object3D) {
+    const segments = 48
+    const lifetime = 0.79
+    const strip = new T.PlaneGeometry(1, 1, 6, segments)
+    const positions = strip.getAttribute('position')
+    const colors = new T.Float32BufferAttribute(new Float32Array(4 * positions.count), 4)
+    const profile = [0, 0.055, 0.32, 1, 0.32, 0.055, 0]
+    const path = Array.from({ length: segments + 1 }, () => new T.Vector3())
+    const curve = path.map(() => new T.Vector3())
+    for (let i = 0; i <= segments; i++) {
+      const fade = 1 - T.MathUtils.smoothstep(i / segments, 0.35, 1)
+      profile.forEach((alpha, j) => {
+        colors.setXYZW(i * profile.length + j, 1, 0.009, 0.004, alpha * fade)
+      })
+    }
     strip.setAttribute('color', colors)
-    const material = new T.MeshBasicMaterial({ ...glow, vertexColors: true, side: T.DoubleSide })
-    const wake = new T.Mesh(strip, material)
-    wake.frustumCulled = false
-    wake.visible = false
-    camera.add(wake)
-    const across = new T.Vector3()
-    return (dt: number) => {
+    const material = new T.MeshBasicMaterial({
+      ...glow, vertexColors: true, side: T.DoubleSide, depthTest: false,
+    })
+    const ribbon = new T.Mesh(strip, material)
+    ribbon.frustumCulled = false
+    ribbon.visible = false
+    camera.add(ribbon)
+    const embers = Array.from({ length: 24 }, () => ({
+      phase: Math.random(),
+      rate: T.MathUtils.randFloat(1.8, 3.6),
+      drift: T.MathUtils.randFloat(-0.026, 0.026),
+    }))
+    const spray = sparks(ribbon, embers.length, 0.014, false)
+    const head = new T.Vector3()
+    const normal = new T.Vector3()
+    return (dt: number, time: number, burn: number) => {
       nozzle.getWorldPosition(head).applyMatrix4(camera.matrixWorldInverse)
       const depth = -head.z
       head.divideScalar(depth)
-      if (!wake.visible) {
+      ribbon.position.copy(head)
+      if (!ribbon.visible) {
         for (const point of path) point.copy(head)
-        wake.visible = true
+        ribbon.visible = true
       }
-      // Subdivide slow frames so the streak lasts the same time at any frame rate.
-      const advance = (dt * segments) / lifetime
+      const advance = dt * segments / lifetime
       const steps = Math.max(1, Math.ceil(advance))
       for (let step = steps; step > 0; step--) {
         for (let i = segments; i > 0; i--) path[i].lerp(path[i - 1], advance / steps)
         path[0].lerp(head, 1 / step)
       }
-      material.opacity = 1 - T.MathUtils.smoothstep(depth, 4, 23)
+      path[0].copy(head)
+      const boost = T.MathUtils.smoothstep(burn, 0, 0.19)
+      const length = (0.235 + 0.52 * boost) / depth
+      material.opacity = 1 - T.MathUtils.smoothstep(depth, 9, 24)
       for (let i = 0; i <= segments; i++) {
-        const point = path[i]
-        across.subVectors(path[Math.max(i - 1, 0)], path[Math.min(i + 1, segments)])
-        across.set(-across.y, across.x, 0).setLength((0.0045 * (1 - i / segments)) / Math.sqrt(depth))
-        for (let j = 0; j < 5; j++) {
-          const offset = j - 2
-          positions.setXYZ(i * 5 + j, point.x + offset * across.x, point.y + offset * across.y, -1)
+        const t = i / segments
+        const point = curve[i].subVectors(path[i], head)
+        const wave = Math.sin(hoverPhase(time - lifetime * t)) - Math.sin(hoverPhase(time))
+        point.x -= length * t
+        point.y += length * (-0.28 * t + 0.075 * wave + 0.014 * t * Math.sin(10 * time - 15 * t))
+      }
+      for (let i = 0; i <= segments; i++) {
+        const point = curve[i]
+        normal.subVectors(curve[Math.max(i - 1, 0)], curve[Math.min(i + 1, segments)])
+        normal.set(-normal.y, normal.x, 0).setLength((0.008 - 0.006 * i / segments) / depth)
+        for (let j = 0; j < profile.length; j++) {
+          const offset = j - 3
+          positions.setXYZ(i * profile.length + j, point.x + offset * normal.x, point.y + offset * normal.y, 0)
         }
       }
+      embers.forEach(({ phase, rate, drift }, i) => {
+        const age = (phase + rate * (time + burn ** 2)) % 1
+        const point = curve[Math.floor(age * segments * 0.72)]
+        const spread = drift * age / depth
+        spray.positions.setXYZ(i, point.x - 0.28 * spread, point.y + spread, 0)
+        const light = Math.sin(Math.PI * age) * material.opacity
+        spray.colors.setXYZ(i, light, 0.19 * light, 0.048 * light)
+      })
+      spray.positions.needsUpdate = true
+      spray.colors.needsUpdate = true
       positions.needsUpdate = true
     }
   }
@@ -517,21 +673,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
       const jet = emission(ship, fx, 0xff1008, 0.43)
       jet.body.position.set(side * 1.18, 0.27, -3.26)
-      engines.push(jet.body)
-      wakes.push(afterimage(jet.body))
-      for (const [width, length, opacity] of [
-        [0.27, 12, 0.12],
-        [0.1, 9, 0.66],
-        [0.045, 6, 0.9],
-      ]) {
-        const plume = new T.Mesh(
-          new T.ConeGeometry(width, length, 16, 1, true),
-          new T.MeshBasicMaterial({ ...glow, color: 0xff140b, opacity }),
-        )
-        plume.rotation.x = -Math.PI / 2
-        plume.position.z = -length / 2
-        jet.body.add(plume)
-      }
+      wakes.push(exhaust(jet.body))
     }
   })
 
@@ -539,13 +681,13 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   function release(root: T.Object3D) {
     root.traverse((part) => {
       if (part instanceof T.InstancedMesh) part.dispose()
-      if (part instanceof T.Mesh || part instanceof T.Points) {
+      if (part instanceof T.Mesh || part instanceof T.LineSegments || part instanceof T.Points) {
         part.geometry.dispose()
         if (part.material instanceof T.MeshStandardMaterial && part.material !== housing) {
           part.material.map?.dispose()
         }
       }
-      if (part instanceof T.Mesh || part instanceof T.Points || part instanceof T.Sprite)
+      if (part instanceof T.Mesh || part instanceof T.LineSegments || part instanceof T.Points || part instanceof T.Sprite)
         part.material.dispose()
     })
   }
@@ -578,6 +720,15 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     // Glimpse the far side below Kepler before the near side enters the frame.
     const orbit = T.MathUtils.smoothstep(pull, stops.offer, stops.beam)
     const reveal = T.MathUtils.smoothstep(pull, stops.beam, stops.planet)
+    // The damped zoom takes about half a second to cover this last stretch.
+    const restore = T.MathUtils.smoothstep(pull, 0.96, 0.981)
+    const ink = T.MathUtils.smoothstep(pull, 0.07, stops.beam) * (1 - restore)
+    schematic.value = ink
+    clouds.material.opacity = 0.85 * (1 - ink)
+    rim.uniforms.color1.value.copy(skyBlue).lerp(grid.material.color, ink)
+    grid.visible = wires.visible = ink > 0
+    grid.material.opacity = 0.66 * ink
+    outline.opacity = 0.38 * ink
     framing.lerpVectors(close, station, orbit).lerp(wide, reveal)
     if (pull < stops.beam) {
       framing.z = close.z * (station.z / close.z) ** (pull / stops.beam)
@@ -652,7 +803,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     if (ship.visible) {
       // Start just ahead of the camera even if the reader advances mid-zoom.
       const time = flightMs / 1000
-      const phase = 1.67 * time + 0.42 * Math.sin(1.12 * time)
+      const phase = hoverPhase(time)
       const coast =
         pass * (1 - T.MathUtils.smoothstep(flightMs, approachMs.burn - 850, approachMs.burn))
       const sway = Math.sin(phase) * coast
@@ -666,8 +817,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         .set(-1.13 + 0.23 * pass + 0.19 * glide + 0.046 * sway, -0.5 + 0.21 * pass, -0.84)
         .applyMatrix4(camera.matrixWorld)
       const burn = Math.max(0, (flightMs - approachMs.burn) / (approachMs.end - approachMs.burn))
+      deflect(time, burn)
       const progress = 0.055 * pass + 0.175 * (flightMs / approachMs.burn) + 0.72 * burn ** 2.6
-      for (const engine of engines) engine.scale.z = 0.7 + T.MathUtils.smoothstep(burn, 0, 0.19)
       ship.position.lerpVectors(departure, destination, progress)
       ship.lookAt(destination)
       ship.rotateZ(0.2 + 0.055 * sway)
@@ -693,7 +844,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         vent.visible = vent.position.x * side > 0 && puff * coast > 0
         vent.scale.setScalar(puff * coast)
       }
-      for (const follow of wakes) follow(dt)
+      for (const follow of wakes) follow(dt, time, burn)
     }
     const shadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = true

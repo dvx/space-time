@@ -2,9 +2,11 @@
 
 ## letter
 
-*We’re glad you’ve reconsidered our offer.*
+*Gammatomics Corporation is thrilled to have you join our family.*
 
-*By joining the Gammatomics Corporation, you’ll have at your disposal the most powerful particle accelerator ever built and a laboratory of your own. We’ve also taken the liberty of assigning you a full complement of lab assistants.*
+*On the Kepler-125/b satellite campus, you’ll have at your disposal the most powerful particle accelerator ever built and a laboratory of your own.*
+
+*As a welcome gift, we’ve also taken the liberty of assigning you a full complement of lab assistants.*
 
 ## signed
 
@@ -22,15 +24,15 @@ Why *me*?
 
 ## offer
 
-Associate Professor at Berkeley was not exactly my dream job. At Gammatomics I’d make twice as much for half the work. Plus, I’d have actual lab assistants.
+Associate Professor at Berkeley was not exactly a dream job. At Gammatomics I could do research instead of grading exams. Plus, I’d have actual lab assistants.
 
 I liked most of my undergraduates well enough, but the prospect of having somebody assist *me* for a change was very appealing.
 
-Still, Kepler-125 b was an awfully long way to go for lab assistants. I’d never even been off-world.
+Still, Kepler was an awfully long way to go for lab assistants. I’d never even been off-world.
 
 ## beam
 
-Then there was the accelerator itself, the *Massive Energy Kepler Planetary Collider*. I had a schematic of the thing open and was zooming out, trying to get a feel for its curvature. The scale had to be wrong.
+Then there was the accelerator itself: the *Massive Energy Kepler Planetary Collider*. I had a schematic of the thing open and was zooming out, trying to get a feel for its curvature. The scale had to be wrong.
 
 ## planet
 

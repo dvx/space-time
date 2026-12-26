@@ -8,10 +8,14 @@
 | The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/story/en/0.01.md) |
 | First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/story/en/0.02.md) |
 | Other experiments, their titles, objectives, hints, walkthroughs and discoveries | [One file per experiment](../src/nucleus/story/en), starting with [0.03.md](../src/nucleus/story/en/0.03.md) |
-| Track navigation, the control experiment and the first wormhole return | [0.09.md](../src/nucleus/story/en/0.09.md), [0.10.md](../src/nucleus/story/en/0.10.md), [0.11.md](../src/nucleus/story/en/0.11.md) |
+| The empty chamber, relay and first use of the returned Resonance | [0.09.md](../src/nucleus/story/en/0.09.md), [0.10.md](../src/nucleus/story/en/0.10.md), [0.11.md](../src/nucleus/story/en/0.11.md) |
 | Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/en/tracks.md) |
 | Speaker names, extraction and return button labels, shared prompts and Voss's first reaction to the Tesseract | [common.md](../src/nucleus/story/en/common.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
+
+### Carrying the tutorial forward
+
+Keep 0.01–0.03 close to the current script. Split [the empty chamber](../src/nucleus/story/en/0.09.md) at the first Bond. The offer-letter exchange, white cloud, virtual Delta and sidebar play in planned **0.04**. Resume at `run-bond` in planned **3.01** for the first wormhole return. Use the [campaign scenes](campaign.md) to bridge the gap. Keep each scientist’s lines attached to the visible event that prompts them.
 
 ## Change one instruction
 
@@ -94,26 +98,24 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 | `bonds_ready` | In 0.03 BOOM shows the two Bonds from the collision of Rho and Delta. |
 | `target_hovered` | In 0.03 the pointer is over Zeinnium in BOOM. Moving away restores the comparison prompt. |
 | `pion` | The player inspects Pion in the chamber in 0.07. |
-| `track_opened` | In 0.09 the player opens the alternate track with a virtual Delta. |
-| `virtual_sigma` | In 0.10 the player recovers Sigma using the virtual Delta. |
-| `original_resumed` | In 0.10 the player switches back to EXP-001 after making that Sigma. |
-| `bond_ready` | In 0.11 Zeinnium is available on the track with the virtual Delta. |
-| `wormhole_ready` | In 0.11 the player runs Zeinnium alone and the wormhole appears in the center of BOOM. |
-| `wormhole_selected` | In 0.11 the player clicks or zooms in on the wormhole to reveal the Resonance. Fuller identifies its nucleus and satellite before the player selects **Extract ↑ EXP-001**. |
-| `delivery_complete` | In 0.12 the player recovers Zeinnium using the supplied Delta and Resonance. |
-| `track_return` | A return solves the experiment. In 0.14 the player brings back Gamma. |
+| `virtual_delta` | In 0.09 the player inspects the flickering Delta before extraction. |
+| `track_opened` | In 0.09 the player opens EXP-1 with a virtual Delta. |
+| `bond_ready` | In 0.09 Zeinnium is available beside the virtual Delta. |
+| `wormhole_ready` | In 0.09 running Zeinnium alone reveals the central wormhole. |
+| `wormhole_selected` | The player inspects the Resonance before choosing **Extract ↑ EXP-0**. |
+| `track_return` | Fuller comments on the first return in 0.09. In 0.12 the outer return finishes the nested proof. In 0.13 Gamma earns Echo symmetry. |
+| `virtual_sigma` | In 0.11 the player has produced Sigma on a branch and needs it at home. |
 | `common.tesseract` | The first time the player opens the Tesseract in this campaign. Use scientist lines here. |
 
 For contextual hints, the game picks passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/story/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
 
 ### Alternate universes
 
-The [Chapter 0 assignments](../src/nucleus/chapter-0.txt) are playable. Chapters 1–8 in the [campaign proposal](campaign-proposal.md) are plans. Keep the following distinctions when editing the Chapter 0 prompts.
+Use the [live experiment IDs](../src/nucleus/campaign/chapter-0.txt) when editing the current script. The [next campaign](campaign.md) assigns new numbers. Check the [Ink triggers](../src/nucleus/story/triggers.ink) for the exact timing of each passage.
 
-- **0.09** has a route checklist instead of a particle target. Opening EXP-002 is the first visit, and switching back to EXP-001 finishes the lesson. Both 0.09 and 0.10 use the cloud prompts from 0.09.
-- **0.10** compares two ways to produce Sigma. The original target stays visible. A sample depends on the virtual Delta only if the player used it in the derivation. The player may also solve the experiment directly from the original samples.
-- **0.11** teaches the two steps of a return. First inspect the central wormhole. Then use the button that names the receiving track. The wormhole draws in BOOM and the Resonance moves into that track’s collection. Switching tracks alone changes the view.
-- **0.12** and **0.13** leave the player to apply the prediction and make another one. **0.14** earns Echo symmetry and **0.15** introduces the Singularity (with a pulsing first-time beacon and `boom_ready` dialogue beat). The diagrams and discovery links live in [chapter.ts](../src/nucleus/campaign/chapter.ts).
+- **0.09** opens EXP-1 with Delta, forms a Bond there and returns a Resonance to EXP-0. Switching tracks only changes the view. Extraction through the wormhole moves the result up one track.
+- **0.10** chains two transfers on the branch. **0.11** needs the returned Resonance as a nucleus at home. **0.12** requires two nested returns.
+- **0.13** earns Echo symmetry and **0.14** introduces the Singularity. The diagrams and discovery links live in [chapter.ts](../src/nucleus/campaign/chapter.ts).
 
 Game state determines what the player can do. Adding a new kind of trigger, changing what unlocks or changing a run's outcomes requires game code.
 
