@@ -11,10 +11,10 @@ import { setChamberCamera } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import type { Drag, Session } from '../session'
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
-import { $, element } from '../ui/dom'
+import { $, bindMagneticPull, element } from '../ui/dom'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
 import { construction, type SynthItem, type SynthProposal } from './construction'
@@ -230,7 +230,8 @@ export function createSynthController(
       !(e.target === s.canvas || $('tray').contains(e.target))
     )
       return
-    if (e.clientY - s.stageOrigin.y < s.layout.top) return
+    const x = e.clientX - s.stageOrigin.x
+    if (e.clientY - s.stageOrigin.y < s.layout.top + s.layout.rim(x)) return
     e.preventDefault()
     const now = performance.now()
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -304,7 +305,7 @@ export function createSynthController(
         draggablePart,
       })
     const source = s.drag?.type === 'build' && !s.drag.part.fromModel ? s.drag.part.slot : undefined
-    renderDrawer(instrument, s.layout, progress, complete, s.palette.picker, s.mouse, source)
+    renderDrawer(instrument, s.layout, progress, complete, s.palette.picker, s.mouse, dragging, source)
     instrument.render(s.renderer, s.camera, s.layout, now, false, dragging, progress, opening)
     s.hooks.invalidate()
   }
@@ -468,7 +469,7 @@ export function createSynthController(
     s.hooks.controls()
     refreshBuilder()
     if (!material && !s.level.workshop && s.level.control !== 'beam' && s.index < mainCount && s.inventory.size < 5) {
-      hud.tip('edit-free', tutorialText('common', 'edit-free'))
+      hud.tip('edit-free', storyText('common', 'edit-free'))
     }
   }
 
@@ -532,15 +533,7 @@ export function createSynthController(
   }
   const saveButton = $('saveModel')
   const saveFace = saveButton.querySelector<HTMLElement>('.btnFace')!
-  // Move the entire button face inside its stationary hitbox (same feel as #run).
-  saveButton.onpointermove = (event) => {
-    if (saveButton.disabled) return
-    const box = saveButton.getBoundingClientRect()
-    const x = (event.clientX - box.left - box.width / 2) * 0.06
-    const y = (event.clientY - box.top - box.height / 2) * 0.13
-    saveFace.style.translate = x + 'px ' + y + 'px'
-  }
-  saveButton.onpointerleave = () => saveFace.style.removeProperty('translate')
+  bindMagneticPull(saveButton, saveFace)
   saveButton.onclick = () => {
     if (!s.build) return
     if (s.suspended) {

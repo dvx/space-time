@@ -53,6 +53,19 @@ export function $<Id extends string>(id: Id): Control<Id> {
   if (!node) throw new Error('Missing Nucleus control #' + id)
   return node as Control<Id>
 }
+
+// Move only the button face so the hit area stays fixed.
+export function bindMagneticPull(button: HTMLButtonElement, face: HTMLElement) {
+  button.onpointermove = (event) => {
+    if (button.disabled) return
+    const box = button.getBoundingClientRect()
+    const x = (event.clientX - box.left - box.width / 2) * 0.045
+    const y = (event.clientY - box.top - box.height / 2) * 0.1
+    face.style.translate = x + 'px ' + y + 'px'
+  }
+  button.onpointerleave = () => face.style.removeProperty('translate')
+}
+
 export function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   text?: string | null,

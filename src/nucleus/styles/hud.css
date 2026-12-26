@@ -269,7 +269,7 @@ body.building #notice {
   top: auto;
   bottom: 8vh;
 }
-/* Keep hover names above the tutorial. */
+/* Keep hover names above the story. */
 body.examining #notice,
 body.tips:not(.building):has(#lesson:not([hidden])) #notice {
   top: calc(13 * var(--ui));

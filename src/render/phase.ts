@@ -19,7 +19,7 @@ export function chooseEffect(name: string) {
 // Thresholded horizontal cuts and channel damage from KinoGlitch. Group
 // adjacent scanlines, with both long tears and smaller broken fragments.
 
-const tracking = `
+export const tracking = `
 uniform float time;
 uniform float seed;
 ${simplexNoise}

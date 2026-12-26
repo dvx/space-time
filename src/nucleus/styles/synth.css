@@ -13,7 +13,7 @@
 #builder > :not(#tray) {
   opacity: var(--reveal, 1);
 }
-#builder #synthHead {
+#synthHead {
   display: none;
 }
 body.movingBench :is(#phasePanel, #resultActions, #ignition) {
@@ -173,13 +173,10 @@ body:has(.dialogue[open]) #builder.firstDraft #emptyField {
   height: var(--tool-height);
   font-size: calc(18 * var(--ui));
 }
-#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], [data-context], :hover, :focus-visible) {
+#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], :hover, :focus-visible) {
   background: var(--eu-surface);
   color: var(--action);
   box-shadow: none;
-}
-#builder #buildActions button.eu-btn:not([data-jp]) {
-  justify-content: center;
 }
 /* #saveModel uses a stationary outer hitbox and a moving .btnFace (like #run)
    so the entire button face shifts magnetically under the pointer. */
@@ -214,9 +211,6 @@ body:has(.dialogue[open]) #builder.firstDraft #emptyField {
     border-color 0.16s,
     box-shadow 0.16s;
 }
-#builder #buildActions button#saveModel[data-hazard] .btnFace {
-  --label-inset: 1.35em;
-}
 #builder #buildActions button#saveModel[data-hazard] .btnFace::before {
   content: '';
   position: absolute;
@@ -243,53 +237,9 @@ body:has(.dialogue[open]) #builder.firstDraft #emptyField {
   border-color: #606066;
   box-shadow: none;
 }
-#builder #buildActions button#saveModel[data-context] {
-  --action: #76ecff;
-  font-size: calc(20 * var(--ui));
-  letter-spacing: 0.06em;
-}
-#builder #buildActions button#saveModel[data-context='shape'] {
-  --action: #9ad4ff;
-}
-#builder #buildActions button#saveModel[data-context]:enabled .btnFace {
-  color: #051318;
-  border-width: 2px;
-  animation: synthReady 3.2s linear infinite;
-}
-#builder #buildActions button#saveModel[data-context]:enabled:is(:hover, :focus-visible) .btnFace {
-  animation: none;
-  background: color-mix(in srgb, var(--action) 78%, white);
-  border-color: #d4f8ff;
-  box-shadow:
-    0 0 18px color-mix(in srgb, var(--action) 65%, transparent),
-    0 0 42px color-mix(in srgb, var(--action) 34%, transparent);
-}
-@keyframes synthReady {
-  0%,
-  52%,
-  58%,
-  100% {
-    box-shadow:
-      0 0 14px color-mix(in srgb, var(--action) 42%, transparent),
-      0 0 34px color-mix(in srgb, var(--action) 18%, transparent);
-  }
-  36%,
-  55%,
-  84% {
-    box-shadow:
-      0 0 22px color-mix(in srgb, var(--action) 68%, transparent),
-      0 0 48px color-mix(in srgb, var(--action) 32%, transparent);
-    background: color-mix(in srgb, var(--action) 86%, white);
-  }
-  54% {
-    box-shadow: 0 0 8px color-mix(in srgb, var(--action) 28%, transparent);
-    background: color-mix(in srgb, var(--action) 90%, black);
-  }
-}
 
 /* The moving grid is drawn with the particles. The ruler and guides stay fixed. */
 #tray {
-  --origin: calc(50% - 12 * var(--ui));
   --sy-frame: color-mix(in srgb, var(--synth) 52%, transparent);
   --sy-ink: var(--synth);
   --x: 50%;
@@ -311,6 +261,13 @@ body.building:not(.training) #tray[data-panning] {
   inset: 0;
   height: 100%;
 }
+#tray[data-dragging] > :is(.eu-sync-svg, #trayCursor, #trayLabels) {
+  mask-image: radial-gradient(
+    circle at var(--drag-x) var(--drag-y),
+    transparent calc(28 * var(--ui)),
+    black calc(78 * var(--ui))
+  );
+}
 #trayCursor {
   position: absolute;
   inset: 0;
@@ -326,7 +283,7 @@ body.building:not(.training) #tray[data-panning] {
   content: '';
   position: absolute;
   left: var(--x);
-  translate: -50% 0;
+  translate: -50% var(--dip, 0px);
   width: 1em;
   height: 0.65em;
   background: currentColor;
@@ -334,7 +291,7 @@ body.building:not(.training) #tray[data-panning] {
 }
 #trayCursor span {
   position: absolute;
-  top: calc(15 * var(--ui));
+  top: calc(13 * var(--ui) + var(--label-dip, 0px));
   left: clamp(2em, var(--x), 100% - 2em);
   translate: -50% 0;
   text-shadow: 0 0 0.6em var(--sy-frame);
@@ -348,42 +305,42 @@ body.building:not(.training) #tray[data-panning] {
   --rule: linear-gradient(currentColor, currentColor);
   position: absolute;
   left: 50%;
-  top: calc(42 * var(--ui));
-  bottom: calc(31 * var(--ui));
+  --inset: calc(36 * var(--ui));
+  top: 0;
+  bottom: calc(10 * var(--ui));
   translate: -50% 0;
+  overflow: hidden;
   color: var(--synth);
-  display: flex;
   font: 400 calc(15 * var(--ui))/1 var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   pointer-events: none;
   background:
-    var(--rule) left top / var(--ui) var(--arm),
-    var(--rule) right top / var(--ui) var(--arm),
-    var(--rule) left bottom / var(--ui) var(--arm),
-    var(--rule) right bottom / var(--ui) var(--arm),
+    var(--rule) left bottom / var(--ui) calc(100% - var(--inset) - var(--left-dip)),
+    var(--rule) right bottom / var(--ui) calc(100% - var(--inset) - var(--right-dip)),
     var(--rule) left bottom / var(--arm) var(--ui),
     var(--rule) right bottom / var(--arm) var(--ui);
   background-repeat: no-repeat;
 }
-.trayBracket::before,
-.trayBracket::after {
-  content: '';
-  /* Let the heading ride along the edge if the rest of its group extends
-     offscreen. The two bracket ends remain attached to their columns. */
-  flex: 1 1 max(0px, var(--lead, 0px));
-  height: var(--ui);
-  background: currentColor;
+.trayBracket svg {
+  position: absolute;
+  left: var(--rail-x);
+  top: var(--inset);
+  overflow: visible;
+  width: 100vw;
+  height: var(--tray-height);
+  stroke: currentColor;
+  stroke-width: var(--ui);
   opacity: 0.65;
 }
-.trayBracket::after {
-  flex-basis: max(0px, -1 * var(--lead, 0px));
-}
 .trayBracket span {
+  position: absolute;
+  left: calc(50% + var(--lead));
+  top: calc(var(--inset) + var(--heading-dip));
+  translate: -50% -45%;
   white-space: nowrap;
   padding-inline: calc(9 * var(--ui));
-  translate: 0 -0.45em;
-  height: 1em;
+  background: #060d12;
 }
 .trayBracket[data-section='parts'] {
   opacity: 0.36;
@@ -493,7 +450,7 @@ body.building:not(.training) #tray[data-panning] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  translate: 0 calc(-12 * var(--ui));
+  translate: 0 calc(var(--origin) - 50%);
   pointer-events: none;
   color: #afc9d2;
 }

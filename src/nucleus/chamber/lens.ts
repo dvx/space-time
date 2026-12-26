@@ -7,7 +7,7 @@ import { chooseEffect } from '@render/phase'
 import { clamp } from '@ui/wheel'
 import { campaign, persist } from '../campaign/campaign'
 import type { Session, Reading } from '../session'
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
 import { $ } from '../ui/dom'
@@ -169,8 +169,8 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (destination) inspection.approach = { from: 0, elapsed: 0 }
     const targetTrack = destination ?? outcome?.extractTo
     button.textContent = targetTrack
-      ? tutorialText('common', 'return-action', { destination: targetTrack })
-      : tutorialText('common', 'extract-action')
+      ? storyText('common', 'return-action', { destination: targetTrack })
+      : storyText('common', 'extract-action')
     hud.dismiss()
     hud.teach(s.reading ? 'result' : 'inspect', true)
     if (s.level.control === 'beam' && s.reading && item.key === 'A~~') hud.dialogue('rho2')

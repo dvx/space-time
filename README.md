@@ -10,7 +10,7 @@ The first lesson ends when you drag Rho onto the workbench in the Synth. Choose 
 
 Complete **0.13 · Echo symmetry** to unlock its star in the Singularity and open **0.14 · The Singularity**. Finishing all fourteen main assignments unlocks three optional challenges: **0.B1 · The missing nucleus**, **0.B2 · Shared nucleus**, and **0.B3 · Unpacking the nucleus**.
 
-To [edit or translate the tutorial](docs/tutorial.md), start with the [letter](src/nucleus/tutorial/en/intro.md), [The Synth](src/nucleus/tutorial/en/0.01.md), [First light](src/nucleus/tutorial/en/0.02.md) or the [shared Ink triggers](src/nucleus/tutorial/triggers.ink).
+To [edit or translate the story](docs/story.md), start with the [letter](src/nucleus/story/en/intro.md), [The Synth](src/nucleus/story/en/0.01.md), [First light](src/nucleus/story/en/0.02.md) or the [shared Ink triggers](src/nucleus/story/triggers.ink).
 
 The [campaign proposal](docs/campaign-proposal.md) covers the story and the planned chapters. The [previous campaign](docs/previous-campaign.md) preserves all 43 old assignments, including the original data and a comparison with the new sequence.
 
@@ -57,7 +57,7 @@ The Synth asks **Discard draft?** only if leaving would lose a new structure. Ch
 
 | Directory               | Responsibility                                                                         |
 | ----------------------- | -------------------------------------------------------------------------------------- |
-| `src/nucleus/`          | Campaign, tutorial, Synth, nested experiments, inspection, controls and saved progress |
+| `src/nucleus/`          | Campaign, story, Synth, nested experiments, inspection, controls and saved progress |
 | `src/nucleus/title/`    | Title screen, camera pursuit, menu reactions, particle trails and field shader         |
 | `src/game/`             | Particle names and reaction products available for the current goal and laws           |
 | `src/logic/`            | Formula conversion, proof construction, theorems and verification                      |

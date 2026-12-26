@@ -1,21 +1,21 @@
-# Editing the tutorial
+# Editing the story
 
-**To change a line, edit the Markdown.** To change who says it or when it plays, edit [triggers.ink](../src/nucleus/tutorial/triggers.ink). Each language shares that file.
+**To change a line, edit the Markdown.** To change who says it or when it plays, edit [triggers.ink](../src/nucleus/story/triggers.ink). Each language shares that file.
 
 | What you want to change | Where to edit |
 | --- | --- |
-| The offer, the narrator and the signatures | [intro.md](../src/nucleus/tutorial/en/intro.md) |
-| The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/tutorial/en/0.01.md) |
-| First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/tutorial/en/0.02.md) |
-| Other experiments, their titles, objectives, hints, walkthroughs and discoveries | [One file per experiment](../src/nucleus/tutorial/en), starting with [0.03.md](../src/nucleus/tutorial/en/0.03.md) |
-| Track navigation, the control experiment and the first wormhole return | [0.09.md](../src/nucleus/tutorial/en/0.09.md), [0.10.md](../src/nucleus/tutorial/en/0.10.md), [0.11.md](../src/nucleus/tutorial/en/0.11.md) |
-| Track labels, route checklist and final target label | [tracks.md](../src/nucleus/tutorial/en/tracks.md) |
-| Speaker names, extraction and return button labels, shared prompts and Voss's first reaction to the Tesseract | [common.md](../src/nucleus/tutorial/en/common.md) |
-| Reference sections in the Guide | [guide.md](../src/nucleus/tutorial/en/guide.md) |
+| The offer, the narrator and the signatures | [intro.md](../src/nucleus/story/en/intro.md) |
+| The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/story/en/0.01.md) |
+| First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/story/en/0.02.md) |
+| Other experiments, their titles, objectives, hints, walkthroughs and discoveries | [One file per experiment](../src/nucleus/story/en), starting with [0.03.md](../src/nucleus/story/en/0.03.md) |
+| Track navigation, the control experiment and the first wormhole return | [0.09.md](../src/nucleus/story/en/0.09.md), [0.10.md](../src/nucleus/story/en/0.10.md), [0.11.md](../src/nucleus/story/en/0.11.md) |
+| Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/en/tracks.md) |
+| Speaker names, extraction and return button labels, shared prompts and Voss's first reaction to the Tesseract | [common.md](../src/nucleus/story/en/common.md) |
+| Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
 
 ## Change one instruction
 
-In [0.01.md](../src/nucleus/tutorial/en/0.01.md), look for the following passage.
+In [0.01.md](../src/nucleus/story/en/0.01.md), look for the following passage.
 
 ```markdown
 ## place-rho
@@ -25,9 +25,9 @@ Drag **Rho** from the drawer onto the **workbench**.
 
 Edit the sentence, keeping `## place-rho` in place. The words after `##` identify the passage in every language. The single `#` at the top is the displayed title. Use plain text for titles, button labels, speaker names and the drop target. Quests, dialogue, prompts, discoveries and the Guide accept **bold**, *italics*, and inline particle notation. Leave a blank line between paragraphs. Each heading must be unique within its file.
 
-### Particle notation in tutorials
+### Particle notation in the story
 
-Write particle formulas inside backticks using standard logic notation—the same syntax used in [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt). [notation.ts](../src/nucleus/tutorial/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines:
+Write particle formulas inside backticks using standard logic notation—the same syntax used in [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt). [notation.ts](../src/nucleus/story/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines:
 
 | Structure | Write in Markdown | Renders as |
 | --- | --- | --- |
@@ -39,13 +39,13 @@ Write particle formulas inside backticks using standard logic notation—the sam
 | Inversion shells (`~`, `~~`) | `` `~A` ``, `` `~~A` `` | **<u>Rho</u>**, **<u><u>Rho</u></u>** (stacked gold underlines) |
 | Compound nucleus | `` `(A & B) -> C` `` | **(Rho ⚭ Delta)<sup>Sigma</sup>** (parentheses added automatically) |
 
-In TypeScript UI code, call `renderParticle(formula)` from [notation.ts](../src/nucleus/tutorial/notation.ts) with either an infix formula (`'B -> (A & B)'`) or an internal postfix `Formula` key (`'BAB&>'`) to get the exact same `<span class="p-expr">` node.
+In TypeScript UI code, call `renderParticle(formula)` from [notation.ts](../src/nucleus/story/notation.ts) with either an infix formula (`'B -> (A & B)'`) or an internal postfix `Formula` key (`'BAB&>'`) to get the exact same `<span class="p-expr">` node.
 
 The six intro passages follow the camera shots in this order — `letter`, `signed`, `scan`, `offer`, `beam`, `planet`. The signature labels are separate. Keep the narrator's first paragraph under `signed` short so the signatures can speak for themselves.
 
 ## Move or add a line
 
-Open [triggers.ink](../src/nucleus/tutorial/triggers.ink). Ink calls a section for a lesson a *knot*. The *stitches* inside it are moments the game recognizes. Each numbered knot reads the matching Markdown file. The example shows the first lesson and the opening of the second.
+Open [triggers.ink](../src/nucleus/story/triggers.ink). Ink calls a section for a lesson a *knot*. The *stitches* inside it are moments the game recognizes. Each numbered knot reads the matching Markdown file. The example shows the first lesson and the opening of the second.
 
 ```ink
 === lesson_0_01 ===
@@ -104,7 +104,7 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 | `track_return` | A return solves the experiment. In 0.14 the player brings back Gamma. |
 | `common.tesseract` | The first time the player opens the Tesseract in this campaign. Use scientist lines here. |
 
-For contextual hints, the game picks passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/tutorial/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
+For contextual hints, the game picks passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/story/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
 
 ### Alternate universes
 
@@ -119,7 +119,7 @@ Game state determines what the player can do. Adding a new kind of trigger, chan
 
 ## Translate just one scene
 
-1. Create a language folder next to [en](../src/nucleus/tutorial/en), for example `src/nucleus/tutorial/es/`.
+1. Create a language folder next to [en](../src/nucleus/story/en), for example `src/nucleus/story/es/`.
 2. Use the same filenames and `##` keys. Translate the title and prose. You can start with just one passage in `es/0.01.md`.
 3. Keep placeholders like `{{track}}` and `{{destination}}` intact. Put them wherever the sentence needs them. Keep the shared Ink file and its speaker tags unchanged.
 4. With `npm run dev` running, open [the chamber in Mexican Spanish](http://localhost:5173/?view=chamber&lang=es-MX). The game looks for each passage in `es-MX`, then `es`, then `en`. Omit any untranslated passage.
@@ -130,7 +130,7 @@ To see the opening again, open **Guide** in **The Synth** or **First light** and
 ## Voice and terminology
 
 - Write **Gammatomics**. Say “in the Synth” when referring to the instrument and “Press **Synth**” for its button.
-- The physicist narrates the introduction. After the flight, only Fuller, Voss and the Tutorial AI speak.
+- The physicist narrates the introduction. After the flight, only Fuller, Voss and the Guide speak.
 - Magda Fuller is a meticulous theoretical physicist. Let her notice the detail that determines what the result means. Donovan Voss is an experimentalist. Give him something he wants to try.
 - Give the AI one action at a time. Wait for a visible result before asking for the next action.
 - A **draft** is what you work on in the Synth. A **sample** is available to run in the chamber. Keep that distinction even where the Tesseract lets the player turn a draft into a result.

@@ -7,8 +7,8 @@ import type { makePalette } from './palette'
 import type { Experiment, Collection, Change } from '../scopes'
 import { isExperiment, nextLabel, type Level } from '../campaign/levels'
 import { discoveryCount } from '../campaign/discoveries'
-import { $, element } from './dom'
-import { tutorialText } from '../tutorial'
+import { $, bindMagneticPull, element } from './dom'
+import { storyText } from '../story'
 
 interface Objective {
   level: Level
@@ -43,12 +43,12 @@ export function renderInventory(view: InventoryView, change?: Change) {
   // An alternate track changes the available samples, never the assignment.
   const name = particleName(level.goal)
   $('targetLabel').textContent = fr.assumption
-    ? tutorialText('tracks', 'original-target', { track: rootCode })
-    : tutorialText('tracks', 'target')
+    ? storyText('tracks', 'original-target', { track: rootCode })
+    : storyText('tracks', 'target')
   const target = element('button', null, 'tile')
   target.dataset.reticle = 'goal'
   target.dataset.key = level.goal
-  target.setAttribute('aria-label', tutorialText('tracks', 'target') + ' ' + name)
+  target.setAttribute('aria-label', storyText('tracks', 'target') + ' ' + name)
   const preview = palette.icon(level.goal)
   preview.setAttribute('aria-hidden', 'true')
   target.append(preview)
@@ -71,15 +71,7 @@ interface Controls extends Objective {
 
 const run = $('run')
 const label = run.querySelector('span')!
-// Move only the face of the switch. Its hit area stays fixed.
-run.onpointermove = (event) => {
-  if (run.disabled) return
-  const box = run.getBoundingClientRect()
-  const x = (event.clientX - box.left - box.width / 2) * 0.045
-  const y = (event.clientY - box.top - box.height / 2) * 0.1
-  label.style.translate = x + 'px ' + y + 'px'
-}
-run.onpointerleave = () => label.style.removeProperty('translate')
+bindMagneticPull(run, label)
 
 export function renderControls(view: Controls) {
   const { level, state, reading, index, staged, build, drag, look, play, busy } = view
@@ -105,7 +97,7 @@ export function renderControls(view: Controls) {
   const canOpenSynth = !done && inChamber
   creator.disabled =
     (level.workshop && (!draftFirst || done)) || busy || drag || (!build && !canOpenSynth)
-  const synthLabel = tutorialText('common', build ? 'synth-close-label' : 'synth-open-label')
+  const synthLabel = storyText('common', build ? 'synth-close-label' : 'synth-open-label')
   creator.setAttribute('aria-label', synthLabel)
   creator.setAttribute('aria-expanded', String(build))
   $('book').title = discoveryCount()
@@ -132,8 +124,8 @@ export function renderControls(view: Controls) {
   run.title = virtual ? 'Run empty to open an experiment in BOOM.' : 'Run experiment · Space'
   if (run.disabled) label.style.removeProperty('translate')
   $('resultTitle').textContent = draftFirst
-    ? tutorialText(level.id, 'lesson-complete')
-    : tutorialText('common', 'experiment-complete')
+    ? storyText(level.id, 'lesson-complete')
+    : storyText('common', 'experiment-complete')
   const next = nextLabel(index)
   $('advance').setAttribute('aria-label', next)
   $('advance').firstChild!.textContent = next === 'Experiments' ? next : 'Next'
@@ -167,7 +159,7 @@ export function renderControls(view: Controls) {
     'aria-label',
     draftFirst
       ? build
-        ? tutorialText(level.id, 'drop-target')
+        ? storyText(level.id, 'drop-target')
         : synthLabel
       : build
         ? 'Synth. Drag to connect particles. Right-click a pair to change its form.'

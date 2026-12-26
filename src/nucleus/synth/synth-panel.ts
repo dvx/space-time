@@ -7,7 +7,7 @@ import type { Point } from '../chamber/inspection'
 import type { Level } from '../campaign/levels'
 import { shelfPosition, type ConsoleLayout } from './workbench'
 import { reticle } from '../ui/reticle'
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 
 import type { Material } from '../boom/boom'
 export type EditorPurpose = 'lesson' | 'shape' | 'model' | 'materialize'
@@ -124,8 +124,8 @@ export function renderEditorControls({
   $('synthPurpose').textContent = titles[build.purpose]
   $('emptyField').hidden = editing || !!f
   $('emptyField').textContent = build.firstPart
-    ? tutorialText(level.id, 'drop-target')
-    : tutorialText('common', 'drag-start')
+    ? storyText(level.id, 'drop-target')
+    : storyText('common', 'drag-start')
   $('builder').classList.toggle('firstDraft', !!build.firstPart)
   $('buildActions').hidden = !!build.firstPart
   $('wholeModel').hidden = !build.address
@@ -142,15 +142,11 @@ export function renderEditorControls({
   if (editing) {
     const inject = build.purpose === 'shape'
     const ready = !!f && materialized
-    save.dataset.intent = 'synth'
-    save.dataset.context = build.purpose
     save.setAttribute('data-hazard', '')
     save.disabled = !ready
     saveLabel.textContent = inject ? 'Inject' : 'Lock in'
     saveJp.textContent = inject ? '適用' : '確定'
   } else {
-    save.dataset.intent = 'commit'
-    delete save.dataset.context
     save.removeAttribute('data-hazard')
     save.disabled = !f || saved
     saveLabel.textContent = saved ? 'Saved' : 'Save draft'
@@ -242,20 +238,58 @@ export function renderPreview({
   }
 }
 
+const table = $('tray')
+const ruler = table.querySelector('svg')!
+let rulerLayout: ConsoleLayout | undefined
+
+// Keep the original ruler scale, including its fixed side marks. Only the
+// shoulders need sampling. The SVG and pointer clip use the same points.
+function shapeRuler(layout: ConsoleLayout) {
+  const { width, drawer, unit, rim, notch } = layout
+  const { width: w, height: h } = ruler.viewBox.baseVal
+  const edge = ['0 0']
+  let axis = 'M0 0'
+  for (let offset = -notch.outer; offset <= notch.outer; offset += 2) {
+    if (Math.abs(offset) < notch.inner) continue
+    const x = width / 2 + offset * unit
+    const y = rim(x)
+    edge.push(`${x}px ${y}px`)
+    axis += `L${(x * w) / width} ${(y * h) / drawer}`
+  }
+  table.style.setProperty('--origin', layout.center - layout.top + 'px')
+  table.style.clipPath = `polygon(${edge.join(',')},100% 0,100% 100%,0 100%)`
+  ruler.querySelector('#trayRim')!.setAttribute('d', axis + `H${w}`)
+
+  const tick = layout.division / 10
+  const count = Math.floor(width / (2 * tick))
+  let ticks = ''
+  for (let i = -count; i <= count; i++) {
+    const x = width / 2 + i * tick
+    ticks += `M${(x * w) / width} ${(rim(x) * h) / drawer}v${i % 10 ? 6 : 12}`
+  }
+  ruler.querySelector('.eu-sync-tick')!.setAttribute('d', ticks)
+  const zero = (rim(width / 2) * h) / drawer
+  ruler.querySelector('[data-zero]')!.setAttribute('d', `M${w / 2} ${zero}v18`)
+}
+
 // Use the same signed scale as the EVA-UI phase plot. One ordinary tick is
 // a unit. Hold the source coordinate while a component is off the shelf.
-const table = $('tray')
 const offsetLabel = $('trayCursor').querySelector('span')!
 let visibleItems: Builder['drawer']['visible'] | undefined
 function readRuler(layout: ConsoleLayout, cursor: Point, mouse: Point, slot?: Point) {
   const { width, top, drawer, center } = layout
   const x = slot ? width / 2 + slot.x : mouse.x
   const y = slot ? center + slot.y : mouse.y
-  const active = x >= 0 && x <= width && y >= top && y <= top + drawer
+  const dip = layout.rim(x)
+  const active = x >= 0 && x <= width && y >= top + dip && y <= top + drawer
   table.toggleAttribute('data-tracking', active)
   if (!active) return
   cursor.x = x
   cursor.y = y - top
+  // The readout spans several ticks on a slope. Clear the lower end.
+  const labelEdge = x + Math.sign(width / 2 - x) * 26 * layout.unit
+  table.style.setProperty('--label-dip', layout.rim(labelEdge) + 'px')
+  table.style.setProperty('--dip', dip + 'px')
   table.style.setProperty('--x', x + 'px')
   const tick = layout.division / 10
   const offset = Math.round(((x - width / 2) / tick) * 10) / 10
@@ -272,6 +306,7 @@ export function renderDrawer(
   complete: boolean,
   picker: (f: string, virtual?: boolean, drawer?: boolean) => HTMLButtonElement,
   mouse: Point,
+  dragging: boolean,
   source?: Point,
 ) {
   const tray = $('trayLabels')
@@ -282,7 +317,20 @@ export function renderDrawer(
   const inactive = complete || drawer.turning || !!(build.firstPart && build.key())
   if (guides.hidden !== hideArrows) guides.hidden = hideArrows
   if (tray.inert !== inactive) tray.inert = inactive
+  if (layout !== rulerLayout) {
+    shapeRuler(layout)
+    rulerLayout = layout
+  }
   table.style.transform = 'translateY(' + shelfPosition(layout.top, layout.height, progress) + 'px)'
+  // The ruler tracks the source slot. Clear the glass at the moving particle.
+  const crossing = dragging && progress === 1
+  drawer.drag.x = crossing ? mouse.x : -10000
+  drawer.drag.y = crossing ? mouse.y - layout.top : -10000
+  table.toggleAttribute('data-dragging', crossing)
+  if (crossing) {
+    table.style.setProperty('--drag-x', drawer.drag.x + 'px')
+    table.style.setProperty('--drag-y', drawer.drag.y + 'px')
+  }
   drawer.cursor.x = drawer.cursor.y = -10000
   if (progress === 1 && !complete) readRuler(layout, drawer.cursor, mouse, source)
   else table.removeAttribute('data-tracking')
@@ -304,6 +352,13 @@ export function renderDrawer(
         const bracket = element('div', null, 'trayBracket')
         bracket.dataset.section = section.kind
         if (section.color) bracket.style.color = section.color
+        // Clip a copy of the fixed ruler to each moving section.
+        const rail = ruler.cloneNode(false) as SVGSVGElement
+        rail.removeAttribute('class')
+        const line = document.createElementNS(ruler.namespaceURI, 'use')
+        line.setAttribute('href', '#trayRim')
+        rail.append(line)
+        bracket.append(rail)
         if (section.label) bracket.append(element('span', section.label))
         bracket.setAttribute('aria-hidden', 'true')
         return bracket
@@ -351,10 +406,16 @@ export function renderDrawer(
     const bracket = tray.children[i] as HTMLElement
     bracket.style.width = band.width + 'px'
     bracket.style.transform = 'translateX(' + band.x + 'px)'
+    const left = layout.width / 2 + band.x - band.width / 2
+    const right = left + band.width
+    bracket.style.setProperty('--left-dip', layout.rim(left) + 'px')
+    bracket.style.setProperty('--right-dip', layout.rim(right) + 'px')
+    bracket.style.setProperty('--rail-x', -left + 'px')
     if (band.section.label) {
       const limit = layout.width / 2 - layout.pitch / 2
       const heading = Math.max(-limit, Math.min(limit, band.x))
-      bracket.style.setProperty('--lead', 2 * (heading - band.x) + 'px')
+      bracket.style.setProperty('--lead', heading - band.x + 'px')
+      bracket.style.setProperty('--heading-dip', layout.rim(layout.width / 2 + heading) + 'px')
     }
   }
   for (const [i, p] of items.entries()) {

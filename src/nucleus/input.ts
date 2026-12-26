@@ -501,7 +501,8 @@ export function createInput(s: Session) {
       // A drag may start on the impact flash before the BOOM scene is ready.
       if (s.play) return grab(e, { type: 'rotate', awaitEvent: true })
       if (s.build) {
-        if (s.benchUI.inert || (s.build.drawer.turning && s.mouse.y >= s.layout.top)) return
+        if (s.benchUI.inert) return
+        if (s.build.drawer.turning && s.mouse.y >= s.layout.top + s.layout.rim(s.mouse.x)) return
         const part = s.build.hover(s.mouse.x, s.mouse.y)
         if (part) return grab(e, { type: 'build', part })
         return

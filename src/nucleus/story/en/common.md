@@ -4,9 +4,9 @@
 
 Dialogue
 
-## ai-name
+## guide-name
 
-Tutorial AI
+Guide
 
 ## Fuller
 

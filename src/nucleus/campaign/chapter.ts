@@ -1,4 +1,4 @@
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import { theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
 
@@ -12,9 +12,9 @@ interface Pattern {
 
 function discovery(id: string, key = 'discovery') {
   return {
-    name: tutorialText(id, key + '-name'),
-    discovery: tutorialText(id, key),
-    use: tutorialText(id, key + '-use'),
+    name: storyText(id, key + '-name'),
+    discovery: storyText(id, key),
+    use: storyText(id, key + '-use'),
   }
 }
 

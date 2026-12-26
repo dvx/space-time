@@ -2,13 +2,13 @@
 
 [The letter](#berkeley) · [The Synth](#001--the-synth) · [First light](#002--first-light) · [Unlocks](#unlocks) · [Design notes and proofs](#design-notes) · [Next steps](#next-steps)
 
-The [opening](../src/nucleus/tutorial/en/intro.md) and all of [Chapter 0](../src/nucleus/chapter-0.txt) are playable. Edit the [live text](../src/nucleus/tutorial/en) and [Ink triggers](../src/nucleus/tutorial/triggers.ink) using the [tutorial guide](tutorial.md). Chapters 1–8 are proposals.
+The [opening](../src/nucleus/story/en/intro.md) and all of [Chapter 0](../src/nucleus/chapter-0.txt) are playable. Edit the [live text](../src/nucleus/story/en) and [Ink triggers](../src/nucleus/story/triggers.ink) using the [story guide](story.md). Chapters 1–8 are proposals.
 
 ### Reading the script
 
 The physicist narrates the introduction and stays silent after the flight to Kepler. Show a portrait and name for each scientist. **Dr. Magda Fuller** is a theoretical physicist. She checks the conditions for each experiment and can tell exactly what a result establishes. **Dr. Donovan Voss** is the player’s former doctoral advisor and an experimentalist. He’d like to try it and see what happens.
 
-**Quest** stays with the target once it appears. The **Tutorial AI** gives one instruction at a time and waits for the visible result before advancing. **Hints** are available on request. Skipping the dialogue leaves the player with everything they need to play.
+**Quest** stays with the target once it appears. The **Guide** gives one instruction at a time and waits for the visible result before advancing. **Hints** are available on request. Skipping the dialogue leaves the player with everything they need to play.
 
 *Italics outside the letter and dialogue are directions for the team.* Discoveries are short entries the player can revisit. The completion panel shows **Lesson complete** for the first draft and **Experiment complete** for the first run. Both offer **Replay** and **Next**.
 
@@ -58,7 +58,7 @@ The physicist narrates the introduction and stays silent after the flight to Kep
 
 > This is Dr. Fuller. Go ahead and open the Synth at the bottom of your screen.
 
-**Tutorial AI** · “Open the **Synth**.”
+**Guide** · “Open the **Synth**.”
 
 *The Synth opens with an empty workbench and only Rho in the drawer. Give each paragraph its own dialogue panel.*
 
@@ -70,7 +70,7 @@ The physicist narrates the introduction and stays silent after the flight to Kep
 
 *The workbench lights up and reads “Drag Rho here.”*
 
-**Tutorial AI** · “Drag **Rho** from the drawer onto the **workbench**.”
+**Guide** · “Drag **Rho** from the drawer onto the **workbench**.”
 
 **Fuller** · *Once Rho lands on the workbench.*
 
@@ -118,7 +118,7 @@ The physicist narrates the introduction and stays silent after the flight to Kep
 
 > So choose wisely!
 
-| When | Tutorial AI |
+| When | Guide |
 | --- | --- |
 | Back in the chamber | Drag **Rho** onto the dotted track. |
 | After Voss points out the button | Press **Run**. |
@@ -156,13 +156,13 @@ Run a sample alone and you can recover it unchanged. Look for the beam marked **
 
 > Let’s give Rho something to hit.
 
-**Tutorial AI**
+**Guide**
 
 > Drag either sample onto the dotted track.
 
 **Quest** · Extract the Bond with Rho first and Delta second.
 
-**Tutorial AI** · *After either sample is loaded.*
+**Guide** · *After either sample is loaded.*
 
 > Drag the other sample onto the same track.
 
@@ -170,7 +170,7 @@ Run a sample alone and you can recover it unchanged. Look for the beam marked **
 
 > See that little white spark where the two paths meet? We’re going to smash them together right there.
 
-**Tutorial AI**
+**Guide**
 
 > Press **Run**.
 
@@ -182,19 +182,19 @@ Run a sample alone and you can recover it unchanged. Look for the beam marked **
 
 > Both contain Rho and Delta. The difference is the order. In Zeinnium, Rho comes first.
 
-**Tutorial AI**
+**Guide**
 
 > Hover over each fork to find **Rho + Delta**.
 
-**Tutorial AI** · *When the player hovers over Zeinnium.*
+**Guide** · *When the player hovers over Zeinnium.*
 
 > Click **Zeinnium** to inspect it.
 
-**Tutorial AI** · *When the player inspects Zeinnium.*
+**Guide** · *When the player inspects Zeinnium.*
 
 > Select **Extract** to recover Zeinnium.
 
-**Tutorial AI** · *If the player inspects the other Bond.*
+**Guide** · *If the player inspects the other Bond.*
 
 > That particle doesn’t seem right. Click outside the particle to go back.
 
@@ -214,11 +214,11 @@ Run a sample alone and you can recover it unchanged. Look for the beam marked **
 
 **Quest** · Recover Delta from the Bond.
 
-**Tutorial AI**
+**Guide**
 
 > Run **Zeinnium** on its own.
 
-**Tutorial AI** · *After the run.*
+**Guide** · *After the run.*
 
 > Inspect the beam that ends in Delta.
 
@@ -252,7 +252,7 @@ Run a Bond alone to separate its two parts. You can extract either one. The orig
 
 **Quest** · Draft Pion with Rho at the center and Delta in orbit.
 
-**Tutorial AI** · “Drag Delta onto Rho. Choose **Resonance**.”
+**Guide** · “Drag Delta onto Rho. Choose **Resonance**.”
 
 **Discovery · Resonance**
 
@@ -270,7 +270,7 @@ The particle at the center is the **nucleus**. The one in orbit is the **satelli
 
 *Supply Pion and Rho. Allow a solo run or a direct collision.*
 
-**Tutorial AI** · *Only after a solo pass with Pion.* “No separate Delta. Which sample matches Pion’s nucleus?”
+**Guide** · *Only after a solo pass with Pion.* “No separate Delta. Which sample matches Pion’s nucleus?”
 
 **Hint** · “Collide Pion with Rho.”
 
@@ -290,7 +290,7 @@ Collide a Resonance with a sample matching its nucleus to release the satellite.
 
 *Start with Rho alone. This is a navigation lesson. The right panel lists the tracks to visit.*
 
-In [the opening exchange](../src/nucleus/tutorial/en/0.09.md), Voss recalls finding a Delta in the empty chamber. After the first empty run, Fuller explains how the detector picked up an experiment in an alternate universe.
+In [the opening exchange](../src/nucleus/story/en/0.09.md), Voss recalls finding a Delta in the empty chamber. After the first empty run, Fuller explains how the detector picked up an experiment in an alternate universe.
 
 1. Inspect the cloud in BOOM, then click it again to open the Synth.
 2. Draft Delta, press **Synth** and choose **Extract**. The new track, **EXP-002**, contains Rho and a virtual Delta.
@@ -313,7 +313,7 @@ The track numbers let the player revisit an experiment. Switching alone carries 
 | Alternate | Collide the virtual Delta with Photon. Extract Sigma and switch to EXP-001. |
 | Original | Run Zeinnium alone to recover Delta. Collide that Delta with Photon and extract Sigma. |
 
-The first Sigma depends on the virtual Delta. The second depends only on the supplied samples. A player who spots the direct solution can use it immediately. The [control experiment dialogue](../src/nucleus/tutorial/en/0.10.md) follows the events the player actually sees.
+The first Sigma depends on the virtual Delta. The second depends only on the supplied samples. A player who spots the direct solution can use it immediately. The [control experiment dialogue](../src/nucleus/story/en/0.10.md) follows the events the player actually sees.
 
 ### 0.11 · A message home
 
@@ -321,7 +321,7 @@ The first Sigma depends on the virtual Delta. The second depends only on the sup
 
 Start with Rho. Run empty and inspect **Delta · Resonance**. Select **Extract** to open a track with a virtual Delta. Collide Rho and Delta and extract Zeinnium.
 
-Run Zeinnium alone. Voss directs attention to the small wormhole in the center of BOOM. Clicking it or zooming in reveals the Resonance. Fuller identifies its nucleus and satellite. Select **Extract ↑ EXP-001**. The wormhole draws in BOOM and the Resonance moves into the original collection on the left. The [lesson prompts](../src/nucleus/tutorial/en/0.11.md) distinguish the return from a beam that keeps the Bond on its own track.
+Run Zeinnium alone. Voss directs attention to the small wormhole in the center of BOOM. Clicking it or zooming in reveals the Resonance. Fuller identifies its nucleus and satellite. Select **Extract ↑ EXP-001**. The wormhole draws in BOOM and the Resonance moves into the original collection on the left. The [lesson prompts](../src/nucleus/story/en/0.11.md) distinguish the return from a beam that keeps the Bond on its own track.
 
 **Discovery · Returning a Resonance**
 
@@ -371,7 +371,7 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 
 **Quest** · Obtain a Resonance with the Rho–Delta Bond in both positions.
 
-**Tutorial AI** · *Show one cue at a time.*
+**Guide** · *Show one cue at a time.*
 
 1. “Run empty. Click the **Singularity**, the black sphere on the outer ring of BOOM.”
 2. “Hover over the star. Select **Echo symmetry**.”
@@ -447,13 +447,13 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 
 > You’ve already got your satellite. Where’s Delta in Omega?
 
-**Tutorial AI** · “Run Rho alone. Inspect the wormhole to find Omega.”
+**Guide** · “Run Rho alone. Inspect the wormhole to find Omega.”
 
 ### Choosing a virtual particle
 
 *In 2.02 the target is a bare Sigma. The clue is inside the supplied Resonance. To release Sigma we need a Pion, and to make a Pion we already have the satellite, Delta.*
 
-| When | Tutorial AI |
+| When | Guide |
 | --- | --- |
 | Inspecting the supplied Resonance | Its nucleus is Pion. What’s at the center of Pion? |
 | Back in the chamber | Run empty. |
@@ -471,7 +471,7 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 
 ### Coming back one track at a time
 
-**Tutorial AI** · *2.03, when Omega returns from the inner track.* “You’re back on the track you opened with Rho. Run Omega alone here to bring Theta back to the original track.”
+**Guide** · *2.03, when Omega returns from the inner track.* “You’re back on the track you opened with Rho. Run Omega alone here to bring Theta back to the original track.”
 
 **First use of Spectator effect** · *2.04 repeats 2.02 with exactly the same starting samples.*
 
@@ -541,7 +541,7 @@ You can make a Resonance with the same particle at the center and in orbit. Look
 | 4.07 · Return path | Obtain Kappa from Pion alone. |
 | 4.B · Countercharge | Obtain Lambda-1. Inspect the satellite of the Resonance that takes Lambda. |
 
-**Tutorial AI** · *4.01.* “Drag the gold ring onto Rho. Join Rho-1 to Delta.” In 4.02, “Make the Bond first. Drop the ring on its outer edge.”
+**Guide** · *4.01.* “Drag the gold ring onto Rho. Join Rho-1 to Delta.” In 4.02, “Make the Bond first. Drop the ring on its outer edge.”
 
 **Fuller** · *On finishing the second draft.*
 
@@ -588,7 +588,7 @@ Pion normally takes Rho and releases Delta. Try hitting it with Delta-1. Out com
 | 5.05 · A missing Resonance | Release Sigma. The missing nucleus takes Rho-1 and releases Delta. |
 | 5.B · Two inversions | Make a Bond of Delta and Sigma-1. |
 
-**Tutorial AI** · *5.01.* “Run Rho alone. Inspect the fork with Rho first and a cloud second.” Once selected, “Click the cloud to open the **Synth**.” On the bench, “Place Delta in the cloud. Press **Synth** to return.” In BOOM, “Extract the Superposition.”
+**Guide** · *5.01.* “Run Rho alone. Inspect the fork with Rho first and a cloud second.” Once selected, “Click the cloud to open the **Synth**.” On the bench, “Place Delta in the cloud. Press **Synth** to return.” In BOOM, “Extract the Superposition.”
 
 **Fuller** · *On inspecting the Superposition in 5.02.*
 
@@ -628,7 +628,7 @@ Collide a Superposition with an inverted copy of one of its parts to release the
 
 ### Two appearances of Rho-1
 
-| When | Tutorial AI |
+| When | Guide |
 | --- | --- |
 | In the chamber | Run empty. |
 | In BOOM | Inspect **Rho · Annihilation**. Select **Extract** to open a track with Rho. |
@@ -899,9 +899,9 @@ A, B, C, D and E refer to Rho, Delta, Sigma, Tau and Lambda in the [particle cat
 
 ### Implementation notes
 
-- Keep portraits, objectives and [instrument prompts](tutorial.md) separately editable. Keep the physical names in player-facing menus and the proof references in authoring data.
+- Keep portraits, objectives and [instrument prompts](story.md) separately editable. Keep the physical names in player-facing menus and the proof references in authoring data.
 - [Progress](../src/nucleus/campaign.ts) uses the IDs in [Chapter 0](../src/nucleus/chapter-0.txt). The Synth and First light have separate completion and replay states.
-- In [The Synth](../src/nucleus/tutorial/en/0.01.md) keep the finished draft visible until the player selects **Next**. Keep that progress when resuming. The Guide offers **Read letter** in both opening lessons.
+- In [The Synth](../src/nucleus/story/en/0.01.md) keep the finished draft visible until the player selects **Next**. Keep that progress when resuming. The Guide offers **Read letter** in both opening lessons.
 - In later construction exercises leave the completed answer out of the parts drawer.
 - In BOOM, inspect a branch before clicking its cloud. Pressing **Synth** returns to the same branch. Keep the [original particle target](../src/nucleus/controls.ts) visible across tracks, including during Annihilation. A suggested satellite is a secondary cue. Put the receiving track number after the up arrow on **Extract**.
 - Use [Discoveries](../src/nucleus/discoveries.ts) for reference and the [Singularity](../src/nucleus/tesseract.ts) to apply laws. Each additional star needs a position, a pattern and a proof the existing verifier can check.

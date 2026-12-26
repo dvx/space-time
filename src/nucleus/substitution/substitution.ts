@@ -3,7 +3,7 @@ import { particleName as name } from '@game/particle-names'
 import type { Formula } from '@logic/formula'
 import { persist, type Progress } from '../campaign/campaign'
 import { laws } from '../campaign/chapter'
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import { $, element } from '../ui/dom'
 import type { Level } from '../campaign/levels'
 import { createModelView, placeModel, type PlacedModel, type Point } from '../synth/model-view'
@@ -23,7 +23,7 @@ function guidance(level: Level, input?: Formula) {
   const goal = name(level.goal)
   if (!input) {
     return bond
-      ? tutorialText(level.id, 'hint') + ' Drag the Bond onto either cube. Where will the two shells go?'
+      ? storyText(level.id, 'hint') + ' Drag the Bond onto either cube. Where will the two shells go?'
       : 'Rho gave us Rho-2. Delta gave us Delta-2. A **metaparticle** is a placeholder for any particle. Drag a sample onto either cube to make **Delta-3**. Both cubes will change together.'
   }
   const result = name(input) + ' gives us ' + name(substitute(input)) + '. '

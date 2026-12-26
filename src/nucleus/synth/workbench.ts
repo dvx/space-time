@@ -4,6 +4,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import type { Textures } from '@render/orbits'
 import { magneticField, type FieldInput } from './field'
 import { seamArcs } from './seams'
+import { synthProjection } from './projection'
 
 export type WorkbenchTextures = Textures & { steel?: T.Texture }
 
@@ -20,7 +21,15 @@ export function consoleLayout(width: number, height: number, drafting = false) {
   const top = height - deck - drawer
   // The full-width ruler follows the SVG viewBox even on an ultrawide display.
   const division = (width * 90) / 1920
+  // The ruler, glass and pointer share the same rounded shoulders.
+  const notch = { inner: 270, outer: 420, depth: drafting ? 40 : 0 }
+  function rim(x: number) {
+    const distance = Math.abs(x - width / 2) / unit
+    return unit * notch.depth * (1 - smooth(distance, notch.inner, notch.outer))
+  }
   return {
+    notch,
+    rim,
     width,
     height,
     unit,
@@ -35,7 +44,8 @@ export function consoleLayout(width: number, height: number, drafting = false) {
     drafting,
     // Keep the light source available for the full length of a fast trail.
     bleed: 340 * unit,
-    center: top + drawer / 2 - 12 * unit,
+    // Center the rows in the space beneath the deepest part of the ruler.
+    center: top + (drawer + notch.depth * unit) / 2 - (drafting ? 0 : 12 * unit),
   }
 }
 export type ConsoleLayout = ReturnType<typeof consoleLayout>
@@ -94,6 +104,7 @@ export function workbench(fx: WorkbenchTextures) {
     return g
   }
   const square = stock(new T.PlaneGeometry())
+  let projection: ReturnType<typeof synthProjection> | undefined
   function finish(color: number, map?: T.Texture, other: T.MeshBasicMaterialParameters = {}) {
     const m = new T.MeshBasicMaterial({ color, map: map || null, ...other })
     materials.add(m)
@@ -375,10 +386,13 @@ export function workbench(fx: WorkbenchTextures) {
     uniforms: {
       particles,
       wake: { value: wake.texture },
+      notch: { value: new T.Vector3() },
       span: { value: new T.Vector2() },
       cursor: { value: new T.Vector2() },
+      drag: { value: new T.Vector2() },
       origin: { value: new T.Vector2() },
       division: { value: 1 },
+      pitch: { value: 1 },
       pixel: { value: 1 },
       edge: { value: 0 },
       bleed: { value: 0 },
@@ -390,8 +404,9 @@ export function workbench(fx: WorkbenchTextures) {
       }`,
     fragmentShader: `
       uniform sampler2D particles, wake;
-      uniform vec2 span, cursor, origin;
-      uniform float pixel, edge, drive, bleed, division;
+      uniform vec2 span, cursor, drag, origin;
+      uniform vec3 notch;
+      uniform float pixel, edge, drive, bleed, division, pitch;
 
       float grid(vec2 point, float period) {
         vec2 d = abs(mod(point + 0.5 * period, period) - 0.5 * period);
@@ -400,6 +415,9 @@ export function workbench(fx: WorkbenchTextures) {
 
       void main() {
         vec2 p = vec2(gl_FragCoord.x / pixel, edge - gl_FragCoord.y / pixel);
+        float centerDistance = abs(p.x - 0.5 * span.x);
+        float dip = notch.z * (1. - smoothstep(notch.x, notch.y, centerDistance));
+        if (p.y < dip) discard;
         float row = floor(p.y);
         float ink = 1. - 0.1 * step(2., mod(row, 3.));
         float power = abs(drive);
@@ -416,7 +434,12 @@ export function workbench(fx: WorkbenchTextures) {
           glass.x += drive * 9. * wave;
           glass.y += drive * (3.2 * sin(phase * 2. + 0.016 * p.y) + wave);
         }
+        // Bend the drafting lines between the two rows without warping the
+        // particle texture, which already places each model on the curve.
         vec2 cell = glass - origin - 0.5;
+        float rise = notch.z - dip;
+        float lower = origin.y + 0.5 * pitch;
+        cell.y += rise * clamp((lower - glass.y) / (pitch + rise), 0., 1.);
         float glow = 1. - smoothstep(0., 142., distance(p, cursor));
         float ruling = grid(cell, division / 5.) * (0.043 + 0.16 * glow)
                      + grid(cell, division) * (0.094 + 0.24 * glow);
@@ -436,7 +459,13 @@ export function workbench(fx: WorkbenchTextures) {
         }
         // The shared preview already contains the particle's color and glow.
         // Composite it over the glass without tinting or dimming it at rest.
-        float glassAlpha = 0.88 * (1. - core.a);
+        // Let light from the workspace spill just past the recessed rim.
+        float spill = (1. - smoothstep(0., 32., p.y - dip)) * dip / max(1., notch.z);
+        // Let the field follow a held particle across the rim. Keep the
+        // palette particles and their trails in front of the field.
+        float crossing = (1. - smoothstep(20., 112., distance(p, drag)))
+                       * (1. - smoothstep(0., 88., p.y - dip));
+        float glassAlpha = (0.88 - 0.42 * spill) * (1. - 0.85 * crossing) * (1. - core.a);
         gl_FragColor = vec4(core.rgb + panel * glassAlpha + tail * ink, core.a + glassAlpha);
       }`,
   })
@@ -456,10 +485,27 @@ export function workbench(fx: WorkbenchTextures) {
     progress = 1,
     opening = true,
     strip?: T.Texture,
-    motion?: { speed: number; shift: number; cursor: { x: number; y: number } },
+    motion?: {
+      speed: number
+      shift: number
+      cursor: { x: number; y: number }
+      drag: { x: number; y: number }
+    },
   ) {
+    if (projection) projection.mesh.visible = false
     if (progress === 0) return
     const { width: w, height: h } = layout
+    const boundary = shelfPosition(layout.top, h, progress)
+    // The receiver only powers up once the table has reached its stop.
+    if (strip && opening && progress === 1 && !projection) {
+      projection = synthProjection(square)
+      scene.add(projection.mesh)
+    }
+    const shutdown = (1 - progress) / 0.42
+    if (projection && strip && shutdown < 1) {
+      projection.mesh.visible = true
+      projection.draw(renderer, layout, now, boundary, shutdown)
+    }
     const depth = 3.25,
       unit = (2 * depth) / (h * eye.projectionMatrix.elements[5])
     bed.scale.setScalar(unit)
@@ -486,11 +532,13 @@ export function workbench(fx: WorkbenchTextures) {
     tumble(now, still, offset, wave, perspective, !opening)
     if (opening && !still && progress === 1) seams?.ambient(now, w, h, r / 5)
     seams?.draw(now)
-    const boundary = shelfPosition(layout.top, h, progress)
+    lip.visible = !strip
     shelf.material = strip ? display : surface
     if (strip && motion) {
       const { unit, drawer, division, bleed } = layout
       const u = display.uniforms
+      const { inner, outer, depth } = layout.notch
+      u.notch.value.set(inner, outer, depth)
       u.particles.value = strip
       u.span.value.set(w / unit, drawer / unit)
       u.origin.value.set(
@@ -498,7 +546,9 @@ export function workbench(fx: WorkbenchTextures) {
         (layout.center - layout.top) / unit,
       )
       u.cursor.value.set(motion.cursor.x / unit, motion.cursor.y / unit)
+      u.drag.value.set(motion.drag.x / unit, motion.drag.y / unit)
       u.division.value = division / unit
+      u.pitch.value = layout.pitch / unit
       u.pixel.value = renderer.getPixelRatio() * unit
       u.edge.value = (h - boundary) / unit
       u.bleed.value = bleed / unit
@@ -547,6 +597,7 @@ export function workbench(fx: WorkbenchTextures) {
     }
   }
   function dispose() {
+    projection?.dispose()
     smear.dispose()
     wake.dispose()
     magnet.dispose()

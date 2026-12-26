@@ -1,15 +1,15 @@
 import { experimentId } from '../chamber/tracks'
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import type { Guidance, LessonEvent } from './teaching'
 import type { Material } from '../boom/boom'
 
 export function materialHint(lessonId: string, { model }: Material, shape = false): string | null {
   if (!shape && (lessonId === '0.09' || lessonId === '0.11'))
-    return tutorialText('0.09', !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
+    return storyText('0.09', !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
   if (shape && lessonId === '0.14') {
-    if (!model) return tutorialText(lessonId, 'shape-empty')
-    if (model === 'AB&') return tutorialText(lessonId, 'shape-bond')
-    return tutorialText(lessonId, 'shape-mismatch')
+    if (!model) return storyText(lessonId, 'shape-empty')
+    if (model === 'AB&') return storyText(lessonId, 'shape-bond')
+    return storyText(lessonId, 'shape-mismatch')
   }
   return null
 }
@@ -19,7 +19,7 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
   const { row, selection, outcomes } = reading
   const result = selection?.outcome
   const say = (key: string, values?: Record<string, string>) =>
-    tip('reading', tutorialText(level.id, key, values), true)
+    tip('reading', storyText(level.id, key, values), true)
   const frame = proof.current()
 
   switch (level.control) {
@@ -29,8 +29,8 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
         if (result.key === 'A') return say('boom-rho-selected')
         return say(result.key === 'A~~' ? 'boom-rho-two-selected' : 'boom-other-selected')
       }
-      const intro = tutorialText(level.id, 'boom-intro')
-      const inspect = tutorialText(level.id, 'boom-inspect')
+      const intro = storyText(level.id, 'boom-intro')
+      const inspect = storyText(level.id, 'boom-inspect')
       if (!tip('boom', [intro, inspect])) return say('boom-inspect')
       return
     }
@@ -108,14 +108,14 @@ export function explainBranch(
   const rootCode = experimentId(proof.tracks[0])
   const say = (body: string) => tip('track-' + frame.id, body, true)
   const originalTrack = () =>
-    say(tutorialText('common', 'return-to-original-track', { track: rootCode }))
+    say(storyText('common', 'return-to-original-track', { track: rootCode }))
   const loaded = actors.map((a) => a.key)
 
   if (level.control === 'same-shape') {
     if (frame.kind === 'normal' && !loaded.length)
-      return say(tutorialText(level.id, 'track-empty'))
+      return say(storyText(level.id, 'track-empty'))
     if (frame.kind === 'cd' && frame.parent === 0 && frame.assumption.f === 'AB&')
-      return say(tutorialText(level.id, 'track-virtual-bond'))
+      return say(storyText(level.id, 'track-virtual-bond'))
     if (frame.kind !== 'normal') return originalTrack()
     return
   }
@@ -124,13 +124,13 @@ export function explainBranch(
     if (frame.kind === 'normal') {
       const first = frame.children.find((child) => !child.archived && child.assumption.f === 'A')
       if (first) return
-      if (!loaded.length) return say(tutorialText(level.id, 'track-empty'))
+      if (!loaded.length) return say(storyText(level.id, 'track-empty'))
     }
     if (frame.kind === 'cd' && frame.parent === 0 && frame.assumption.f === 'A') {
       const hasReturn = [...inventory.values()].some((p) => p.f === 'BC>')
-      if (hasReturn) return say(tutorialText(level.id, 'track-return-outer'))
+      if (hasReturn) return say(storyText(level.id, 'track-return-outer'))
       const inner = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
-      if (!inner && !loaded.length) return say(tutorialText(level.id, 'track-open-inner'))
+      if (!inner && !loaded.length) return say(storyText(level.id, 'track-open-inner'))
     }
     return
   }
@@ -140,20 +140,20 @@ export function explainBranch(
   if (frame.kind === 'normal') {
     const track = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
     if (track)
-      return say(tutorialText(level.id, 'track-resume-delta', { track: experimentId(track) }))
-    if (loaded.length) return say(tutorialText(level.id, 'track-unload'))
-    return say(tutorialText(level.id, 'track-empty'))
+      return say(storyText(level.id, 'track-resume-delta', { track: experimentId(track) }))
+    if (loaded.length) return say(storyText(level.id, 'track-unload'))
+    return say(storyText(level.id, 'track-empty'))
   }
 
   if (frame.parent !== 0 || frame.assumption.f !== 'B') return originalTrack()
   if ([...inventory.values()].some((p) => p.f === 'AB&')) {
     dialogue('bond_ready')
     if (loaded.length === 1 && loaded[0] === 'AB&')
-      return say(tutorialText(level.id, 'track-bond-loaded'))
-    return say(tutorialText(level.id, 'track-bond-available'))
+      return say(storyText(level.id, 'track-bond-loaded'))
+    return say(storyText(level.id, 'track-bond-available'))
   }
   if (loaded.includes('A') && loaded.includes('B'))
-    return say(tutorialText(level.id, 'track-pair-loaded'))
-  if (event === 'move' && !loaded.length) return say(tutorialText(level.id, 'track-enter'))
-  return say(tutorialText(level.id, 'track-load-pair'))
+    return say(storyText(level.id, 'track-pair-loaded'))
+  if (event === 'move' && !loaded.length) return say(storyText(level.id, 'track-enter'))
+  return say(storyText(level.id, 'track-load-pair'))
 }

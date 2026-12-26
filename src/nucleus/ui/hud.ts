@@ -9,7 +9,7 @@ import type { Point } from '../chamber/inspection'
 import { trackColor } from '../chamber/tracks'
 import type { Change } from '../scopes'
 import { DETECTOR_MARGIN, type Session } from '../session'
-import { tutorialMarkup, tutorialText } from '../tutorial'
+import { storyMarkup, storyText } from '../story'
 import { scene as dialogueScene, speak, type Beat } from './dialogue'
 import { $, element, type DialogAction } from './dom'
 
@@ -87,9 +87,9 @@ export function createHud(s: Session, cancelDrag: () => void) {
     id = s.level.id + '-' + id
     if (campaign.seen?.[id] && !again) return false
     callout.dataset.hint = id
-    callout.querySelector('strong')!.textContent = tutorialText('common', 'ai-name')
+    callout.querySelector('strong')!.textContent = storyText('common', 'guide-name')
     const message = callout.querySelector('div')!
-    message.replaceChildren(...[body].flat().map(tutorialMarkup))
+    message.replaceChildren(...[body].flat().map(storyMarkup))
     callout.hidden = false
     showHint((s.level.workshop || !s.state.solved) && !s.state.tipsOff)
     return true
@@ -148,7 +148,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
       diagram: catalog.diagram,
     })
     if (s.level.control === 'build-rho' || s.level.control === 'beam')
-      action(tutorialText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide), 'neutral')
+      action(storyText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide), 'neutral')
   }
 
   function center(node: Element) {

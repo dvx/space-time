@@ -7,16 +7,16 @@ Choose the color from what happens **on this click**. The same action keeps its 
 | `neutral` (default) | Ivory `--neutral` | Navigate, inspect, undo or open a confirmation | Undo, Menu, Back, Replay, Leave BOOM, Clear |
 | `operate` | Amber `--operate` | Start the accelerator | Run, including an empty run |
 | `synth` | Cyan `--synth` | Open, edit or close a draft | Synth, editable clouds |
-| `commit` | Mint `--commit` | Keep a result, record a proof step, save or advance | Extract, Save draft, Next |
+| `commit` | Mint `--commit` | Keep a result, record a proof step, save or advance | Extract, Save draft, Inject, Lock in, Next |
 | `danger` | Red `--danger` | Clear a draft, delete an item or confirm a discard | Reset, Confirm Clear, Discard, Confirm Restart, remove saved draft |
 | Disabled | Grey `--unavailable` | Set the native `disabled` property. Keep the button visible and still. | Synth on a read-only result, Extract before a draft is ready, Run during acceleration |
 
 ## Adding a control
 
 - Set `data-intent` on the button. Use `var(--action)` for the label, border or fill. The footer keys and dialogs use [deck.css](./styles/deck.css) and [dialogs.css](./styles/dialogs.css).
-- Update the intent when a command changes. See [controls.ts](./ui/controls.ts) for chamber controls and [synth-panel.ts](./synth/synth-panel.ts) for Save draft and Next. Pass the intent as the third argument to a shared dialog action.
+- Update the intent when a command changes. See [controls.ts](./ui/controls.ts) for chamber controls. Pass the intent as the third argument to a shared dialog action.
 - Give the primary action a solid face. Keep Extract beside the inspected result, grey until a valid result is ready and mint when available.
-- Stripes are opt-in. Use `data-hazard` on Reset (clears the draft) and Extract (records the result). The Run switch has its own striped edge.
+- Stripes are opt-in. Use `data-hazard` on Reset (clears the draft), Inject and Lock in (apply an edit), and Extract (records the result). The Run switch has its own striped edge.
 - Put Japanese text in a `lang="ja"` element or a `data-jp` attribute on the control. For changing labels, read the attribute with CSS `attr(data-jp)` to avoid relying on stylesheet encoding.
 - Keep the physical footer keys and chapter selector unchanged on hover. Raised keys travel 2px when pressed. Keep keyboard focus visible.
 - Hover strengthens the existing color on floating controls and in popovers. The title menu’s vermilion selection, particle colors and track colors have separate meanings.
@@ -24,9 +24,9 @@ Choose the color from what happens **on this click**. The same action keeps its 
 ## Placement and type
 
 - Keep Back at top left. Keep Run and Leave BOOM together above the right edge of the footer.
-- Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. Use the normal matte key in the tutorial. Reserve its glow for hovering over an external control that opens the Synth, such as an editable cloud or draft in BOOM. In BOOM enable the key only to close the Synth.
+- Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. Use the normal matte key in the story. Reserve its glow for hovering over an external control that opens the Synth, such as an editable cloud or draft in BOOM. In BOOM enable the key only to close the Synth.
 - The right side of the footer stays empty. Keep Replay and Next in the centered completion panel. Run, Leave BOOM and Clear float above the footer.
-- Only Synth drafts have Undo, including Ctrl/Cmd+Z. Place Undo above Reset to the left of the draft. Keep Save draft on the right.
+- Only Synth drafts have Undo, including Ctrl/Cmd+Z. Place Undo above Reset to the right of the draft. Save draft, Inject and Lock in share the left position and Run’s pointer pull.
 - In the chamber, center the transparent premise palette vertically in two columns. In the Synth, hide both side panels and move their contents into the drawer.
 - Use Barlow Condensed 700 (`--condensed`) for controls, headings and particle names. Use 16 px for particle names on both the palette and Synth shelf. Use Share (`--mono`) for experiment codes, numbers, keyboard shortcuts and formulas, Shippori for Japanese and Space Grotesk for paragraphs.
 

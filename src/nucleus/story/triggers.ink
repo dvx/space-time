@@ -1,5 +1,5 @@
 // Each line names a Markdown passage in the lesson file, followed by its speaker.
-// Use one AI prompt per scene. See docs/tutorial.md for the available triggers.
+// Use one AI prompt per scene. See docs/story.md for the available triggers.
 
 === lesson_0_01 ===
 = entry

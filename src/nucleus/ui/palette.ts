@@ -13,7 +13,7 @@ import type { TrayItem } from '../synth/carousel'
 import type { ConsoleLayout } from '../synth/workbench'
 import { createModelView, particleFit, placeModel } from '../synth/model-view'
 import { element } from './dom'
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import './palette.css'
 
 // Describe the metaparticles in rule diagrams using the same terms as the guide.
@@ -365,7 +365,7 @@ export function makePalette(
       const active = proof.frames.includes(frame)
       const isCurrent = frame === current
       const code = experimentId(frame)
-      const name = tutorialText('tracks', frame.assumption ? 'alternate' : 'original')
+      const name = storyText('tracks', frame.assumption ? 'alternate' : 'original')
 
       if (!scope) {
         scope = element('div', null, 'experimentScope')
@@ -407,10 +407,10 @@ export function makePalette(
       heading.onclick = () => visit(frame.id)
       heading.toggleAttribute('data-next', frame.id === nextTrack)
       heading.title = frame.assumption
-        ? code + ' · ' + tutorialText('tracks', 'virtual', { particle: particleName(frame.assumption.f) })
+        ? code + ' · ' + storyText('tracks', 'virtual', { particle: particleName(frame.assumption.f) })
         : code + ' · ' + name
       const track = frame.assumption ? code + ' · ' + particleName(frame.assumption.f) : code
-      const action = tutorialText('tracks', isCurrent ? 'active' : 'visit', { track })
+      const action = storyText('tracks', isCurrent ? 'active' : 'visit', { track })
       heading.setAttribute('aria-label', name + ' · ' + action)
       if (isCurrent) {
         heading.setAttribute('aria-current', 'true')

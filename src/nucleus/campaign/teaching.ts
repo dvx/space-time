@@ -1,4 +1,4 @@
-import { tutorialText } from '../tutorial'
+import { storyText } from '../story'
 import type { Formula } from '@logic/formula'
 import type { DetectorHit } from '@render/detector'
 import type { Beat } from '../ui/dialogue'
@@ -29,7 +29,7 @@ export interface Guidance {
 
 export function explainWorkshop({ level, tip }: Guidance, f: Formula) {
   const key = f === level.goal ? 'bench-done' : f === level.seed ? 'bench-start' : 'bench-reset'
-  tip('bench', tutorialText(level.id, key), true)
+  tip('bench', storyText(level.id, key), true)
 }
 
 export function explainExperiment(context: Guidance, event: LessonEvent, again = false) {
@@ -39,7 +39,7 @@ export function explainExperiment(context: Guidance, event: LessonEvent, again =
   if (level.virtuals) return explainBranch(context, event)
   const loaded = actors.map((a) => a.key)
   const cue = (key: string) =>
-    tip(key, tutorialText(level.id, key), again || event === 'move')
+    tip(key, storyText(level.id, key), again || event === 'move')
 
   switch (level.control) {
     case 'beam':

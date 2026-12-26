@@ -3,7 +3,7 @@ import { kepler, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
-import { tutorialMarkup, tutorialText } from '../tutorial'
+import { storyMarkup, storyText } from '../story'
 import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
@@ -11,7 +11,7 @@ const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
 
 export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
   const scene = element('dialog', null, 'berkeley')
-  scene.setAttribute('aria-label', tutorialText('intro', 'title'))
+  scene.setAttribute('aria-label', storyText('intro', 'title'))
   scene.innerHTML = `
     <header>
       <button class="previous" aria-keyshortcuts="ArrowLeft">
@@ -59,11 +59,11 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   const article = scene.querySelector('article')!
   const folio = scene.querySelector<HTMLElement>('.folio')!
   const signatures = scene.querySelector<HTMLElement>('.signatures')!
-  previous.querySelector('span')!.textContent = tutorialText('intro', 'back')
-  skip.querySelector('span')!.textContent = tutorialText('common', 'skip')
-  signatures.querySelector('em')!.textContent = tutorialText('intro', 'signed-by')
-  signatures.querySelector('b')!.textContent = tutorialText('intro', 'voss-signature')
-  signatures.querySelector('b:last-child')!.textContent = tutorialText('intro', 'fuller-signature')
+  previous.querySelector('span')!.textContent = storyText('intro', 'back')
+  skip.querySelector('span')!.textContent = storyText('common', 'skip')
+  signatures.querySelector('em')!.textContent = storyText('intro', 'signed-by')
+  signatures.querySelector('b')!.textContent = storyText('intro', 'voss-signature')
+  signatures.querySelector('b:last-child')!.textContent = storyText('intro', 'fuller-signature')
   let page = 0
   let view: KeplerView | undefined
   let takeoff: number | undefined
@@ -88,14 +88,14 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     signatures.hidden = shot === 'letter'
     previous.hidden = page === 0
     if (previous.hidden && document.activeElement === previous) forward.focus()
-    article.replaceChildren(tutorialMarkup(tutorialText('intro', shot)))
+    article.replaceChildren(storyMarkup(storyText('intro', shot)))
     folio.textContent = `0${page + 1} / 0${pages.length}`
     forward.querySelector('span')!.textContent =
-      tutorialText('intro', page === pages.length - 1 ? 'enter' : 'next')
+      storyText('intro', page === pages.length - 1 ? 'enter' : 'next')
   }
   function step(delta: number) {
     if (page === 0 && delta < 0) return
-    sound('contact', 0.1)
+    sound('ui-step')
     if (page + delta === pages.length) {
       view = 'flight'
       invalidate()

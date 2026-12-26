@@ -211,7 +211,7 @@
         <div></div>
       </aside>
       <section id="builder" aria-label="Synth" hidden>
-        <header id="synthHead"><strong>Synth</strong><span id="synthPurpose"></span></header>
+        <header id="synthHead"><span id="synthPurpose"></span></header>
         <div id="draftName"></div>
         <div id="emptyField" hidden></div>
         <div id="chooseShape"></div>
@@ -220,14 +220,14 @@
         </div>
         <nav id="buildActions" aria-label="Synth controls">
           <div>
-            <button id="editUndo" class="eu-btn" data-jp="取消">Undo</button>
-            <button id="editClear" class="eu-btn" data-intent="danger" data-hazard data-jp="初期化">
-              Reset
+            <button id="saveModel" class="eu-btn" data-intent="commit">
+              <span class="btnFace"><span>Save draft</span><b lang="ja">保存</b></span>
             </button>
           </div>
           <div>
-            <button id="saveModel" class="eu-btn" data-intent="commit" data-jp="保存">
-              <span class="btnFace"><span>Save draft</span><b lang="ja">保存</b></span>
+            <button id="editUndo" class="eu-btn" data-jp="取消">Undo</button>
+            <button id="editClear" class="eu-btn" data-intent="danger" data-hazard data-jp="初期化">
+              Reset
             </button>
           </div>
         </nav>
@@ -239,15 +239,9 @@
         <div id="partName"></div>
         <div id="tray">
           <svg class="eu-sync-svg" viewBox="0 0 1920 204" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <pattern id="divisions" width="90" height="15" x="15" patternUnits="userSpaceOnUse">
-                <path class="eu-sync-tick" d="M0 0v6m9-6v6m9-6v6m9-6v6m9-6v6m18-6v6m9-6v6m9-6v6m9-6v6" />
-                <path class="eu-sync-tick" d="M45 0v12" />
-              </pattern>
-            </defs>
-            <path class="eu-sync-axis" d="M0 0H1920" />
-            <path fill="url(#divisions)" d="M0 0H1920V14H0Z" />
-            <path class="eu-sync-tick" data-zero d="M960 0V18" />
+            <g class="eu-sync-axis"><path id="trayRim" fill="none" /></g>
+            <path class="eu-sync-tick" />
+            <path class="eu-sync-tick" data-zero />
             <path class="eu-sync-tick" d="M0 45h8M0 90h16M0 135h8M1920 45h-8M1920 90h-16M1920 135h-8" />
           </svg>
           <div id="trayCursor" aria-hidden="true"><span></span></div>

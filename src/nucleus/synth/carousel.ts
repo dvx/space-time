@@ -161,11 +161,17 @@ export function carousel(training: boolean) {
         b.x = left - offset * width + span / 2
         b.width = span - 12 * layout.unit
       }
+      // The top row follows the ruler, the bottom row stays on the base.
+      // The palette texture, buttons and drag origins all use these slots.
+      const x = left + width * (double ? 1 : 0.5)
+      const rise = layout.notch.depth * layout.unit - layout.rim(layout.width / 2 + x)
+      const bottom = layout.pitch / 2
+      const top = -bottom - rise
       for (const [row, f] of pair.entries()) {
         if (rebuild) items.push({ section, f, tool: f === '~', slot: { x: 0, y: 0 } })
         const { slot } = items[item++]
-        slot.x = left + width * (double ? 1 : 0.5)
-        slot.y = pair.length === 1 ? 0 : (row - 0.5) * layout.pitch
+        slot.x = x
+        slot.y = MathUtils.lerp(top, bottom, pair.length === 1 ? 0.5 : row)
       }
       if (double) i++
     }
@@ -173,6 +179,7 @@ export function carousel(training: boolean) {
 
   return {
     cursor: { x: -1000, y: -1000 },
+    drag: { x: -1000, y: -1000 },
     set,
     turn,
     grab,

@@ -2,9 +2,9 @@ import { sound } from '@audio/playback'
 import { animate, splitText } from 'animejs'
 import { element } from './dom'
 import { transmission } from './transmission'
-import { tutorialMarkup, tutorialText } from '../tutorial'
-import { notationText } from '../tutorial/notation'
-import story from '../tutorial/triggers.ink'
+import { storyMarkup, storyText } from '../story'
+import { notationText } from '../story/notation'
+import story from '../story/triggers.ink'
 import './dialogue.css'
 
 // The player's first-person narration ends with the flight to Kepler.
@@ -55,7 +55,7 @@ export function scene(id: string, beat: Beat) {
     const key = story.Continue()?.trim()
     if (!key) continue
     const speaker = story.currentTags?.[0]
-    const text = tutorialText(id, key)
+    const text = storyText(id, key)
     if (speaker === 'AI') {
       if (prompt) throw new Error('Multiple AI prompts at ' + knot + '.' + beat)
       prompt = text
@@ -140,7 +140,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
   if (!lines.length) return onDone?.()
 
   const panel = element('dialog', null, 'dialogue')
-  panel.setAttribute('aria-label', tutorialText('common', 'dialogue'))
+  panel.setAttribute('aria-label', storyText('common', 'dialogue'))
   panel.innerHTML = `
     <div class="transmission-body">
       <article>
@@ -161,8 +161,8 @@ export function speak(lines: Line[], onDone?: () => void): void {
   const speakerName = panel.querySelector('strong')!
   const transcript = panel.querySelector('.transcript')!
   const skip = panel.querySelector<HTMLButtonElement>('.skip')!
-  skip.querySelector('span')!.textContent = tutorialText('common', 'skip')
-  panel.querySelector('.forward')!.setAttribute('aria-label', tutorialText('common', 'continue'))
+  skip.querySelector('span')!.textContent = storyText('common', 'skip')
+  panel.querySelector('.forward')!.setAttribute('aria-label', storyText('common', 'continue'))
   const signal = transmission(panel)
   let reveal: (() => void) | undefined
   let index = 0
@@ -177,8 +177,8 @@ export function speak(lines: Line[], onDone?: () => void): void {
     panel.classList.add('speaking')
     panel.dataset.speaker = speaker
     portrait.src = profiles[speaker]
-    speakerName.textContent = tutorialText('common', speaker)
-    speech.replaceChildren(tutorialMarkup(text))
+    speakerName.textContent = storyText('common', speaker)
+    speech.replaceChildren(storyMarkup(text))
     transcript.textContent = speakerName.textContent + '. ' + notationText(speech)
     if (!panel.open) panel.showModal()
     signal.tune()

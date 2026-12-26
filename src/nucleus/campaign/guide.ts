@@ -4,7 +4,7 @@ import type { Level } from './levels'
 import { unlocks } from './campaign'
 import { examples } from './chapter'
 import { $, element } from '../ui/dom'
-import { tutorialMarkup, tutorialText } from '../tutorial'
+import { storyMarkup, storyText } from '../story'
 
 export function illustrations(icon: (f: Formula) => HTMLCanvasElement) {
   function diagram(body: HTMLElement, keys: string[], named = false) {
@@ -37,13 +37,13 @@ interface Guide extends ReturnType<typeof illustrations> {
 export function renderGuide({ body, level, capacity, build, solved, diagram }: Guide) {
   if (level.control === 'build-rho') {
     const key = solved ? 'lesson-complete' : build ? 'place-rho' : 'open-synth'
-    body.append(tutorialMarkup(tutorialText(level.id, key)))
+    body.append(storyMarkup(storyText(level.id, key)))
     return
   }
-  const section = (key: string, text = tutorialText('guide', key)) => {
+  const section = (key: string, text = storyText('guide', key)) => {
     const node = element('details')
-    const title = tutorialText('guide', key + '-title')
-    node.append(element('summary', title), tutorialMarkup(text))
+    const title = storyText('guide', key + '-title')
+    node.append(element('summary', title), storyMarkup(text))
     body.append(node)
     return node
   }
@@ -59,14 +59,14 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     return
   }
 
-  body.append(tutorialMarkup(level.quest))
-  section('hint', tutorialText(level.id, 'hint'))
-  const task = section('walkthrough', tutorialText(level.id, 'walkthrough'))
+  body.append(storyMarkup(level.quest))
+  section('hint', storyText(level.id, 'hint'))
+  const task = section('walkthrough', storyText(level.id, 'walkthrough'))
   for (const keys of examples[level.id] ?? []) diagram(task, keys, true)
   if (build || level.workshop) synthSections()
   if (level.workshop) return
 
-  section('accelerator', tutorialText('guide', capacity === 1 ? 'accelerator-solo' : 'accelerator'))
+  section('accelerator', storyText('guide', capacity === 1 ? 'accelerator-solo' : 'accelerator'))
   section('inspection')
   section('boom')
   if (level.virtuals) {

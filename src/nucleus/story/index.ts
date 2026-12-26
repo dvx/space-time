@@ -39,14 +39,14 @@ void i18n.use(LanguageDetector).init({
   detection: {
     order: ['querystring', 'sessionStorage', 'navigator'],
     lookupQuerystring: 'lang',
-    lookupSessionStorage: 'spacetime.tutorialLanguage',
+    lookupSessionStorage: 'spacetime.storyLanguage',
     caches: ['sessionStorage'],
   },
 })
 
-export function tutorialText(id: string, key: string, values: Record<string, string> = {}) {
+export function storyText(id: string, key: string, values: Record<string, string> = {}) {
   if (import.meta.env.DEV && !i18n.exists(key, { ns: id }))
-    throw new Error('Missing tutorial passage ' + id + '/' + key)
+    throw new Error('Missing story passage ' + id + '/' + key)
   return i18n.t(key, { ns: id, ...values })
 }
 
@@ -59,7 +59,7 @@ const SANITIZE_OPTIONS = {
   RETURN_DOM_FRAGMENT: true as const,
 }
 
-export function tutorialMarkup(text: string) {
+export function storyMarkup(text: string) {
   const frag =
     DOMPurify.sanitize(marked.parse(text, { async: false }), SANITIZE_OPTIONS) ??
     document.createDocumentFragment()

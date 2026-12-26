@@ -1,3 +1,4 @@
+import interference from './interference.glsl?raw'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { RGBShiftShader } from 'three/examples/jsm/shaders/RGBShiftShader.js'
@@ -30,6 +31,7 @@ function receiver() {
       vertexShader: RGBShiftShader.vertexShader,
       fragmentShader: /* glsl */ `
         #include <common>
+        ${interference}
         varying vec2 vUv;
         uniform sampler2D frame, reveal;
         uniform bool locked;
@@ -43,33 +45,11 @@ function receiver() {
 
         void main() {
           vec2 p = vec2(vUv.x, 1. - vUv.y) * extent;
-          float tick = floor(time * 22.);
           bool face = p.x < portrait;
-          float wobble = sin(.135 * p.y - 6. * time) + .28 * sin(.48 * p.y + 13. * time);
-          float lane = floor(p.y / 2.5);
-          float jump = 2. * rand(vec2(tick, lane)) - 1.;
-          float tear = smoothstep(.78, .97, rand(vec2(lane, tick))) * (.15 + burst);
-          float grit = rand(floor(p) + tick);
-          float block = rand(vec2(floor(p.x / 22.), lane + tick));
-          float shift = wobble * (.24 + 2.25 * burst);
-          shift += jump * tear * 12.;
-          float fringe = .16 + .8 * tear;
-          float weight = min(.87, .18 + .45 * burst + tear * .63);
-          float scan = 0.;
-          // Horizontal interference runs across the receiver. Only the
-          // portrait has a periodic scan pattern and moving bright sweep.
-          float light = tear * (.1 + block * .25) * (.45 + grit);
-          if (face) {
-            float sweep = 1. - smoothstep(0., .115, abs(1. - vUv.y - (fract(time * .39) * 1.3 - .15)));
-            shift = wobble * .94 + jump * (tear * 10. + sweep * 1.7);
-            fringe = .5 + tear + sweep * .6;
-            weight = 1.;
-            scan = .44 * pow2(.5 - .5 * cos(p.y * PI2 / 3. + .28 * wobble));
-            light += .075 * grit + .15 * sweep;
-          }
+          Interference noise = interference(p, vUv.y, face, time, burst);
           vec2 pixel = vec2(1. / extent.x, 0.);
-          vec2 edge = pixel * fringe;
-          vec2 uv = vUv + pixel * shift;
+          vec2 edge = pixel * noise.fringe;
+          vec2 uv = vUv + pixel * noise.shift;
           float seam = portrait / extent.x;
           uv.x = face ? min(uv.x, seam - edge.x - pixel.x) : max(uv.x, seam + edge.x + pixel.x);
           vec4 signal = vec4(0.);
@@ -79,11 +59,11 @@ function receiver() {
           if (locked && (visible < 0. || max(letter(uv), max(letter(uv-edge), letter(uv+edge))) <= visible)) {
             vec3 warped = vec3(texture2D(frame, uv + edge).r, texture2D(frame, uv).g,
                                texture2D(frame, uv - edge).b);
-            signal = vec4(warped * weight, weight);
+            signal = vec4(warped * noise.weight, noise.weight);
           }
 
-          signal = mix(signal, vec4(0.,0.,0.,1.), scan);
-          signal = mix(signal, vec4(tint, 1.), light);
+          signal = mix(signal, vec4(0.,0.,0.,1.), noise.scan);
+          signal = mix(signal, vec4(tint, 1.), noise.light);
           gl_FragColor = signal;
         }
       `,

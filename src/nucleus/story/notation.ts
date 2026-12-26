@@ -175,7 +175,7 @@ export function renderParticle(source: string): HTMLSpanElement | null {
   return el
 }
 
-/** Extract accessible text from a rendered tutorial/dialogue container,
+/** Extract accessible text from a rendered story/dialogue container,
  *  preserving inline SVG operator labels instead of dropping them. */
 export function notationText(root: Node): string {
   let out = ''
@@ -198,7 +198,7 @@ export function hydrateNotation(root: DocumentFragment): DocumentFragment {
     const rendered = renderParticle(code.textContent ?? '')
     if (rendered) code.replaceWith(rendered)
     else if (import.meta.env.DEV)
-      throw new Error('Invalid particle formula in tutorial markup: `' + code.textContent + '`')
+      throw new Error('Invalid particle formula in story markup: `' + code.textContent + '`')
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const targets: Text[] = []
