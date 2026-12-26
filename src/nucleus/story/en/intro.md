@@ -16,13 +16,13 @@ Dr. Voss had been my doctoral advisor. I knew Dr. Magda Fuller only by reputatio
 
 I did a quick holo-scan of the signatures, and they both checked out. Cryptographically secure.
 
-I'd never been a star pupil, but I could understand Voss taking an interest in what became of me. But Fuller?
+I've never impressed anyone enough to ever get this kind of offer before. I guess I could understand Voss taking an interest in what became of his old student. But Fuller?
 
 Why *me*?
 
 ## offer
 
-Berkeley was not my dream institution and Associate Professor was not my dream job. At Gammatomics I’d make twice as much for half the work. Plus, I’d have actual lab assistants.
+Associate Professor at Berkeley was not exactly my dream job. At Gammatomics I’d make twice as much for half the work. Plus, I’d have actual lab assistants.
 
 I liked most of my undergraduates well enough, but the prospect of having somebody assist *me* for a change was very appealing.
 
@@ -30,13 +30,13 @@ Still, Kepler-125 b was an awfully long way to go for lab assistants. I’d neve
 
 ## beam
 
-Then there was the accelerator itself, the Massive Energy Kepler Planetary Collider. I had a schematic of the thing open and was zooming out, trying to get a feel for its curvature. The scale had to be wrong.
+Then there was the accelerator itself, the *Massive Energy Kepler Planetary Collider*. I had a schematic of the thing open and was zooming out, trying to get a feel for its curvature. The scale had to be wrong.
 
 ## planet
 
 It wasn’t.
 
-The lab circumscribed the *entire planet.*
+The lab circumscribed the entire *planet*.
 
 ## signed-by
 

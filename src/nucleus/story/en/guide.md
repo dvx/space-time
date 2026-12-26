@@ -30,7 +30,7 @@ Keeping a draft
 
 ## save-draft
 
-**Save draft** keeps a draft in the drawer across experiments. If you opened the Synth from BOOM, press **Synth** to return to the branch or flicker you were inspecting.
+**Save draft** keeps a draft in the drawer across experiments. If you opened the Synth from the BOOM, press **Synth** to return to the branch or flicker you were inspecting.
 
 ## accelerator-title
 
@@ -54,7 +54,7 @@ Click a particle or scroll over it to look inside. Click outside it or scroll al
 
 ## boom-title
 
-BOOM
+The BOOM
 
 ## boom
 
@@ -66,7 +66,7 @@ Empty runs & branches
 
 ## virtual-tracks
 
-Run empty to pick up an uncollapsed white cloud in BOOM. Inspect the cloud and click it again to open the Synth. Draft the particle you want (or drag one of the components already broken out in the drawer), press **Lock in**, and choose **Extract** to open a branch beneath your current track where that virtual particle is available.
+Run empty to pick up an uncollapsed white cloud in the BOOM. Inspect the cloud and click it again to open the Synth. Draft the particle you want (or drag one of the components already broken out in the drawer), press **Lock in**, and choose **Extract** to open a branch beneath your current track where that virtual particle is available.
 
 Click a track label on the left to switch branches. **EXP-0** is always our home universe, and branches open beneath it (**EXP-1**, **EXP-1-1**, …), inheriting every sample above them. Reactions stay on the branch where you run them; to complete the assignment, produce the target on **EXP-0**.
 
@@ -76,7 +76,7 @@ Returning through the wormhole
 
 ## return
 
-Samples made on a branch stay on that branch. To bring a result back up one level, run a sample alone on the branch and inspect the wormhole in the center of BOOM.
+Samples made on a branch stay on that branch. To bring a result back up one level, run a sample alone on the branch and inspect the wormhole in the center of the BOOM.
 
 So far, a Resonance survives the crossing with the branch’s virtual particle as its nucleus and the sample you ran as its satellite. The arrow on **Extract ↑** shows which parent track receives it.
 
@@ -86,4 +86,4 @@ The Singularity
 
 ## singularity
 
-Run empty. Click the black sphere on the outer ring of BOOM. Hover over a flicker to see its law. Select the flicker and click a shape to fill it in the Synth. Press **Inject** to return, then **Extract** to keep the result. Laws from the Singularity hold in every universe, so they always appear on **EXP-0** and are inherited by every track below it.
+Run empty. Click the black sphere on the outer ring of the BOOM. Hover over a flicker to see its law. Select the flicker and click a shape to fill it in the Synth. Press **Inject** to return, then **Extract** to keep the result. Laws from the Singularity hold in every universe, so they always appear on **EXP-0** and are inherited by every track below it.

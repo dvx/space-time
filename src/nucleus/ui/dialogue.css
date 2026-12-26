@@ -42,6 +42,7 @@ body.building .dialogue {
 }
 .dialogue .transmission-body {
   display: flex;
+  height: calc(168 * var(--ui));
 }
 .dialogue::backdrop {
   background: transparent;
@@ -82,7 +83,6 @@ body.building .dialogue {
   position: relative;
   align-self: stretch;
   flex: 0 0 calc(116 * var(--ui));
-  min-height: calc(116 * var(--ui));
   background: var(--accent);
   border-right: 1px solid color-mix(in srgb, var(--accent) 55%, #000);
 }
@@ -95,7 +95,16 @@ body.building .dialogue {
 }
 .dialogue .copy {
   flex: 1;
+  min-width: 0;
   padding-block: calc(14 * var(--ui));
+}
+.dialogue .speech {
+  max-height: 4lh;
+  padding-right: calc(12 * var(--ui));
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
 }
 /* Keep the same line breaks when the animation wrappers are removed. */
 .dialogue .speech [data-char] {

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Stars } from '@pmndrs/vanilla'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js'
 import { getFresnelMat } from './getFresnelMat'
 import { emission, glow, mist } from './plasma'
 import type { Textures } from './orbits'
@@ -16,12 +17,42 @@ const radius = 1.045
 const ringScale = 15 / radius
 const close = new T.Vector3(905, 766, 2.18)
 const orbitAngle = T.MathUtils.degToRad(27)
-const wide = new T.Vector3(404, 0, 4.05 * ringScale)
+const station = new T.Vector3(460, -89, 4.36)
+const wide = new T.Vector3(454, -15, 2.4 * ringScale)
 const arrival = new T.Vector3(56, -30, 3.825 * ringScale)
+
+// Bake the distant dust once. Larger clouds break up the band, smaller ones
+// give it wispy edges without evaluating noise every frame.
+function stardust(noise: ImprovedNoise) {
+  const width = 1024
+  const height = 256
+  const pixels = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const u = x / 76
+      const v = (y - height / 2) / 76
+      const offset = v + 0.32 * noise.noise(u, 0, 3.7)
+      const cloud = noise.noise(u, v, 1.3)
+      const grain = noise.noise(u * 5, v * 5, 2.1) + 0.55 * noise.noise(u * 23, v * 23, 4.6)
+      const density = Math.max(0, 0.34 + cloud + grain * 0.48)
+      const fade = Math.exp(-3.8 * offset ** 2)
+      const i = (y * width + x) * 4
+      pixels[i] = 119
+      pixels[i + 1] = 154
+      pixels[i + 2] = 198
+      pixels[i + 3] = Math.min(255, 32 * density * fade)
+    }
+  }
+  const map = new T.DataTexture(pixels, width, height)
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
 
 export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () => void) {
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(35, 1, 0.005, 120)
+  const openingFov = 35
+  const camera = new T.PerspectiveCamera(openingFov, 1, 0.005, 120)
   let disposed = false
   const manager = new T.LoadingManager(() => {
     if (!disposed) ready()
@@ -31,12 +62,20 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const weather = loader.load('2k_earth_clouds.jpg')
   terrain.colorSpace = T.SRGBColorSpace
   scene.background = new T.Color(0x02060d)
+  const noise = new ImprovedNoise()
+  const dust = stardust(noise)
+  const band = new T.Mesh(
+    new T.PlaneGeometry(124, 31),
+    new T.MeshBasicMaterial({ ...glow, map: dust }),
+  )
+  band.rotation.z = -0.38
+  scene.add(band)
   // Offset the shader's pulse across layers so the sky doesn't blink in unison.
-  const stars = [1, 1.45, 2.5].map((factor, i) => {
+  const stars = [1, 1.45, 2.5, 4.5].map((factor, i) => {
     const field = new Stars({
       radius: 44,
       depth: 10,
-      count: [19000, 8500, 1600][i],
+      count: [19000, 8500, 1600, 180][i],
       factor,
       fade: true,
       saturation: 0.12,
@@ -47,7 +86,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const sky = new T.HemisphereLight(0xa6c5ff, 0x354f65, 0.21)
   scene.add(sky)
   const sun = new T.DirectionalLight(0xdcfaff, 4.1)
-  const daylight = new T.Vector3(2.6, 3.2, 2.7)
   // Frame the sun just above the apparent edge of the unit sphere on slide 4.
   const limb = 1 / Math.sqrt(close.z ** 2 - 1)
   const horizon = new T.Vector3(-2, 4, 0).normalize()
@@ -70,14 +108,21 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     return { material, opacity: material.opacity }
   })
   sun.castShadow = true
-  sun.shadow.camera = new T.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, 0.5, 10)
+  // Keep the shadow map tight around Kepler but deep enough to reach the ring.
+  sun.shadow.camera = new T.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, 0.5, 2 * ringScale)
   sun.shadow.radius = 4
   sun.shadow.autoUpdate = false
   scene.add(sun)
 
   const world = new T.Group()
   world.rotation.set(-0.31, 0, 0.29, 'ZXY')
+  // Aim the shadow down and left across the far span in the reveal.
+  const daylight = new T.Vector3(0.7, -0.02, 1).applyQuaternion(world.quaternion).setLength(5)
   scene.add(world)
+  // Local fill preserves the night-side weather without lighting the eclipsed rail.
+  const fill = new T.PointLight(0x9ecbff, 18, 6)
+  fill.position.set(1.8, 1.4, 3)
+  scene.add(fill)
   const globe = new T.SphereGeometry(1, 160, 96)
   const ground = new T.Mesh(
     globe,
@@ -135,10 +180,14 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   }
   const tube = 0.0055
   rail(radius, tube, housing).receiveShadow = true
-  rail(radius + tube, 0.0009, amber)
-  rail(radius + tube, 0.002, new T.MeshBasicMaterial({ ...glow, color: 0xff6822, opacity: 0.14 }))
+  const copper = new T.MeshStandardMaterial({ color: 0xff9d43, emissive: 0xca7128, roughness: 0.48 })
+  rail(radius + tube, 0.0009, copper).receiveShadow = true
+  const halo = new T.MeshLambertMaterial({ ...glow, emissive: 0xff6822, color: 0, opacity: 0.1 })
+  rail(radius + tube, 0.002, halo).receiveShadow = true
   for (const sign of [-1, 1]) {
-    rail(radius, 0.00065, amber).position.z = sign * tube
+    const line = rail(radius, 0.00065, copper)
+    line.position.z = sign * tube
+    line.receiveShadow = true
   }
   const unit = new T.Object3D()
   const stations = new T.InstancedMesh(
@@ -158,11 +207,21 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   }
   track.add(stations, lamps)
   const shell = new T.MeshStandardMaterial({ color: 0x8599aa, metalness: 0.49, roughness: 0.52 })
-  const cells = new T.MeshStandardMaterial({ color: 0x41678d, emissive: 0x09182c, metalness: 0.3 })
+  const cells = new T.MeshStandardMaterial({ color: 0x628cb8, emissive: 0x122b4b, metalness: 0.3 })
+
+  // The studio reflection and panel glow would otherwise fill the eclipse.
+  // Use the same shadow map as the direct light, leaving the beacons independent.
+  for (const material of [housing, cells, shell, copper, halo]) {
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <shadowmap_pars_fragment>', '$&\n#include <shadowmask_pars_fragment>')
+        .replace('#include <opaque_fragment>', 'outgoingLight *= mix(0.06, 1.0, getShadowMask());\n$&')
+    }
+  }
 
   // Leave open space between the collider and the array belt.
-  // Each bay spans six collars. The belt widens and narrows at the struts.
-  const bayRows = [4, 4, 3, 3, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 3, 2, 2, 2, 3, 4, 4, 4, 4, 4]
+  // Each six-collar bay extends a different number of rows toward Kepler.
+  const bayRows = [6, 8, 5, 4, 7, 9, 8, 10, 7, 8, 5, 6, 8, 7, 4, 5, 3, 6, 5, 8, 9, 6, 7, 5]
   const pitch = 0.009
   const outerRadius = radius - 0.044
   const sector = (2 * Math.PI) / stations.count
@@ -185,7 +244,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   let panelIndex = 0
   for (let i = 0; i < stations.count; i++) {
     const rows = bayRows[Math.floor(i / stride)]
-    unit.rotation.z = (i + 0.5) * sector
+    unit.rotation.set(0, 0, (i + 0.5) * sector)
     for (let row = 0; row < rows; row++) {
       const r = outerRadius - (row + 0.5) * pitch
       unit.position.set(r, 0, 0).applyQuaternion(unit.quaternion)
@@ -273,7 +332,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   engine.position.y = -0.016
   shuttle.add(engine)
   mist(shuttle, fx.aura, new T.Color(0x59ccff), 0.046, 0.7).position.y = -0.021
-  let traffic = 0
+  let elapsed = 0
   function route(fly: (craft: T.Group, time: number) => void, parent = track) {
     const craft = shuttle.clone()
     parent.add(craft)
@@ -358,30 +417,91 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   const ship = new T.Group()
   const destination = new T.Vector3(0.17, -0.18, 0.95)
-  const departure = new T.Vector3(-1.16, -0.5, 0)
+  const departure = new T.Vector3()
+  const wakes: Array<(dt: number) => void> = []
   ship.scale.setScalar(0.055)
   ship.visible = false
-  scene.add(ship)
+  scene.add(ship, camera)
+
+  // Keep a short afterimage in the lens plane so the twin streaks remain
+  // distinct even when the camera looks straight into the engines.
+  function afterimage(nozzle: T.Object3D) {
+    const segments = 20
+    const lifetime = 0.52
+    const head = new T.Vector3()
+    const path = Array.from({ length: segments + 1 }, () => new T.Vector3())
+    const strip = new T.PlaneGeometry(1, 1, 4, segments)
+    const positions = strip.getAttribute('position')
+    const colors = new T.Float32BufferAttribute(new Float32Array(4 * positions.count), 4)
+    for (let i = 0; i <= segments; i++) {
+      const fade = (1 - i / segments) ** 1.5
+      // Thin hot centre with a soft red fringe on either side.
+      for (const [j, alpha] of [0, 0.28, 1, 0.28, 0].entries()) {
+        colors.setXYZW(i * 5 + j, 1, 0.008, 0.003, alpha * fade)
+      }
+    }
+    strip.setAttribute('color', colors)
+    const material = new T.MeshBasicMaterial({ ...glow, vertexColors: true, side: T.DoubleSide })
+    const wake = new T.Mesh(strip, material)
+    wake.frustumCulled = false
+    wake.visible = false
+    camera.add(wake)
+    const across = new T.Vector3()
+    return (dt: number) => {
+      nozzle.getWorldPosition(head).applyMatrix4(camera.matrixWorldInverse)
+      const depth = -head.z
+      head.divideScalar(depth)
+      if (!wake.visible) {
+        for (const point of path) point.copy(head)
+        wake.visible = true
+      }
+      // Subdivide slow frames so the streak lasts the same time at any frame rate.
+      const advance = (dt * segments) / lifetime
+      const steps = Math.max(1, Math.ceil(advance))
+      for (let step = steps; step > 0; step--) {
+        for (let i = segments; i > 0; i--) path[i].lerp(path[i - 1], advance / steps)
+        path[0].lerp(head, 1 / step)
+      }
+      material.opacity = 1 - T.MathUtils.smoothstep(depth, 4, 23)
+      for (let i = 0; i <= segments; i++) {
+        const point = path[i]
+        across.subVectors(path[Math.max(i - 1, 0)], path[Math.min(i + 1, segments)])
+        across.set(-across.y, across.x, 0).setLength((0.0045 * (1 - i / segments)) / Math.sqrt(depth))
+        for (let j = 0; j < 5; j++) {
+          const offset = j - 2
+          positions.setXYZ(i * 5 + j, point.x + offset * across.x, point.y + offset * across.y, -1)
+        }
+      }
+      positions.needsUpdate = true
+    }
+  }
+
   new GLTFLoader(manager).load('/assets/kepler/Insurgent.glb', ({ scene: hull }) => {
     if (disposed) return release(hull)
     hull.traverse((part) => {
       if (part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial) {
-        part.material.color.set(0x9eacbc)
+        part.material.color.set(0x9199a1)
+        part.material.metalness = 0.68
+        part.material.roughness = 0.64
+        part.material.envMap = studio
+        part.material.envMapIntensity = 0.12
         part.material.emissiveMap = part.material.map
-        part.material.emissive.set(0x354860)
+        part.material.emissive.set(0x1d2630)
       }
     })
     ship.add(hull)
     for (const side of [-1, 1]) {
-      const jet = emission(ship, fx, 0x68caff, 0.43)
+      const jet = emission(ship, fx, 0xff1008, 0.43)
       jet.body.position.set(side * 1.18, 0.27, -3.26)
+      wakes.push(afterimage(jet.body))
       for (const [width, length, opacity] of [
-        [0.23, 7, 0.14],
-        [0.09, 5, 0.65],
+        [0.27, 12, 0.12],
+        [0.1, 9, 0.66],
+        [0.045, 6, 0.9],
       ]) {
         const plume = new T.Mesh(
           new T.ConeGeometry(width, length, 16, 1, true),
-          new T.MeshBasicMaterial({ ...glow, color: 0x68bfff, opacity }),
+          new T.MeshBasicMaterial({ ...glow, color: 0xff140b, opacity }),
         )
         plume.rotation.x = -Math.PI / 2
         plume.position.z = -length / 2
@@ -419,6 +539,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   ) {
     const dt = last ? Math.min((now - last) / 1000, 0.2) : 0
     last = now
+    elapsed += dt
     const scale = Math.min(w / 1920, h / 1080)
     // Follow the page stop through a moving target so a mid-shot page
     // change preserves camera velocity, including when reversing direction.
@@ -432,17 +553,28 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     // Glimpse the far side below Kepler before the near side enters the frame.
     const orbit = T.MathUtils.smoothstep(pull, stops.offer, stops.beam)
     const reveal = T.MathUtils.smoothstep(pull, stops.beam, stops.planet)
-    framing.lerpVectors(close, wide, orbit)
-    framing.x += 56 * orbit * (1 - reveal)
-    framing.y -= 89 * orbit * (1 - reveal)
-    framing.z = close.z * (wide.z / close.z) ** pull
+    framing.lerpVectors(close, station, orbit).lerp(wide, reveal)
+    if (pull < stops.beam) {
+      framing.z = close.z * (station.z / close.z) ** (pull / stops.beam)
+    } else {
+      framing.z = station.z * (wide.z / station.z) ** ((pull - stops.beam) / (stops.planet - stops.beam))
+    }
     if (view === 'flight') {
-      const approach = T.MathUtils.smootherstep(flight, 0, 0.54)
+      const approach = T.MathUtils.smootherstep(flight, 0, 0.65)
       const distance = framing.z * (arrival.z / framing.z) ** approach
       framing.lerp(arrival, approach)
       framing.z = distance
     }
-    camera.rotation.x = orbitAngle * (1 - orbit)
+    // The Japanese greeting opens on the ring before the ship enters.
+    const flyby = T.MathUtils.clamp((flight - 0.24) / 0.76, 0, 1)
+    // Drift across page stops without rolling the horizon. The close pass
+    // nudges the framing toward the ship, then takes longer to settle.
+    const pass =
+      T.MathUtils.smoothstep(flyby, 0.12, 0.25) * (1 - T.MathUtils.smoothstep(flyby, 0.25, 0.59))
+    framing.x += 15 * noise.noise(elapsed * 0.16, 3.1, 0.7) - 22 * pass
+    framing.y += 10 * noise.noise(1.8, elapsed * 0.19, 5.3) + 9 * pass
+    camera.fov = T.MathUtils.lerp(openingFov, 28, reveal)
+    camera.rotation.x = orbitAngle * (1 - orbit) - 0.135 * reveal
     camera.position.set(0, 0, framing.z).applyQuaternion(camera.quaternion)
     camera.setViewOffset(w, h, -framing.x * scale, -framing.y * scale, w, h)
 
@@ -460,11 +592,15 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     const light = T.MathUtils.smootherstep(pull, stops.offer, stops.beam)
     if (light !== exposure) {
       exposure = light
+      fill.intensity = 18 * exposure
       sky.intensity = T.MathUtils.lerp(0.012, 0.21, exposure)
       rim.uniforms.fresnelScale.value = T.MathUtils.lerp(0.24, 1, exposure)
       sun.position.lerpVectors(dawn, daylight, exposure)
       sun.shadow.needsUpdate = true
     }
+    band.position.copy(camera.position)
+    band.position.y -= 8
+    band.position.z -= 70
     stars.forEach((field, i) => {
       field.position.copy(camera.position)
       field.update(now * (0.0006 + i * 0.00037) + i * 2)
@@ -473,11 +609,10 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     clouds.rotation.y += dt * 0.019
     // Hold the distant dock below the planet while the shuttles pass it.
     track.rotation.z += dt * 0.014 * reveal
-    traffic += dt
     // Keep foreground traffic out of the planet close-up.
     const size = 0.55 * T.MathUtils.smootherstep(pull, 0.22, 0.46)
     shuttles.forEach(({ craft, fly }) => {
-      fly(craft, traffic)
+      fly(craft, elapsed)
       craft.visible = size > 0
       craft.scale.setScalar(size)
     })
@@ -490,13 +625,17 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     })
     const theta = now * 0.00037
     beam.position.set(Math.cos(theta) * (radius + tube), Math.sin(theta) * (radius + tube), 0)
-    ship.visible = view === 'flight'
+    ship.visible = flyby > 0
     if (ship.visible) {
       // Start just ahead of the camera even if the reader advances mid-zoom.
-      departure.z = camera.position.z - 0.84
-      ship.position.lerpVectors(departure, destination, flight * flight * 0.67)
+      departure.set(-1.16, -0.5, -0.84).applyMatrix4(camera.matrixWorld)
+      // Let the engines build thrust through the handoff to English.
+      const thrust = T.MathUtils.smoothstep(flyby, 0.23, 0.49)
+      const progress = flyby * flyby * T.MathUtils.lerp(0.63, 0.73, thrust)
+      ship.position.lerpVectors(departure, destination, progress)
       ship.lookAt(destination)
       ship.rotateZ(0.2)
+      for (const follow of wakes) follow(dt)
     }
     const shadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = true
@@ -510,7 +649,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     disposed = true
     sun.shadow.dispose()
     release(scene)
-    for (const map of [studio, terrain, weather, steel]) map?.dispose()
+    for (const map of [studio, terrain, weather, steel, dust]) map?.dispose()
   }
   return { draw, dispose }
 }

@@ -12,6 +12,7 @@ const clips: Record<string, number> = {
   'orbit-hum': 0.052,
   'settle-low': 0.25,
   'drift-low': 0.21,
+  'kepler-approach': 0.85,
   contact: 0.21,
   launch: 0.37,
   blackout: 0.56,
@@ -38,7 +39,8 @@ interface Voice {
 const buffers = new Map<string, AudioBuffer>(),
   channels = new Map<string, Voice>(),
   voices = new Set<Voice>()
-const url = (id: string) => '/assets/audio/lab/' + id + (id === 'victory' ? '.mp3' : '.ogg')
+const url = (id: string) =>
+  '/assets/audio/lab/' + id + (id === 'victory' || id === 'kepler-approach' ? '.mp3' : '.ogg')
 const control = document.querySelector<HTMLButtonElement>('#sound')!,
   muteLabel = document.getElementById('muteLabel'),
   slider = document.querySelector<HTMLInputElement>('#volume')!
@@ -189,7 +191,12 @@ musicSlider.oninput = () => {
 }
 slider.onchange = () => dropParticle(true)
 display()
-export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.81 : 1) {
+export function sound(
+  id: string,
+  gain = clips[id],
+  rate = id === 'extract' ? 0.81 : 1,
+  loopFade = 0.082,
+) {
   if (muted || !volume) return
   // The edge sweeps can reverse while the underlying field keeps humming.
   const orbit = id === 'orbit-hum'
@@ -222,7 +229,7 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
     player.playbackRate.value = rate
     player.loop = loop
     const start = audio.currentTime
-    const attack = orbit ? 0.14 : loop ? 0.082 : 0
+    const attack = orbit ? 0.14 : loopFade
     if (loop) {
       mix.gain.setValueAtTime(0, start)
       mix.gain.linearRampToValueAtTime(gain, start + attack)
@@ -232,7 +239,7 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
       detune: player.detune,
       stop() {
         const t = audio.currentTime,
-          dt = orbit ? 0.32 : loop ? 0.082 : 0.035
+          dt = orbit ? 0.32 : loop ? loopFade : 0.035
         // A quick drop can happen midway through the attack.
         const now = loop ? gain * Math.min(1, (t - start) / attack) : gain
         mix.gain.cancelScheduledValues(t)
@@ -265,6 +272,7 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
   }
   voices.add(voice)
   if (exclusive) channels.set(channel, voice)
+  return voice
 }
 
 // Drag and keyboard orbit share one loop. Coast through short gaps in input,

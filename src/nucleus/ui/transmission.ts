@@ -77,6 +77,7 @@ let channel: ReturnType<typeof receiver> | undefined
 export function transmission(panel: HTMLDialogElement) {
   const { renderer, canvas, quad, uniforms } = (channel ??= receiver())
   const body = panel.querySelector<HTMLElement>('.transmission-body')!
+  const speech = body.querySelector<HTMLElement>('.speech')!
   panel.append(canvas)
   let speaker: string | undefined
   let capture: AbortController | undefined
@@ -109,12 +110,13 @@ export function transmission(panel: HTMLDialogElement) {
       const box = element.getBoundingClientRect()
       const x0 = Math.max(0, Math.floor(box.left - bounds.left))
       const x1 = Math.min(width, Math.ceil(box.right - bounds.left))
-      for (let y = Math.max(0, Math.floor(box.top - bounds.top)); y < box.bottom - bounds.top; y++)
+      const bottom = Math.min(height, box.bottom - bounds.top)
+      for (let y = Math.max(0, Math.floor(box.top - bounds.top)); y < bottom; y++)
         order.fill(position, y * width + x0, y * width + x1)
     }
     glyphs = Array.from(body.querySelectorAll<HTMLElement>('.speech [data-char]'))
     paint(body.querySelector('nav')!, Infinity)
-    paint(body.querySelector('.speech')!, Infinity)
+    paint(speech, Infinity)
     glyphs.forEach((glyph, i) => paint(glyph, i + 1))
     const mask = new T.DataTexture(order, width, height, T.RedFormat, T.FloatType)
     mask.needsUpdate = true
@@ -122,7 +124,10 @@ export function transmission(panel: HTMLDialogElement) {
     uniforms.visible.value = 0
   }
 
-  // Capture the fully composed panel once per line, never per keystroke.
+  // Show the live text while scrolling, then capture its new position.
+  speech.onscroll = clearFrame
+  speech.onscrollend = snapshot
+
   async function snapshot() {
     clearFrame()
     capture = new AbortController()
@@ -209,6 +214,7 @@ export function transmission(panel: HTMLDialogElement) {
   }
 
   function dispose() {
+    speech.onscroll = speech.onscrollend = null
     cancelAnimationFrame(animation)
     observer.disconnect()
     clearFrame()

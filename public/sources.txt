@@ -26,7 +26,7 @@ Numbered exercise references and theorem numbers follow the UCLA Logic
 https://github.com/motiwalam/logic2010/blob/main/data/syntax2/derivation-problems.rec
 https://github.com/motiwalam/logic2010/blob/main/data/syntax2/theorems.list
 
-BOOM places the products of each reaction in a new 3D event. The cones,
+The BOOM places the products of each reaction in a new 3D event. The cones,
 tracks and debris vary on every run. Phase plot labels are fictional.
 The proof checker verifies derivations, including open assumptions. Discovered
 laws expand to elementary proof steps before a particle enters the collection.

@@ -82,7 +82,7 @@ Drag a particle onto the cloud, then press **Lock in**.
 
 ## cloud-filled
 
-Press **Lock in** to return to BOOM. **Reset** clears the draft.
+Press **Lock in** to return to the BOOM. **Reset** clears the draft.
 
 ## return-to-original-track
 

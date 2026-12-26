@@ -116,7 +116,7 @@ export function renderEditorControls({
   const complete = training && state.solved
   updateDraftName(build)
   const titles: Record<EditorPurpose, string> = {
-    materialize: 'BOOM cloud',
+    materialize: 'Cloud in the BOOM',
     shape: 'Singularity',
     lesson: level.chapterTitle,
     model: 'Particle draft',

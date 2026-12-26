@@ -108,7 +108,7 @@ export function renderControls(view: Controls) {
   $('catalog').disabled = $('book').disabled = (freeze && !done) || drag
   $('levels').disabled = $('restart').disabled = busy || drag || look
   $('restart').hidden = view.standalone
-  // Keep both faces mounted. Leave BOOM works as soon as the detector opens.
+  // Keep both faces mounted. Leave the BOOM works as soon as the detector opens.
   const exit = $('exit')
   $('ignition').hidden = !experiment || build || done
   run.inert = !!reading
@@ -121,7 +121,7 @@ export function renderControls(view: Controls) {
     !inChamber ||
     drag ||
     (!staged.length && !virtual)
-  run.title = virtual ? 'Run empty to open an experiment in BOOM.' : 'Run experiment · Space'
+  run.title = virtual ? 'Run empty to open an experiment in the BOOM.' : 'Run experiment · Space'
   if (run.disabled) label.style.removeProperty('translate')
   $('resultTitle').textContent = draftFirst
     ? storyText(level.id, 'lesson-complete')

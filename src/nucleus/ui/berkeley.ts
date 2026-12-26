@@ -8,6 +8,7 @@ import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
 const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
+const approachMs = 14_500
 
 export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
   const scene = element('dialog', null, 'berkeley')
@@ -67,6 +68,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   let page = 0
   let view: KeplerView | undefined
   let takeoff: number | undefined
+  let engine: ReturnType<typeof sound>
   let closing = false
   let loaded = false
   // Load during the opening pages. Fast readers can skip at any time.
@@ -83,6 +85,9 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     const shot = pages[page]
     scene.dataset.shot = shot
     view = shot === 'offer' || shot === 'beam' || shot === 'planet' ? shot : undefined
+    // Match the pitched-down idle in the approach mix while the reader pauses.
+    engine?.stop()
+    engine = view === 'planet' ? sound('carry-low', 0.32, 30560 / 48000, 0.55) : undefined
     if (view) invalidate()
     else scene.removeAttribute('data-orbit')
     signatures.hidden = shot === 'letter'
@@ -138,11 +143,13 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     if (view === 'flight' && loaded && !closing && takeoff == null) {
       scene.dataset.shot = view
       takeoff = now
-      sound('drift-low')
+      engine?.stop()
+      engine = sound('kepler-approach')
     }
-    const flight = takeoff == null ? 0 : MathUtils.clamp((now - takeoff) / 5600, 0, 1)
+    const flight = takeoff == null ? 0 : MathUtils.clamp((now - takeoff) / approachMs, 0, 1)
     // Uncover the canvas on the frame that draws the lab, including on Skip.
     if (closing || flight >= 1) {
+      engine?.stop()
       orbit.dispose()
       scene.close()
       scene.remove()
@@ -152,8 +159,8 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     if (!view || !loaded) return 'page'
     orbit.draw(renderer, w, h, now, view, flight)
     scene.toggleAttribute('data-orbit', true)
-    if (flight > 0.84)
-      scene.style.backgroundColor = 'rgb(0 0 0 / ' + MathUtils.smoothstep(flight, 0.84, 1) + ')'
+    if (flight > 0.92)
+      scene.style.backgroundColor = 'rgb(0 0 0 / ' + MathUtils.smoothstep(flight, 0.92, 1) + ')'
     return 'space'
   }
 }

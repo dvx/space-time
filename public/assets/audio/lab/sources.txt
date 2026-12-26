@@ -1,4 +1,10 @@
 Spacetime audio credits
+
+kepler-approach.mp3
+  Japanese and English welcome recordings supplied by the creator, with radio processing.
+  Spacecraft engine pass generated with OpenAI Sound. Cabin vibration layered from
+  pitch-shifted carry-low.ogg and field-hum.ogg (credited below).
+
 Creative Commons Zero 1.0 sources
 https://creativecommons.org/publicdomain/zero/1.0/
 

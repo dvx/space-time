@@ -110,11 +110,29 @@ function revealLine(
     for (const id of timers) clearTimeout(id)
     timers.length = 0
   }
+  let next = 0
+  let target = 0
   const reveal = animate(glyphs, {
     opacity: [0, 1],
     delay: (_, i) => delays[i ?? 0],
     duration: 65,
     ease: 'linear',
+    onRender(animation) {
+      if (next === glyphs.length || delays[next] > animation.currentTime) return
+      if (body.scrollHeight <= body.clientHeight) return
+      while (next < glyphs.length && delays[next] <= animation.currentTime) next++
+      const glyph = glyphs[next - 1]
+      const box = glyph.getBoundingClientRect()
+      if (!box.height) return
+      const viewport = body.getBoundingClientRect()
+      const line = parseFloat(getComputedStyle(body).lineHeight)
+      // Compare with the destination even while the previous line is moving.
+      const bottom = body.scrollTop + box.top + box.height / 2 - viewport.top + line / 2
+      if (bottom > target + viewport.height + 1) {
+        target = bottom - viewport.height
+        body.scrollTo({ top: target, behavior: 'smooth' })
+      }
+    },
     onComplete() {
       stopAudio()
       onReady()
@@ -168,6 +186,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
   let index = 0
 
   function finishLine() {
+    speech.scrollTo({ top: speech.scrollTop, behavior: 'instant' })
     reveal?.()
     reveal = undefined
     panel.classList.remove('speaking')
@@ -179,6 +198,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
     portrait.src = profiles[speaker]
     speakerName.textContent = storyText('common', speaker)
     speech.replaceChildren(storyMarkup(text))
+    speech.scrollTop = 0
     transcript.textContent = speakerName.textContent + '. ' + notationText(speech)
     if (!panel.open) panel.showModal()
     signal.tune()
@@ -196,7 +216,11 @@ export function speak(lines: Line[], onDone?: () => void): void {
   panel.onkeydown = (event) => {
     event.stopPropagation()
     if (event.altKey || event.metaKey || event.ctrlKey) return
-    if (event.key === 'Enter' || event.key === ' ') {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      const line = parseFloat(getComputedStyle(speech).lineHeight)
+      speech.scrollBy({ top: event.key === 'ArrowUp' ? -line : line })
+    } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       if (!event.repeat) (event.target === skip ? skip : panel).click()
     }

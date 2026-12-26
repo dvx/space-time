@@ -37,6 +37,9 @@ export function vesselLighting(
     gain: T.BufferGeometry['attributes'][string]
     to: T.Color
   }
+  const bankDelay = 260,
+    sectionDelay = 26,
+    sections = 9
   const bands = new T.Group(),
     rings: Ring[] = [],
     sides = 126,
@@ -57,7 +60,7 @@ export function vesselLighting(
     const panels = Array.from({ length: 2 * sides }, (_, i) => {
       const bank = Math.floor(i / sides),
         section = Math.floor((i % sides) / 7)
-      const delay = bank * 260 + ((section * 5 + bank * 3) % 9) * 26
+      const delay = bank * bankDelay + ((section * 5 + bank * 3) % sections) * sectionDelay
       return { triangles: [] as number[], color: base.clone(), from: base.clone(), delay, phase: 0 }
     })
     for (let i = 0; i < p.count; i += 3) {
@@ -71,20 +74,32 @@ export function vesselLighting(
   }
   // Tint the steel and its reflections, leaving particle emission unchanged.
   const houseLights = lighting.children.filter((l): l is T.Light => l instanceof T.Light)
+  const intensities = houseLights.map(l => l.intensity)
+  const environment = scene.environmentIntensity
+  let brightness = 1
+  function illuminate(level: number) {
+    if (brightness === level) return
+    brightness = level
+    houseLights.forEach((light, i) => {
+      light.intensity = intensities[i] * level
+    })
+    scene.environmentIntensity = environment * level
+    scene.userData.exposure = (scene.userData.exposure ?? 0) + 1
+  }
   const sources = [...houseLights.map(l => l.color), bounce.groundColor].map(color => ({
     color, base: color.clone(), from: color.clone(), to: color.clone(),
   }))
   let active: string | undefined
   let shift: { start: number; returning: boolean; illumination: number } | null = null
   let ignition: { elapsed: number; last: number | null } | null = null
-  function power(state: string) {
+  function power(state: 'standby' | 'start' | 'on') {
     if (ignition) {
       ignition = null
       writeLamps()
     }
+    illuminate(state === 'start' ? 0 : 1)
     for (const { m } of rings) m.color.setScalar(state === 'standby' ? 0.004 : 1)
     if (state === 'start') ignition = { elapsed: 0, last: null }
-    scene.userData.exposure = (scene.userData.exposure ?? 0) + 1
   }
   function starter(ms: number) {
     // A weak strike, a brief drop, then a brighter catch that settles to normal.
@@ -149,6 +164,13 @@ export function vesselLighting(
       // The first full chamber frame may wait for the steel to finish rendering.
       ignition.elapsed += (Math.min(95, now - (ignition.last ?? now)) * 1280) / sweepMs
       ignition.last = now
+      // Average the lamp groups in eight steps to reuse the cached steel between changes.
+      let total = 0
+      for (let i = 0; i < sections; i++) {
+        const ms = ignition.elapsed - i * sectionDelay
+        total += starter(ms) + starter(ms - bankDelay)
+      }
+      illuminate(Math.round((total / (2 * sections)) * 8) / 8)
       if (ignition.elapsed >= 1280) ignition = null
       if (!shift) {
         writeLamps()
