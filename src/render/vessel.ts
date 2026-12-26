@@ -189,6 +189,9 @@ export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
       }
       x = r * Math.cos(a)
       z = r * Math.sin(a)
+      // Flatten the first wall's tiny cut-edge bevels onto the join plane.
+      // Otherwise they tilt the normals across an entire panel on each side.
+      if (id === 11 && Math.abs(z) < 0.001) z = 0
       v.setXYZ(i, x, y, z)
       let u = (a / Math.PI) * (id === 11 ? 9 : 12),
         vv = id === 11 ? (Math.atan2(y, r - 3.15) / Math.PI) * 6 : y * 1.2 + r * 0.64
@@ -202,8 +205,7 @@ export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
       uvs[i * 2 + 1] = vv
     }
     g.setAttribute('uv', new T.BufferAttribute(uvs, 2))
-    if (id === 11) toCreasedNormals(g, 0.5)
-    else if (fit) g.computeVertexNormals()
+    if (fit) g.computeVertexNormals()
 
     const lighter = soft && fit && id <= 4 ? coilLOD(g, fit) : null
     if (mat === spill || mat === lights) {
@@ -282,6 +284,8 @@ export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
   survey.name = 'Survey points'
   for (const [mat, halves] of batches) {
     const merged = mergeGeometries(halves)
+    // Smooth the first wall across both joins so a passing highlight stays continuous.
+    if (mat === wall) toCreasedNormals(merged, 0.5)
     merged.computeBoundingSphere()
     const mesh = new T.Mesh(merged, mat)
     if (mat === wall) mesh.name = 'Paramak first wall'

@@ -320,8 +320,7 @@ export function createBoomEvent(
     if (r.origin && r.t < 0.166) {
       s.lights.forEach((l) => (l.intensity = 4.2 * (1 - ease(r.t / 0.13))))
       s.placeCamera()
-      if (s.softNow) s.cache()
-      else s.renderer.render(s.scene, s.camera)
+      s.renderer.render(s.scene, s.camera)
       s.renderer.autoClear = false
       s.renderer.clearDepth()
     }

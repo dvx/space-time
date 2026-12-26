@@ -306,7 +306,7 @@ export function createChamberStage(s: Session, hud: Hud) {
         }
       })
     }
-    if (s.softNow && !s.turn && !(s.drag?.type === 'rotate' && s.drag.moved)) s.cache()
+    if (s.softNow && !s.play && !s.turn && !(s.drag?.type === 'rotate' && s.drag.moved)) s.cache()
     else s.renderer.render(s.scene, s.camera)
   }
 
