@@ -3,6 +3,13 @@ const clips: Record<string, number> = {
   'carry-low': 0.08,
   'enter-low': 0.17,
   'leave-low': 0.156,
+  'cloud-in': 0.145,
+  'cloud-out': 0.13,
+  'gate-in': 0.17,
+  'gate-out': 0.15,
+  'law-in': 0.14,
+  'law-out': 0.115,
+  'orbit-hum': 0.052,
   'settle-low': 0.25,
   'drift-low': 0.21,
   contact: 0.21,
@@ -17,11 +24,14 @@ const clips: Record<string, number> = {
   'slide-up': 0.31,
   'slide-down': 0.3,
   wormhole: 0.42,
+  'wormhole-in': 0.14,
+  'wormhole-out': 0.11,
   'type-blip': 0.085,
   'ui-close': 0.16,
   'ui-step': 0.11,
 }
 interface Voice {
+  detune?: AudioParam
   stop(): void
   adjust?(): void
 }
@@ -182,7 +192,8 @@ display()
 export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.81 : 1) {
   if (muted || !volume) return
   // The edge sweeps can reverse while the underlying field keeps humming.
-  const loop = id === 'carry-low'
+  const orbit = id === 'orbit-hum'
+  const loop = id === 'carry-low' || orbit
   const channel =
     id === 'enter-low' || id === 'leave-low'
       ? 'edge'
@@ -193,7 +204,11 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
           : id === 'ui-close' || id === 'ui-step'
             ? id
             : id.split('-')[0]
-  const exclusive = loop || ['spin', 'slide', 'contact', 'edge', 'release'].includes(channel)
+  const exclusive =
+    loop ||
+    ['spin', 'slide', 'contact', 'edge', 'release', 'cloud', 'gate', 'law', 'wormhole'].includes(
+      channel,
+    )
   if (exclusive) channels.get(channel)?.stop()
   let voice: Voice
   function ended() {
@@ -207,16 +222,17 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
     player.playbackRate.value = rate
     player.loop = loop
     const start = audio.currentTime
-    const attack = loop ? 0.082 : 0
+    const attack = orbit ? 0.14 : loop ? 0.082 : 0
     if (loop) {
       mix.gain.setValueAtTime(0, start)
       mix.gain.linearRampToValueAtTime(gain, start + attack)
     } else mix.gain.value = gain
     player.connect(mix).connect(effects)
     voice = {
+      detune: player.detune,
       stop() {
         const t = audio.currentTime,
-          dt = loop ? 0.082 : 0.035
+          dt = orbit ? 0.32 : loop ? 0.082 : 0.035
         // A quick drop can happen midway through the attack.
         const now = loop ? gain * Math.min(1, (t - start) / attack) : gain
         mix.gain.cancelScheduledValues(t)
@@ -250,6 +266,26 @@ export function sound(id: string, gain = clips[id], rate = id === 'extract' ? 0.
   voices.add(voice)
   if (exclusive) channels.set(channel, voice)
 }
+
+// Drag and keyboard orbit share one loop. Coast through short gaps in input,
+// then let the tone settle back to its original pitch as it fades.
+let orbitRelease: number | undefined
+let lastTurn = 0
+export function orbitMotion(radians: number) {
+  if (muted || !volume || !buffers.has('orbit-hum') || !radians) return
+  const now = audio.currentTime
+  const speed = radians / Math.max(0.008, now - lastTurn)
+  lastTurn = now
+  if (!channels.has('orbit')) sound('orbit-hum')
+  channels.get('orbit')?.detune?.setTargetAtTime(Math.min(180, speed * 45), now, 0.09)
+  clearTimeout(orbitRelease)
+  orbitRelease = window.setTimeout(() => {
+    const hum = channels.get('orbit')
+    hum?.detune?.setTargetAtTime(0, audio.currentTime, 0.1)
+    hum?.stop()
+  }, 110)
+}
+
 export function holdParticle() {
   sound('carry-low')
 }

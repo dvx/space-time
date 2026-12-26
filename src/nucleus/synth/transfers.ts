@@ -1,10 +1,8 @@
 import * as T from 'three'
 import { phase } from '@render/phase'
 import { consoleLayout, type WorkbenchTextures } from './workbench'
-import { createModelView, placeModel, type Point, type PlacedModel } from './model-view'
+import { createModelView, particleFit, placeModel, type Point, type PlacedModel } from './model-view'
 import { trail, transferSparks } from './transfer-sparks'
-
-const emergenceDuration = 1100
 
 interface Dragged extends PlacedModel {
   trail: ReturnType<typeof trail>
@@ -29,10 +27,9 @@ export function transfers(fx: WorkbenchTextures) {
   const paths: {
     item: PlacedModel
     from: Point
-    to: Point
+    to: () => Point
     ms: number
-    delay: number
-    onArrive?: () => void
+    onArrive: () => void
     wake?: ReturnType<typeof trail>
     start: number | null
   }[] = []
@@ -97,18 +94,18 @@ export function transfers(fx: WorkbenchTextures) {
   function fly(
     f: string,
     from: Point,
-    to: Point,
-    ms: number,
-    delay: number,
-    onArrive?: () => void,
-    wake?: ReturnType<typeof trail>,
+    to: () => Point,
+    { ms, virtual, color, onArrive }: {
+      ms: number
+      virtual: boolean
+      color?: string
+      onArrive: () => void
+    },
   ) {
     const item = createModelView(world, fx, f)
-    paths.push({ item, from, to, ms, delay, onArrive, wake, start: null })
-  }
-  function emerge(f: string, from: Point, to: Point, color: string, onArrive: () => void) {
-    const wake = { palette: [new T.Color(color)], remainder: 0 }
-    fly(f, from, to, emergenceDuration, 0, onArrive, wake)
+    if (virtual) phase(item.model.root)
+    const wake = color ? { palette: [new T.Color(color)], remainder: 0 } : undefined
+    paths.push({ item, from, to, ms, onArrive, wake, start: null })
   }
   function draw(
     renderer: T.WebGLRenderer,
@@ -146,30 +143,28 @@ export function transfers(fx: WorkbenchTextures) {
     for (let i = paths.length - 1; i >= 0; i--) {
       const p = paths[i]
       p.start ??= time
-      const u = (time - p.start - p.delay) / p.ms
-      p.item.model.root.visible = u >= 0
-      if (u < 0) continue
+      const u = (time - p.start) / p.ms
       if (u >= 1) {
         p.item.model.dispose()
         paths.splice(i, 1)
-        p.onArrive?.()
+        p.onArrive()
         continue
       }
-      const { from, to, wake } = p
+      const { from, wake } = p
+      const to = p.to()
       // Let the returning sample resolve at the aperture before it flies to the rack.
       const k = T.MathUtils.smoothstep(u, wake ? 0.44 : 0, 1)
       const arc = Math.sin(k * Math.PI)
       const x = T.MathUtils.lerp(from.x, to.x, k)
       const y =
         T.MathUtils.lerp(from.y, to.y, k) + Math.min(74, Math.abs(to.x - from.x) * 0.1) * arc
-      let r = 40 + 16 * arc - k * 21
-      if (wake) {
-        const { unit, pickSize } = consoleLayout(w, h)
-        const bloom = (3 + 112 * T.MathUtils.smoothstep(u, 0, 0.23)) * unit
-        const fit = p.item.f.length === 1 ? 0.365 : 0.389
-        r = T.MathUtils.lerp(bloom, pickSize * fit, k)
-        if (k > 0) sparks.follow(wake, p.item, { x, y }, time)
-      }
+      const { unit, pickSize } = consoleLayout(w, h)
+      const fit = particleFit(p.item.f)
+      const radius = wake
+        ? (3 + 112 * T.MathUtils.smoothstep(u, 0, 0.23)) * unit
+        : (40 + 16 * arc) * unit
+      const r = T.MathUtils.lerp(radius, pickSize * fit, k)
+      if (wake && k > 0) sparks.follow(wake, p.item, { x, y }, time)
       placeModel(p.item, eye, w, h, x, y, r, 0.44, t)
     }
     const glowing = sparks.draw(eye, w, h, time)
@@ -195,7 +190,6 @@ export function transfers(fx: WorkbenchTextures) {
     snap,
     clear,
     fly,
-    emerge,
     draw,
     dispose,
   }

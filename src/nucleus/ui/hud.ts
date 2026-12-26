@@ -160,8 +160,8 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function sampleSlot(node: NonNullable<Change['node']>) {
-    return [...s.strip.querySelectorAll<HTMLButtonElement>(':scope > button')].find(
-      (b) => b.dataset.key === tag(node),
+    return [...s.strip.querySelectorAll<HTMLButtonElement>('button.tile[data-key]')].find(
+      (b) => b.dataset.key === tag(node) && !b.closest('[inert]'),
     )
   }
 
@@ -169,38 +169,40 @@ export function createHud(s: Session, cancelDrag: () => void) {
     return center(sampleSlot(node)?.firstElementChild ?? s.rack)
   }
 
-  // Reserve the slot now, but reveal it and start the match only on contact.
-  function deliver(change: Change, node: NonNullable<Change['node']>) {
+  function deliver(
+    change: Change,
+    node: NonNullable<Change['node']>,
+    slot: HTMLButtonElement | undefined,
+    origin?: Point,
+  ) {
+    const icon = slot?.firstElementChild
+    function onArrive() {
+      s.delivering = false
+      slot?.style.removeProperty('visibility')
+      if (change.closed) sound('contact', 0.14, 1.2)
+      if (s.objectivesMet()) s.hooks.finish(change)
+      else if (change.closed) {
+        if (s.level.control === 'nested' && s.proof.current().depth >= 1 && node.f === 'BC>')
+          dialogue('nested_return', () => teach('move'))
+        else teach('move')
+      }
+      s.hooks.controls()
+    }
+
+    if (!slot || !icon) return onArrive()
     s.delivering = true
-    const slot = sampleSlot(node)
-    if (slot) {
+    // Keep the tile in layout while the experiment sections expand or collapse.
+    if (!change.duplicate) {
       slot.classList.remove('new')
       slot.style.visibility = 'hidden'
     }
-    const source = { x: s.w / 2, y: (s.h - DETECTOR_MARGIN) / 2 }
-    const target = center(slot?.firstElementChild ?? s.rack)
-    s.transfer.emerge(node.f, source, target, trackColor(s.proof.current()), () => {
-      s.delivering = false
-      if (slot) slot.style.removeProperty('visibility')
-      sound('contact', 0.14, 1.2)
-      if (s.objectivesMet()) s.hooks.finish(change)
-      else teach('move')
-      s.hooks.controls()
+    const source = origin ?? { x: s.w / 2, y: (s.h - DETECTOR_MARGIN) / 2 }
+    s.transfer.fly(node.f, source, () => center(icon), {
+      ms: change.closed ? 1100 : change.opened ? 510 : 420,
+      virtual: node.deps.length > 0,
+      color: change.closed ? trackColor(s.proof.current()) : undefined,
+      onArrive,
     })
-  }
-
-  function fly(f: Formula, from: Point, to: Point, ms = 420, delay = 0) {
-    if (!from || !to) return
-    s.transfer.fly(f, from, to, ms, delay)
-    s.hooks.invalidate()
-  }
-
-  function animateChange(change: Change, origin?: Point) {
-    const { node, opened } = change
-    if (!node) return
-    const final = samplePosition(node)
-    if (opened) fly(node.f, origin ?? { x: s.w / 2, y: s.h / 2 }, final, 510)
-    else if (origin) fly(node.f, origin, final)
   }
 
   hint.onclick = () => {
@@ -242,7 +244,6 @@ export function createHud(s: Session, cancelDrag: () => void) {
     center,
     samplePosition,
     deliver,
-    animateChange,
   }
 }
 

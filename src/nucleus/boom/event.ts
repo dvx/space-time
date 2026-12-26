@@ -134,7 +134,7 @@ export function createBoomEvent(
     hud.dismiss()
     if (hit.gate) return toggleLaws()
     if (hit.product == null) return hud.notify('Debris · No particle detected')
-    inspectOutcome(hit.product)
+    if (inspectOutcome(hit.product)) lens.resultSound(true)
   }
 
   // Keep the detector and the exact fork under inspection. Edits change only
@@ -200,7 +200,6 @@ export function createBoomEvent(
       s.level.workshop
     )
       return
-    if (s.level.control === 'orientation' && s.proof.visits()) return
     const method = s.experimentMode()
     if (!method && (!s.level.virtuals || s.actors.length)) return
     hud.hideNotice()
@@ -302,7 +301,9 @@ export function createBoomEvent(
       if (r.t === 1) {
         r.running = false
         s.hooks.controls()
-        hud.dialogue('boom_ready', () => hud.teach('boom'))
+        if (r.row.mode === 'empty' || s.level.control === 'beam')
+          hud.dialogue('boom_ready', () => hud.teach('boom'))
+        else hud.teach('boom')
       } else s.hooks.request()
     }
     if (r.t >= 0.51) r.origin = null

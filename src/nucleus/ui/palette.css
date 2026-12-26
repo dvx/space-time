@@ -1,53 +1,120 @@
-#palette.byExperiment {
+#rack #palette.byExperiment:not(:empty) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
   overflow-anchor: none;
 }
+#palette.byExperiment .experimentScope {
+  display: flex;
+  flex-direction: column;
+  transition: opacity 220ms ease-out;
+}
+#palette.byExperiment .experimentScope[data-depth]:not([data-depth='0']) {
+  margin-top: calc(10 * var(--ui));
+  margin-left: calc(4 * var(--ui));
+  padding-left: calc(10 * var(--ui));
+  border-left: calc(2 * var(--ui)) solid color-mix(in srgb, var(--scope-color) 42%, transparent);
+  transition:
+    border-color 240ms ease-out,
+    opacity 220ms ease-out;
+}
+#palette.byExperiment .experimentScope[data-active]:not([data-depth='0']) {
+  border-left-color: color-mix(in srgb, var(--scope-color) 88%, transparent);
+}
+#palette.byExperiment .experimentScope[data-archived] {
+  opacity: 0.45;
+}
+#palette.byExperiment .scopeBody {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transition:
+    grid-template-rows 280ms var(--eu-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 200ms ease-out,
+    margin-top 280ms var(--eu-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+#palette.byExperiment .scopeBody[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: calc(6 * var(--ui));
+}
+#palette.byExperiment .scopeSamples {
+  overflow: hidden;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: var(--sample-gap);
+}
+#palette.byExperiment .scopeChildren {
+  display: flex;
+  flex-direction: column;
+}
 #palette.byExperiment .experimentHeading {
-  grid-column: 1/-1;
   display: flex;
   align-items: center;
-  gap: calc(8 * var(--ui));
-  padding: calc(10 * var(--ui)) 0 calc(3 * var(--ui));
-  font:
-    calc(16 * var(--ui))/1 var(--eva-mono),
-    monospace;
-  text-shadow: 0 1px 3px black;
+  gap: calc(7 * var(--ui));
+  width: 100%;
+  padding: calc(4 * var(--ui)) 0;
+  font: 400 calc(20 * var(--ui))/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #0009;
+  transition:
+    opacity 200ms ease-out,
+    filter 180ms ease-out,
+    text-shadow 220ms ease-out;
 }
-#palette.byExperiment .experimentHeading:first-child {
-  padding-top: 0;
+#palette.byExperiment .experimentHeading[aria-current] {
+  text-shadow:
+    0 1px 3px #000,
+    0 0 10px color-mix(in srgb, currentColor 55%, transparent);
 }
-#palette.byExperiment .experimentHeading::before {
-  content: '';
-  width: calc(5 * var(--ui));
-  height: calc(5 * var(--ui));
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.28;
+#palette.byExperiment .experimentHeading .trackCode {
+  flex: none;
 }
-#palette.byExperiment .experimentHeading[aria-current]::before {
-  opacity: 1;
-  box-shadow: 0 0 7px currentColor;
+#palette.byExperiment .experimentHeading .depIcon {
+  flex: none;
+  width: calc(42 * var(--ui));
+  height: calc(42 * var(--ui));
+  margin: calc(-11 * var(--ui)) calc(-2 * var(--ui));
+  pointer-events: none;
+  transition:
+    width 240ms var(--eu-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    margin 240ms var(--eu-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 200ms ease-out,
+    transform 240ms var(--eu-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+/* When a section is open, its full-size assumed particle sits right below the heading. */
+#palette.byExperiment .experimentScope[data-active] > .experimentHeading .depIcon {
+  width: 0;
+  margin: calc(-11 * var(--ui)) calc(-3.5 * var(--ui));
+  opacity: 0;
+  transform: scale(0.5);
 }
 #palette.byExperiment .experimentHeading::after {
   content: '';
   flex: 1;
+  min-width: calc(10 * var(--ui));
   height: 1px;
   background: currentColor;
-  opacity: 0.35;
+  opacity: 0.38;
+  transition: opacity 220ms ease-out;
 }
 #palette.byExperiment .experimentHeading[aria-current]::after {
-  opacity: 0.85;
+  opacity: 0.9;
 }
 #palette.byExperiment .experimentHeading:not([aria-current], [data-next]) {
-  opacity: 0.64;
+  opacity: 0.78;
 }
 #palette.byExperiment .experimentHeading:enabled:hover {
   opacity: 1;
-  filter: brightness(1.27);
+  filter: brightness(1.24);
 }
 #palette.byExperiment .experimentHeading[data-next]::after {
   opacity: 1;
   background: linear-gradient(90deg, currentColor, transparent);
-}
-#palette.byExperiment.orientation .tile:disabled {
-  opacity: 1;
 }

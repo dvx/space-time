@@ -6,9 +6,9 @@ Spacetime is a 3D puzzle game about discovering natural deduction through partic
 
 The first lesson ends when you drag Rho onto the workbench in the Synth. Choose **Replay** to try again or **Next** to start **0.02 · First light**. Voss introduces a live sample of Rho. Run it through the accelerator and recover it in the **Branching Outcome Observation Matrix (BOOM)**.
 
-**0.09 · The empty chamber** introduces alternate universes. Open a track with a virtual Delta, then click the track numbers on the left to switch tracks. **EXP-001** is always the original. From 0.10 onward the final target stays visible while you work on another track.
+**0.09 · The empty chamber** introduces empty runs, the uncollapsed white cloud, branching tracks (`EXP-0`, `EXP-1`, `EXP-1-1`, …), and wormhole returns. **0.12 · A layer deeper** introduces nested branches.
 
-Complete **0.14 · Echo symmetry** to unlock its star in the Singularity and open **0.15 · Same shape**. Finishing all fifteen main assignments unlocks **The missing nucleus**, the optional challenge.
+Complete **0.13 · Echo symmetry** to unlock its star in the Singularity and open **0.14 · The Singularity**. Finishing all fourteen main assignments unlocks three optional challenges: **0.B1 · The missing nucleus**, **0.B2 · Shared nucleus**, and **0.B3 · Unpacking the nucleus**.
 
 To [edit or translate the tutorial](docs/tutorial.md), start with the [letter](src/nucleus/tutorial/en/intro.md), [The Synth](src/nucleus/tutorial/en/0.01.md), [First light](src/nucleus/tutorial/en/0.02.md) or the [shared Ink triggers](src/nucleus/tutorial/triggers.ink).
 
@@ -41,11 +41,11 @@ In the chamber, use the footer key to open and close the **Synth**. Drag between
 
 In BOOM, inspect a branch. The **Synth** key glows when you hover over an editable cloud or draft. Click the cloud or draft to open the editor. The other arm of a fork stays fixed. Press **Synth** to close the editor.
 
-Switching tracks lets you see which samples are available. A result that depends on a virtual particle stays on its track and any tracks below it. A result made entirely from original samples, or an instance of a law, is available on the original track too.
+Switching tracks lets you see which samples are available. Reactions stay on the track where you run them (and are inherited by branches below it). Laws extracted from the Singularity hold across all universes and appear on **EXP-0**.
 
 To send a prediction back, run one sample alone on an alternate track. Click the small wormhole in the center of BOOM or zoom in on it to reveal the Resonance. The virtual particle is its nucleus and the sample you ran is its satellite.
 
-The arrow on **Extract** points to the receiving track. Choose **Extract ↑ EXP-001** when the destination is the original track. The wormhole draws in BOOM and the Resonance moves into that track’s collection on the left.
+The arrow on **Extract** points to the receiving track. Choose **Extract ↑ EXP-0** when the destination is the original track. The wormhole draws in BOOM and the Resonance moves into that track’s collection on the left.
 
 **Discoveries** is a read-only reference. To use an unlocked law, run empty. In BOOM, click the **Singularity**, the black sphere where the beam meets the outer ring. It stays on the beam as you drag. Click it again to return to BOOM.
 

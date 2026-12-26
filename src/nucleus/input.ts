@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { dropParticle, holdParticle, hoverDrop, releaseParticle } from '@audio/playback'
+import { dropParticle, holdParticle, hoverDrop, orbitMotion, releaseParticle } from '@audio/playback'
 import { formulaOf } from '@game/reactions'
 import { pos, spacing } from '@render/orbits'
 import { clamp } from '@ui/wheel'
@@ -32,12 +32,14 @@ export function createInput(s: Session) {
   function rotate(d: number, vertical = 0) {
     if (s.look || s.play || (!d && !(s.reading && vertical))) return
     if (s.reading) {
+      const pitch = s.reading.pitch
       s.reading.yaw += d
       s.reading.pitch = clamp(
         s.reading.pitch + vertical,
         -Math.PI * 0.5 + 0.001,
         Math.PI * 0.5 - 0.001,
       )
+      if (s.reading.laws?.active) orbitMotion(Math.hypot(d, s.reading.pitch - pitch))
       s.reading.orbit.setFromEuler(new T.Euler(s.reading.pitch, s.reading.yaw, 0, 'YXZ'))
       deps.boomEvent.readTrack(null)
     } else {

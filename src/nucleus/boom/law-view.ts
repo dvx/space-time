@@ -9,6 +9,7 @@ import type { Textures } from '@render/orbits'
 import { laws } from '../campaign/chapter'
 import { $ } from '../ui/dom'
 import type { Point } from '../chamber/inspection'
+import { experimentId } from '../chamber/tracks'
 import { lawParticle } from './law-particle'
 import { reticle } from '../ui/reticle'
 import type { Experiment } from '../scopes'
@@ -47,7 +48,7 @@ export function lawView(
   }
   function toggle() {
     unfolding = !unfolding
-    sound(unfolding ? 'enter-low' : 'leave-low')
+    sound(unfolding ? 'gate-in' : 'gate-out')
     sync()
   }
   function hit(x: number, y: number): DetectorHit | null {
@@ -71,7 +72,10 @@ export function lawView(
     if (!models.length) models = selected.slots.map(() => '')
     const { id } = selected
     const verified = models.every(Boolean) && proof.theorem(id, models)
-    const outcome: Outcome = { key: theoremShape(id, models) }
+    const outcome: Outcome = {
+      key: theoremShape(id, models),
+      extractTo: proof.current().parent !== null ? experimentId(proof.tracks[0]) : undefined,
+    }
     if (verified) {
       outcome.node = verified
       outcome.step = ['theorem', id, models.slice()]

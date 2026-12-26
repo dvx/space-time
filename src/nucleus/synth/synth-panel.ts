@@ -310,20 +310,25 @@ export function renderDrawer(
       }),
       ...items.map((p, index) => {
         const { kind, label: heading, virtual } = p.section
+        const locked = !!build.onlyPart && p.f !== build.onlyPart
         const id = kind + '/' + heading + '/' + p.f
         const old = existing.get(id)
         if (old) {
           existing.delete(id)
-          old.querySelector('button')!.dataset.index = String(index)
+          const button = old.querySelector('button')!
+          button.dataset.index = String(index)
+          button.disabled = locked || (kind === 'target' && build.purpose === 'lesson')
+          old.toggleAttribute('data-locked', locked)
           return old
         }
         const slot = element('div', null, 'traySlot')
         slot.dataset.id = id
         slot.dataset.section = kind
+        slot.toggleAttribute('data-locked', locked)
         const label = picker(p.f, virtual?.has(p.f), true)
         label.dataset.index = String(index)
         if (heading) label.setAttribute('aria-label', heading + ' · ' + label.textContent)
-        if (kind === 'target' && build.purpose === 'lesson') label.disabled = true
+        if (locked || (kind === 'target' && build.purpose === 'lesson')) label.disabled = true
         slot.append(label)
         if (kind === 'saved') {
           const name = particleName(p.f)

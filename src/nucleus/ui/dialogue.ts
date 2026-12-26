@@ -3,6 +3,7 @@ import { animate, splitText } from 'animejs'
 import { element } from './dom'
 import { transmission } from './transmission'
 import { tutorialMarkup, tutorialText } from '../tutorial'
+import { notationText } from '../tutorial/notation'
 import story from '../tutorial/triggers.ink'
 import './dialogue.css'
 
@@ -16,6 +17,7 @@ export type Beat =
   | 'entry'
   | 'synth_opened'
   | 'rho_placed'
+  | 'draft_done'
   | 'sample_ready'
   | 'sample_loaded'
   | 'pair_loaded'
@@ -25,15 +27,21 @@ export type Beat =
   | 'bonds_ready'
   | 'target_hovered'
   | 'pion'
+  | 'virtual_delta'
   | 'track_opened'
-  | 'virtual_sigma'
-  | 'original_resumed'
+  | 'nested_opened'
+  | 'nested_sigma'
+  | 'nested_return'
   | 'bond_ready'
   | 'wormhole_ready'
   | 'wormhole_selected'
-  | 'delivery_complete'
   | 'track_return'
+  | 'theorem_complete'
+  | 'shape_opened'
+  | 'virtual_sigma'
   | 'tesseract'
+  | 'tesseract_star'
+  | 'tesseract_injected'
 type Line = [speaker: keyof typeof profiles, text: string]
 
 // Ink determines the order and speaker. Each line names a localized passage.
@@ -65,17 +73,23 @@ function revealLine(
   onReady: () => void,
 ) {
   const split = splitText(body, { chars: true, words: false, accessible: false })
+  // Include inline operator SVGs in document order alongside split characters
+  // so symbols like ⚭ fade in at their exact position instead of showing early.
+  const glyphs = [...body.querySelectorAll<Element>('[data-char], svg.p-sym')]
   let time = 0
   let spoken = 0
   const baseRate = speaker === 'Fuller' ? 1.06 : 0.91
   const timers: number[] = []
-  const delays = split.chars.map((glyph: HTMLElement) => {
+  const glyphDelay = new Map<Element, number>()
+  const delays = glyphs.map((glyph) => {
     const start = time
-    const char = glyph.textContent ?? ''
+    glyphDelay.set(glyph, start)
+    const isSvg = glyph instanceof SVGSVGElement
+    const char = isSvg ? '' : (glyph.textContent ?? '')
     time += 22
     if (/[.!?…。！？]/u.test(char)) time += 120
     else if (/[,，、]/u.test(char)) time += 65
-    if (/\S/u.test(char) && !/[.!?…,:;—–-]/u.test(char)) {
+    if (isSvg || (/\S/u.test(char) && !/[.!?…,:;—–-]/u.test(char))) {
       if (spoken % 2 === 0) {
         timers.push(
           setTimeout(() => {
@@ -87,11 +101,16 @@ function revealLine(
     }
     return start
   })
+  const shells = [...body.querySelectorAll<HTMLElement>('u')]
+  const shellDelays = shells.map((u) => {
+    const first = u.querySelector('[data-char], svg.p-sym')
+    return (first && glyphDelay.get(first)) ?? 0
+  })
   const stopAudio = () => {
     for (const id of timers) clearTimeout(id)
     timers.length = 0
   }
-  const reveal = animate(split.chars, {
+  const reveal = animate(glyphs, {
     opacity: [0, 1],
     delay: (_, i) => delays[i ?? 0],
     duration: 65,
@@ -101,9 +120,18 @@ function revealLine(
       onReady()
     },
   })
+  const revealShells = shells.length
+    ? animate(shells, {
+        borderBottomColor: ['rgba(255, 202, 92, 0)', 'rgba(255, 202, 92, 1)'],
+        delay: (_, i) => shellDelays[i ?? 0],
+        duration: 65,
+        ease: 'linear',
+      })
+    : null
   return () => {
     stopAudio()
     reveal.cancel()
+    revealShells?.cancel()
     split.revert()
   }
 }
@@ -151,7 +179,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
     portrait.src = profiles[speaker]
     speakerName.textContent = tutorialText('common', speaker)
     speech.replaceChildren(tutorialMarkup(text))
-    transcript.textContent = speakerName.textContent + '. ' + speech.innerText
+    transcript.textContent = speakerName.textContent + '. ' + notationText(speech)
     if (!panel.open) panel.showModal()
     signal.tune()
     reveal = revealLine(speech, speaker, finishLine)

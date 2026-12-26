@@ -236,8 +236,9 @@ function burst(
 }
 
 export const spacing = 0.31
-export function pos(angle: number, dy = 0, p = new T.Vector3(), beamHeight = 0.15) {
-  return p.set(R * Math.sin(angle), beamHeight + dy, R * Math.cos(angle))
+export function pos(angle: number, dy = 0, p = new T.Vector3(), beamHeight = 0.15, dr = 0) {
+  const r = R + dr
+  return p.set(r * Math.sin(angle), beamHeight + dy, r * Math.cos(angle))
 }
 export function assets(redraw: () => void, manager?: T.LoadingManager) {
   const loader = new T.TextureLoader(manager)

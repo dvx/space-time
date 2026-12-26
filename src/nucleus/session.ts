@@ -104,7 +104,7 @@ export interface SessionHooks {
   request(): void
   measure(): void
   controls(): void
-  drawProof(change?: Change): boolean
+  drawProof(change?: Change): void
   record(step: Step, origin?: Point): boolean
   finish(change?: Change): void
   selectLevel(i: number, restart?: boolean): void
@@ -217,7 +217,6 @@ export function createSession(hooks: SessionHooks) {
     canAdd() {
       return (
         isExperiment(session.level) &&
-        session.level.control !== 'orientation' &&
         !session.state.solved &&
         session.actors.length < session.capacity()
       )

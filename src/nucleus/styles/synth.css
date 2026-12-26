@@ -408,6 +408,15 @@ body.building:not(.training) #tray[data-panning] {
 #builder.pointing .traySlot {
   filter: grayscale(0.65) opacity(0.38);
 }
+#builder .traySlot[data-locked] {
+  opacity: 0.32;
+  filter: grayscale(0.8);
+  pointer-events: none;
+}
+#builder .traySlot[data-locked] button {
+  pointer-events: none;
+  cursor: default;
+}
 
 /* Both pickers are built by makePalette.picker. Their containers only position them. */
 :is(#rack, #builder) .particlePick {

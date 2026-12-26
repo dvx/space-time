@@ -1,11 +1,14 @@
+import { sound } from '@audio/playback'
 import * as T from 'three'
 import { particleName } from '@game/particle-names'
 import { wrap } from '@game/reactions'
 import { makeModel } from '@render/nucleus'
 import { chooseEffect } from '@render/phase'
 import { clamp } from '@ui/wheel'
+import { campaign, persist } from '../campaign/campaign'
 import type { Session, Reading } from '../session'
 import { tutorialText } from '../tutorial'
+import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
 import { $ } from '../ui/dom'
 import type { Hud } from '../ui/hud'
@@ -108,6 +111,14 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
           : 'zoom-out'
   }
 
+  // Keep the same cue through Synth edits and discard confirmation.
+  let cue: 'law' | 'cloud' | 'particle' | 'wormhole' = 'particle'
+  function resultSound(entering: boolean) {
+    if (!s.reading || s.reading.returning) return
+    if (cue === 'particle') sound(entering ? 'enter-low' : 'leave-low')
+    else sound(entering ? cue + '-in' : cue + '-out')
+  }
+
   // A single lens opens staged samples, inventory tiles, goals, and products.
   function begin(
     item: Actor | Sample,
@@ -144,14 +155,21 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
       velocity: new T.Vector2(),
     }
     s.look = inspection
-    hud.hideNotice()
     const outcome = s.reading?.selection?.outcome
+    const destination = outcome?.destination
+    if (source === 'result') {
+      const selection = s.reading?.selection
+      const cloud = selection && s.reading?.outcomes[selection.index]?.edit
+      if (destination) cue = 'wormhole'
+      else cue = law ? 'law' : cloud ? 'cloud' : 'particle'
+    }
+    hud.hideNotice()
     const button = $('collect')
     button.disabled = !outcome?.step
-    const destination = outcome?.destination
     if (destination) inspection.approach = { from: 0, elapsed: 0 }
-    button.textContent = destination
-      ? tutorialText('common', 'return-action', { destination })
+    const targetTrack = destination ?? outcome?.extractTo
+    button.textContent = targetTrack
+      ? tutorialText('common', 'return-action', { destination: targetTrack })
       : tutorialText('common', 'extract-action')
     hud.dismiss()
     hud.teach(s.reading ? 'result' : 'inspect', true)
@@ -169,8 +187,8 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (onTrack) return begin(onTrack, z)
     const origin = target
       ? $('target')
-      : Array.from(s.strip.querySelectorAll<HTMLButtonElement>(':scope > button')).find(
-          (b) => b.dataset.key === key,
+      : Array.from(s.strip.querySelectorAll<HTMLButtonElement>('button.tile[data-key]')).find(
+          (b) => b.dataset.key === key && !b.closest('[inert]'),
         )?.firstElementChild
     const rect = origin?.getBoundingClientRect()
     if (!rect) return
@@ -275,7 +293,10 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     const inspectionChanged = !goal || !s.look.goal
     if (s.look.approach) s.look.approach = { from: s.look.z, elapsed: 0 }
     s.look.goal = goal
-    if (s.reading && inspectionChanged) s.hooks.controls()
+    if (s.reading && inspectionChanged) {
+      resultSound(goal > 0)
+      s.hooks.controls()
+    }
     if (!goal) {
       s.look.selection = null
       s.wheel.hold()
@@ -313,6 +334,18 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     }
     if (f.z !== f.goal) s.hooks.request()
     if (!f.z && !f.goal) leave()
+    else if (
+      f.z === 1 &&
+      f.goal === 1 &&
+      s.view === 'chamber' &&
+      s.reading?.laws?.active &&
+      !s.reading.selection?.outcome.step &&
+      !campaign.seen?.tesseractStar
+    ) {
+      ;(campaign.seen ??= {}).tesseractStar = true
+      persist()
+      speak(dialogueScene('common', 'tesseract_star')?.lines ?? [])
+    }
     s.dirty = true
   }
 
@@ -362,6 +395,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     overCloud,
     aimPart,
     focusCursor,
+    resultSound,
     begin,
     inspectTile,
     compare,

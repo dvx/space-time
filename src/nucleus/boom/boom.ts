@@ -25,6 +25,8 @@ export interface Outcome {
   virtual?: boolean
   destination?: string
   destinationColor?: string
+  /** Non-wormhole target label shown on Extract (e.g. Singularity laws to EXP-0). */
+  extractTo?: string
   parts?: Formula[]
   node?: Particle
   step?: Step
@@ -48,7 +50,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
   const frame = proof.current()
   const parent = proof.frames.at(-2)
   const destination = parent && {
-    destination: experimentId(parent.id),
+    destination: experimentId(parent),
     destinationColor: trackColor(parent),
   }
   const results: Outcome[] = row.products.map((node) => ({

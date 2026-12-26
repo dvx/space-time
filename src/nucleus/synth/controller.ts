@@ -5,12 +5,14 @@ import { clamp } from '@ui/wheel'
 import { materialize, type Material } from '../boom/boom'
 import type { BoomEvent } from '../boom/event'
 import { campaign, persist } from '../campaign/campaign'
+import { mainCount } from '../campaign/levels'
 import { materialHint } from '../campaign/experiment-lessons'
 import { setChamberCamera } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import type { Drag, Session } from '../session'
 import { tutorialText } from '../tutorial'
+import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
 import { $, element } from '../ui/dom'
 import type { Hud } from '../ui/hud'
@@ -57,6 +59,7 @@ export function createSynthController(
   function draggablePart(p?: SynthItem | null) {
     if (!p || !s.build) return false
     if (s.build.firstPart) return !s.build.key() && p.f === s.build.firstPart
+    if (s.build.onlyPart && !p.fromModel) return !s.build.key() && p.f === s.build.onlyPart
     if (s.build.material && s.level.control === 'orientation' && !p.fromModel)
       return !s.build.key()
     if (!p.fromModel) return !(s.level.workshop && p.f === s.level.goal)
@@ -255,6 +258,20 @@ export function createSynthController(
     s.benchUI.inert = false
     document.body.classList.remove('movingBench')
     s.hooks.invalidate()
+    if (opening && s.build?.purpose === 'shape') {
+      hud.dialogue('shape_opened')
+    } else if (
+      !opening &&
+      s.view === 'chamber' &&
+      s.look?.source === 'result' &&
+      s.reading?.laws?.active &&
+      s.reading.selection?.outcome.step &&
+      !campaign.seen?.tesseractInjected
+    ) {
+      ;(campaign.seen ??= {}).tesseractInjected = true
+      persist()
+      speak(dialogueScene('common', 'tesseract_injected')?.lines ?? [])
+    }
   }
 
   function moveBench(opening: boolean) {
@@ -327,15 +344,17 @@ export function createSynthController(
       if (s.state.solved) hud.dismiss()
       else hud.dialogue('synth_opened')
     } else if (s.build.purpose === 'shape') {
-      hud.tip('shape', materialHint(s.level.id, { model: s.build.key() }, true), true)
+      const hint = materialHint(s.level.id, { model: s.build.key() }, true)
+      if (hint) hud.tip('shape', hint, true)
+      else hud.dismiss()
     } else if (s.suspended && s.build.material) {
       const { event, index } = s.suspended
       const key = s.build.key()
       const draft = key ? materialize(s.proof, event.row, s.build.material, key) : null
       s.suspended.outcome = draft ?? event.outcomes[index]
       const material = s.suspended.outcome.edit
-      if (material && (!key || draft))
-        hud.tip('materialize', materialHint(s.level.id, material), true)
+      const hint = material && (!key || draft) ? materialHint(s.level.id, material) : null
+      if (hint) hud.tip('materialize', hint, true)
       else hud.dismiss()
     }
     renderEditorControls({
@@ -431,6 +450,7 @@ export function createSynthController(
           proof: s.proof,
           palette: s.palette,
           fx: s.fx,
+          purpose,
           material,
           templates: templates(),
         }),
@@ -447,7 +467,7 @@ export function createSynthController(
     document.body.classList.toggle('training', s.level.workshop)
     s.hooks.controls()
     refreshBuilder()
-    if (!material && !s.level.workshop && s.level.control !== 'beam' && s.inventory.size < 5) {
+    if (!material && !s.level.workshop && s.level.control !== 'beam' && s.index < mainCount && s.inventory.size < 5) {
       hud.tip('edit-free', tutorialText('common', 'edit-free'))
     }
   }
@@ -481,7 +501,7 @@ export function createSynthController(
   }
   $('trayLabels').onpointerdown = (e) => {
     if (!s.build || e.button !== 0 || s.drag || s.picking || s.build.drawer.turning) return
-    if (!(e.target instanceof HTMLButtonElement)) return
+    if (!(e.target instanceof HTMLButtonElement) || e.target.disabled) return
     const part = s.build.drawer.visible[Number(e.target.dataset.index)]
     if (part) grab(e, { type: 'build', part })
   }

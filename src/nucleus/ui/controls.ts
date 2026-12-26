@@ -1,6 +1,5 @@
 import { experimentId, trackColor } from '../chamber/tracks'
 import type { EventRow, Outcome } from '../boom/boom'
-import type { Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
 import type { Progress } from '../campaign/campaign'
 import type { Actor } from '../chamber/inspection'
@@ -33,29 +32,18 @@ interface InventoryView extends Objective {
 
 export function renderInventory(view: InventoryView, change?: Change) {
   const { level, proof, palette, bindTile } = view
-  const orientation = level.control === 'orientation'
-  const visits = orientation ? proof.visits() : 0
-  const nextTrack = visits && !proof.complete() ? 0 : undefined
   const strip = $('palette')
-  palette.populate(strip, proof, level.virtuals, change, view.visit, nextTrack)
-  strip.classList.toggle('orientation', orientation)
+  const arrival = palette.populate(strip, proof, level.virtuals, change, view.visit)
   const fr = proof.current()
-  const stack = $('targetStack')
-  stack.replaceChildren()
-  stack.hidden = true
-  $('targetName').hidden = orientation
+  const rootCode = experimentId(proof.tracks[0])
+  $('targetName').hidden = false
   $('goal').style.setProperty('--original', trackColor(proof.tracks[0]))
   $('goal').classList.toggle('withTracks', level.virtuals)
-  if (orientation) {
-    $('targetLabel').textContent = tutorialText('tracks', 'visits')
-    $('target').replaceChildren(element('span', experimentId(0), 'routeHome'))
-    return
-  }
 
   // An alternate track changes the available samples, never the assignment.
   const name = particleName(level.goal)
   $('targetLabel').textContent = fr.assumption
-    ? tutorialText('tracks', 'original-target', { track: experimentId(0) })
+    ? tutorialText('tracks', 'original-target', { track: rootCode })
     : tutorialText('tracks', 'target')
   const target = element('button', null, 'tile')
   target.dataset.reticle = 'goal'
@@ -67,23 +55,7 @@ export function renderInventory(view: InventoryView, change?: Change) {
   bindTile(target, level.goal, true)
   $('target').replaceChildren(target)
   $('targetName').textContent = name
-  if (!fr.assumption) return
-  function reference(key: Formula, relation: string, virtual = false) {
-    const row = element('div', null, 'trackReference')
-    const icon = palette.icon(key, virtual)
-    icon.setAttribute('aria-hidden', 'true')
-    const particle = particleName(key)
-    const label = element(
-      'span',
-      virtual ? tutorialText('tracks', 'virtual', { particle }) : particle,
-    )
-    label.prepend(element('small', relation))
-    row.append(icon, label)
-    stack.append(row)
-  }
-  reference(fr.assumption.f, experimentId(fr.id), true)
-  if (fr.kind === 'cd' && !fr.openEnded) reference(fr.goal, tutorialText('tracks', 'satellite'))
-  stack.hidden = false
+  return arrival
 }
 
 interface Controls extends Objective {
@@ -114,7 +86,6 @@ export function renderControls(view: Controls) {
   const freeze = busy || build,
     inChamber = !build && !look && !reading && !play
   const draftFirst = level.control === 'build-rho'
-  const orientation = level.control === 'orientation'
   const experiment = isExperiment(level) && !view.standalone
   const done = state.solved
   document.body.classList.toggle('finished', done)
@@ -157,15 +128,12 @@ export function renderControls(view: Controls) {
     done ||
     !inChamber ||
     drag ||
-    (!staged.length && !virtual) ||
-    (orientation && view.proof.visits() > 0)
+    (!staged.length && !virtual)
   run.title = virtual ? 'Run empty to open an experiment in BOOM.' : 'Run experiment · Space'
   if (run.disabled) label.style.removeProperty('translate')
   $('resultTitle').textContent = draftFirst
     ? tutorialText(level.id, 'lesson-complete')
-    : orientation
-      ? tutorialText('tracks', 'lesson-complete')
-      : tutorialText('common', 'experiment-complete')
+    : tutorialText('common', 'experiment-complete')
   const next = nextLabel(index)
   $('advance').setAttribute('aria-label', next)
   $('advance').firstChild!.textContent = next === 'Experiments' ? next : 'Next'
@@ -184,10 +152,16 @@ export function renderControls(view: Controls) {
     heading.disabled = !inChamber || drag || done
   for (const b of document.querySelectorAll<HTMLButtonElement>('#palette .tile,#target .tile')) {
     const id = b.dataset.key!
+    const collapsed = !!b.closest('[inert]')
     b.disabled =
-      draftFirst || orientation || busy || look || !!reading || (build && !!b.closest('#target'))
+      collapsed ||
+      draftFirst ||
+      busy ||
+      look ||
+      !!reading ||
+      (build && !!b.closest('#target'))
     const selected = reading ? reading.row.inputs.includes(id) : staged.some((o) => o.id === id)
-    b.classList.toggle('chosen', selected && !b.closest('#target'))
+    b.classList.toggle('chosen', !collapsed && selected && !b.closest('#target'))
   }
   $('chamber').setAttribute(
     'aria-label',
@@ -200,7 +174,7 @@ export function renderControls(view: Controls) {
         : look
           ? 'Inspect particle. Click outside the particle or zoom all the way out to return.'
           : reading?.laws?.active
-            ? 'Singularity. Drag to rotate. Click or scroll in on a star to inspect a theorem.'
+            ? 'Singularity. Drag to rotate. Click or scroll in on a flicker to inspect a law.'
             : reading?.row.annihilated
               ? 'Annihilation. Select the particle in the middle to inspect it.'
               : reading

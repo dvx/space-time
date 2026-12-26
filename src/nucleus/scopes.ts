@@ -27,6 +27,7 @@ export type Step =
 
 interface FrameInfo {
   id: number
+  code: string
   parent: number | null
   children: Branch[]
   depth: number
@@ -56,7 +57,6 @@ export interface Change {
 }
 
 export const bend = 4
-const free = (frame: Frame) => frame.kind === 'cd' && !!frame.openEnded
 
 function subtree(top: Frame) {
   const pending = [top]
@@ -73,6 +73,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     target: level.goal,
     assumption: null,
     id: 0,
+    code: 'EXP-0',
     parent: null,
     children: [],
     returns: [],
@@ -86,11 +87,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   const tracks: Frame[] = [root]
   const frames: Frame[] = [root]
   const current = () => frames[frames.length - 1]
-  // The first visit is opening the alternate track. Returning to EXP-001
-  // completes the orientation lesson without unnecessary back-and-forth.
-  const orientation = level.control === 'orientation'
-  let visits = 0
-  const complete = () => (orientation ? visits === 2 : !!root.result)
+  const complete = () => !!root.result
 
   // Keep the collection object shared with the palette and discoveries panel.
   function restore() {
@@ -103,7 +100,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     if (!Number.isInteger(id)) return null
     const selected = tracks[id]
     if (!selected || selected.archived) return null
-    if (orientation && selected !== current()) visits++
     frames.length = 0
     let frame = selected
     while (frame.parent !== null) {
@@ -116,30 +112,25 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return { focused: true, node: null }
   }
 
-  // An empty run suggests assumptions for the current target. The player
-  // can also supply any formula and choose its consequence later.
+  // Every empty run opens the uncollapsed white cloud so the player chooses
+  // the virtual particle directly, without pre-tuned guesses.
   function empty(): Suggestion[] {
-    const frame = current()
-    const target = frame.goal
-    if (!level.virtuals || complete() || !target || free(frame)) return []
-    const suggestions: Suggestion[] = []
-    if (target.endsWith('>')) suggestions.push({ kind: 'cd', f: parts(target)[0], target })
-    if (level.annihilation && lab.fits(opposite(target)))
-      suggestions.push({ kind: 'id', f: opposite(target), target })
-    return suggestions
+    return []
   }
 
   function canAssume(f: Formula) {
     // Reserve space for at least a single-particle satellite.
-    if (orientation && (visits || f !== 'B')) return false
     return !complete() && level.virtuals && isFormula(f) && lab.fits(f, true)
   }
 
   function fork(mode: Condition, target: Formula, at: number): Change {
     const parent = current()
+    const index = parent.children.length + 1
+    const code = parent.parent === null ? 'EXP-' + index : parent.code + '-' + index
     const frame: Branch = {
       ...mode,
       id: tracks.length,
+      code,
       parent: parent.id,
       children: [],
       returns: [],
@@ -156,7 +147,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     parent.children.push(frame)
     tracks.push(frame)
     frames.push(frame)
-    if (orientation) visits++
     const { assumption } = frame
     frame.samples.set(tag(assumption), assumption)
     restore()
@@ -222,30 +212,22 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return { ...result, mode: method, inputs: b ? [a, b] : [a] }
   }
 
-  // A theorem, or an experiment made entirely from original samples, also
-  // holds at home. A virtual ingredient limits the result to its own subtree.
-  function home(node: Particle) {
-    const dependency = node.deps.at(-1)
-    return dependency?.track ? tracks[dependency.track] : root
-  }
-
+  // Reactions stay on the track where they are run. Singularity laws publish
+  // to EXP-0 so every universe inherits them.
   function publish(node: Particle, recipient: Frame) {
     const id = tag(node)
     if (recipient === root && node.f === level.goal) root.result = node
-    for (const frame of subtree(recipient)) {
-      if (!frame.samples.has(id)) frame.samples.set(id, node)
-    }
+    for (const frame of subtree(recipient)) frame.samples.set(id, node)
     restore()
   }
 
-  function accept(node: Particle | null | undefined): Change | null {
+  function accept(node: Particle | null | undefined, recipient: Frame = current()): Change | null {
     if (!node) return null
-    const prior = inventory.get(tag(node))
-    const recipient = home(node)
+    const prior = recipient.samples.get(tag(node))
     if (prior && (recipient !== root || node.f !== level.goal))
       return { node: prior, duplicate: true }
-    reopen()
-    current().head += 2
+    if (recipient === current()) reopen()
+    recipient.head += 2
     publish(node, recipient)
     return { node }
   }
@@ -289,9 +271,8 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
 
   function apply(step: Step, at: number): Change | null {
     if (!Array.isArray(step) || complete()) return null
-    if (orientation && step[0] !== 'focus' && step[0] !== 'assume') return null
     if (step[0] === 'reopen') return reopen()
-    if (step[0] === 'theorem') return accept(theorem(step[1], step[2]))
+    if (step[0] === 'theorem') return accept(theorem(step[1], step[2]), root)
     if (step[0] === 'add') {
       const [, id, model, side] = step
       const base = inventory.get(id)
@@ -311,7 +292,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       const product = row.products.find((p) => tag(p) === id)
       return row.annihilated ? discharge(product ?? null) : accept(product)
     }
-    if (op === 't1') return accept(theorem(op, [b]))
+    if (op === 't1') return accept(theorem(op, [b]), root)
     if (a && (op === 't2' || op === 't3')) return accept(lab.legacyLaw(op, inventory.get(a), b))
     return null
   }
@@ -321,9 +302,8 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     current,
     children: () => current().children.filter((track) => !track.archived),
     complete,
-    visits: () => visits,
     empty,
-    theorems: () => (orientation || complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
+    theorems: () => (complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
     theorem,
     canSuperpose,
     canAssume,
@@ -340,7 +320,12 @@ export type Run = ReturnType<Experiment['react']>
 // An inherited premise stays under the experiment where it was introduced.
 // A new derivation of the same formula can have a different set of assumptions.
 export function localSamples(proof: Experiment, frame: Frame) {
-  if (frame.parent === null) return frame.samples
+  if (!frame.assumption) return frame.samples
   const parent = proof.tracks[frame.parent].samples
-  return [...frame.samples].filter(([id, sample]) => parent.get(id) !== sample)
+  // The assumption owns the first slot even when a child publishes back into this branch.
+  const local: Collection = new Map([[tag(frame.assumption), frame.assumption]])
+  for (const [id, sample] of frame.samples) {
+    if (sample !== frame.assumption && parent.get(id) !== sample) local.set(id, sample)
+  }
+  return local
 }

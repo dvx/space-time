@@ -69,12 +69,19 @@ export function beam(frame: Frame) {
   }
 
   // Both tangents follow their orbit. The parent owns the junction dot.
-  function bend(start: number, rise: number, returning: boolean, pulse: number) {
+  function bend(
+    start: number,
+    rise: number,
+    ownDr: number,
+    parentDr: number,
+    returning: boolean,
+    pulse: number,
+  ) {
     const a = start * degree,
       b = (start + bendWidth) * degree
     const handle = (pitch * bendWidth) / 3
-    pos(a, returning ? 0 : rise, curve.v0)
-    pos(b, returning ? rise : 0, curve.v3)
+    pos(a, returning ? 0 : rise, curve.v0, 0.15, returning ? ownDr : parentDr)
+    pos(b, returning ? rise : 0, curve.v3, 0.15, returning ? parentDr : ownDr)
     curve.v1.set(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(handle).add(curve.v0)
     curve.v2.set(-Math.cos(b), 0, Math.sin(b)).multiplyScalar(handle).add(curve.v3)
     curve.updateArcLengths()
@@ -92,6 +99,8 @@ export function beam(frame: Frame) {
 
   function draw(
     rise: number,
+    ownDr: number,
+    parentDr: number,
     upstream: string,
     color: string,
     highlighted: boolean,
@@ -101,14 +110,25 @@ export function beam(frame: Frame) {
     dots.material.opacity = highlighted ? 0.96 : base ? 0.38 : 0.63
     const { start, head, end, returns } = frame
     const fadeAt = Math.max(140, head - start)
-    const key = [start, fadeAt, end, returns.length, rise, upstream, color, pulse].join('/')
+    const key = [
+      start,
+      fadeAt,
+      end,
+      returns.length,
+      rise,
+      ownDr,
+      parentDr,
+      upstream,
+      color,
+      pulse,
+    ].join('/')
     if (key === previous) return
     previous = key
     parent.set(upstream)
     own.set(color)
     root.rotation.y = start * degree
     count = beads = 0
-    if (!base) bend(0, rise, false, -1)
+    if (!base) bend(0, rise, ownDr, parentDr, false, -1)
     const join = end === null ? null : end - start - bendWidth
     const lap = base ? 360 : 360 + bendWidth
     const limit = base ? lap : Math.min(lap, join ?? fadeAt + 130)
@@ -120,19 +140,19 @@ export function beam(frame: Frame) {
         const intensity = 1 - T.MathUtils.smoothstep(angle, fadeAt, fadeAt + 130)
         tint.multiplyScalar(intensity * intensity)
       }
-      add(pos(angle * degree, 0, point), i % 2 === 0)
+      add(pos(angle * degree, 0, point, 0.15, ownDr), i % 2 === 0)
     }
     geometry.clearGroups()
-    if (limit === lap) add(pos(lap * degree, 0, point), false)
+    if (limit === lap) add(pos(lap * degree, 0, point, 0.15, ownDr), false)
     // Draw each lap once. A later return starts on the same circle.
     if (join !== null && join > lap) geometry.addGroup(0, count, 0)
     const first = geometry.groups.length ? count : 0
-    if (join !== null) bend(join, rise, true, pulse)
+    if (join !== null) bend(join, rise, ownDr, parentDr, true, pulse)
     geometry.addGroup(first, count - first, 0)
     for (const past of returns) {
       if (past.end === end) continue
       const offset = count
-      bend(past.end - start - bendWidth, rise, true, -1)
+      bend(past.end - start - bendWidth, rise, ownDr, parentDr, true, -1)
       geometry.addGroup(offset, count - offset, 0)
     }
     geometry.setDrawRange(0, count)

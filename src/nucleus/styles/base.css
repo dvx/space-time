@@ -189,6 +189,13 @@ body.carrying #chamber {
 }
 
 /* Inline particle notation inside quests, prompts, dialogue and Guide */
+.p-expr {
+  font-weight: 700;
+  white-space: nowrap;
+}
+#lesson .p-expr {
+  color: #fff;
+}
 svg.p-sym {
   display: inline-block;
   height: 0.92em;

@@ -3,15 +3,15 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import type { Textures } from '@render/orbits'
 import type { ParticleModel } from '@render/nucleus'
 import { phaseMaterial } from '@render/phase'
-import { identity } from '@game/reactions'
+import type { Particle } from '@game/reactions'
 import { parts } from '@logic/formula'
 import { particleName } from '@game/particle-names'
 import { metaparticle, patternSlots, placeholders } from '../substitution/metaparticle'
-import { localSamples, type Change, type Experiment } from '../scopes'
-import { experimentId, trackColor, trackRows } from '../chamber/tracks'
+import { localSamples, type Change, type Experiment, type Frame } from '../scopes'
+import { experimentId, trackColor } from '../chamber/tracks'
 import type { TrayItem } from '../synth/carousel'
 import type { ConsoleLayout } from '../synth/workbench'
-import { createModelView, placeModel } from '../synth/model-view'
+import { createModelView, particleFit, placeModel } from '../synth/model-view'
 import { element } from './dom'
 import { tutorialText } from '../tutorial'
 import './palette.css'
@@ -66,9 +66,10 @@ export function makePalette(
   // derived from the light. Empty space between motes stays transparent on
   // the chamber, on the drafting grid and in diagrams.
   const source = { value: null as T.Texture | null }
+  const dim = { value: 0 }
   const preview = new FullScreenQuad(
     new T.ShaderMaterial({
-      uniforms: { source },
+      uniforms: { source, dim },
       blending: T.NoBlending,
       depthTest: false,
       depthWrite: false,
@@ -80,10 +81,13 @@ export function makePalette(
         }`,
       fragmentShader: `
         uniform sampler2D source;
+        uniform float dim;
         varying vec2 coord;
         void main() {
           float edge = 1. - smoothstep(0.78, 1., length(2. * coord - 1.));
           vec3 light = texture2D(source, coord).rgb * edge;
+          float luma = dot(light, vec3(0.299, 0.587, 0.114));
+          light = mix(light, vec3(luma) * 0.22, dim);
           gl_FragColor = vec4(light, max(max(light.r, light.g), light.b));
         }`,
     }),
@@ -94,7 +98,7 @@ export function makePalette(
     const item = createModelView(scene, fx, key)
     const clouds: Cloud[] = []
     if (/[XYZ]/.test(key)) markPlaceholders(item.model, key, clouds)
-    const fit = key.length === 1 ? 0.365 : 0.389
+    const fit = particleFit(key)
     const dust: T.PointsMaterial[] = []
     item.model.root.traverse((o) => {
       if ('material' in o && o.material instanceof T.Material) o.material.onBeforeCompile = previewColor
@@ -103,7 +107,7 @@ export function makePalette(
     return { item, clouds, fit, dust, frame: image(), updated: -Infinity, gpu: null as T.WebGLRenderer | null }
   }
 
-  function render(id: string, t: number, gpu: T.WebGLRenderer) {
+  function render(id: string, t: number, gpu: T.WebGLRenderer, muted = false) {
     const virtual = id.startsWith('?')
     let view = models.get(id)
     if (!view) {
@@ -134,6 +138,7 @@ export function makePalette(
       view.gpu = gpu
     }
     source.value = frame.texture
+    dim.value = muted ? 1 : 0
     preview.render(gpu)
   }
 
@@ -146,6 +151,7 @@ export function makePalette(
     items: TrayItem[],
     layout: ConsoleLayout,
     now: number,
+    onlyPart?: string,
   ) {
     const { width, bleed, drawer, center, top, unit } = layout
     const span = width + 2 * bleed
@@ -172,7 +178,7 @@ export function makePalette(
       strip.scissor.copy(strip.viewport)
       if (x >= strip.width || x + d <= 0) continue
       gpu.setRenderTarget(strip)
-      render(id, now * 0.001, gpu)
+      render(id, now * 0.001, gpu, !!onlyPart && f !== onlyPart)
     }
     gpu.setRenderTarget(previous)
   }
@@ -201,7 +207,8 @@ export function makePalette(
       }
       const id = canvas.dataset.particle!
       if (!groups.has(id)) groups.set(id, [])
-      if (visible && (!dialog || dialog.contains(canvas))) groups.get(id)!.push(canvas)
+      const collapsed = !!canvas.closest('.scopeBody[inert]')
+      if (visible && !collapsed && (!dialog || dialog.contains(canvas))) groups.get(id)!.push(canvas)
     }
     // Scrolling or covering a control pauses its model. Removal releases it.
     for (const [id, view] of models) {
@@ -273,6 +280,23 @@ export function makePalette(
     bind(b, key, false)
     return b
   }
+  let lastProof: Experiment | undefined
+  function syncChildren(parent: HTMLElement, desired: Node[]) {
+    let cursor = parent.firstChild
+    for (const node of desired) {
+      if (cursor === node) {
+        cursor = cursor.nextSibling
+        continue
+      }
+      parent.insertBefore(node, cursor)
+    }
+    while (cursor) {
+      const next = cursor.nextSibling
+      parent.removeChild(cursor)
+      cursor = next
+    }
+  }
+
   function populate(
     strip: HTMLElement,
     proof: Experiment,
@@ -282,53 +306,136 @@ export function makePalette(
     nextTrack?: number,
   ) {
     const old = new Map(
-      [...strip.querySelectorAll<HTMLButtonElement>(':scope > button[data-sample]')].map((b) => [
+      [...strip.querySelectorAll<HTMLButtonElement>('button[data-sample]')].map((b) => [
         b.dataset.sample!,
         b,
       ]),
     )
+    const oldScopes = new Map(
+      [...strip.querySelectorAll<HTMLElement>('.experimentScope[data-scope]')].map((el) => [
+        el.dataset.scope!,
+        el,
+      ]),
+    )
     const current = proof.current()
-    const inserted = change?.node && identity(change.node)
-    const rows: HTMLElement[] = []
-    let destination: HTMLElement | undefined
+    let currentHeading: HTMLElement | undefined
+    let arrival: HTMLButtonElement | undefined
     strip.classList.toggle('byExperiment', grouped)
-    for (const frame of grouped ? trackRows(proof.tracks[0]) : [current]) {
-      if (grouped) {
-        const code = experimentId(frame.id)
-        const name = tutorialText('tracks', frame.assumption ? 'alternate' : 'original')
-        const heading = element('button', code, 'experimentHeading')
-        heading.type = 'button'
-        heading.dataset.track = String(frame.id)
-        heading.onclick = () => visit(frame.id)
-        heading.style.color = trackColor(frame)
-        heading.toggleAttribute('data-next', frame.id === nextTrack)
-        const track = frame.assumption ? code + ' · ' + particleName(frame.assumption.f) : code
-        const action = tutorialText('tracks', frame === current ? 'active' : 'visit', { track })
-        heading.setAttribute('aria-label', name + ' · ' + action)
-        if (frame === current) {
-          heading.setAttribute('aria-current', 'true')
-          destination ??= heading
-        }
-        rows.push(heading)
-        // A different branch can be visited, but its samples can't be staged here.
-        if (!proof.frames.includes(frame)) continue
-      }
-      for (const [id, n] of grouped ? localSamples(proof, frame) : frame.samples) {
-        if (current.samples.get(id) !== n) continue
+
+    function tileNodes(frame: Frame, samples: Iterable<[string, Particle]>, active: boolean) {
+      const items: HTMLButtonElement[] = []
+      for (const [id, n] of samples) {
+        if (active && current.samples.get(id) !== n) continue
         const local = frame.id + '/' + id
         const b = old.get(local) ?? tile(n.f, n.deps.length > 0)
         b.dataset.sample = local
         b.dataset.key = id
-        b.classList.toggle('new', id === inserted && !change?.duplicate)
-        if (id === inserted) destination = b
-        rows.push(b)
+        const receives = active && n === change?.node
+        b.classList.toggle('new', receives && !change?.duplicate)
+        if (receives) arrival = b
+        items.push(b)
       }
+      return items
     }
-    strip.replaceChildren(...rows)
-    if (!grouped && !change?.duplicate) {
-      if (!change || change.focused || inserted) strip.scrollTop = strip.scrollHeight
-    } else if (!change || change.focused || inserted)
-      destination?.scrollIntoView({ block: 'nearest' })
+
+    if (!grouped) {
+      lastProof = undefined
+      const tiles = tileNodes(current, current.samples, true)
+      syncChildren(strip, tiles)
+      if (!change?.duplicate && (!change || change.focused || arrival))
+        strip.scrollTop = strip.scrollHeight
+      return arrival
+    }
+
+    // Reusing scope elements across track switches lets CSS smoothly animate
+    // sections expanding and collapsing as the player moves through the tree.
+    const sameTree =
+      proof === lastProof &&
+      strip.firstElementChild instanceof HTMLElement &&
+      strip.firstElementChild.classList.contains('experimentScope')
+    lastProof = proof
+
+    function renderScope(frame: Frame): HTMLElement {
+      const key = String(frame.id)
+      let scope = sameTree ? oldScopes.get(key) : undefined
+      let heading: HTMLButtonElement
+      let body: HTMLElement
+      let grid: HTMLElement
+      let childrenBox: HTMLElement
+      const active = proof.frames.includes(frame)
+      const isCurrent = frame === current
+      const code = experimentId(frame)
+      const name = tutorialText('tracks', frame.assumption ? 'alternate' : 'original')
+
+      if (!scope) {
+        scope = element('div', null, 'experimentScope')
+        scope.dataset.scope = key
+        scope.dataset.depth = String(frame.depth)
+        scope.style.setProperty('--scope-color', trackColor(frame))
+
+        heading = element('button', null, 'experimentHeading')
+        heading.type = 'button'
+        heading.dataset.track = key
+        heading.style.color = trackColor(frame)
+        heading.append(element('span', code, 'trackCode'))
+        if (frame.assumption) {
+          const depIcon = icon(frame.assumption.f, true)
+          depIcon.dataset.dep = key + '/' + frame.assumption.f
+          depIcon.className = 'depIcon'
+          depIcon.setAttribute('aria-hidden', 'true')
+          heading.append(depIcon)
+        }
+
+        body = element('div', null, 'scopeBody')
+        grid = element('div', null, 'scopeSamples')
+        body.append(grid)
+        childrenBox = element('div', null, 'scopeChildren')
+        scope.append(heading, body, childrenBox)
+      } else {
+        heading = scope.querySelector<HTMLButtonElement>(':scope > .experimentHeading')!
+        body = scope.querySelector<HTMLElement>(':scope > .scopeBody')!
+        grid = body.querySelector<HTMLElement>(':scope > .scopeSamples')!
+        childrenBox = scope.querySelector<HTMLElement>(':scope > .scopeChildren')!
+        const codeEl = heading.querySelector('.trackCode')
+        if (codeEl) codeEl.textContent = code
+      }
+
+      scope.toggleAttribute('data-archived', frame.archived)
+      scope.toggleAttribute('data-active', active)
+      scope.toggleAttribute('data-current', isCurrent)
+
+      heading.onclick = () => visit(frame.id)
+      heading.toggleAttribute('data-next', frame.id === nextTrack)
+      heading.title = frame.assumption
+        ? code + ' · ' + tutorialText('tracks', 'virtual', { particle: particleName(frame.assumption.f) })
+        : code + ' · ' + name
+      const track = frame.assumption ? code + ' · ' + particleName(frame.assumption.f) : code
+      const action = tutorialText('tracks', isCurrent ? 'active' : 'visit', { track })
+      heading.setAttribute('aria-label', name + ' · ' + action)
+      if (isCurrent) {
+        heading.setAttribute('aria-current', 'true')
+        currentHeading = heading
+      } else {
+        heading.removeAttribute('aria-current')
+      }
+
+      const tiles = tileNodes(frame, localSamples(proof, frame), active)
+      syncChildren(grid, tiles)
+      const open = active && tiles.length > 0
+      body.toggleAttribute('data-open', open)
+      body.inert = !open
+
+      const childScopes = frame.children.map(renderScope)
+      syncChildren(childrenBox, childScopes)
+      childrenBox.hidden = childScopes.length === 0
+      return scope
+    }
+
+    const rootScope = renderScope(proof.tracks[0])
+    syncChildren(strip, [rootScope])
+    if (!change || change.focused || arrival)
+      (arrival ?? currentHeading)?.scrollIntoView({ block: 'nearest' })
+    return arrival
   }
   return { picker, icon, animate, populate, drawTray, releaseTray: () => trayIds.clear() }
 }

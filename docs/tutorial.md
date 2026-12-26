@@ -27,18 +27,19 @@ Edit the sentence, keeping `## place-rho` in place. The words after `##` identif
 
 ### Particle notation in tutorials
 
-Use the shared particle notation instead of compound nicknames (`Zeinnium`, `Pion`, `Photon`, `Gamma`) in quests, hints and AI prompts. [notation.ts](../src/nucleus/tutorial/notation.ts) swaps the operator characters into consistent inline SVGs across platforms, and [base.css](../src/nucleus/styles/base.css) styles superscripts and gold shell underlines:
+Write particle formulas inside backticks using standard logic notation—the same syntax used in [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt). [notation.ts](../src/nucleus/tutorial/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines:
 
 | Structure | Write in Markdown | Renders as |
 | --- | --- | --- |
-| Bond (`&`) | `**Rho ⚭ Delta**` | Interlocking rings SVG (`U+26AD`) |
-| Superposition (`\|`) | `**Rho ○ Delta**` | Open ring SVG (`U+25CB`) |
-| Resonance (`>`) | `**Rho<sup>Delta</sup>**` | Satellite as superscript |
-| Equivalence / IFF (`<>`) | `**Rho ≡ Delta**` | Triple-bar SVG (`U+2261`) |
-| Inversion shells (`~`, `~~`) | `**<u>Rho</u>**`, `**<u><u>Rho</u></u>**` | Stacked gold underlines matching the 3D shells |
-| Grouping (only when a compound is a Resonance nucleus) | `**(Rho ⚭ Delta)<sup>Sigma</sup>**` | Ordinary parentheses |
+| Atom | `` `A` `` | **Rho** |
+| Bond (`&`) | `` `A & B` `` | **Rho** + interlocking rings SVG + **Delta** |
+| Superposition (`\|`) | `` `A \| B` `` | **Rho** + open ring SVG + **Delta** |
+| Resonance (`->`) | `` `A -> B` `` | **Rho<sup>Delta</sup>** |
+| Equivalence (`<->`) | `` `A <-> B` `` | **Rho** + triple-bar SVG + **Delta** |
+| Inversion shells (`~`, `~~`) | `` `~A` ``, `` `~~A` `` | **<u>Rho</u>**, **<u><u>Rho</u></u>** (stacked gold underlines) |
+| Compound nucleus | `` `(A & B) -> C` `` | **(Rho ⚭ Delta)<sup>Sigma</sup>** (parentheses added automatically) |
 
-Shell underlines span whatever they wrap (`<u>Rho</u> ⚭ Delta` vs `<u>Rho ⚭ Delta</u>`), so no extra grouping syntax is needed for shells or Resonance satellites (`Delta<sup>Rho ⚭ Delta</sup>`).
+In TypeScript UI code, call `renderParticle(formula)` from [notation.ts](../src/nucleus/tutorial/notation.ts) with either an infix formula (`'B -> (A & B)'`) or an internal postfix `Formula` key (`'BAB&>'`) to get the exact same `<span class="p-expr">` node.
 
 The six intro passages follow the camera shots in this order — `letter`, `signed`, `scan`, `offer`, `beam`, `planet`. The signature labels are separate. Keep the narrator's first paragraph under `signed` short so the signatures can speak for themselves.
 

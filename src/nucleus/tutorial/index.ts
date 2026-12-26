@@ -51,10 +51,10 @@ export function tutorialText(id: string, key: string, values: Record<string, str
 }
 
 // Only allow the typography used by the game, even in translated content.
-// <sup> renders Resonance satellites (Rho<sup>Delta</sup>); nested <u> renders
-// stacked gold inversion shells. Operator glyphs (⚭, ○, ≡) become inline SVGs.
+// Backtick formulas (`A & B`, `B -> (A & B)`, `~~A`) render via fitch-js in notation.ts.
+// <sup>, <u> and raw operator glyphs (⚭, ○, ≡) remain supported as well.
 const SANITIZE_OPTIONS = {
-  ALLOWED_TAGS: ['p', 'strong', 'em', 'sup', 'u'],
+  ALLOWED_TAGS: ['p', 'strong', 'em', 'sup', 'u', 'code'],
   ALLOWED_ATTR: [] as string[],
   RETURN_DOM_FRAGMENT: true as const,
 }

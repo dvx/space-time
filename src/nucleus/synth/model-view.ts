@@ -10,6 +10,10 @@ export interface PlacedModel extends Point {
   start: number
   before: ReturnType<ParticleModel['positions']>
 }
+export function particleFit(key: string) {
+  return key.length === 1 ? 0.365 : 0.389
+}
+
 export function createModelView(
   scene: T.Scene,
   fx: WorkbenchTextures,

@@ -16,12 +16,14 @@ function bearing(frame: Frame, az: number) {
 
 export function trackLabel(id: string) {
   const canvas = document.createElement('canvas')
-  canvas.width = 288
-  canvas.height = 88
   const ctx = canvas.getContext('2d')!
+  const font = '64px Share, monospace'
+  ctx.font = font
+  canvas.width = Math.max(240, Math.ceil(ctx.measureText(id).width + 48))
+  canvas.height = 88
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = '64px Share, monospace'
+  ctx.font = font
   ctx.shadowColor = '#000'
   ctx.shadowBlur = 10
   ctx.fillStyle = '#fff'
@@ -37,12 +39,13 @@ export function trackLabel(id: string) {
     frame: Frame,
     az: number,
     height: number,
+    dr: number,
     gap: number,
     color: string,
     highlighted: boolean,
     available: boolean,
   ) {
-    pos(bearing(frame, az), height, sprite.position)
+    pos(bearing(frame, az), height, sprite.position, 0.15, dr)
     const depth = -center.copy(sprite.position).applyMatrix4(camera.matrixWorldInverse).z
     const fade = 1 - T.MathUtils.smoothstep(depth, 2, 2.45)
     sprite.visible = fade > 0

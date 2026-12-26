@@ -51,6 +51,7 @@ interface ConstructionOptions {
   proof: Experiment
   palette: ReturnType<typeof makePalette>
   fx: WorkbenchTextures
+  purpose?: import('./synth-panel').EditorPurpose
   material?: import('../boom/boom').Material
   templates?: string[]
 }
@@ -60,6 +61,7 @@ export function construction({
   proof,
   palette,
   fx,
+  purpose,
   material,
   templates = [],
 }: ConstructionOptions) {
@@ -70,6 +72,14 @@ export function construction({
   let bedRadius = 0
   const training = level.workshop
   const firstPart = level.control === 'build-rho' ? level.goal : undefined
+  // In 0.09 and 0.14, show the full drawer so the player sees the range of
+  // possibilities, but lock selection to the guided particle.
+  const onlyPart =
+    level.control === 'empty-chamber' && material && !material.fork
+      ? 'B'
+      : level.control === 'same-shape' && purpose === 'shape'
+        ? 'AB&'
+        : undefined
   const initial = training ? level.seed || '' : ''
   let fieldRadius = 0
   const lesson = matter[level.control]
@@ -109,18 +119,23 @@ export function construction({
     return formula(f) ? '' : 'This particle is incomplete.'
   }
   function setSaved(models: string[], reveal?: string) {
-    if (firstPart || (level.control === 'orientation' && material)) {
-      drawer.set([{ kind: 'parts', label: '', parts: [firstPart || 'B'] }])
+    if (firstPart) {
+      drawer.set([{ kind: 'parts', label: '', parts: [firstPart] }])
       return
     }
     const sections: TraySection[] = []
-    const blocks = new Set(lesson?.shelf ?? level.atoms)
+    const activeParts = new Set<string>()
+    const extraAtoms = new Set(lesson?.shelf ?? level.atoms)
     const current = proof.current()
     const target = level.goal
     // Whole formulas keep their provenance. Their proper subformulas are
     // also available as loose parts, without becoming premises.
     function addParts(f: string) {
-      for (const part of constituents(f)) if (part !== f) blocks.add(part)
+      for (const part of constituents(f)) {
+        if (part === f) continue
+        activeParts.add(part)
+        extraAtoms.delete(part)
+      }
     }
     if (!training) {
       for (const frame of proof.frames) {
@@ -131,11 +146,15 @@ export function construction({
           samples.add(sample.f)
           if (sample.deps.length) virtual.add(sample.f)
           addParts(sample.f)
+          if (sample.f.length === 1) {
+            activeParts.add(sample.f)
+            extraAtoms.delete(sample.f)
+          }
         }
         if (samples.size)
           sections.push({
             kind: 'experiment',
-            label: experimentId(frame.id),
+            label: experimentId(frame),
             color: trackColor(frame),
             parts: [...samples],
             virtual,
@@ -143,8 +162,19 @@ export function construction({
       }
       models = models.filter((f) => !problem(f))
       for (const f of models) addParts(f)
-      if (level.control !== 'synth' && target) addParts(target)
+      if (level.control !== 'synth' && target) {
+        addParts(target)
+        if (target.length === 1) {
+          activeParts.add(target)
+          extraAtoms.delete(target)
+        }
+      }
     }
+    const blocks = new Set<string>([
+      ...[...activeParts].filter((p) => p.length === 1),
+      ...[...activeParts].filter((p) => p.length > 1),
+      ...extraAtoms,
+    ])
     if (allowInvert) blocks.add('~')
     sections.push({ kind: 'parts', label: '', parts: [...blocks] })
     if (models.length) sections.push({ kind: 'saved', label: 'Saved', parts: models })
@@ -452,7 +482,7 @@ export function construction({
       layout !== stripLayout ||
       (visible && now - lastStrip >= 1000 / 30)
     ) {
-      palette.drawTray(renderer, strip, visible ?? [], layout, now)
+      palette.drawTray(renderer, strip, visible ?? [], layout, now, onlyPart)
       stripItems = visible
       stripLayout = layout
       lastStrip = now
@@ -474,6 +504,7 @@ export function construction({
   }
   return {
     firstPart,
+    onlyPart,
     draw,
     render,
     bounds,

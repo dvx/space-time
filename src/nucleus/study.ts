@@ -109,7 +109,7 @@ input.install({ hud, chamberStage, lens, boomEvent, synth })
 
 // Committing and replaying experiments share the same proof engine.
 function drawProof(change?: Change) {
-  renderInventory(
+  const slot = renderInventory(
     {
       level: s.level,
       state: s.state,
@@ -135,7 +135,7 @@ function drawProof(change?: Change) {
   if (shifting && change) sound(kind === 'normal' || change.closed ? 'spin-down' : 'spin-up')
   document.body.dataset.mode = kind
   invalidate()
-  return shifting
+  return { shifting, slot }
 }
 
 function record(step: Step, origin?: Point) {
@@ -153,23 +153,30 @@ function record(step: Step, origin?: Point) {
     chamberStage.clearStage()
   }
   hud.dismiss()
-  const shifting = drawProof(change)
-  if (change.closed && change.node) {
-    persist()
-    if (!s.objectivesMet()) chamberStage.restoreStage()
-    hud.deliver(change, change.node)
-  } else if (s.objectivesMet()) finish(change)
-  else {
+  const { shifting, slot } = drawProof(change)
+  const complete = s.objectivesMet()
+  if (change.closed && !complete) chamberStage.restoreStage()
+  if (!change.closed && !complete) {
     if (!shifting && !change.opened) sound('extract')
     if (!shifting && change.opened?.assumption) sound('contact')
-    persist()
   }
+  if (change.node && (origin || change.closed)) {
+    persist()
+    hud.deliver(change, change.node, slot, origin)
+  } else if (complete) finish(change)
+  else persist()
   if (s.proof.tracks.length > 1 && !change.duplicate)
     chamberStage.face(chamberStage.trackAngle(s.proof.current()))
   controls()
-  if (!change.closed && !s.state.solved) {
-    hud.animateChange(change, origin)
-    hud.teach('move')
+  if (!change.closed && !complete) {
+    if (s.level.control === 'bring-home' && change.node?.f === 'C' && change.node.deps.length > 0)
+      hud.dialogue('virtual_sigma', () => hud.teach('move'))
+    else if (s.level.control === 'nested' && change.node?.f === 'C' && s.proof.current().depth >= 2)
+      hud.dialogue('nested_sigma', () => hud.teach('move'))
+    else if (change.opened?.depth === 1) hud.dialogue('track_opened', () => hud.teach('move'))
+    else if (change.opened && change.opened.depth >= 2)
+      hud.dialogue('nested_opened', () => hud.teach('move'))
+    else hud.teach('move')
   }
   return true
 }
@@ -233,9 +240,16 @@ function finish(change?: Change) {
     if (s.build?.firstPart) {
       $('completion').hidden = true
       hud.dialogue('rho_placed', showChoices)
-    } else if (s.level.control === 'delivery') hud.dialogue('delivery_complete', showChoices)
-    else if (change?.closed) hud.dialogue('track_return', showChoices)
-    else showChoices()
+    } else if (s.level.workshop) {
+      $('completion').hidden = true
+      hud.dialogue('draft_done', showChoices)
+    } else if (change?.closed) {
+      $('completion').hidden = true
+      hud.dialogue('track_return', showChoices)
+    } else if (s.state.steps.at(-1)?.[0] === 'theorem') {
+      $('completion').hidden = true
+      hud.dialogue('theorem_complete', showChoices)
+    } else showChoices()
   }
 
   // Capture the displayed target before the solved state retires its tile.
@@ -353,7 +367,11 @@ function enterLevel(i: number, restart: boolean) {
   if (restart && campaign.seen) {
     for (const key of Object.keys(campaign.seen))
       if (key.startsWith(s.level.id + '-')) delete campaign.seen[key]
-    if (s.level.control === 'same-shape') delete campaign.seen.tesseract
+    if (s.level.control === 'same-shape') {
+      delete campaign.seen.tesseract
+      delete campaign.seen.tesseractStar
+      delete campaign.seen.tesseractInjected
+    }
   }
   const firstDraft = s.level.control === 'build-rho'
   function beginAssignment() {
