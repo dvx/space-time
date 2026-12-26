@@ -388,6 +388,9 @@ export function createInput(s: Session) {
       }
       return
     }
+    const horizontal = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+    const step = horizontal && !e.altKey && !e.metaKey && !e.ctrlKey
+    const direction = e.key === 'ArrowLeft' ? -1 : 1
     if (s.build) {
       if (s.picking) {
         if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
@@ -396,15 +399,9 @@ export function createInput(s: Session) {
         }
         return
       }
-      if (
-        !s.inLesson() &&
-        !e.altKey &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
-      ) {
+      if (!s.inLesson() && step) {
         e.preventDefault()
-        if (!e.repeat) deps.synth.turnDrawer(e.key === 'ArrowLeft' ? -1 : 1)
+        if (!e.repeat) deps.synth.turnDrawer(direction)
         return
       }
       if (e.key === 'Escape') {
@@ -435,6 +432,11 @@ export function createInput(s: Session) {
     }
     if (s.drag || (e.target instanceof Element && e.target.closest('input'))) return
     if (s.look) {
+      if (s.reading && step) {
+        e.preventDefault()
+        if (!e.repeat) deps.boomEvent.stepPick(direction)
+        return
+      }
       if (['ArrowUp', '+', '='].includes(e.key)) deps.lens.depth(s.look.goal + 0.22)
       if (['ArrowDown', '-'].includes(e.key)) deps.lens.depth(s.look.goal - 0.22)
     } else {

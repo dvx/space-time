@@ -156,6 +156,7 @@ export function lawView(
     space?.dispose()
   }
   return {
+    count: available.length,
     toggle,
     gate,
     label,

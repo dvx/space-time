@@ -90,6 +90,49 @@
   background: #0518169c;
 }
 
+.pickArrow {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+  width: calc(80 * var(--ui));
+  height: calc(136 * var(--ui));
+  color: var(--action);
+  opacity: 0.16;
+  filter: drop-shadow(0 1px 3px #000);
+  transition: opacity 0.18s ease-out;
+}
+.pickArrow + .pickArrow {
+  left: auto;
+  right: 0;
+  scale: -1 1;
+}
+.pickArrow::before {
+  content: '';
+  display: block;
+  margin: auto;
+  width: calc(19 * var(--ui));
+  height: calc(19 * var(--ui));
+  border: solid currentColor;
+  border-width: 0 0 calc(2 * var(--ui)) calc(2 * var(--ui));
+  rotate: 45deg;
+}
+.pickArrow.near {
+  opacity: 0.46;
+}
+.pickArrow:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.pickArrow:focus-visible {
+  outline-offset: calc(-12 * var(--ui));
+}
+.movingBench .pickArrow {
+  visibility: hidden;
+}
+.pickArrow:active::before {
+  translate: calc(-3 * var(--ui)) 0;
+}
+
 #resultActions {
   display: grid;
   position: absolute;

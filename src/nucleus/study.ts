@@ -32,6 +32,7 @@ import { confirmDiscard } from './ui/discard'
 import { $, element } from './ui/dom'
 import { createHud } from './ui/hud'
 import { makePalette } from './ui/palette'
+import { createPickArrows } from './ui/pick-arrows'
 import { reticle } from './ui/reticle'
 
 let frame = 0
@@ -96,6 +97,7 @@ const hud = createHud(s, input.cancelDrag)
 const chamberStage = createChamberStage(s, hud)
 const lens = createLens(s, hud, chamberStage)
 const boomEvent = createBoomEvent(s, hud, chamberStage, lens)
+const showPickArrows = createPickArrows(boomEvent.stepPick)
 const synth = createSynthController(
   s,
   hud,
@@ -184,6 +186,7 @@ function record(step: Step, origin?: Point) {
 function controls() {
   if (!s.ready || !s.state) return
   const staged = s.actors.filter((o) => !o.temp)
+  showPickArrows(boomEvent.pickCount() > 1)
   renderControls({
     level: s.level,
     state: s.state,

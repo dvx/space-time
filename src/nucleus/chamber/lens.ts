@@ -233,7 +233,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     }
   }
 
-  function leave() {
+  function leave(reason: 'exit' | 'switch' = 'exit') {
     if (!s.look) return
     glowCloud(false)
     reticle.clear()
@@ -250,10 +250,11 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
         s.reading.selection = undefined
       }
     }
+    s.look = null
+    if (reason === 'switch') return
     s.extract.hidden = s.panel.hidden = aim.hidden = true
     hud.dismiss()
     hud.hideNotice()
-    s.look = null
     s.readyAfter = performance.now() + 115
     s.mouse.x = -1000
     s.canvas.style.cursor = 'grab'

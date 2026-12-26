@@ -33,6 +33,7 @@ const clips: Record<string, number> = {
 }
 interface Voice {
   detune?: AudioParam
+  fadeTo?(gain: number, seconds: number): void
   stop(): void
   adjust?(): void
 }
@@ -237,11 +238,18 @@ export function sound(
     player.connect(mix).connect(effects)
     voice = {
       detune: player.detune,
+      fadeTo(target, seconds) {
+        const t = audio.currentTime
+        const current = mix.gain.value
+        mix.gain.cancelScheduledValues(t)
+        mix.gain.setValueAtTime(current, t)
+        mix.gain.linearRampToValueAtTime(target, t + seconds)
+      },
       stop() {
         const t = audio.currentTime,
           dt = orbit ? 0.32 : loop ? loopFade : 0.035
         // A quick drop can happen midway through the attack.
-        const now = loop ? gain * Math.min(1, (t - start) / attack) : gain
+        const now = mix.gain.value
         mix.gain.cancelScheduledValues(t)
         mix.gain.setValueAtTime(now, t)
         mix.gain.linearRampToValueAtTime(0, t + dt)
@@ -258,6 +266,10 @@ export function sound(
     clip.preservesPitch = false
     clip.playbackRate = rate
     voice = {
+      fadeTo(target) {
+        gain = target
+        voice.adjust!()
+      },
       stop() {
         clip.pause()
         ended()

@@ -401,11 +401,7 @@ export function createSynthController(
     s.reading = event
     s.suspended = null
     s.wheel.hold()
-    const inspection = boomEvent.inspectOutcome(index, outcome, hasNewDraft)
-    if (inspection) {
-      inspection.z = original.z
-      inspection.goal = original.goal
-    }
+    boomEvent.inspectOutcome(index, original, outcome, hasNewDraft)
   }
 
   function finishBuilder() {

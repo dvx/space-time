@@ -10,6 +10,10 @@ import type { Textures } from './orbits'
 const stops = { offer: 0, beam: 0.24, planet: 1, flight: 1 }
 export type KeplerView = keyof typeof stops
 
+// Milliseconds from the start of kepler-approach.mp3. The English sign-off
+// cues the burn, with one beat to see the ship draw away before the fade.
+export const approachMs = { enter: 650, pass: 3900, burn: 12460, fade: 13850, end: 15250 }
+
 // One pullback across the three pages. Interpolate distance logarithmically
 // so the foreground rail doesn't rush past in the first few frames.
 const radius = 1.045
@@ -19,7 +23,7 @@ const close = new T.Vector3(905, 766, 2.18)
 const orbitAngle = T.MathUtils.degToRad(27)
 const station = new T.Vector3(460, -89, 4.36)
 const wide = new T.Vector3(454, -15, 2.4 * ringScale)
-const arrival = new T.Vector3(56, -30, 3.825 * ringScale)
+const arrival = new T.Vector3(265, -30, 2.03 * ringScale)
 
 // Bake the distant dust once. Larger clouds break up the band, smaller ones
 // give it wispy edges without evaluating noise every frame.
@@ -416,8 +420,15 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const beam = emission(track, fx, 0xff7722, 0.006).body
 
   const ship = new T.Group()
-  const destination = new T.Vector3(0.17, -0.18, 0.95)
+  // Aim at the near rail, a little left of Kepler in the closing shot.
+  const berth = T.MathUtils.degToRad(96)
+  const destination = new T.Vector3(Math.cos(berth), 0, Math.sin(berth))
+    .multiplyScalar(radius * ringScale)
   const departure = new T.Vector3()
+  const engines: T.Group[] = []
+  const stabilizers: T.Group[] = []
+  let correction = 0
+  const pulses: number[] = []
   const wakes: Array<(dt: number) => void> = []
   ship.scale.setScalar(0.055)
   ship.visible = false
@@ -491,8 +502,22 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     })
     ship.add(hull)
     for (const side of [-1, 1]) {
+      const vent = new T.Group()
+      vent.position.set(side * 2.76, -0.03, -1.6)
+      vent.rotation.z = (-side * Math.PI) / 2
+      ship.add(vent)
+      stabilizers.push(vent)
+      mist(vent, fx.aura, new T.Color(0xc5edff), 0.56, 0.86)
+      const puff = new T.Mesh(
+        new T.ConeGeometry(0.16, 0.95, 12, 1, true),
+        new T.MeshBasicMaterial({ ...glow, color: 0xbde4ff, opacity: 0.32 }),
+      )
+      puff.position.y = 0.475
+      vent.add(puff)
+
       const jet = emission(ship, fx, 0xff1008, 0.43)
       jet.body.position.set(side * 1.18, 0.27, -3.26)
+      engines.push(jet.body)
       wakes.push(afterimage(jet.body))
       for (const [width, length, opacity] of [
         [0.27, 12, 0.12],
@@ -535,7 +560,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     h: number,
     now: number,
     view: KeplerView,
-    flight: number,
+    flightMs: number,
   ) {
     const dt = last ? Math.min((now - last) / 1000, 0.2) : 0
     last = now
@@ -560,19 +585,17 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       framing.z = station.z * (wide.z / station.z) ** ((pull - stops.beam) / (stops.planet - stops.beam))
     }
     if (view === 'flight') {
-      const approach = T.MathUtils.smootherstep(flight, 0, 0.65)
+      const approach = T.MathUtils.smootherstep(flightMs, 0, approachMs.burn)
       const distance = framing.z * (arrival.z / framing.z) ** approach
       framing.lerp(arrival, approach)
       framing.z = distance
     }
-    // The Japanese greeting opens on the ring before the ship enters.
-    const flyby = T.MathUtils.clamp((flight - 0.24) / 0.76, 0, 1)
+    const pass = T.MathUtils.smoothstep(flightMs, approachMs.enter, approachMs.pass)
     // Drift across page stops without rolling the horizon. The close pass
     // nudges the framing toward the ship, then takes longer to settle.
-    const pass =
-      T.MathUtils.smoothstep(flyby, 0.12, 0.25) * (1 - T.MathUtils.smoothstep(flyby, 0.25, 0.59))
-    framing.x += 15 * noise.noise(elapsed * 0.16, 3.1, 0.7) - 22 * pass
-    framing.y += 10 * noise.noise(1.8, elapsed * 0.19, 5.3) + 9 * pass
+    const nudge = pass * (1 - T.MathUtils.smoothstep(flightMs, approachMs.pass, 7200))
+    framing.x += 15 * noise.noise(elapsed * 0.16, 3.1, 0.7) - 22 * nudge
+    framing.y += 10 * noise.noise(1.8, elapsed * 0.19, 5.3) + 9 * nudge
     camera.fov = T.MathUtils.lerp(openingFov, 28, reveal)
     camera.rotation.x = orbitAngle * (1 - orbit) - 0.135 * reveal
     camera.position.set(0, 0, framing.z).applyQuaternion(camera.quaternion)
@@ -625,16 +648,51 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     })
     const theta = now * 0.00037
     beam.position.set(Math.cos(theta) * (radius + tube), Math.sin(theta) * (radius + tube), 0)
-    ship.visible = flyby > 0
+    ship.visible = flightMs >= approachMs.enter
     if (ship.visible) {
       // Start just ahead of the camera even if the reader advances mid-zoom.
-      departure.set(-1.16, -0.5, -0.84).applyMatrix4(camera.matrixWorld)
-      // Let the engines build thrust through the handoff to English.
-      const thrust = T.MathUtils.smoothstep(flyby, 0.23, 0.49)
-      const progress = flyby * flyby * T.MathUtils.lerp(0.63, 0.73, thrust)
+      const time = flightMs / 1000
+      const phase = 1.67 * time + 0.42 * Math.sin(1.12 * time)
+      const coast =
+        pass * (1 - T.MathUtils.smoothstep(flightMs, approachMs.burn - 850, approachMs.burn))
+      const sway = Math.sin(phase) * coast
+      // Let the ship gain on the camera as it closes on the near rail.
+      const glide = T.MathUtils.clamp(
+        (flightMs - approachMs.pass) / (approachMs.burn - approachMs.pass),
+        0,
+        1,
+      )
+      departure
+        .set(-1.13 + 0.23 * pass + 0.19 * glide + 0.046 * sway, -0.5 + 0.21 * pass, -0.84)
+        .applyMatrix4(camera.matrixWorld)
+      const burn = Math.max(0, (flightMs - approachMs.burn) / (approachMs.end - approachMs.burn))
+      const progress = 0.055 * pass + 0.175 * (flightMs / approachMs.burn) + 0.72 * burn ** 2.6
+      for (const engine of engines) engine.scale.z = 0.7 + T.MathUtils.smoothstep(burn, 0, 0.19)
       ship.position.lerpVectors(departure, destination, progress)
       ship.lookAt(destination)
-      ship.rotateZ(0.2)
+      ship.rotateZ(0.2 + 0.055 * sway)
+      // Schedule once per reversal so frame rate cannot change the burst pattern.
+      const turn = Math.floor((phase + Math.PI / 2 + 0.42) / Math.PI)
+      if (turn !== correction) {
+        correction = turn
+        pulses.length = 0
+        const count = T.MathUtils.randInt(1, 3)
+        let start = flightMs + T.MathUtils.randInt(0, 65)
+        for (let i = 0; i < count; i++) {
+          pulses.push(start)
+          start += T.MathUtils.randInt(145, 225)
+        }
+      }
+      let puff = 0
+      for (const start of pulses) {
+        const age = flightMs - start
+        if (age >= 0 && age < 90) puff = 1 - T.MathUtils.smoothstep(age, 20, 90)
+      }
+      const side = turn % 2 === 1 ? 1 : -1
+      for (const vent of stabilizers) {
+        vent.visible = vent.position.x * side > 0 && puff * coast > 0
+        vent.scale.setScalar(puff * coast)
+      }
       for (const follow of wakes) follow(dt)
     }
     const shadows = renderer.shadowMap.enabled

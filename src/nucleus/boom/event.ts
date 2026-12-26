@@ -10,6 +10,7 @@ import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import { DETECTOR_MARGIN, FLIGHT_DURATION, type Flight, type Session } from '../session'
 import { scene as dialogueScene, speak } from '../ui/dialogue'
+import { confirmDiscard } from '../ui/discard'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
 import {
@@ -111,7 +112,12 @@ export function createBoomEvent(
     s.hooks.controls()
   }
 
-  function inspectOutcome(index: number, draft?: Outcome, hasNewDraft = false) {
+  function inspectOutcome(
+    index: number,
+    previous?: { z: number; goal: number },
+    draft?: Outcome,
+    hasNewDraft = false,
+  ) {
     if (!s.reading) return
     const law = s.reading.laws?.inspect(index)
     const item = law?.outcome ?? draft ?? s.reading.outcomes[index]
@@ -119,13 +125,39 @@ export function createBoomEvent(
     if (!ball) return
     s.reading.selection = { index, outcome: item, hasNewDraft: law?.hasNewDraft ?? hasNewDraft }
     const shape = previewShape(item)
-    return lens.begin(
+    const inspection = lens.begin(
       { ball, key: item.key, id: item.node ? tag(item.node) : '', node: item.node },
-      1,
+      previous?.goal ?? 1,
       'result',
       shape,
       law,
     )
+    if (inspection && previous) {
+      inspection.z = previous.z
+      if (inspection.approach) inspection.approach.from = previous.z
+    }
+    return inspection
+  }
+
+  function pickCount() {
+    const event = s.reading
+    if (!event?.selection || !s.look?.goal || s.busy() || s.build) return 0
+    return event.laws?.active ? event.laws.count : event.outcomes.length
+  }
+
+  function stepPick(direction: -1 | 1) {
+    const count = pickCount()
+    const selection = s.reading?.selection
+    const look = s.look
+    if (count < 2 || !selection || !look || s.slide || s.drag || s.dialog.open) return
+    const index = (selection.index + direction + count) % count
+    const switchPick = () => {
+      if (s.look !== look || s.reading?.selection !== selection) return
+      lens.leave('switch')
+      inspectOutcome(index, look)
+    }
+    if (selection.hasNewDraft) confirmDiscard('boom', switchPick)
+    else switchPick()
   }
 
   function resolvePick(hit: DetectorHit | null | undefined) {
@@ -334,6 +366,8 @@ export function createBoomEvent(
     toggleLaws,
     openEvent,
     inspectOutcome,
+    pickCount,
+    stepPick,
     resolvePick,
     selectedCloud,
     chamber,

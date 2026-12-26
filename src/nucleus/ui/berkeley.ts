@@ -1,5 +1,5 @@
 import { sound } from '@audio/playback'
-import { kepler, type KeplerView } from '@render/kepler'
+import { approachMs, kepler, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
@@ -8,7 +8,7 @@ import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
 const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
-const approachMs = 14_500
+const idleGain = { offer: 0.16, beam: 0.32, planet: 0.48 }
 
 export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
   const scene = element('dialog', null, 'berkeley')
@@ -85,11 +85,14 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     const shot = pages[page]
     scene.dataset.shot = shot
     view = shot === 'offer' || shot === 'beam' || shot === 'planet' ? shot : undefined
-    // Match the pitched-down idle in the approach mix while the reader pauses.
-    engine?.stop()
-    engine = view === 'planet' ? sound('carry-low', 0.32, 30560 / 48000, 0.55) : undefined
-    if (view) invalidate()
-    else scene.removeAttribute('data-orbit')
+    if (view) {
+      engine?.fadeTo?.(idleGain[view], 1.2)
+      invalidate()
+    } else {
+      engine?.stop()
+      engine = undefined
+      scene.removeAttribute('data-orbit')
+    }
     signatures.hidden = shot === 'letter'
     previous.hidden = page === 0
     if (previous.hidden && document.activeElement === previous) forward.focus()
@@ -146,9 +149,9 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
       engine?.stop()
       engine = sound('kepler-approach')
     }
-    const flight = takeoff == null ? 0 : MathUtils.clamp((now - takeoff) / approachMs, 0, 1)
+    const flightMs = takeoff == null ? 0 : Math.max(0, now - takeoff)
     // Uncover the canvas on the frame that draws the lab, including on Skip.
-    if (closing || flight >= 1) {
+    if (closing || flightMs >= approachMs.end) {
       engine?.stop()
       orbit.dispose()
       scene.close()
@@ -157,10 +160,14 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
       return
     }
     if (!view || !loaded) return 'page'
-    orbit.draw(renderer, w, h, now, view, flight)
+    // Start on the first visible space frame and keep the loop in phase across pages.
+    if (!engine && view !== 'flight') engine = sound('carry-low', idleGain[view], 30560 / 48000, 1.2)
+    orbit.draw(renderer, w, h, now, view, flightMs)
     scene.toggleAttribute('data-orbit', true)
-    if (flight > 0.92)
-      scene.style.backgroundColor = 'rgb(0 0 0 / ' + MathUtils.smoothstep(flight, 0.92, 1) + ')'
+    if (flightMs > approachMs.fade) {
+      const fade = MathUtils.smoothstep(flightMs, approachMs.fade, approachMs.end)
+      scene.style.backgroundColor = 'rgb(0 0 0 / ' + fade + ')'
+    }
     return 'space'
   }
 }
