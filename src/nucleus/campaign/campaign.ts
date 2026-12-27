@@ -1,4 +1,4 @@
-import { levels, mainCount } from './levels'
+import { levels, mainCount, type Level } from './levels'
 import type { Step } from '../scopes'
 import type { Formula } from '@logic/formula'
 
@@ -43,6 +43,14 @@ export const unlocks = new Set<string>()
 levels.forEach((level) => {
   if (level.unlock && campaign.best[level.id] != null) unlocks.add(level.unlock)
 })
+
+export function canViewLaws(level: Level) {
+  return (
+    level.virtuals &&
+    (level.control === 'singularity' ||
+      levels.some((lesson) => lesson.control === 'singularity' && campaign.best[lesson.id] != null))
+  )
+}
 
 export function completeLevel(index: number) {
   const { id, unlock } = levels[index]

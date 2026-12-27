@@ -5,10 +5,8 @@ import { wrap } from '@game/reactions'
 import { makeModel } from '@render/nucleus'
 import { chooseEffect } from '@render/phase'
 import { clamp } from '@ui/wheel'
-import { campaign, persist } from '../campaign/campaign'
 import type { Session, Reading } from '../session'
 import { storyText } from '../story'
-import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
 import { $ } from '../ui/dom'
 import type { Hud } from '../ui/hud'
@@ -309,6 +307,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
   function focusFrame(now: number) {
     const f = s.look
     if (!f) return
+    const wasFocused = f.z === 1
     const dt = clamp(now - f.at, f.z === 0 ? 12 : 1, 95)
     f.at = now
     f.dt = Math.min(dt, 48) / 1000
@@ -341,11 +340,9 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
       s.view === 'chamber' &&
       s.reading?.laws?.active &&
       !s.reading.selection?.outcome.step &&
-      !campaign.seen?.tesseractStar
+      !wasFocused
     ) {
-      ;(campaign.seen ??= {}).tesseractStar = true
-      persist()
-      speak(dialogueScene('common', 'tesseract_star')?.lines ?? [])
+      hud.dialogue('law_inspected')
     }
     s.dirty = true
   }

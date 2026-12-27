@@ -37,6 +37,7 @@ export interface Outcome {
 // Readings are drafts. Only Extract sends a replayable step to the proof.
 export function readings(row: EventRow, proof: Experiment): Outcome[] {
   if (row.mode === 'empty') {
+    if (!proof.cloud) return []
     const suggested = proof.empty().map(({ kind, f }): Outcome => ({
       key: f,
       parts: [f],

@@ -10,7 +10,7 @@
 | Other experiments, their titles, objectives, hints, walkthroughs and discoveries | [One file per experiment](../src/nucleus/story/en), starting with [0.03.md](../src/nucleus/story/en/0.03.md) |
 | The empty chamber, relay and first use of the returned Resonance | [0.09.md](../src/nucleus/story/en/0.09.md), [0.10.md](../src/nucleus/story/en/0.10.md), [0.11.md](../src/nucleus/story/en/0.11.md) |
 | Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/en/tracks.md) |
-| Speaker names, extraction and return button labels, shared prompts and Voss's first reaction to the Tesseract | [common.md](../src/nucleus/story/en/common.md) |
+| Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/en/common.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
 
 ### Carrying the tutorial forward
@@ -105,7 +105,9 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 | `wormhole_selected` | The player inspects the Resonance before choosing **Extract ↑ EXP-0**. |
 | `track_return` | Fuller comments on the first return in 0.09. In 0.12 the outer return finishes the nested proof. In 0.13 Gamma earns Echo symmetry. |
 | `virtual_sigma` | In 0.11 the player has produced Sigma on a branch and needs it at home. |
-| `common.tesseract` | The first time the player opens the Tesseract in this campaign. Use scientist lines here. |
+| `singularity_entered` | The player opens the black sphere in 0.14. Completing the lesson unlocks it on other empty runs. |
+| `law_inspected` | The first time the player zooms into a law in 0.14. |
+| `law_injected` | The first time the player fills the law in 0.14. |
 
 For contextual hints, the game picks passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/story/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
 

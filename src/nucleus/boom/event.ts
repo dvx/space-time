@@ -3,13 +3,12 @@ import { sound } from '@audio/playback'
 import { identity as tag, wrap } from '@game/reactions'
 import { isEndpoint, makeDetector, type DetectorHit } from '@render/detector'
 import { pos, shot, spacing } from '@render/orbits'
-import { campaign, persist } from '../campaign/campaign'
+import { canViewLaws, persist } from '../campaign/campaign'
 import { rememberReaction } from '../campaign/discoveries'
 import { ease, type Point } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import { DETECTOR_MARGIN, FLIGHT_DURATION, type Flight, type Session } from '../session'
-import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
@@ -65,12 +64,7 @@ export function createBoomEvent(
     if (s.drag || s.look || s.build || s.slide || s.busy() || !s.reading?.laws) return
     readTrack(null)
     s.last = performance.now()
-    s.reading.laws.toggle()
-    if (!campaign.seen?.tesseract) {
-      ;(campaign.seen ??= {}).tesseract = true
-      persist()
-      speak(dialogueScene('common', 'tesseract')?.lines ?? [])
-    }
+    if (s.reading.laws.toggle()) hud.dialogue('singularity_entered')
   }
 
   // BOOM keeps its orbit while the player inspects a result.
@@ -80,7 +74,7 @@ export function createBoomEvent(
     const outcomes = readings(row, s.proof)
     const orbit = new T.Quaternion()
     const laws =
-      row.mode === 'empty'
+      row.mode === 'empty' && canViewLaws(s.level)
         ? lawView(s.proof, s.lab, s.fx, orbit, () => {
             hud.dismiss()
             hud.hideNotice()

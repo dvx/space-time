@@ -56,7 +56,7 @@ The first column marks the first teaching opportunity. The player may see a late
 | 3.01 | White cloud on an empty run | Open with virtual Delta. The branch inherits Rho. Its new samples stay local. |
 | 3.01 | Central wormhole after running the Bond alone on EXP-1 | Return a Resonance one level. Record the cloud and the return as reactions. |
 | 3.03 | Echo symmetry in Discoveries | Earn the first star on completion. It is available on the next eligible empty run. |
-| 3.04 | First guided visit to the Singularity | The sphere appears on eligible empty runs once 3.03 is complete. Use the entire Bond in the star. The cloud remains available. |
+| 3.04 | First guided visit to the Singularity | Only the sphere appears on this empty run. Use the entire Bond in the star. Completing this lesson unlocks the sphere on other empty runs. |
 | 3.06 | First guided empty run on a branch | Teach nesting and the first return to EXP-1. The controls have allowed nesting since 3.01. [Scene cues](dialogue-draft.md#306) |
 
 ### From Annihilation to proof by cases
@@ -101,7 +101,7 @@ The campaign awards **ten stars**. Three also add a BOOM product. The star alway
 - **0.03–2.06.** Bond formation starts at 0.03. Teach Separation at 1.01 and Resonance drafting at 2.01. Add the inversion shell to the Synth in 2.06.
 - **3.01–4.01.** Enable the cloud, inherited samples, nesting and conditional returns together in 3.01. Enable Annihilation in 4.01. Backscatter is already available from the direct-derivation lessons.
 - **5.01–6.02.** Open the fork editor during 5.01. Enable free Synth drafting of the fork on completion. Supply the reversed Resonances at 6.01. Add the Twin to the Synth on completion. Teach solo extraction in 6.02.
-- Complete the named proof at home to earn both the star and its associated shortcut. Skipping dialogue keeps the award. The next eligible empty run shows the Singularity. The cloud stays available.
+- Complete the named proof at home to earn both the star and its associated shortcut. Skipping dialogue keeps the award. After the guided Singularity lesson, eligible empty runs show the sphere alongside the cloud.
 - Require each star for the application in its **Use next** column. Offer a link back to the proof if it is missing. A player can skip any bonus and continue. Supply the full starting inventory on direct entry to 3.B2. Repeat the self-collision hint in [6.04](dialogue-draft.md#guide604) even if 1.B1 was skipped.
 - Replays use the tools introduced up to that experiment. Hide its own reward and later rewards. In particular 1.03 still requires rearrangement, 3.05 still requires a virtual Rho, and 3.13 cannot use Exchange or Mutual exchange. Accept a fresh derivation in every application puzzle.
 - Extracting a star on a nested track publishes it on EXP-0. A shortcut using a virtual sample stays on that sample’s track and carries its dependencies. Every path must pass the same proof verifier. For example Cascade applies T4 to the two inputs by MP twice.

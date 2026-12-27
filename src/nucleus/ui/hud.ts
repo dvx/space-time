@@ -6,6 +6,7 @@ import { discoveries } from '../campaign/discoveries'
 import { renderGuide } from '../campaign/guide'
 import { explainExperiment, explainWorkshop, type LessonEvent } from '../campaign/teaching'
 import type { Point } from '../chamber/inspection'
+import { isNestedDelta } from '../campaign/experiment-lessons'
 import { trackColor } from '../chamber/tracks'
 import type { Change } from '../scopes'
 import { DETECTOR_MARGIN, type Session } from '../session'
@@ -95,9 +96,9 @@ export function createHud(s: Session, cancelDrag: () => void) {
     return true
   }
 
-  function dialogue(beat: Beat, onDone?: () => void) {
+  function dialogue(beat: Beat, onDone?: () => void, values?: Record<string, string>) {
     if (s.view !== 'chamber') return onDone?.()
-    const scene = dialogueScene(s.level.id, beat)
+    const scene = dialogueScene(s.level.id, beat, values)
     if (scene?.prompt) tip(beat, scene.prompt, true)
     if (!scene?.lines.length || s.state.dialogue?.includes(beat)) return onDone?.()
     ;(s.state.dialogue ??= []).push(beat)
@@ -182,7 +183,12 @@ export function createHud(s: Session, cancelDrag: () => void) {
       if (change.closed) sound('contact', 0.14, 1.2)
       if (s.objectivesMet()) s.hooks.finish(change)
       else if (change.closed) {
-        if (s.level.control === 'nested' && s.proof.current().depth >= 1 && node.f === 'BC>')
+        if (
+          s.level.control === 'nested' &&
+          isNestedDelta(change.closed, s.proof.tracks) &&
+          change.closed.parent === s.proof.current().id &&
+          node.f === 'BC>'
+        )
           dialogue('nested_return', () => teach('move'))
         else teach('move')
       }

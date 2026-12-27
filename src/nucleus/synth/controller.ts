@@ -12,7 +12,6 @@ import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import type { Drag, Session } from '../session'
 import { storyText } from '../story'
-import { scene as dialogueScene, speak } from '../ui/dialogue'
 import { confirmDiscard } from '../ui/discard'
 import { $, bindMagneticPull, element } from '../ui/dom'
 import type { Hud } from '../ui/hud'
@@ -253,12 +252,9 @@ export function createSynthController(
       s.view === 'chamber' &&
       s.look?.source === 'result' &&
       s.reading?.laws?.active &&
-      s.reading.selection?.outcome.step &&
-      !campaign.seen?.tesseractInjected
+      s.reading.selection?.outcome.step
     ) {
-      ;(campaign.seen ??= {}).tesseractInjected = true
-      persist()
-      speak(dialogueScene('common', 'tesseract_injected')?.lines ?? [])
+      hud.dialogue('law_injected')
     }
   }
 
@@ -335,7 +331,7 @@ export function createSynthController(
       if (s.state.solved) hud.dismiss()
       else hud.dialogue('synth_opened')
     } else if (s.build.purpose === 'shape') {
-      const hint = materialHint(s.level.id, { model: s.build.key() }, true)
+      const hint = materialHint(s.level, { model: s.build.key() }, true)
       if (hint) hud.tip('shape', hint, true)
       else hud.dismiss()
     } else if (s.suspended && s.build.material) {
@@ -344,7 +340,10 @@ export function createSynthController(
       const draft = key ? materialize(s.proof, event.row, s.build.material, key) : null
       s.suspended.outcome = draft ?? event.outcomes[index]
       const material = s.suspended.outcome.edit
-      const hint = material && (!key || draft) ? materialHint(s.level.id, material) : null
+      const hint =
+        material && !material.fork && s.proof.current().kind === 'normal' && (!key || draft)
+          ? materialHint(s.level, material)
+          : null
       if (hint) hud.tip('materialize', hint, true)
       else hud.dismiss()
     }

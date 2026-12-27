@@ -19,7 +19,7 @@ interface Objective {
     outcomes: Outcome[]
     running: boolean
     returning?: { outcome: Outcome }
-    laws: { active: boolean } | null
+    laws: { active: boolean; count: number } | null
   } | null
 }
 
@@ -121,7 +121,11 @@ export function renderControls(view: Controls) {
     !inChamber ||
     drag ||
     (!staged.length && !virtual)
-  run.title = virtual ? 'Run empty to open an experiment in the BOOM.' : 'Run experiment · Space'
+  run.title = virtual
+    ? level.cloud
+      ? 'Run empty to open an experiment in the BOOM.'
+      : 'Run empty to find the Singularity.'
+    : 'Run experiment · Space'
   if (run.disabled) label.style.removeProperty('translate')
   $('resultTitle').textContent = draftFirst
     ? storyText(level.id, 'lesson-complete')
@@ -131,7 +135,7 @@ export function renderControls(view: Controls) {
   $('advance').firstChild!.textContent = next === 'Experiments' ? next : 'Next'
   $('clear').hidden = !inChamber || state.solved || !staged.length
   $('clear').disabled = busy || drag
-  const empty = reading && !freeze && !reading.outcomes.length
+  const empty = reading && !freeze && !reading.outcomes.length && !reading.laws
   $('warning').hidden = !empty
   exit.classList.toggle('primary', !!empty)
   if (empty && reading) {
@@ -166,13 +170,17 @@ export function renderControls(view: Controls) {
         : look
           ? 'Inspect particle. Click outside the particle or zoom all the way out to return.'
           : reading?.laws?.active
-            ? 'Singularity. Drag to rotate. Click or scroll in on a flicker to inspect a law.'
+            ? reading.laws.count
+              ? 'Singularity. Drag to rotate. Click or scroll in on a flicker to inspect a law.'
+              : 'Singularity. No laws available here. Press Escape to return to the BOOM.'
             : reading?.row.annihilated
               ? 'Annihilation. Select the particle in the middle to inspect it.'
               : reading
-                ? empty
-                  ? 'Collision event with no new particles. Drag to rotate.'
-                  : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
+                ? reading.laws && !reading.outcomes.length
+                  ? 'BOOM. Click the black sphere to enter the Singularity.'
+                  : empty
+                    ? 'Collision event with no new particles. Drag to rotate.'
+                    : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
                 : 'Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom.',
   )
 }

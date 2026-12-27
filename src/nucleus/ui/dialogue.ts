@@ -39,14 +39,14 @@ export type Beat =
   | 'theorem_complete'
   | 'shape_opened'
   | 'virtual_sigma'
-  | 'tesseract'
-  | 'tesseract_star'
-  | 'tesseract_injected'
+  | 'singularity_entered'
+  | 'law_inspected'
+  | 'law_injected'
 type Line = [speaker: keyof typeof profiles, text: string]
 
 // Ink determines the order and speaker. Each line names a localized passage.
-export function scene(id: string, beat: Beat) {
-  const knot = id === 'common' ? id : 'lesson_' + id.replace('.', '_')
+export function scene(id: string, beat: Beat, values?: Record<string, string>) {
+  const knot = 'lesson_' + id.replace('.', '_')
   if (!story.KnotContainerWithName(knot)?.namedContent.has(beat)) return
   story.ChoosePathString(knot + '.' + beat)
   const lines: Line[] = []
@@ -55,7 +55,7 @@ export function scene(id: string, beat: Beat) {
     const key = story.Continue()?.trim()
     if (!key) continue
     const speaker = story.currentTags?.[0]
-    const text = storyText(id, key)
+    const text = storyText(id, key, values)
     if (speaker === 'AI') {
       if (prompt) throw new Error('Multiple AI prompts at ' + knot + '.' + beat)
       prompt = text

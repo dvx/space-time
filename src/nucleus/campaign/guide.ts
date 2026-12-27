@@ -1,7 +1,7 @@
 import { particleName } from '@game/particle-names'
 import type { Formula } from '@logic/formula'
 import type { Level } from './levels'
-import { unlocks } from './campaign'
+import { canViewLaws } from './campaign'
 import { examples } from './chapter'
 import { $, element } from '../ui/dom'
 import { storyMarkup, storyText } from '../story'
@@ -69,10 +69,10 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
   section('accelerator', storyText('guide', capacity === 1 ? 'accelerator-solo' : 'accelerator'))
   section('inspection')
   section('boom')
-  if (level.virtuals) {
+  if (level.cloud) {
     section('virtual-tracks')
     section('return')
-    if (unlocks.has('t1') && level.unlock !== 't1') section('singularity')
   }
+  if (canViewLaws(level)) section('singularity')
   if (!build) synthSections()
 }

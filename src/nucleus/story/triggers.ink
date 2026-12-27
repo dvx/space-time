@@ -227,17 +227,16 @@ synth-interface # Fuller
 every-plane # Fuller
 -> DONE
 
-=== common ===
-= tesseract
+= singularity_entered
 broke-it # Fuller
 first-tesseract # Voss
 star-law # Fuller
 -> DONE
 
-= tesseract_star
+= law_inspected
 star-tuned # Fuller
 -> DONE
 
-= tesseract_injected
+= law_injected
 shape-filled-law # Fuller
 -> DONE

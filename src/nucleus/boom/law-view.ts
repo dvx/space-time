@@ -27,7 +27,6 @@ export function lawView(
   change: () => void,
 ) {
   const available = proof.theorems()
-  if (!available.length) return null
   const gate = { tip: new T.Group(), end: new T.Vector3(), progress: 0 }
   emission(gate.tip, fx, 0xabdcff, 0.29)
   const stars = available.map(({ id }, product) => ({ id, product }))
@@ -50,6 +49,7 @@ export function lawView(
     unfolding = !unfolding
     sound(unfolding ? 'gate-in' : 'gate-out')
     sync()
+    return unfolding
   }
   function hit(x: number, y: number): DetectorHit | null {
     const id = space?.hit(x, y)

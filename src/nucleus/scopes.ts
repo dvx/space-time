@@ -48,6 +48,11 @@ type Branch = FrameInfo & { at: number; parent: number } & Condition
 type Root = FrameInfo & { kind: 'normal'; goal: Formula; assumption: null; at?: never }
 export type Frame = Root | Branch
 
+export function nextExperimentId(parent: Frame) {
+  const index = parent.children.length + 1
+  return parent.parent === null ? 'EXP-' + index : parent.code + '-' + index
+}
+
 export interface Change {
   opened?: Branch
   focused?: boolean
@@ -112,25 +117,21 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return { focused: true, node: null }
   }
 
-  // Every empty run opens the uncollapsed white cloud so the player chooses
-  // the virtual particle directly, without pre-tuned guesses.
   function empty(): Suggestion[] {
     return []
   }
 
   function canAssume(f: Formula) {
     // Reserve space for at least a single-particle satellite.
-    return !complete() && level.virtuals && isFormula(f) && lab.fits(f, true)
+    return !complete() && level.cloud && isFormula(f) && lab.fits(f, true)
   }
 
   function fork(mode: Condition, target: Formula, at: number): Change {
     const parent = current()
-    const index = parent.children.length + 1
-    const code = parent.parent === null ? 'EXP-' + index : parent.code + '-' + index
     const frame: Branch = {
       ...mode,
       id: tracks.length,
-      code,
+      code: nextExperimentId(parent),
       parent: parent.id,
       children: [],
       returns: [],
@@ -302,6 +303,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     current,
     children: () => current().children.filter((track) => !track.archived),
     complete,
+    cloud: level.cloud,
     empty,
     theorems: () => (complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
     theorem,

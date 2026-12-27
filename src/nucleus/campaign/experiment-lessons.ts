@@ -1,15 +1,23 @@
+import { nextExperimentId, type Frame } from '../scopes'
 import { experimentId } from '../chamber/tracks'
 import { storyText } from '../story'
 import type { Guidance, LessonEvent } from './teaching'
+import type { Level } from './levels'
 import type { Material } from '../boom/boom'
 
-export function materialHint(lessonId: string, { model }: Material, shape = false): string | null {
-  if (!shape && (lessonId === '0.09' || lessonId === '0.11'))
-    return storyText('0.09', !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
-  if (shape && lessonId === '0.14') {
-    if (!model) return storyText(lessonId, 'shape-empty')
-    if (model === 'AB&') return storyText(lessonId, 'shape-bond')
-    return storyText(lessonId, 'shape-mismatch')
+export function isNestedDelta(frame: Frame, tracks: Frame[]) {
+  if (frame.kind !== 'cd' || frame.depth !== 2 || frame.assumption.f !== 'B') return false
+  const outer = tracks[frame.parent]
+  return outer.kind === 'cd' && outer.assumption.f === 'A'
+}
+
+export function materialHint({ id, control }: Level, { model }: Material, shape = false): string | null {
+  if (!shape && (control === 'empty-chamber' || control === 'bring-home'))
+    return storyText(id, !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
+  if (shape && control === 'singularity') {
+    if (!model) return storyText(id, 'shape-empty')
+    if (model === 'AB&') return storyText(id, 'shape-bond')
+    return storyText(id, 'shape-mismatch')
   }
   return null
 }
@@ -53,14 +61,9 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
       if (frame.kind === 'cd' && result?.key === 'A' && outcomes.some((o) => o.key === level.goal))
         return say('boom-recirculation-selected')
       return
-    case 'same-shape':
+    case 'singularity':
       if (frame.kind !== 'normal' || row.mode !== 'empty') return
-      if (!reading.laws?.active) {
-        if (!result) return say('boom-find-singularity')
-        // Opening a second virtual experiment is also a valid solution.
-        if (result.key === 'AB&') return say('boom-bond-selected')
-        return
-      }
+      if (!reading.laws?.active) return say('boom-find-singularity')
       if (!result) return say('singularity-open')
       if (!result.step) return say('singularity-star-selected')
       if (result.key === level.goal) return say('singularity-bond-ready')
@@ -79,7 +82,7 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
     if (!result.key) return say('boom-cloud-selected')
     if (result.key === 'B') {
       dialogue('virtual_delta')
-      return say('boom-delta-selected')
+      return say('boom-delta-selected', { track: nextExperimentId(frame) })
     }
     return say('boom-wrong-draft')
   }
@@ -108,15 +111,12 @@ export function explainBranch(
   const rootCode = experimentId(proof.tracks[0])
   const say = (body: string) => tip('track-' + frame.id, body, true)
   const originalTrack = () =>
-    say(storyText('common', 'return-to-original-track', { track: rootCode }))
+    say(storyText(level.id, 'return-to-original-track', { track: rootCode }))
   const loaded = actors.map((a) => a.key)
 
-  if (level.control === 'same-shape') {
+  if (level.control === 'singularity') {
     if (frame.kind === 'normal' && !loaded.length)
       return say(storyText(level.id, 'track-empty'))
-    if (frame.kind === 'cd' && frame.parent === 0 && frame.assumption.f === 'AB&')
-      return say(storyText(level.id, 'track-virtual-bond'))
-    if (frame.kind !== 'normal') return originalTrack()
     return
   }
 
@@ -124,13 +124,16 @@ export function explainBranch(
     if (frame.kind === 'normal') {
       const first = frame.children.find((child) => !child.archived && child.assumption.f === 'A')
       if (first) return
-      if (!loaded.length) return say(storyText(level.id, 'track-empty'))
+      if (!loaded.length)
+        return say(storyText(level.id, 'track-empty', { outer: nextExperimentId(frame) }))
     }
     if (frame.kind === 'cd' && frame.parent === 0 && frame.assumption.f === 'A') {
+      const outer = experimentId(frame)
       const hasReturn = [...inventory.values()].some((p) => p.f === 'BC>')
-      if (hasReturn) return say(storyText(level.id, 'track-return-outer'))
+      if (hasReturn) return say(storyText(level.id, 'track-return-outer', { outer }))
       const inner = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
-      if (!inner && !loaded.length) return say(storyText(level.id, 'track-open-inner'))
+      if (!inner && !loaded.length)
+        return say(storyText(level.id, 'track-open-inner', { outer, inner: nextExperimentId(frame) }))
     }
     return
   }

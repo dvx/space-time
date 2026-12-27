@@ -20,6 +20,7 @@ export interface Level {
   workshop: boolean
   seed?: Formula
   virtuals: boolean
+  cloud: boolean
   annihilation: boolean
   /** Synth binary forms unlocked by this point in the campaign (subset of '&>|'). */
   forms: string
@@ -49,13 +50,18 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
     section = line.slice(1).trim()
     continue
   }
-  const [id, inputs, target, unlock, requires, control, initial] = line
+  const [id, inputs, target, unlock, requires, control, initial, overrides = ''] = line
     .split(';')
     .map((s) => s.trim())
   const givens = inputs ? inputs.split(',').map(parse) : []
   const goal = parse(target)
   const atoms = /[A-E]/.test(goal + givens.join('')) ? 'ABCDE' : 'PQRST'
   if (control) controls.add(control)
+  // Overrides apply to this experiment only. The next one inherits campaign controls.
+  const features = overrides.split(',').map((s) => s.trim())
+  const enabled = (name: string, inherited: boolean) =>
+    features.includes('+' + name) || (inherited && !features.includes('-' + name))
+  const virtuals = enabled('empty-chamber', controls.has('empty-chamber'))
   const forms =
     (controls.has('build-resonance') ? '>' : '') +
     (controls.has('combine') ? '&' : '') +
@@ -77,7 +83,8 @@ for (const line of introduction.split(/\r?\n/).map((s) => s.trim())) {
     control,
     workshop: control.startsWith('build-'),
     seed: initial ? parse(initial) : undefined,
-    virtuals: controls.has('empty-chamber'),
+    virtuals,
+    cloud: virtuals && enabled('cloud', true),
     annihilation: controls.has('annihilation'),
     forms,
     invert: controls.has('inversion') || controls.has('annihilation'),

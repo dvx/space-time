@@ -18,7 +18,8 @@ import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
 import { createChamberStage } from './chamber/stage'
-import { makeTracks, trackColor } from './chamber/tracks'
+import { isNestedDelta } from './campaign/experiment-lessons'
+import { experimentId, makeTracks, trackColor } from './chamber/tracks'
 import { makeVictory } from './chamber/victory'
 import { createInput } from './input'
 import { experiment, type Change, type Step } from './scopes'
@@ -173,12 +174,18 @@ function record(step: Step, origin?: Point) {
   if (!change.closed && !complete) {
     if (s.level.control === 'bring-home' && change.node?.f === 'C' && change.node.deps.length > 0)
       hud.dialogue('virtual_sigma', () => hud.teach('move'))
-    else if (s.level.control === 'nested' && change.node?.f === 'C' && s.proof.current().depth >= 2)
-      hud.dialogue('nested_sigma', () => hud.teach('move'))
-    else if (change.opened?.depth === 1) hud.dialogue('track_opened', () => hud.teach('move'))
-    else if (change.opened && change.opened.depth >= 2)
-      hud.dialogue('nested_opened', () => hud.teach('move'))
-    else hud.teach('move')
+    else if (
+      s.level.control === 'empty-chamber' &&
+      change.opened?.kind === 'cd' &&
+      change.opened.depth === 1 &&
+      change.opened.assumption.f === 'B'
+    ) {
+      hud.dialogue('track_opened', () => hud.teach('move'), { track: experimentId(change.opened) })
+    } else if (s.level.control === 'nested' && isNestedDelta(s.proof.current(), s.proof.tracks)) {
+      if (change.opened) hud.dialogue('nested_opened', () => hud.teach('move'))
+      else if (change.node?.f === 'C') hud.dialogue('nested_sigma', () => hud.teach('move'))
+      else hud.teach('move')
+    } else hud.teach('move')
   }
   return true
 }
@@ -246,7 +253,7 @@ function finish(change?: Change) {
       hud.dialogue('draft_done', showChoices)
     } else if (change?.closed) {
       $('completion').hidden = true
-      hud.dialogue('track_return', showChoices)
+      hud.dialogue('track_return', showChoices, { track: experimentId(change.closed) })
     } else if (s.state.steps.at(-1)?.[0] === 'theorem') {
       $('completion').hidden = true
       hud.dialogue('theorem_complete', showChoices)
@@ -367,11 +374,6 @@ function enterLevel(i: number, restart: boolean) {
   if (restart && campaign.seen) {
     for (const key of Object.keys(campaign.seen))
       if (key.startsWith(s.level.id + '-')) delete campaign.seen[key]
-    if (s.level.control === 'same-shape') {
-      delete campaign.seen.tesseract
-      delete campaign.seen.tesseractStar
-      delete campaign.seen.tesseractInjected
-    }
   }
   const firstDraft = s.level.control === 'build-rho'
   function beginAssignment() {

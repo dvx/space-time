@@ -72,12 +72,11 @@ export function construction({
   let bedRadius = 0
   const training = level.workshop
   const firstPart = level.control === 'build-rho' ? level.goal : undefined
-  // In 0.09 and 0.14, show the full drawer so the player sees the range of
-  // possibilities, but lock selection to the guided particle.
+  // Keep the full drawer visible while guiding the player to a specific particle.
   const onlyPart =
     level.control === 'empty-chamber' && material && !material.fork
       ? 'B'
-      : level.control === 'same-shape' && purpose === 'shape'
+      : level.control === 'singularity' && purpose === 'shape'
         ? 'AB&'
         : undefined
   const initial = training ? level.seed || '' : ''

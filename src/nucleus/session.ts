@@ -32,7 +32,7 @@ export type GameView = 'chamber' | 'synth' | 'experiments' | 'discoveries'
 
 export interface Reading {
   det: ReturnType<typeof makeDetector>
-  laws: ReturnType<typeof lawView>
+  laws: ReturnType<typeof lawView> | null
   row: EventRow
   outcomes: Outcome[]
   selection?: { index: number; outcome: Outcome; hasNewDraft: boolean }
