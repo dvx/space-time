@@ -31,6 +31,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   const scene = element('dialog', null, 'berkeley')
   scene.setAttribute('aria-label', storyText('intro', 'title'))
   scene.innerHTML = `
+    <div class="lens-smudges" aria-hidden="true"></div>
     <header>
       <button class="previous" aria-keyshortcuts="ArrowLeft">
         <svg><use href="#arrow"/></svg><span></span>
@@ -74,6 +75,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     <div class="subtitles" hidden aria-live="polite">
       <div class="transmission-body"><span class="speech"></span></div>
     </div>`
+  const smudges = scene.querySelector<HTMLElement>('.lens-smudges')!
   const subtitles = scene.querySelector<HTMLElement>('.subtitles')!
   const line = subtitles.querySelector<HTMLElement>('.speech')!
   let signal: ReturnType<typeof transmission> | undefined
@@ -206,8 +208,11 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     if (!view) return 'page'
     // Start on the first visible space frame and keep the loop in phase across pages.
     if (!engine && view !== 'flight') engine = sound('carry-low', idleGain[view], 30560 / 48000, 1.2)
-    orbit.draw(renderer, w, h, now, view, flightMs, audioMs)
-    if (view === 'flight') caption(audioMs)
+    const glare = orbit.draw(renderer, w, h, now, view, flightMs, audioMs)
+    if (view === 'flight') {
+      smudges.style.opacity = glare.toFixed(3)
+      caption(audioMs)
+    }
     scene.toggleAttribute('data-orbit', true)
     if (flightMs > approachMs.fade) {
       const fade = MathUtils.smoothstep(flightMs, approachMs.fade, approachMs.end)

@@ -7,7 +7,7 @@ import sweep from './shaders/flyby.glsl?raw'
 // The camera tracks the hull, so the foreground station moves much faster
 // across the lens than Kepler does. Reproject the current depth buffer to
 // find that motion without drawing the scene repeatedly for each exposure.
-export function flybyBlur() {
+export function flybyBlur(maxContacts: number) {
   const frame = new T.WebGLRenderTarget(1, 1, {
     colorSpace: T.SRGBColorSpace,
     depthTexture: new T.DepthTexture(1, 1),
@@ -15,7 +15,10 @@ export function flybyBlur() {
   })
   const size = new T.Vector2()
   const previous = new T.Matrix4()
+  const contacts = Array.from({ length: maxContacts }, () => new T.Vector3())
   const uniforms = {
+    contacts: { value: contacts },
+    contactCount: { value: 0 },
     tDiffuse: { value: frame.texture },
     depthMap: { value: frame.depthTexture },
     inverseProjection: { value: new T.Matrix4() },
@@ -27,7 +30,7 @@ export function flybyBlur() {
   }
   const material = new T.ShaderMaterial({
     uniforms,
-    defines: { TAPS: uniforms.weights.value.length },
+    defines: { TAPS: uniforms.weights.value.length, MAX_CONTACTS: maxContacts },
     depthWrite: false,
     depthTest: false,
     toneMapped: false,
@@ -35,6 +38,13 @@ export function flybyBlur() {
     fragmentShader: sweep,
   })
   const quad = new FullScreenQuad(material)
+  function clearContacts() {
+    uniforms.contactCount.value = 0
+  }
+  function arcContact(point: T.Vector3, power: number) {
+    if (Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return
+    contacts[uniforms.contactCount.value++].set(0.5 + point.x * 0.5, 0.5 + point.y * 0.5, power)
+  }
   let ready = false
   function draw(
     renderer: T.WebGLRenderer,
@@ -70,5 +80,5 @@ export function flybyBlur() {
     material.dispose()
     quad.dispose()
   }
-  return { draw, dispose }
+  return { draw, dispose, clearContacts, arcContact }
 }

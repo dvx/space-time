@@ -45,11 +45,7 @@ levels.forEach((level) => {
 })
 
 export function canViewLaws(level: Level) {
-  return (
-    level.virtuals &&
-    (level.control === 'singularity' ||
-      levels.some((lesson) => lesson.control === 'singularity' && campaign.best[lesson.id] != null))
-  )
+  return level.virtuals && (!!level.unlock || unlocks.size > 0)
 }
 
 export function completeLevel(index: number) {
@@ -67,8 +63,8 @@ export function gate(i: number) {
     if (pending >= 0) return pending
   }
   const requirement = levels[i].requires
-  return requirement && !unlocks.has(requirement)
-    ? levels.findIndex((l) => l.unlock === requirement)
+  return requirement && campaign.best[requirement] == null
+    ? levels.findIndex((l) => l.id === requirement)
     : null
 }
 

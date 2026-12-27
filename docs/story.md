@@ -13,9 +13,9 @@
 | Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/en/common.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
 
-### Carrying the tutorial forward
+### Campaign numbering
 
-Keep 0.01–0.03 close to the current script. Split [the empty chamber](../src/nucleus/story/en/0.09.md) at the first Bond. The offer-letter exchange, white cloud, virtual Delta and sidebar play in planned **0.04**. Resume at `run-bond` in planned **3.01** for the first wormhole return. Use the [campaign scenes](campaign.md) to bridge the gap. Keep each scientist’s lines attached to the visible event that prompts them.
+Use live IDs for script edits. In the [proposed order](campaign.md#live-to-planned-ids), the first empty run uses the relay from live 0.10 at planned 2.01. The complete virtual Delta run from live 0.09 moves to 2.02. Its application from live 0.11 follows at 2.03. The dialogue notebook uses earlier IDs.
 
 ## Change one instruction
 

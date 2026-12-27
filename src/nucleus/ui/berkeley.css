@@ -291,6 +291,22 @@ body:has(.berkeley[open]) #stage > :not(#chamber) {
 .berkeley[data-orbit] aside {
   opacity: 0;
 }
+.berkeley[data-orbit][data-shot='flight']::before {
+  background: radial-gradient(ellipse at center, transparent 46%, #02060b24 76%, #02060b61);
+  opacity: 1;
+  transition: opacity 900ms;
+}
+.berkeley .lens-smudges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 9% 14% at 21% 34%, #dbeaff22, transparent),
+    radial-gradient(ellipse 4% 6% at 26% 29%, #e3f5ff16, transparent),
+    radial-gradient(ellipse 13% 9% at 68% 62%, #bddfff1c, transparent),
+    radial-gradient(ellipse 6% 11% at 79% 39%, #deefff20, transparent);
+}
 .berkeley[data-orbit] :is(section, header button) {
   text-shadow: 0 1px 6px #000;
 }

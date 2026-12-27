@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { flybyBlur } from './flyby-blur'
+import shieldFragment from './shaders/impact-shield.frag.glsl?raw'
+import wakeVertex from './shaders/drive-wake.vert.glsl?raw'
+import wakeFragment from './shaders/drive-wake.frag.glsl?raw'
 import { Stars } from '@pmndrs/vanilla'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -191,7 +194,36 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
   return cage
 }
 
+// Lensflare draws square quads. Bake the thin horizontal bands into the map
+// so the engine streaks share the core's visibility through the hull.
+function anamorphicFlare() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(256, 256)
+  ctx.globalCompositeOperation = 'lighter'
+  function band(y: number, width: number, height: number, color: string) {
+    ctx.save()
+    ctx.translate(0, y)
+    ctx.scale(width, height)
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    light.addColorStop(0, color)
+    light.addColorStop(1, 'transparent')
+    ctx.fillStyle = light
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
+  band(0, 190, 38, '#215aff50')
+  band(0, 244, 8, '#337bff66')
+  band(0, 256, 1.6, '#65caffff')
+  band(0, 88, 2, '#edffff')
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  return map
+}
+
 export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () => void) {
+  const bands = anamorphicFlare()
   const scene = new T.Scene()
   const openingFov = 35
   const wideNear = 0.04
@@ -213,19 +245,17 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   )
   band.rotation.z = -0.38
   scene.add(band)
-  // Offset the shader's pulse across layers so the sky doesn't blink in unison.
-  const stars = [1, 1.45, 2.5, 4.5].map((factor, i) => {
-    const field = new Stars({
-      radius: 44,
-      depth: 10,
-      count: [19000, 8500, 1600, 180][i],
-      factor,
-      fade: true,
-      saturation: 0.12,
-    })
-    scene.add(field)
-    return field
-  })
+  // Keep the sky steady through the flyby. The default star shader pulses if animated.
+  const stars = new T.Group()
+  scene.add(stars)
+  for (const [factor, count] of [
+    [1, 5800],
+    [1.45, 2900],
+    [2.5, 720],
+    [4.5, 110],
+  ]) {
+    stars.add(new Stars({ radius: 44, depth: 10, count, factor, fade: true, saturation: 0.12 }))
+  }
   const sky = new T.HemisphereLight(0xa6c5ff, 0x354f65, 0.21)
   scene.add(sky)
   const sun = new T.DirectionalLight(0xdcfaff, 4.1)
@@ -242,8 +272,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const dawn = horizon.multiplyScalar(0.76).setZ(-1).applyQuaternion(tilt)
   const flare = emission(scene, fx, 0xffac5d, 0.48).body
   const projectedSun = new T.Vector3()
-  const streak = mist(flare, fx.aura, 0xffe4b7, 3, 1)
-  streak.scale.y = 0.032
+  mist(flare, bands, 0xffffff, 6, 1)
+  mist(flare, fx.aura, 0xffe4b7, 4, 1).scale.y = 0.038
   const glare = flare.children.map((sprite) => {
     sprite.renderOrder = 2
     const material = (sprite as T.Sprite).material
@@ -299,6 +329,12 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const air = new T.Mesh(globe, rim)
   air.scale.setScalar(1.011)
   air.renderOrder = 1
+  // At the chase camera's near plane, the distant shells can round to the
+  // same depth as the terrain. Bias both overlays forward by two depth units.
+  for (const layer of [clouds.material, rim]) {
+    layer.polygonOffset = true
+    layer.polygonOffsetUnits = -2
+  }
   // Kepler spins about its own axis, inclined to the collider's orbit.
   const planet = new T.Group()
   planet.rotation.z = -0.24
@@ -379,7 +415,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     emissive: 0x98451d,
     roughness: 0.74,
   })
-  const conduit = rail(radius + tube, 0.0009, copper.clone())
+  const conduitRadius = 0.0009
+  const conduit = rail(radius + tube, conduitRadius, copper.clone())
   conduit.receiveShadow = true
   const pipeRadius = 0.00065
   for (const sign of [-1, 1]) {
@@ -631,6 +668,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     wash.target.position.set(0, -side * 0.006, 0.0015)
     lamp.add(wash, wash.target)
     mist(lamp, fx.aura, 0x98cdff, 0.0026, 0.5).position.z = -0.00029
+    mist(lamp, bands, 0xffffff, 0.014, 0.85).position.z = -0.00029
   }
 
   // Carry the hull lettering across the raised collars in station coordinates.
@@ -814,6 +852,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     shader.vertexShader = `
       uniform mat4 mirrorProjection;
       varying vec3 glassClip;
+      varying vec2 panelUv;
     ` + shader.vertexShader
       // Narrower banks toward the planet take fewer cells. Snap to complete
       // cells on the 8 × 8 sheet so the frame never slices through a cell.
@@ -822,6 +861,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         vec2 span = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
         vec2 cellCount = floor(span * 1000.0 + 0.5);
         vMapUv = vNormalMapUv = vRoughnessMapUv = uv * cellCount / 8.0;
+        panelUv = uv;
       `)
       .replace('#include <project_vertex>', `$&
         glassClip = (mirrorProjection * modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyw;
@@ -832,6 +872,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       uniform mat4 mirrorInverse;
       uniform float mirrorGain;
       varying vec3 glassClip;
+      varying vec2 panelUv;
     ` + shader.fragmentShader.replace('#include <lights_fragment_end>', `
       $&
       // Paired collector strips on the cell glass. Fade them before they
@@ -866,6 +907,12 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
           uv = (floor(uv * resolution) + 0.5) / resolution;
         }
         vec4 reflection = texture2D(mirrorImage, uv);
+        // Additive exhaust over clear depth scatters at the glass edges.
+        // Keep the hull and the reflected horizon crisp.
+        if (depth == 1.0) {
+          vec2 margin = min(panelUv, 1.0 - panelUv);
+          reflection *= smoothstep(0.0, 0.22, margin.x) * smoothstep(0.0, 0.055, margin.y);
+        }
         // Schlick Fresnel for cover glass, muted to keep the dark cells legible.
         float incidence = clamp(dot(nonPerturbedNormal, eye), 0.0, 1.0);
         float fresnel = 0.04 + 0.96 * pow(1.0 - incidence, 5.0);
@@ -944,7 +991,14 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   const glass = new T.Color()
   const guideCount = bayRows.reduce((sum, rows) => sum + Math.ceil((rows + extraRows) / 4), 0) * stride * 2
-  const guides = sparks(track, guideCount, 0.026)
+  const guides = new T.InstancedMesh(
+    new T.SphereGeometry(0.000074, 10, 6),
+    new T.MeshBasicMaterial({ toneMapped: false }),
+    guideCount,
+  )
+  track.add(guides)
+  const guideColor = new T.Color()
+  const guideMatrix = new T.Matrix4()
   const corner = new T.Vector3()
   const inset = 0.0001
   const guideRows: number[] = []
@@ -964,9 +1018,9 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       unit.updateMatrix()
       if (row % 4 === 0) {
         for (const side of [-1, 1]) {
-          corner.set(unit.scale.x / 2 - inset, side * (width / 2 - inset), -panelDepth / 2 - 0.00006)
+          corner.set(unit.scale.x / 2 - inset, side * (width / 2 - inset), -panelDepth / 2 - 0.00024)
             .applyQuaternion(unit.quaternion).add(unit.position)
-          guides.positions.setXYZ(guideRows.length, corner.x, corner.y, corner.z)
+          guides.setMatrixAt(guideRows.length, guideMatrix.makeTranslation(corner))
           guideRows.push(row / 4)
         }
       }
@@ -1080,12 +1134,13 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   })
 
   // Unroll the quarter turn between the crown pipe and the service line.
-  // Wrap the strike back onto the hull so both ends land inside the copper.
+  // Wrap each strike onto the pipe surfaces where the hot contacts sit.
   const quarter = tube * Math.PI / 2
   const randomFloat = T.MathUtils.randFloat
   // Give each nearby bay its own noise field and clock. Reuse the buffers
   // as the camera passes from one station to the next.
-  const arcs = Array.from({ length: 9 }, () => {
+  const sparkCore = new T.SphereGeometry(0.000065, 12, 8)
+  function bayArc() {
     const geometry = new LightningStrike({
       sourceOffset: new T.Vector3(0.0036, 0, 0),
       destOffset: new T.Vector3(0.017, quarter, 0),
@@ -1107,8 +1162,17 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     mesh.visible = false
     mesh.frustumCulled = false
     track.add(mesh)
-    return { mesh, start: randomFloat(0, 0.7), duration: 0, echo: 0, lift: 0, energy: 0 }
-  })
+    const crown = new T.Mesh(sparkCore, new T.MeshBasicMaterial({ ...glow, toneMapped: false }))
+    const service = new T.Mesh(sparkCore, new T.MeshBasicMaterial({ ...glow, toneMapped: false }))
+    mesh.add(crown, service)
+    return { mesh, crown, service, start: randomFloat(0, 0.7), duration: 0, echo: 0, lift: 0, energy: 0 }
+  }
+  const arcs = Array.from({ length: 9 }, bayArc)
+  // Land on the paired orange braces to the right of the flyover collar.
+  const crossing = bayArc()
+  crossing.mesh.rotation.z = bankAngle - sector / 2
+  crossing.mesh.geometry.rayParameters.sourceOffset.x = -0.00054
+  crossing.mesh.geometry.rayParameters.destOffset.x = -0.00297
   const spill = new T.PointLight(0xff5b0a, 0, 0.23)
   track.add(spill)
   const heat = new T.Color(0xff882a).multiply(new T.Color().setRGB(2, 1.35, 1))
@@ -1149,23 +1213,37 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       }
       const power = gain * arc.energy * flash
       if (!power) continue
-      mesh.visible = true
-      mesh.material.color.copy(heat).multiplyScalar(power)
-      strike.update(time)
-      const vertices = strike.attributes.position
-      for (let i = 0; i < strike.currentVertex; i++) {
-        const u = vertices.getY(i) / quarter
-        const angle = u * Math.PI / 2
-        const lift = Math.sin(Math.PI * u) * (arc.lift + vertices.getZ(i))
-        const r = tube + 0.00042 + Math.max(0, lift)
-        vertices.setXYZ(i, radius + r * Math.cos(angle), vertices.getX(i), -r * Math.sin(angle))
-      }
-      // Share one light among the strikes so the brightest nearby flash lights the hull.
-      const intensity = power * 0.022 / (1 + Math.abs(step))
-      if (intensity > spill.intensity) {
-        spill.position.set(radius + 0.005, (sourceOffset.x + destOffset.x) / 2, -0.005).applyQuaternion(mesh.quaternion)
-        spill.intensity = intensity
-      }
+      lightArc(arc, time, arc.lift, power, step)
+    }
+  }
+  const arcEnd = new T.Vector3()
+  function lightArc({ mesh, crown, service }: typeof crossing, time: number, height: number, power: number, step: number) {
+    const strike = mesh.geometry
+    const { sourceOffset, destOffset } = strike.rayParameters
+    mesh.visible = true
+    mesh.material.color.copy(heat).multiplyScalar(power)
+    strike.update(time)
+    const vertices = strike.attributes.position
+    for (let i = 0; i < strike.currentVertex; i++) {
+      const u = vertices.getY(i) / quarter
+      const angle = u * Math.PI / 2
+      const lift = Math.sin(Math.PI * u) * (height + vertices.getZ(i))
+      const r = tube + T.MathUtils.lerp(conduitRadius, pipeRadius, u) + Math.max(0, lift)
+      vertices.setXYZ(i, radius + r * Math.cos(angle), vertices.getX(i), -r * Math.sin(angle))
+    }
+    crown.position.set(radius + tube + conduitRadius, sourceOffset.x, 0)
+    service.position.set(radius, destOffset.x, -tube - pipeRadius)
+    for (const tip of [crown, service]) {
+      const pulse = 1 + 0.7 * noise.noise(time * 32, step + 4.7, tip === crown ? 0 : 3.5)
+      const energy = power * pulse
+      tip.material.color.setRGB(2.2, 1.55, 0.95).multiplyScalar(energy)
+      motion.arcContact(tip.getWorldPosition(arcEnd).project(camera), energy)
+    }
+    // Share one light among the strikes so the brightest nearby flash lights the hull.
+    const intensity = power * 0.022 / (1 + Math.abs(step))
+    if (intensity > spill.intensity) {
+      spill.position.set(radius + 0.005, (sourceOffset.x + destOffset.x) / 2, -0.005).applyQuaternion(mesh.quaternion)
+      spill.intensity = intensity
     }
   }
 
@@ -1402,7 +1480,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     side: number
     strength: number
     width: number
-    lift: number
   }[] = []
   const ignitionMs = welcomeMs + approachMs.burn
   let side = Math.random() < 0.5 ? -1 : 1
@@ -1415,14 +1492,13 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       side,
       strength: T.MathUtils.randFloat(skim ? 0.72 : 0.45, 1),
       width: T.MathUtils.randFloat(165, 235),
-      lift: T.MathUtils.randFloat(-0.028, 0.028),
     })
     side = -side
     start += brake + (skim ? T.MathUtils.randFloat(650, 1100) : T.MathUtils.randFloat(1000, 2450))
   }
 
   function stabilize(audioMs: number, flightMs: number) {
-    // Let the hull wander within the chase frame as the wings level out.
+    // Drift and roll only. Pitch or yaw in a bank would steer the nose off course.
     const skim = T.MathUtils.smootherstep(flightMs, 7800, 9600)
       * (1 - T.MathUtils.smootherstep(audioMs, ignitionMs - 1200, ignitionMs))
     if (skim > 0) {
@@ -1432,13 +1508,12 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       ship.translateX(shipScale * skim * (0.48 * sway + 0.055 * jitter))
       ship.translateY(shipScale * skim * 0.18 * noise.noise(1.3, 4.2, t * 1.7))
       ship.rotateZ(skim * (0.105 * sway + 0.019 * jitter))
-      ship.rotateX(skim * 0.012 * noise.noise(t * 3.2, 1.7, 2.2))
     }
     // Keep the three larger course corrections tied to the banks and final trim.
     let port = 1 - T.MathUtils.smoothstep(Math.abs(flightMs - 8640), 0, 270)
     let starboard = 1 - T.MathUtils.smoothstep(Math.abs(flightMs - 6380), 0, 270)
     starboard += 0.55 * (1 - T.MathUtils.smoothstep(Math.abs(flightMs - 11050), 0, 210))
-    for (const { start, brake, side, strength, width, lift } of trims) {
+    for (const { start, brake, side, strength, width } of trims) {
       const age = audioMs - start
       if (age < -width || age > brake + 920) continue
       // A short push moves the hull off the chase line. The opposite jet
@@ -1453,8 +1528,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         - T.MathUtils.smootherstep(age, brake, brake + 920)
       )
       ship.translateX(-side * drift * shipScale * 0.44)
-      ship.rotateY(side * drift * 0.047)
-      ship.rotateX(lift * drift)
       ship.rotateZ(-side * drift * 0.092)
     }
     for (const vent of stabilizers) {
@@ -1467,7 +1540,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const engineFlares = new T.Scene()
   engineFlares.matrixAutoUpdate = false
   const strobes: T.Mesh<T.SphereGeometry, T.MeshBasicMaterial>[] = []
-  const wakes: Array<(time: number, burn: number, height: number) => void> = []
+  const wakes: ReturnType<typeof exhaust>[] = []
   ship.scale.setScalar(shipScale)
   ship.visible = false
   scene.add(ship, camera)
@@ -1485,35 +1558,55 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     return { cloud, geometry, positions, colors }
   }
 
-  // Only the struck part of the bow shield lights up. The ripple expands
-  // over the curved surface while the fragments fan out toward the stern.
-  // Stretch the ripple and all particle paths together in ship space.
+  // Fit the field around the wings, fins and long nose. The ripple and
+  // the fragments share this space, so they meet even during a bank.
   const shield = new T.Group()
-  shield.scale.z = 1.22
+  shield.position.set(0, 0.34, 1.25)
+  shield.scale.set(1, 0.72, 1.7)
   ship.add(shield)
-  const shieldRadius = 4.6
-  const cap = new T.SphereGeometry(shieldRadius, 32, 24, 0, 2 * Math.PI, 0, 0.65)
-  const tint = new T.Float32BufferAttribute(new Float32Array(4 * cap.attributes.position.count), 4)
-  cap.setAttribute('color', tint)
-  const patch = new T.Mesh(lampCap, new T.MeshBasicMaterial({
-    ...glow, vertexColors: true, side: T.DoubleSide,
-  }))
-  shield.add(patch)
-  const up = new T.Vector3(0, 1, 0)
+  const shieldRadius = 4.55
+  const hitNormal = new T.Vector3()
+  const field = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    uniforms: {
+      hit: { value: hitNormal },
+      age: { value: 0 },
+      energy: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 surface;
+      varying vec3 eye;
+      varying vec3 facing;
+      void main() {
+        surface = normal;
+        facing = normalMatrix * normal;
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        eye = -view.xyz;
+        gl_Position = projectionMatrix * view;
+      }
+    `,
+    fragmentShader: shieldFragment,
+  })
+  const shieldRim = new T.Mesh(new T.SphereGeometry(shieldRadius, 64, 40), field)
+  shield.add(shieldRim)
   const flash = mist(shield, fx.aura, 0x70deff, 1, 1)
   const samples = 40
   const debris = sparks(shield, 4 * samples, 0.7 * shipScale)
   let impactTime = 4.65
+  let flashStart: number | undefined
   let azimuth = 2.1
   let contact = 0.74
   let strength = 0.38
   let count = 1
-  function deflect(time: number, burn: number) {
+  function deflect(time: number, burn: number, audioMs: number) {
     const clock = time + 1.2 * burn ** 2
     // Compress the approach, impact and sweep together while keeping hits sparse.
     const sweepRate = 4.5
     if (clock > impactTime + 1.42 / sweepRate) {
       impactTime += T.MathUtils.randFloat(3.15, 4.75)
+      flashStart = undefined
       azimuth = T.MathUtils.randFloat(1.25, 3.5)
       contact = T.MathUtils.randFloat(0.58, 0.91)
       strength = T.MathUtils.randFloat(0.18, 0.46)
@@ -1521,30 +1614,22 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     }
     const age = (clock - impactTime) * sweepRate
     if (age < -0.48 || age > 1.42) {
-      flash.visible = patch.visible = false
+      shieldRim.visible = flash.visible = false
       debris.geometry.setDrawRange(0, 0)
       return
     }
-    flash.position.set(Math.cos(azimuth) * Math.sin(contact), Math.sin(azimuth) * Math.sin(contact), Math.cos(contact))
-    patch.quaternion.setFromUnitVectors(up, flash.position)
-    flash.position.multiplyScalar(shieldRadius)
-    flash.visible = age >= 0 && age < 0.17
-    flash.scale.setScalar(0.34 + 2.6 * Math.max(0, age))
-    flash.material.opacity = strength * (1 - T.MathUtils.smoothstep(age, 0, 0.17))
-    patch.visible = age >= 0 && age < 0.46
-    if (patch.visible) {
-      const fade = 0.34 * strength * (1 - T.MathUtils.smoothstep(age, 0.04, 0.46))
-      const { widthSegments, heightSegments, thetaLength } = cap.parameters
-      for (let row = 0; row <= heightSegments; row++) {
-        const angle = thetaLength * row / heightSegments
-        const rim = Math.exp(-(((angle - 1.35 * age) / 0.05) ** 2))
-        const alpha = fade * (0.54 * rim + 0.28 * (1 - row / heightSegments))
-        for (let j = 0; j <= widthSegments; j++) {
-          tint.setXYZW(row * (widthSegments + 1) + j, 0.15, 0.64, 1, alpha)
-        }
-      }
-      tint.needsUpdate = true
-    }
+    hitNormal.set(Math.cos(azimuth) * Math.sin(contact), Math.sin(azimuth) * Math.sin(contact), Math.cos(contact))
+    flash.position.copy(hitNormal).multiplyScalar(shieldRadius)
+    // The slow pass stretches the debris motion. Keep the shield flash on
+    // the real playback clock so it dies away in 200 ms at any flight speed.
+    if (age >= 0) flashStart ??= audioMs
+    const pulse = flashStart == null ? -1 : (audioMs - flashStart) / 200
+    flash.visible = pulse >= 0 && pulse < 0.5
+    flash.scale.setScalar(0.34 + 0.9 * Math.max(0, pulse))
+    flash.material.opacity = 0.18 * strength * (1 - T.MathUtils.smoothstep(pulse, 0, 0.5))
+    shieldRim.visible = pulse >= 0 && pulse < 1
+    field.uniforms.age.value = pulse
+    field.uniforms.energy.value = strength
     // The incoming grain splits at contact. Every trailing sample retraces
     // its fragment's path on the ellipsoid, even as the ship banks.
     const active = age < 0 ? 1 : count
@@ -1573,13 +1658,93 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   const enginePosition = new T.Vector3()
   function exhaust(nozzle: T.Object3D, lens: Lensflare) {
+    // Record each nozzle separately. A bank changes where the next light
+    // is laid down without rotating the part already over the glass.
+    const path = new T.CatmullRomCurve3()
+    const strip = new T.PlaneGeometry(2, 1, 1, 128)
+    const centers = strip.attributes.position
+    const sample = new T.Vector3()
+    const exhaustAxis = new T.Vector3()
+    const plumePoint = new T.Vector3()
+    const wake = new T.Mesh(strip, new T.ShaderMaterial({
+      ...glow,
+      side: T.DoubleSide,
+      uniforms: {
+        charge: { value: 0 },
+        thrust: { value: 0 },
+        reflected: { value: false },
+        nearPlane: { value: wideNear * flightScale },
+      },
+      vertexShader: wakeVertex,
+      fragmentShader: wakeFragment,
+    }))
+    wake.quaternion.setFromRotationMatrix(attitude.lookAt(lane, origin, panelUp))
+    const toLane = wake.quaternion.clone().invert()
+    wake.scale.setScalar(shipScale)
+    wake.onBeforeRender = (_renderer, _scene, eye) => {
+      wake.material.uniforms.reflected.value = eye !== camera
+    }
+    wake.layers.enable(1)
+    wake.frustumCulled = false
+    wake.visible = false
+    scene.add(wake)
+    function traceWake(span: number) {
+      const points = path.points
+      const head = wake.position
+      // Sample by distance so the same stretch of glass is covered at any
+      // frame rate. Keep one point beyond the tail for the spline tangent.
+      if (!points.length) {
+        points.push(head.clone(), head.clone().addScaledVector(lane, -span))
+      } else if (head.distanceTo(points[1]) > 2 * shipScale) {
+        points.unshift(head.clone())
+      } else {
+        points[0].copy(head)
+      }
+      let length = 0
+      for (let i = 1; i < points.length; i++) {
+        length += points[i - 1].distanceTo(points[i])
+        if (length >= span) {
+          points.length = Math.min(points.length, i + 2)
+          break
+        }
+      }
+      path.updateArcLengths()
+      const pathLength = path.getLength()
+      const reach = Math.min(span, pathLength)
+      nozzle.getWorldDirection(exhaustAxis).negate().applyQuaternion(toLane)
+      for (let i = 0; i < centers.count; i += 2) {
+        const age = strip.attributes.uv.getY(i) ** 2
+        const back = age * reach / shipScale
+        path.getPointAt(age * reach / pathLength, sample)
+        sample.sub(head).applyQuaternion(toLane).divideScalar(shipScale)
+        // The hot plume leaves along the nozzle's local -Z. Let the older
+        // exposure follow the recorded path only after it clears the plume.
+        plumePoint.copy(exhaustAxis).multiplyScalar(back)
+        sample.lerp(plumePoint, 1 - T.MathUtils.smootherstep(back, 22, 58))
+        centers.setXYZ(i, sample.x, sample.y, sample.z)
+        centers.setXYZ(i + 1, sample.x, sample.y, sample.z)
+      }
+      centers.needsUpdate = true
+    }
     // Lensflare owns and disposes its maps. Keep the game's textures shared elsewhere.
-    const glint = new LensflareElement(fx.glint.clone(), 0, 0, new T.Color(0x6cabe2))
+    const streak = new LensflareElement(bands.clone(), 0)
+    const glint = new LensflareElement(fx.glint.clone(), 0, 0, new T.Color(0xa7daff))
     const halo = new LensflareElement(fx.aura.clone(), 0, 0, new T.Color(0x233e97))
     const ghost = new LensflareElement(fx.aura.clone(), 0, 0.68, new T.Color(0x294985))
+    lens.addElement(streak)
     lens.addElement(glint)
     lens.addElement(halo)
     lens.addElement(ghost)
+    // Lensflare needs its entire 16px visibility sample inside the frame.
+    // A sprite can spill over the edge while the nozzle is still offscreen.
+    const edgeStreak = mist(engineFlares, bands, 0xffffff, 1, 0)
+    edgeStreak.position.copy(nozzle.position)
+    edgeStreak.material.depthTest = false
+    // The mirror renders before the lens pass. Keep its streak clear of the plume's scale.
+    const reflection = mist(ship, bands, 0x92caff, 14, 0.8)
+    reflection.position.copy(nozzle.position)
+    reflection.material.depthTest = false
+    reflection.layers.set(1)
     // Overlap soft cross sections along the nozzle's local -Z axis.
     // Looking straight into the engine foreshortens the plume to its hot core.
     const samples = 192
@@ -1594,22 +1759,41 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       plume.positions.setXYZ(i, 0, 0, -t)
       plume.colors.setXYZ(i, tint.r, tint.g, tint.b)
     }
-    return (time: number, burn: number, height: number) => {
-      const depth = -nozzle.getWorldPosition(enginePosition).applyMatrix4(camera.matrixWorldInverse).z
+    return (time: number, height: number, boost: number, flare: number, charge: number) => {
+      nozzle.getWorldPosition(enginePosition)
+      wake.position.copy(enginePosition)
+      const depth = -enginePosition.applyMatrix4(camera.matrixWorldInverse).z
+      wake.visible = charge > 0
+      if (wake.visible) {
+        const uniforms = wake.material.uniforms
+        uniforms.charge.value = charge
+        uniforms.thrust.value = boost
+        // Fill the foreground before ignition, then sustain the exposure
+        // across the widening gap between the ship and the chase camera.
+        traceWake(T.MathUtils.lerp(12, 210, charge) * shipScale + boost * 1.8 * depth)
+      }
       // Both engines share a gentle beat beneath the ignition flare.
-      const boost = T.MathUtils.smoothstep(burn, 0, 0.065)
-      const flare = 1 - T.MathUtils.smoothstep(burn, 0.025, 0.12)
+      const ignition = boost * flare
       const pulse = Math.sin(2 * Math.PI * 1.6 * time)
       const distant = 0.64 * depth / flightScale
       nozzle.scale.setScalar((1 + 0.06 * pulse) * (1 + boost * (1.45 + 3 * flare + distant)))
-      // Limit the ignition bloom so the two cores stay distinct. Sizes are in pixels.
+      // Keep the cores tight while the softer bands overlap across the bank. Sizes are in pixels.
       const size = camera.projectionMatrix.elements[5] * height * shipScale / depth
       // Each nozzle flickers independently over the slower, shared drive pulse.
       const flicker = 1 + 0.24 * noise.noise(14 * elapsed, nozzle.position.x, 2.7)
       const bloom = size * Math.min(nozzle.scale.x, 1.55) * flicker
-      glint.size = 2.6 * bloom
-      halo.size = 3.6 * bloom
-      ghost.size = 0.85 * size
+      streak.size = Math.min(height * 2.2, (40 + 44 * ignition) * bloom)
+      const screen = enginePosition.applyMatrix4(camera.projectionMatrix)
+      const inset = (screen.x + 1) * camera.aspect * height / 2
+      const handoff = T.MathUtils.smoothstep(inset, 8, 0.075 * height)
+      edgeStreak.visible = handoff < 1
+      edgeStreak.scale.setScalar(2 * streak.size / size)
+      edgeStreak.material.opacity = 1 - handoff
+      streak.color.setScalar((1 + 1.4 * ignition) * handoff)
+      reflection.scale.setScalar(14 + 12 * ignition)
+      glint.size = 3.2 * bloom * handoff
+      halo.size = (6 + 4 * ignition) * bloom * handoff
+      ghost.size = 0.85 * size * handoff
       // Keep the exhaust clear of the chase camera as the ship accelerates.
       const length = Math.min(22 + 14 * boost, (depth - camera.near) * 0.8 / shipScale)
       plume.cloud.scale.z = Math.max(0, length) / nozzle.scale.x
@@ -1732,11 +1916,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       engineFlares.add(lens)
       wakes.push(exhaust(jet.body, lens))
       jet.body.traverse((part) => part.layers.enable(1))
-      // The lens pass runs after the mirror. Give the reflected cores their own streak.
-      const streak = mist(jet.body, fx.glint, 0x72bcff, 4.5, 0.92)
-      streak.scale.y *= 0.38
-      streak.material.depthTest = false
-      streak.layers.set(1)
     }
   })
 
@@ -1799,7 +1978,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       }
     })
   }
-  const motion = flybyBlur()
+  const motion = flybyBlur(2 * (arcs.length + 1))
   const framing = close.clone()
   let lead = stops.offer
   let pull = stops.offer
@@ -1851,6 +2030,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     }
     const approach = T.MathUtils.smoothstep(flightMs, 0, approachMs.burn)
     const burn = T.MathUtils.clamp((flightMs - approachMs.burn) / (approachMs.end - approachMs.burn), 0, 1)
+    const boost = T.MathUtils.smoothstep(burn, 0, 0.065)
+    const ignitionFade = 1 - T.MathUtils.smoothstep(burn, 0.025, 0.12)
     // Spread the gain in distance over the whole shot. At this camera gap
     // even a short burst would otherwise shrink the craft to a dot.
     const launchRate = Math.log1p(Math.expm1(5.7) / flightScale)
@@ -1951,23 +2132,27 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     band.position.copy(camera.position)
     band.position.y -= 8
     band.position.z -= 70
-    stars.forEach((field, i) => {
-      field.position.copy(camera.position)
-      field.update(now * (0.0006 + i * 0.00037) + i * 2)
-    })
+    stars.position.copy(camera.position)
     ground.rotation.y += dt * 0.014
     clouds.rotation.y += dt * 0.019
     // Anchor the flyover to takeoff regardless of time spent on the letter.
     track.rotation.z = approachPhase + orbitRate * flightMs / 1000
+    motion.clearContacts()
     serviceBays(elapsed, audioMs)
+    const charge = T.MathUtils.smoothstep(flightMs, 7600, 8600) * (1 - T.MathUtils.smoothstep(flightMs, 9900, 10400))
+    crossing.mesh.visible = charge > 0
+    if (crossing.mesh.visible) {
+      const pulse = 1.3 + 0.3 * Math.sin(41 * elapsed) + 0.2 * Math.sin(73 * elapsed)
+      lightArc(crossing, elapsed, 0.002, charge * pulse, 0)
+    }
     // A pulse travels from the rail toward the planet, repeating every second.
     const chaseRow = elapsed * 5
     for (let i = 0; i < guideRows.length; i++) {
       const phase = T.MathUtils.euclideanModulo(chaseRow - guideRows[i], 5)
       const light = 0.24 + 5 * (1 - T.MathUtils.smoothstep(Math.abs(phase - 1.25), 0, 1.25))
-      guides.colors.setXYZ(i, 0.18 * light, 1.05 * light, 1.85 * light)
+      guides.setColorAt(i, guideColor.setRGB(0.12 * light, 1.1 * light, 1.85 * light))
     }
-    guides.colors.needsUpdate = true
+    guides.instanceColor!.needsUpdate = true
     // Pulse pairs of real vent lights inward toward the docking collar.
     const cue = flightMs - approachMs.burn - 1100
     if (flightMs >= approachMs.burn) {
@@ -1987,7 +2172,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     })
     if (ship.visible) {
       const time = flightMs / 1000
-      deflect(time, burn)
+      deflect(time, burn, audioMs)
       track.worldToLocal(localShip.copy(ship.position))
       pointDishes?.(localShip, dt)
 
@@ -1998,13 +2183,16 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       const left = T.MathUtils.smootherstep(flightMs, 2620, 5120)
       const right = T.MathUtils.smootherstep(flightMs, 4910, 8310)
       const level = T.MathUtils.smootherstep(flightMs, 8150, settle)
-      ship.rotateZ(1.03 * (entryBank - rollOut) - 0.75 * left + 1.55 * right - 0.8 * level)
+      const skimBank = T.MathUtils.degToRad(7) * level * (1 - boost)
+      ship.rotateZ(1.03 * (entryBank - rollOut) - 0.75 * left + 1.55 * right - 0.8 * level + skimBank)
       stabilize(audioMs, flightMs)
       // Use the audio clock so the double flash stays short during the slow pass.
       const phase = audioMs % 1400
       const flash = 1 - T.MathUtils.smoothstep(Math.min(Math.abs(phase - 110), Math.abs(phase - 295)), 32, 110)
       for (const strobe of strobes) strobe.material.color.setHex(0xe3f4ff).multiplyScalar(flash)
-      for (const follow of wakes) follow(time, burn, renderer.domElement.height)
+      const wakeGain = T.MathUtils.smootherstep(flightMs, 10300, approachMs.burn - 520)
+        * (1 - T.MathUtils.smootherstep(burn, 0.52, 0.88))
+      for (const follow of wakes) follow(time, renderer.domElement.height, boost, ignitionFade, wakeGain)
     }
     // The planet and the ship need very different shadow-map coverage.
     // Once the ship is in view, concentrate the existing map on the hull.
@@ -2039,6 +2227,10 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     } finally {
       renderer.shadowMap.enabled = shadows
     }
+    // Only light near the frame can illuminate the glass.
+    const sunEdge = Math.max(Math.abs(projectedSun.x), Math.abs(projectedSun.y))
+    const sunlight = 1 - T.MathUtils.smoothstep(sunEdge, 0.7, 1.2)
+    return Math.max(boost * ignitionFade, 0.5 * sunlight) * T.MathUtils.smoothstep(flightMs, 0, 900)
   }
   // The opaque letter covers the first draw. Include the far side of the
   // ring so the pullback doesn't need to upload those meshes mid-shot.
@@ -2065,6 +2257,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     mirror.geometry.dispose()
     sun.shadow.dispose()
     release(engineFlares)
+    bands.dispose()
     release(scene)
     for (const map of [studio, terrain, weather, patina, lights, dust]) map.dispose()
   }

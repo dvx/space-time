@@ -151,7 +151,8 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
   }
 
   function available(id: string): boolean {
-    return !!level.virtuals && unlocks.has(id) && level.unlock !== id
+    // The lesson lets players use its law before they earn it for other levels.
+    return !!level.virtuals && (level.unlock === id || unlocks.has(id))
   }
 
   function theorem(id: TheoremId, models: readonly Formula[]): Particle | null {

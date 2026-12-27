@@ -62,7 +62,7 @@ export const laws: Record<string, Law> = {
     ref: 'DN',
   },
   t1: {
-    ...discovery('0.13'),
+    ...discovery('0.14'),
     pattern: [theoremShape('t1')],
     ref: 'T1',
   },
