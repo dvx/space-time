@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { ImprovedNoise } from 'three/examples/jsm/math/ImprovedNoise.js'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import type { Textures } from '@render/orbits'
@@ -6,7 +7,7 @@ import { magneticField, type FieldInput } from './field'
 import { seamArcs } from './seams'
 import { synthProjection } from './projection'
 
-export type WorkbenchTextures = Textures & { steel?: T.Texture }
+export type WorkbenchTextures = Textures & { steel?: T.Texture; steelNormal?: T.Texture }
 
 const smooth = T.MathUtils.smoothstep
 // One 1920 × 1080 reference for the DOM, the workbench and picking.
@@ -65,6 +66,7 @@ const radius = 0.981
 const thickness = 0.04
 const aperture = 0.68
 const tileTimeMs = 6000
+const formationTime = 1.9
 
 // Cut the same face and UVs as the intact hex, without overlapping bevels.
 function sector(tile: T.CircleGeometry, index: number) {
@@ -110,7 +112,18 @@ export function workbench(fx: WorkbenchTextures) {
     materials.add(m)
     return m
   }
-  const black = finish(0x161618, fx.steel)
+  // Phong's diffuse response divides ambient irradiance by π. Preserve the idle steel.
+  const lamp = new T.PointLight(0xffffff, 0)
+  bed.add(lamp, new T.AmbientLight(0xffffff, Math.PI))
+  const black = new T.MeshPhongMaterial({
+    color: 0x161618,
+    map: fx.steel,
+    normalMap: fx.steelNormal,
+    normalScale: new T.Vector2(0.72, 0.72),
+    specular: 0x414141,
+    shininess: 26,
+  })
+  materials.add(black)
   const noise = new ImprovedNoise()
   function add(
     parent: T.Object3D,
@@ -128,7 +141,20 @@ export function workbench(fx: WorkbenchTextures) {
     parent.add(o)
     return o
   }
-  const tiles = stock(new T.CircleGeometry(radius, 6))
+  // Keep the face at the picking plane. Separate normals give each edge its own glint.
+  const inner = radius - 0.062
+  const flat = new T.CircleGeometry(inner, 6)
+  const bevel = new T.RingGeometry(inner, radius, 6).toNonIndexed()
+  const edge = bevel.attributes.position
+  for (let i = 0; i < edge.count; i++) {
+    if (Math.hypot(edge.getX(i), edge.getY(i)) > (inner + radius) / 2) edge.setZ(i, -0.026)
+  }
+  bevel.computeVertexNormals()
+  const tiles = stock(mergeGeometries([flat.toNonIndexed(), bevel]))
+  const { position: vertices, uv } = tiles.attributes
+  for (let i = 0; i < vertices.count; i++) {
+    uv.setXY(i, 0.5 + vertices.getX(i) / (2 * radius), 0.5 + vertices.getY(i) / (2 * radius))
+  }
   const backing = stock(new T.CircleGeometry(1.002, 6))
   const grout = finish(0, undefined, { depthWrite: false })
   // Black spreads from the center on entry. The chamber returns there first on exit.
@@ -156,12 +182,14 @@ export function workbench(fx: WorkbenchTextures) {
   const screen = add(bed, square, shade, 0, 0, 0, 1)
   screen.renderOrder = -1
   const faces = stock(tiles.clone())
-  const returning = finish(0x161618, fx.steel, {
+  const returning = black.clone()
+  materials.add(returning)
+  returning.setValues({
     transparent: true,
     vertexColors: true,
     depthWrite: false,
   })
-  const sectors = Array.from({ length: 6 }, (_, i) => sector(tiles, i))
+  const sectors = Array.from({ length: 6 }, (_, i) => sector(flat, i))
   for (const { chip } of sectors) stock(chip)
   const splitEdge = finish(0x363539)
   const pieces: {
@@ -213,18 +241,21 @@ export function workbench(fx: WorkbenchTextures) {
       const core = p.rim < aperture
       const age = (time + p.offset) % p.period
       const fall = 1.9 + p.seed * 1.8
+      // Inner tiles take longer to form. Leave a fully opaque interval before the sparks.
+      const formedAt = formationTime * (2 - smooth(p.rim, 0.6, 1.03))
       const untilFall = p.period - fall - age
-      const phase = core ? release : release * Math.max(0, -untilFall / fall)
+      const formed = age >= formedAt
+      const phase = core ? release : formed ? release * Math.max(0, -untilFall / fall) : 0
       if (!still && !closing) {
-        if (wave < 1 && (core || untilFall < 0)) {
+        if (wave < 1 && (core || (formed && untilFall < 0))) {
           seams.opening(p.x + shift, p.y, p.size, p.seed, front - wave)
-        } else if (!core && wave >= 1) {
+        } else if (!core && wave >= 1 && formed) {
           seams.breakaway(p.x + shift, p.y, p.size, p.seed, untilFall * tileTimeMs)
         }
       }
       // A dim tile is translucent all the way through to the chamber. Restore
       // the intact face over the fragments as the banks slide apart.
-      const coverage = phase > 0 ? 0 : smooth(p.rim, 0.6, 1.03) * smooth(age, 0, 1.9)
+      const coverage = phase > 0 ? 0 : smooth(age, 0, formedAt)
       const alpha = T.MathUtils.lerp(1, coverage, smooth(release, 0, phase > 0 ? 0.32 : 1))
       colors.setXYZW(i, p.flux, p.flux, p.flux, alpha)
       if (phase === 0 || phase === 1) continue
@@ -378,6 +409,14 @@ export function workbench(fx: WorkbenchTextures) {
   })
   const smear = new FullScreenQuad(trail)
   materials.add(trail)
+  const rimProfile = `
+    uniform vec3 notch;
+    uniform vec2 span;
+    uniform float pixel, edge;
+    float rimDepth(float x) {
+      return notch.z * (1. - smoothstep(notch.x, notch.y, abs(x - 0.5 * span.x)));
+    }
+  `
   const display = new T.ShaderMaterial({
     transparent: true,
     premultipliedAlpha: true,
@@ -404,9 +443,9 @@ export function workbench(fx: WorkbenchTextures) {
       }`,
     fragmentShader: `
       uniform sampler2D particles, wake;
-      uniform vec2 span, cursor, drag, origin;
-      uniform vec3 notch;
-      uniform float pixel, edge, drive, bleed, division, pitch;
+      ${rimProfile}
+      uniform vec2 cursor, drag, origin;
+      uniform float drive, bleed, division, pitch;
 
       float grid(vec2 point, float period) {
         vec2 d = abs(mod(point + 0.5 * period, period) - 0.5 * period);
@@ -415,8 +454,7 @@ export function workbench(fx: WorkbenchTextures) {
 
       void main() {
         vec2 p = vec2(gl_FragCoord.x / pixel, edge - gl_FragCoord.y / pixel);
-        float centerDistance = abs(p.x - 0.5 * span.x);
-        float dip = notch.z * (1. - smoothstep(notch.x, notch.y, centerDistance));
+        float dip = rimDepth(p.x);
         if (p.y < dip) discard;
         float row = floor(p.y);
         float ink = 1. - 0.1 * step(2., mod(row, 3.));
@@ -469,6 +507,38 @@ export function workbench(fx: WorkbenchTextures) {
         gl_FragColor = vec4(core.rgb + panel * glassAlpha + tail * ink, core.a + glassAlpha);
       }`,
   })
+  // Light the steel through its existing texture and bevel normals.
+  const logoLight = new T.Vector2()
+  black.onBeforeCompile = (shader) => {
+    const { notch, span, pixel, edge } = display.uniforms
+    Object.assign(shader.uniforms, { notch, span, pixel, edge, logoLight: { value: logoLight } })
+    shader.fragmentShader = `
+      ${rimProfile}
+      uniform vec2 logoLight;
+    ` + shader.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+       vec2 point = gl_FragCoord.xy / pixel;
+       if (logoLight.y > 0.) {
+         vec2 delta = vec2(span.x * 0.5, logoLight.x) - point;
+         // Treat the lettering as a horizontal light along the top row of steel.
+         delta.x -= clamp(delta.x, -90., 90.);
+         float spill = exp(-dot(delta, delta) / 9600.) * logoLight.y;
+         float facing = max(0., dot(normal, normalize(vec3(delta, 55.))));
+         vec3 cyan = vec3(0.06, 0.63, 1.) * spill * 0.75;
+         reflectedLight.indirectDiffuse += diffuseColor.rgb * cyan * 7. * facing;
+         reflectedLight.directSpecular += cyan * 0.045 * pow(facing, 8.);
+       }
+       if (notch.z > 0.) {
+         float gap = point.y - edge + rimDepth(point.x);
+         float spill = exp(-abs(gap) / 44.) * smoothstep(-12., 0., gap);
+         float facing = max(0., dot(normal, vec3(0., -0.8, 0.6)));
+         vec3 blue = vec3(0.07, 0.46, 1.) * spill;
+         reflectedLight.indirectDiffuse += diffuseColor.rgb * blue * 10. * facing;
+         reflectedLight.directSpecular += blue * 0.12 * pow(facing, 8.);
+       }`,
+    )
+  }
   materials.add(display)
   shelf.renderOrder = 2
   const lip = add(bed, square, finish(0x272727), 0, 0, 4, 1)
@@ -491,6 +561,7 @@ export function workbench(fx: WorkbenchTextures) {
       cursor: { x: number; y: number }
       drag: { x: number; y: number }
     },
+    dragTint?: T.Color,
   ) {
     if (projection) projection.mesh.visible = false
     if (progress === 0) return
@@ -502,9 +573,11 @@ export function workbench(fx: WorkbenchTextures) {
       scene.add(projection.mesh)
     }
     const shutdown = (1 - progress) / 0.42
+    logoLight.y = 0
     if (projection && strip && shutdown < 1) {
       projection.mesh.visible = true
-      projection.draw(renderer, layout, now, boundary, shutdown)
+      const { centerY, power } = projection.draw(renderer, layout, now, shutdown)
+      logoLight.set(centerY, power)
     }
     const depth = 3.25,
       unit = (2 * depth) / (h * eye.projectionMatrix.elements[5])
@@ -524,21 +597,36 @@ export function workbench(fx: WorkbenchTextures) {
     travel.value = progress
     const blackout = progress >= T.MathUtils.lerp(0.7, 0.94, closing.value)
     const glow = smooth(progress, 0.58, 0.91)
+    const dt = T.MathUtils.clamp(now - last, 0, 100) / 1000
+    const perspective = unit / depth
+    const height = (r / 5) * 1.5
+    const lightHeight = height * unit
+    if (dragTint && motion) {
+      const x = motion.drag.x - w / 2
+      const y = h / 2 - layout.top - motion.drag.y
+      // Project the pointer onto the light's plane above the work surface.
+      const scale = 1 - lightHeight / depth
+      lamp.position.set(x * scale, y * scale - h * 0.109, height)
+      lamp.color.copy(dragTint)
+      lamp.distance = 3 * lightHeight
+    }
+    // Inverse-square attenuation in world units, with the same peak at every resolution.
+    const intensity = dragTint ? 1.35 * lightHeight ** 2 : 0
+    lamp.intensity = T.MathUtils.damp(lamp.intensity, intensity, dragTint ? 30 : 14, dt)
     for (const { field, back, side } of banks) {
       field.position.x = back.position.x = side * offset
       back.visible = !blackout
     }
-    const perspective = unit / depth
     tumble(now, still, offset, wave, perspective, !opening)
     if (opening && !still && progress === 1) seams?.ambient(now, w, h, r / 5)
     seams?.draw(now)
     lip.visible = !strip
     shelf.material = strip ? display : surface
+    const u = display.uniforms
+    const { inner, outer, depth: dip } = layout.notch
+    u.notch.value.set(inner, outer, strip ? dip : 0)
     if (strip && motion) {
       const { unit, drawer, division, bleed } = layout
-      const u = display.uniforms
-      const { inner, outer, depth } = layout.notch
-      u.notch.value.set(inner, outer, depth)
       u.particles.value = strip
       u.span.value.set(w / unit, drawer / unit)
       u.origin.value.set(

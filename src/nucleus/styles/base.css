@@ -30,6 +30,9 @@
 }
 * {
   box-sizing: border-box;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 [hidden] {
   display: none !important;
@@ -39,8 +42,6 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
 }
 body.eu-shell {
   /* Assign intent to the control that performs the action. See ACTIONS.md. */
@@ -116,12 +117,6 @@ button {
     color 0.16s,
     border-color 0.16s;
 }
-button:focus-visible,
-input:focus-visible,
-dialog:focus-visible {
-  outline: 1px solid white;
-  outline-offset: 2px;
-}
 button:disabled {
   cursor: default;
 }
@@ -141,7 +136,6 @@ button:disabled {
   height: 100%;
 }
 #chamber {
-  outline: none;
   cursor: grab;
 }
 #loading {

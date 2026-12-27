@@ -75,10 +75,6 @@
   padding: calc(14 * var(--ui)) var(--inset) calc(18 * var(--ui));
   scrollbar-width: none;
 }
-#dialog :is(button, summary, a):focus-visible {
-  outline: 1px solid var(--eu-ink);
-  outline-offset: -1px;
-}
 #dialog .eu-dialog-actions {
   display: flex;
   align-items: center;
@@ -281,7 +277,7 @@
 .musicCredit a {
   text-decoration: none;
 }
-#dialog .musicCredit a:is(:hover, :focus-visible) {
+#dialog .musicCredit a:hover {
   color: var(--eu-ink);
 }
 #dialog details {
@@ -501,10 +497,6 @@ summary .annihilationIcon {
 }
 :is(#completion, #clearDialog) :is(#advance, #confirmClear):hover {
   background: color-mix(in srgb, var(--action) 76%, white);
-}
-:is(#completion, #clearDialog) button:focus-visible {
-  outline: 1px solid var(--action);
-  outline-offset: 3px;
 }
 #clearDialog {
   padding: 0;

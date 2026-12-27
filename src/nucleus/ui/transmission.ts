@@ -74,7 +74,7 @@ function receiver() {
 
 let channel: ReturnType<typeof receiver> | undefined
 
-export function transmission(panel: HTMLDialogElement) {
+export function transmission(panel: HTMLElement) {
   const { renderer, canvas, quad, uniforms } = (channel ??= receiver())
   const body = panel.querySelector<HTMLElement>('.transmission-body')!
   const speech = body.querySelector<HTMLElement>('.speech')!
@@ -149,6 +149,7 @@ export function transmission(panel: HTMLDialogElement) {
       })
       if (signal.aborted) return
       if (panel.classList.contains('speaking')) mapGlyphs()
+      else uniforms.visible.value = -1
       const texture = new T.CanvasTexture(image)
       texture.generateMipmaps = false
       texture.minFilter = T.LinearFilter
@@ -169,7 +170,7 @@ export function transmission(panel: HTMLDialogElement) {
   function measure() {
     const { width, height } = body.getBoundingClientRect()
     if (!width || !height) return
-    uniforms.portrait.value = body.querySelector('.avatar')!.getBoundingClientRect().width
+    uniforms.portrait.value = body.querySelector('.avatar')?.getBoundingClientRect().width ?? 0
     const size = uniforms.extent.value
     if (size.x === width && size.y === height) return
     size.set(width, height)

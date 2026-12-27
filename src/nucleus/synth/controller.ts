@@ -98,7 +98,6 @@ export function createSynthController(
     s.picking = null
     chooser.hidden = true
     if (cancel) s.build?.cancelPreview()
-    if (chooser.contains(document.activeElement)) s.canvas.focus({ preventScroll: true })
     s.hooks.invalidate()
   }
 
@@ -138,7 +137,6 @@ export function createSynthController(
         s.hooks.invalidate()
       }
       button.onpointerenter = preview
-      button.onfocus = preview
       button.onclick = () => {
         if (s.picking === anchor) commitForm(choice)
       }
@@ -147,7 +145,6 @@ export function createSynthController(
     choices.replaceChildren(...rows)
     s.build.propose(anchor)
     chooser.hidden = false
-    chooser.focus({ preventScroll: true })
     s.hooks.invalidate()
   }
 
@@ -158,16 +155,6 @@ export function createSynthController(
   }
   choices.onpointerleave = unpreview
   chooser.oncontextmenu = (e) => e.preventDefault()
-  chooser.onkeydown = (e) => {
-    if (!['ArrowUp', 'ArrowDown', 'Tab'].includes(e.key)) return
-    e.preventDefault()
-    const list = [...choices.querySelectorAll('button')]
-    const idx = list.findIndex((button) => button === document.activeElement)
-    const step = e.shiftKey || e.key === 'ArrowUp' ? -1 : 1
-    list[
-      idx < 0 ? (step < 0 ? list.length - 1 : 0) : (idx + step + list.length) % list.length
-    ].focus()
-  }
   // Cancel without detaching or drilling into whatever lies behind the popup.
   document.addEventListener(
     'pointerdown',
@@ -294,7 +281,10 @@ export function createSynthController(
       ? instrument.key() === instrument.firstPart
       : instrument.purpose === 'lesson' && s.state.solved
     instrument.draw(s.camera, s.layout, s.az, now, s.mouse, false, progress)
-    const dragging = !complete && s.drag?.type === 'build' && s.drag.moved && draggablePart(s.drag.part)
+    const held = !complete && s.drag?.type === 'build' && s.drag.moved && draggablePart(s.drag.part)
+      ? s.drag.part
+      : undefined
+    const dragging = !!held
     if (opening)
       renderPreview({
         build: instrument,
@@ -306,7 +296,7 @@ export function createSynthController(
       })
     const source = s.drag?.type === 'build' && !s.drag.part.fromModel ? s.drag.part.slot : undefined
     renderDrawer(instrument, s.layout, progress, complete, s.palette.picker, s.mouse, dragging, source)
-    instrument.render(s.renderer, s.camera, s.layout, now, false, dragging, progress, opening)
+    instrument.render(s.renderer, s.camera, s.layout, now, false, held, progress, opening)
     s.hooks.invalidate()
   }
 

@@ -82,10 +82,7 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
   const hotColor = new T.Color(0xffe3b8)
 
   function respond(delta: number, reduced: boolean) {
-    const selector = menu.classList.contains('keyFocus')
-      ? ':scope > :focus-visible'
-      : ':scope > :hover'
-    const next = menu.querySelector<HTMLElement>(selector)?.dataset.reaction ?? ''
+    const next = menu.querySelector<HTMLElement>(':scope > :hover')?.dataset.reaction ?? ''
     // Ignore gaps and keys crossed on the way to a different destination.
     if (pending !== next) {
       pending = next

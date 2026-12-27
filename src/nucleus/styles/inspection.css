@@ -120,11 +120,8 @@
 .pickArrow.near {
   opacity: 0.46;
 }
-.pickArrow:is(:hover, :focus-visible) {
+.pickArrow:hover {
   opacity: 1;
-}
-.pickArrow:focus-visible {
-  outline-offset: calc(-12 * var(--ui));
 }
 .movingBench .pickArrow {
   visibility: hidden;
@@ -169,7 +166,7 @@
     serif;
   letter-spacing: 0;
 }
-:is(#resultActions, #builder #buildActions) button.eu-btn:enabled:is(:hover, :focus-visible) {
+:is(#resultActions, #builder #buildActions) button.eu-btn:enabled:hover {
   box-shadow: 0 0 23px color-mix(in srgb, var(--action) 42%, transparent);
 }
 :is(#resultActions, #builder #buildActions) button.eu-btn:disabled {

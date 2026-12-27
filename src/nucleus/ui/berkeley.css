@@ -16,6 +16,30 @@
   cursor: pointer;
   isolation: isolate;
 }
+.berkeley .subtitles {
+  --accent: #fff;
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(86 * var(--ui));
+  z-index: 4;
+  width: fit-content;
+  max-width: 86%;
+  margin: auto;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000;
+  color: #fff;
+  font: 700 calc(32 * var(--ui))/1.25 Share, monospace;
+  text-align: center;
+  text-wrap: balance;
+}
+.berkeley .transmission-body {
+  padding: 0.23em 0.6em;
+}
+.berkeley .speech:lang(ja) {
+  font-family: Shippori, monospace;
+  font-weight: 800;
+}
 .berkeley::backdrop {
   background: linear-gradient(90deg, #03070c 4%, #03070cec 37%, transparent 66%);
   transition: opacity 900ms;

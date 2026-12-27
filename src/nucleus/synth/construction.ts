@@ -3,7 +3,7 @@ import { materialField } from './material-field'
 // The active model uses the same geometry and camera as particle inspection.
 // The drawer is a separate 2D drafting surface.
 import * as T from 'three'
-import type { ParticleModel, ParticleRegion } from '@render/nucleus'
+import { particleTint, type ParticleModel, type ParticleRegion } from '@render/nucleus'
 import { formula } from '@logic/verification'
 import { constituents, weight } from '@logic/formula'
 import { pos } from '@render/orbits'
@@ -460,17 +460,23 @@ export function construction({
     cancelPreview()
     draft?.model.dispose()
   }
+  let lightSource: SynthItem | undefined
+  let lightColor: T.Color | undefined
   function render(
     renderer: T.WebGLRenderer,
     eye: T.PerspectiveCamera,
     layout: ConsoleLayout,
     now: number,
     still: boolean,
-    dragging: unknown,
+    held: SynthItem | undefined,
     progress = 1,
     opening = true,
   ) {
-    signal.dragging = !!dragging
+    signal.dragging = !!held
+    if (held !== lightSource) {
+      lightSource = held
+      lightColor = held && particleTint(held.fromModel && held.peel ? '~' : held.f)
+    }
     signal.valid = !!proposed && !proposed.error
     signal.invalid = !!proposed?.error
     // The completion controls take the place of the guided lesson's parts.
@@ -500,6 +506,7 @@ export function construction({
       opening,
       strip.texture,
       drawer,
+      lightColor,
     )
   }
   return {

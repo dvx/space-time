@@ -6,6 +6,8 @@ interface RayParameters {
   maxIterations: number
   maxSubrayRecursion: number
   ramification: number
+  subrayPeriod?: number
+  subrayDutyCycle?: number
   straightness: number
   roughness: number
   timeScale: number
@@ -17,5 +19,6 @@ interface RayParameters {
 export class LightningStrike extends BufferGeometry {
   constructor(parameters: RayParameters)
   rayParameters: RayParameters
+  currentVertex: number
   update(time: number): void
 }

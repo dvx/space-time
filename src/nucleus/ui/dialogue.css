@@ -32,9 +32,6 @@ body:has(.dialogue[open]) #lesson {
   background: #090909;
   overflow: hidden;
 }
-.dialogue:focus-visible {
-  outline: none;
-}
 /* The drawer reveals its parts when the scientist finishes speaking. */
 body.building .dialogue {
   bottom: calc(var(--deck-height) + var(--tray-height) / 2);
@@ -94,6 +91,7 @@ body.building .dialogue {
   object-fit: cover;
 }
 .dialogue .copy {
+  align-self: flex-start;
   flex: 1;
   min-width: 0;
   padding-block: calc(14 * var(--ui));

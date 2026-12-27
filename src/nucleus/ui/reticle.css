@@ -50,7 +50,7 @@ body.movingBench .targetFrame {
     scale 115ms ease-out,
     opacity 95ms;
 }
-body:not(.carrying) [data-reticle]:not(:disabled):is(:hover, :focus-visible)::after {
+body:not(.carrying) [data-reticle]:not(:disabled):hover::after {
   opacity: 1;
   scale: 1;
 }
@@ -62,7 +62,7 @@ body:not(.carrying) [data-reticle]:not(:disabled):is(:hover, :focus-visible)::af
   opacity: 1;
   scale: 1;
 }
-[data-reticle='goal']:enabled:is(:hover, :focus-visible)::after {
+[data-reticle='goal']:enabled:hover::after {
   --frame-color: var(--synth);
   --stroke: 2px;
   --wash: 6%;

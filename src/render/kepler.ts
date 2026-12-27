@@ -1,18 +1,38 @@
 import * as T from 'three'
+import { flybyBlur } from './flyby-blur'
 import { Stars } from '@pmndrs/vanilla'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+import { Lensflare, LensflareElement } from 'three/addons/objects/Lensflare.js'
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js'
 import { getFresnelMat } from './getFresnelMat'
 import { emission, glow, mist } from './plasma'
+import { LightningStrike } from '../vendor/LightningStrike.js'
 import type { Textures } from './orbits'
 
 const stops = { offer: 0, beam: 0.24, planet: 1, flight: 1 }
 export type KeplerView = keyof typeof stops
 
-// Milliseconds from the start of kepler-approach.mp3. The English sign-off
-// cues the burn, with one beat to see the ship draw away before the fade.
+// Motion cues on the original welcome and engine timeline, in milliseconds.
 export const approachMs = { enter: 650, pass: 3900, burn: 12460, fade: 13850, end: 15250 }
+
+// Start of the original welcome mix following the radio exchange and chime.
+export const welcomeMs = 23950
+
+// Ease down to a low pass over the glass. Only the launch effects switch
+// to the original engine clock at ignition. The camera keeps gliding.
+const cruise = approachMs.burn - approachMs.enter
+const cruiseRate = cruise / (cruise + welcomeMs)
+const slowdown = 0.3
+export function approachTime(audioMs: number) {
+  if (audioMs <= approachMs.enter) return audioMs
+  if (audioMs >= welcomeMs + approachMs.burn) return audioMs - welcomeMs
+  const progress = (audioMs - approachMs.enter) / (cruise + welcomeMs)
+  const glide = progress + slowdown * progress * (1 - progress)
+  return approachMs.enter + cruise * glide
+}
 
 // One pullback across the three pages. Interpolate distance logarithmically
 // so the foreground rail doesn't rush past in the first few frames.
@@ -22,41 +42,160 @@ const ringScale = 15 / radius
 const close = new T.Vector3(905, 766, 2.18)
 const orbitAngle = T.MathUtils.degToRad(27)
 const station = new T.Vector3(460, -89, 4.36)
-const wide = new T.Vector3(454, -15, 2.4 * ringScale)
+const wide = new T.Vector3(325, -15, 2.4 * ringScale)
 const arrival = new T.Vector3(265, -30, 2.03 * ringScale)
 
 // Bake the distant dust once. Larger clouds break up the band, smaller ones
 // give it wispy edges without evaluating noise every frame.
-function stardust(noise: ImprovedNoise) {
-  const width = 1024
-  const height = 256
+function stardust(noise: ImprovedNoise, background: T.Color) {
+  // Bake against the sky in sRGB. Additive blending otherwise lifts the
+  // faintest wisps when flight switches to the linear blur pass.
+  const sky = background.clone().convertLinearToSRGB().multiplyScalar(255)
+  const width = 4096
+  const height = width / 4
+  const scale = width / 1024
   const pixels = new Uint8Array(width * height * 4)
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const u = x / 76
-      const v = (y - height / 2) / 76
+      const u = x / (76 * scale)
+      const v = (y - height / 2) / (76 * scale)
       const offset = v + 0.32 * noise.noise(u, 0, 3.7)
       const cloud = noise.noise(u, v, 1.3)
-      const grain = noise.noise(u * 5, v * 5, 2.1) + 0.55 * noise.noise(u * 23, v * 23, 4.6)
+      const grain = noise.noise(u * 5, v * 5, 2.1)
+        + 0.55 * noise.noise(u * 23, v * 23, 4.6)
+        + 0.32 * noise.noise(u * 83, v * 83, 8.2)
       const density = Math.max(0, 0.34 + cloud + grain * 0.48)
       const fade = Math.exp(-3.8 * offset ** 2)
       const i = (y * width + x) * 4
-      pixels[i] = 119
-      pixels[i + 1] = 154
-      pixels[i + 2] = 198
-      pixels[i + 3] = Math.min(255, 32 * density * fade)
+      const wisp = Math.min(1, density * fade)
+      const violet = T.MathUtils.smoothstep(cloud - offset, -0.4, 0.55)
+      pixels[i] = Math.round(sky.r + (3 + 10 * violet) * wisp)
+      pixels[i + 1] = Math.round(sky.g + (9 - 5 * violet) * wisp)
+      pixels[i + 2] = Math.round(sky.b + 15 * wisp)
+      pixels[i + 3] = 255
     }
   }
   const map = new T.DataTexture(pixels, width, height)
+  map.colorSpace = T.SRGBColorSpace
+  map.generateMipmaps = true
+  map.minFilter = T.LinearMipmapLinearFilter
   map.magFilter = T.LinearFilter
   map.needsUpdate = true
   return map
 }
 
+function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, sections: number,
+  housing: T.MeshStandardMaterial) {
+  const span = bendRadius * Math.sin(halfStep)
+  // Build one flat of the octagon, then instance it around the bore.
+  // The corner rails sit on the intersections of adjacent flats.
+  const sides = 8
+  const face = pipeRadius * Math.cos(Math.PI / sides)
+  const halfWidth = pipeRadius * Math.sin(Math.PI / sides)
+  const steel = 0xffffff
+  const edge = 0xccd4db
+  const graphite = 0x9da5ad
+  const parts: T.BufferGeometry[] = []
+  function plate(x: number, y: number, z: number, width: number, length: number, depth: number,
+    finish: number, angle = 0) {
+    const part = new T.BoxGeometry(width, length, depth)
+    // Match the feed's tile density across each pair of box faces.
+    const tile = 2 * Math.PI * pipeRadius
+    const uv = part.attributes.uv
+    for (let i = 0; i < uv.count; i++) {
+      const u = i < 8 ? depth : width
+      const v = i >= 8 && i < 16 ? depth : length
+      uv.setXY(i, uv.getX(i) * u / tile, uv.getY(i) * v / tile)
+    }
+    part.rotateZ(angle)
+    part.translate(x, y, z)
+    addPart(part, finish)
+  }
+  function addPart(part: T.BufferGeometry, finish: number) {
+    const tint = new T.Color(finish)
+    const colors = new T.BufferAttribute(new Float32Array(part.attributes.position.count * 3), 3)
+    for (let i = 0; i < colors.count; i++) colors.setXYZ(i, tint.r, tint.g, tint.b)
+    part.setAttribute('color', colors)
+    parts.push(part)
+  }
+
+  plate(halfWidth, 0, face, 0.095, 2 * span, 0.11, graphite)
+  plate(halfWidth, 0, face + 0.06, 0.045, 2 * span, 0.025, edge)
+  // A pair of recessed lines passes through the webs of the split collars.
+  for (const x of [-0.11, 0.11]) {
+    plate(x, 0, 0.93, 0.055, 2 * span, 0.055, steel)
+  }
+  for (const side of [-1, 1]) {
+    const end = side * span
+    const hub = side * 1.36
+    for (const y of [end - side * 0.09, hub]) {
+      plate(0, y, face, 2 * halfWidth, 0.18, 0.14, graphite)
+      plate(0, y, 0.94, 0.46, 0.19, 0.16, steel)
+      for (const sign of [-1, 1]) {
+        plate(0, y + sign * 0.085, face + 0.07, 2 * halfWidth, 0.034, 0.06, edge)
+        plate(sign * 0.19, y, 1.14, 0.056, 0.13, 0.35, steel)
+        plate(sign * 0.41, y, face + 0.1, 0.075, 0.095, 0.045, steel)
+      }
+    }
+    // Slotted equipment trays alternate with open triangular truss bays.
+    const tray = side * 2.8
+    plate(0, tray, face - 0.035, 2 * halfWidth, 0.105, 0.09, steel)
+    for (const sign of [-1, 1]) {
+      plate(sign * 0.34, tray, face, 0.065, 0.88, 0.085, steel)
+      plate(sign * 0.49, hub, face, 0.16, 0.42, 0.19, graphite)
+      plate(sign * 0.49, hub, face + 0.1, 0.095, 0.25, 0.03, steel)
+    }
+    for (let i = -3; i <= 3; i++) {
+      plate(0, tray + i * 0.125, face + 0.04, 0.68, 0.045, 0.055, i === 0 ? edge : steel)
+    }
+    const run = Math.abs(end - hub)
+    plate(0, (end + hub) / 2, face - 0.14, 0.055, Math.hypot(run, 2 * halfWidth), 0.06,
+      steel, side * Math.atan2(2 * halfWidth, run))
+    plate(0, side * 1.03, face + 0.13, 2 * halfWidth, 0.04, 0.04, edge)
+    plate(halfWidth, side * 1.03, face + 0.06, 0.07, 0.08, 0.18, graphite)
+  }
+  // Bow the two harnesses out from their clamps, clear of the collar lips.
+  for (const x of [0.26, 0.32]) {
+    const harness = new T.CatmullRomCurve3([
+      new T.Vector3(x, -1.36, face + 0.08),
+      new T.Vector3(x - 0.12, -0.7, face + 0.33),
+      new T.Vector3(x - 0.23, 0.34, face + 0.36),
+      new T.Vector3(x - 0.15, 1.36, face + 0.08),
+    ])
+    addPart(new T.TubeGeometry(harness, 16, 0.018, 6), x === 0.26 ? graphite : steel)
+  }
+  plate(-0.32, 0, face, 0.065, 2.72, 0.075, graphite)
+  plate(-0.32, 0, face + 0.05, 0.026, 2.72, 0.025, edge)
+  plate(-0.32, 0, face + 0.055, 0.26, 0.52, 0.14, graphite)
+  plate(-0.32, 0, face + 0.13, 0.18, 0.39, 0.025, steel)
+  for (const y of [-0.12, 0, 0.12]) {
+    plate(-0.32, y, face + 0.15, 0.13, 0.055, 0.025, graphite)
+  }
+
+  const frameMetal = housing.clone()
+  frameMetal.vertexColors = true
+  frameMetal.onBeforeCompile = housing.onBeforeCompile
+  const cage = new T.InstancedMesh(mergeGeometries(parts), frameMetal, sides * sections)
+  // Each module follows a chord so the end collars meet along the curve.
+  const center = bendRadius * Math.cos(halfStep)
+  const flat = new T.Matrix4()
+  for (let section = 0; section < sections; section++) {
+    const angle = (2 * section + 1 - sections) * halfStep
+    const joint = new T.Matrix4().makeRotationZ(angle)
+    joint.setPosition(center * Math.cos(angle) - bendRadius, center * Math.sin(angle), 0)
+    for (let i = 0; i < sides; i++) {
+      flat.makeRotationY((i + 0.5) * 2 * Math.PI / sides)
+      cage.setMatrixAt(section * sides + i, flat.premultiply(joint))
+    }
+  }
+  return cage
+}
+
 export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () => void) {
   const scene = new T.Scene()
   const openingFov = 35
-  const camera = new T.PerspectiveCamera(openingFov, 1, 0.005, 120)
+  const wideNear = 0.04
+  const camera = new T.PerspectiveCamera(openingFov, 1, wideNear, 120)
   let disposed = false
   const manager = new T.LoadingManager(() => {
     if (!disposed) ready()
@@ -67,10 +206,10 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   terrain.colorSpace = T.SRGBColorSpace
   scene.background = new T.Color(0x02060d)
   const noise = new ImprovedNoise()
-  const dust = stardust(noise)
+  const dust = stardust(noise, scene.background)
   const band = new T.Mesh(
     new T.PlaneGeometry(124, 31),
-    new T.MeshBasicMaterial({ ...glow, map: dust }),
+    new T.MeshBasicMaterial({ map: dust, depthWrite: false, toneMapped: false }),
   )
   band.rotation.z = -0.38
   scene.add(band)
@@ -116,12 +255,15 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   sun.shadow.camera = new T.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, 0.5, 2 * ringScale)
   sun.shadow.radius = 4
   sun.shadow.autoUpdate = false
-  scene.add(sun)
+  scene.add(sun, sun.target)
 
   const world = new T.Group()
-  world.rotation.set(-0.31, 0, 0.29, 'ZXY')
+  world.rotation.set(-0.31, 0, 0.445, 'ZXY')
   // Aim the shadow down and left across the far span in the reveal.
   const daylight = new T.Vector3(0.7, -0.02, 1).applyQuaternion(world.quaternion).setLength(5)
+  // Raking sunlight carries the hull silhouette ahead of the engines,
+  // where the tracking camera can see it on the array.
+  const grazing = new T.Vector3(0.25, 1, 1.55).applyQuaternion(world.quaternion).setLength(5)
   scene.add(world)
   // Local fill preserves the night-side weather without lighting the eclipsed rail.
   const fill = new T.PointLight(0x9ecbff, 18, 6)
@@ -157,61 +299,156 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const air = new T.Mesh(globe, rim)
   air.scale.setScalar(1.011)
   air.renderOrder = 1
-  world.add(ground, clouds, air)
+  // Kepler spins about its own axis, inclined to the collider's orbit.
+  const planet = new T.Group()
+  planet.rotation.z = -0.24
+  planet.add(ground, clouds, air)
+  world.add(planet)
 
-  // The outer rails, steel housings and moving beam share the equator.
-  const steel = steelMap?.clone()
-  steel?.repeat.set(152, 1)
+  // Keep all channels registered at the grazing angle of the close pass.
+  function surface(prefix: string, extension: string, across = 1) {
+    function load(channel: string) {
+      const texture = loader.load(prefix + '_' + channel + extension)
+      texture.wrapS = texture.wrapT = T.RepeatWrapping
+      texture.repeat.x = across
+      texture.anisotropy = 16
+      return texture
+    }
+    const ambientCG = prefix.endsWith('_1K-JPG')
+    const map = load(ambientCG ? 'Color' : 'basecolor')
+    map.colorSpace = T.SRGBColorSpace
+    return {
+      map,
+      normalMap: load(ambientCG ? 'NormalGL' : 'normal'),
+      roughnessMap: load(ambientCG ? 'Roughness' : 'roughness'),
+    }
+  }
+  const plating = surface('Sci_fi_Metal_Panel_007', '.png')
+  const vents = surface('Sci_fi_Metal_Panel_004', '.jpg', 8)
+  const lights = loader.load('Sci_fi_Metal_Panel_004_emissive.jpg')
+  lights.wrapS = lights.wrapT = T.RepeatWrapping
+  lights.repeat.copy(vents.map.repeat)
+  lights.anisotropy = vents.map.anisotropy
+  lights.colorSpace = T.SRGBColorSpace
+  const solar = surface('SolarPanel003_1K-JPG', '.jpg')
   const studio = new RGBELoader(manager).load('/assets/studio_small_08_1k.hdr')
   studio.mapping = T.EquirectangularReflectionMapping
+  // Stagger the larger access plates against the individual riveted panels.
+  const patina = loader.load('MetalPlates008_1K-JPG_Color.jpg')
+  patina.wrapS = patina.wrapT = T.RepeatWrapping
+  patina.offset.set(0.25, 0.5)
+  patina.anisotropy = plating.map.anisotropy
   const housing = new T.MeshStandardMaterial({
-    map: steel,
-    color: 0xb5c8dd,
-    metalness: 0.95,
-    roughness: 0.38,
+    aoMap: patina,
+    aoMapIntensity: 1.35,
+    ...plating,
+    normalScale: new T.Vector2(1.4, 1.4),
+    color: 0x647890,
+    metalness: 0.64,
+    roughness: 0.68,
     envMap: studio,
-    envMapIntensity: 0.009,
+    envMapIntensity: 0.03,
   })
-  const amber = new T.MeshBasicMaterial({ color: 0xffaa59 })
   const track = new T.Group()
   track.rotation.x = Math.PI / 2
   track.scale.setScalar(ringScale)
   world.add(track)
-  function rail(r: number, thickness: number, material: T.Material) {
-    const hoop = new T.Mesh(new T.TorusGeometry(r, thickness, 24, 512), material)
+  function rail<M extends T.Material>(r: number, thickness: number, material: M, segments = 512) {
+    // Keep the long silhouette smooth. The thin service pipes need fewer
+    // faces around their cross-section than the main pressure hull.
+    const sides = thickness === tube ? 24 : thickness >= 0.0015 ? 12 : 8
+    const geometry = new T.TorusGeometry(r, thickness, sides, segments)
+    // The two UV axes wrap the orbit and the tube respectively. Round to a
+    // full tile at the join, including on the much thinner coolant lines.
+    const uv = geometry.attributes.uv
+    const repeats = Math.round(r / thickness)
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * repeats)
+    const hoop = new T.Mesh(geometry, material)
     track.add(hoop)
     return hoop
   }
   const tube = 0.0055
-  rail(radius, tube, housing).receiveShadow = true
-  const copper = new T.MeshStandardMaterial({ color: 0xff9d43, emissive: 0xca7128, roughness: 0.48 })
-  rail(radius + tube, 0.0009, copper).receiveShadow = true
-  const halo = new T.MeshLambertMaterial({ ...glow, emissive: 0xff6822, color: 0, opacity: 0.1 })
-  rail(radius + tube, 0.002, halo).receiveShadow = true
+  const hull = rail(radius, tube, housing)
+  hull.receiveShadow = true
+  const pipes = surface('Sci-fi_Pipes_001', '.jpg')
+  for (const map of Object.values(pipes)) map.rotation = Math.PI / 2
+  const copper = new T.MeshStandardMaterial({
+    ...pipes,
+    emissiveMap: pipes.map,
+    color: 0xd9905c,
+    emissive: 0x98451d,
+    roughness: 0.74,
+  })
+  const conduit = rail(radius + tube, 0.0009, copper.clone())
+  conduit.receiveShadow = true
+  const pipeRadius = 0.00065
   for (const sign of [-1, 1]) {
-    const line = rail(radius, 0.00065, copper)
+    const line = rail(radius, pipeRadius, copper)
     line.position.z = sign * tube
     line.receiveShadow = true
   }
   const unit = new T.Object3D()
-  const stations = new T.InstancedMesh(
-    new T.CylinderGeometry(0.006, 0.006, 0.005, 16),
-    housing,
-    144,
-  )
+  const collar = new T.MeshStandardMaterial({
+    ...vents,
+    emissiveMap: lights,
+    emissive: 0x6bc3e3,
+    color: 0x51667e,
+    metalness: 0.58,
+    roughness: 0.68,
+  })
+  // Turn the vent sleeve back into the pressure hull at both ends. The
+  // shallow bevel catches a highlight on each side of the recessed grille.
+  const profile = [
+    new T.Vector2(0.0048, -0.0025),
+    new T.Vector2(0.0059, -0.0025),
+    new T.Vector2(0.0061, -0.0023),
+    new T.Vector2(0.0061, -0.002),
+    new T.Vector2(0.006, -0.0018),
+    new T.Vector2(0.006, 0.0018),
+    new T.Vector2(0.0061, 0.002),
+    new T.Vector2(0.0061, 0.0023),
+    new T.Vector2(0.0059, 0.0025),
+    new T.Vector2(0.0048, 0.0025),
+  ]
+  const sleeve = new T.LatheGeometry(profile, 32)
+  // LatheGeometry gives every segment equal texture space. Reserve the
+  // middle three quarters for the long slats and the ends for the lips.
+  const sleeveUV = sleeve.attributes.uv
+  for (let i = 0; i < sleeveUV.count; i++) {
+    const point = i % profile.length
+    const lip = Math.min(point, profile.length - 1 - point) / 32
+    sleeveUV.setY(i, profile[point].y < 0 ? lip : 1 - lip)
+  }
+  const stations = new T.InstancedMesh(sleeve, collar, 144)
+  const beacon = new T.InstancedBufferAttribute(new Float32Array(stations.count), 1)
+  sleeve.setAttribute('beacon', beacon)
   stations.receiveShadow = true
-  const lamps = new T.InstancedMesh(new T.BoxGeometry(0.002, 0.003, 0.013), amber, stations.count)
   for (let i = 0; i < stations.count; i++) {
     unit.rotation.z = (i * 2 * Math.PI) / stations.count
     unit.position.set(radius, 0, 0).applyQuaternion(unit.quaternion)
     unit.scale.setScalar(i % 12 === 0 ? 1.14 : 1)
     unit.updateMatrix()
     stations.setMatrixAt(i, unit.matrix)
-    lamps.setMatrixAt(i, unit.matrix)
   }
-  track.add(stations, lamps)
-  const shell = new T.MeshStandardMaterial({ color: 0x8599aa, metalness: 0.49, roughness: 0.52 })
-  const cells = new T.MeshStandardMaterial({ color: 0x628cb8, emissive: 0x122b4b, metalness: 0.3 })
+  track.add(stations)
+  const shell = new T.MeshStandardMaterial({
+    map: steelMap,
+    color: 0x40516b,
+    metalness: 0.49,
+    roughness: 0.42,
+  })
+  const truss = new T.MeshStandardMaterial({
+    ...surface('MetalPlates015B_1K-JPG', '.jpg', 8),
+    color: 0x536984,
+    roughness: 0.74,
+    metalness: 0.46,
+  })
+  const cells = new T.MeshStandardMaterial({
+    ...solar,
+    color: 0x384d80,
+    metalness: 0.42,
+    roughness: 0.4,
+  })
 
   // Keep the planet opaque so it still hides the far rail in the schematic.
   const schematic = { value: 0 }
@@ -226,7 +463,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   })
   const wires = new T.Group()
   for (const part of track.children) {
-    if (!(part instanceof T.Mesh) || part.material === halo || part.material === amber) continue
+    if (!(part instanceof T.Mesh)) continue
     const wire = part.clone(false)
     wire.material = outline
     wire.receiveShadow = false
@@ -236,7 +473,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   // The studio reflection and panel glow would otherwise fill the eclipse.
   // Use the same shadow map as the direct light, leaving the beacons independent.
-  for (const material of [ground.material, housing, cells, shell, copper, halo]) {
+  for (const material of [ground.material, housing, collar, cells, shell, truss, copper, conduit.material]) {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.schematic = schematic
       shader.fragmentShader = 'uniform float schematic;\n' + shader.fragmentShader
@@ -249,21 +486,438 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     }
   }
 
-  // Leave open space between the collider and the array belt.
+  const shadeHull = housing.onBeforeCompile
+
+  // The landing signal runs through the existing illuminated vent slats.
+  // One reflection shared by every glass instance.
+  // Layer 1 excludes the station so the glass never reflects itself.
+  const mirror = new Reflector(undefined, { textureWidth: 1280, textureHeight: 720, multisample: 0 })
+  const mirrorTarget = mirror.getRenderTarget()
+  mirrorTarget.depthTexture = new T.DepthTexture(mirrorTarget.width, mirrorTarget.height)
+  const mirrorInverse = new T.Matrix4()
+  mirror.camera.layers.set(1)
+  planet.traverse((part) => part.layers.enable(1))
+  fill.layers.enable(1)
+  sky.layers.enable(1)
+  sun.layers.enable(1)
+  const mirrorProjection = new T.Matrix4()
+  const mirrorGain = { value: 0 }
+  const savedClear = new T.Color()
+
   // Each six-collar bay extends a different number of rows toward Kepler.
-  const bayRows = [6, 8, 5, 4, 7, 9, 8, 10, 7, 8, 5, 6, 8, 7, 4, 5, 3, 6, 5, 8, 9, 6, 7, 5]
+  const bayRows = [
+    18, 24, 15, 12, 21, 27, 24, 30, 21, 24, 15, 18,
+    24, 21, 12, 15, 9, 18, 15, 24, 27, 18, 21, 15,
+  ]
+  const extraRows = 10
   const pitch = 0.009
-  const outerRadius = radius - 0.044
+  const rowGap = 0.0008
+  const panelTilt = T.MathUtils.degToRad(-1.5)
+  const slope = Math.sin(panelTilt)
+  const panelDepth = 0.00012
+  // Leave a wider slot between pairs of rows so the starfield breaks
+  // through as the camera skims the glass.
+  const bankGap = 0.0024
+  const outerRadius = radius - 0.032
   const sector = (2 * Math.PI) / stations.count
   const stride = stations.count / bayRows.length
-  const supports = new T.InstancedMesh(
-    new T.BoxGeometry(radius - outerRadius, 0.004, 0.004),
-    shell,
-    bayRows.length,
-  )
-  const panelCount = bayRows.reduce((sum, rows) => sum + rows * stride, 0)
-  const panels = new T.InstancedMesh(new T.BoxGeometry(), cells, panelCount)
-  supports.receiveShadow = panels.receiveShadow = true
+
+  // Align the flyover with the deepest array bank.
+  const bankAngle = (7 * stride + 2.5) * sector
+
+  // Register each stencil in station coordinates, independent of the metal
+  // tiles. Wrap across the UV seam on the outer centerline of the torus.
+  function paint(
+    hoop: T.Mesh<T.TorusGeometry, T.MeshStandardMaterial>,
+    center: number,
+    bays: number,
+    width: number,
+    intensity: number,
+    height = width / 4,
+  ) {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const map = new T.CanvasTexture(canvas)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 16
+    map.wrapT = T.RepeatWrapping
+    map.premultiplyAlpha = true
+    map.channel = 1
+    const uv = hoop.geometry.attributes.uv.clone()
+    const repeats = Math.round(hoop.geometry.parameters.radius / hoop.geometry.parameters.tube)
+    for (let i = 0; i < uv.count; i++) {
+      const station = uv.getX(i) * stations.count / repeats
+      uv.setXY(i, 0.5 + (center - station) / bays, 1.5 - uv.getY(i))
+    }
+    hoop.geometry.setAttribute('uv1', uv)
+    const material = hoop.material
+    material.emissiveMap = map
+    material.emissive.setScalar(intensity)
+    // Pick up the grime and recesses of the metal under the paint.
+    material.onBeforeCompile = (shader, renderer) => {
+      shadeHull(shader, renderer)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+        $&
+        float plate = texture2D(map, vMapUv).g;
+        totalEmissiveRadiance *= 0.24 + 0.76 * smoothstep(0.04, 0.36, plate);
+      `)
+    }
+    // Compensate for the different scales along the ring and around the tube.
+    const { radius, tube } = hoop.geometry.parameters
+    const aspect = (canvas.width * tube * stations.count) / (canvas.height * radius * bays)
+    const ink = canvas.getContext('2d')!
+    function frame(cx: number, cy: number, side: number) {
+      ink.save()
+      ink.translate(cx, cy)
+      ink.scale(aspect, 1)
+      ink.strokeStyle = ink.fillStyle
+      ink.lineWidth = 3
+      ink.strokeRect(-side / 2, -side / 2, side, side)
+      ink.restore()
+    }
+    return { map, ink, frame }
+  }
+
+  // Keep the opening centered on the same station as it spans four segments.
+  const collarStation = 44
+  const repairAngle = (collarStation + 0.29) * sector
+  const feed = rail(outerRadius, 0.0015, housing.clone(), stations.count * 5)
+  const { tube: skin, tubularSegments } = feed.geometry.parameters
+  const sections = 4
+  const halfStep = Math.PI / tubularSegments
+  const halfGap = sections * halfStep
+  feed.geometry.rotateZ(repairAngle + halfGap)
+  // TorusGeometry indexes one strip per side, ending each at the seam.
+  const stripSize = tubularSegments * 6
+  const indices = feed.geometry.getIndex()!
+  feed.geometry.setIndex(Array.from(indices.array).filter((_, i) =>
+    i % stripSize < stripSize - sections * 6))
+  feed.receiveShadow = true
+  // Leave room to the left for the insignia and the start of the wordmark.
+  const stencilBays = 3.75
+  const { map: stencil, ink, frame } = paint(hull, collarStation + 0.875, stencilBays, 6144, 0.31, 1024)
+  const letterU = 0.5 + 0.875 / stencilBays
+  const letterCenter = stencil.image.width * letterU
+  const { map: markings, ink: power, frame: powerFrame } = paint(feed,
+    0.14, 0.75, 2048, 0.68)
+
+  // The fittings are modeled in thousandths of a ring unit.
+  const repair = serviceCage(1000 * skin, 1000 * outerRadius, halfStep, sections, housing)
+  repair.rotateZ(repairAngle)
+  repair.translateX(outerRadius)
+  repair.scale.setScalar(0.001)
+  repair.receiveShadow = true
+  feed.add(repair)
+
+  // Bracket the full opening with work lights on the solid pipe.
+  const floodFace = new T.MeshBasicMaterial({ color: 0xe4faff, toneMapped: false })
+  const casing = new T.BoxGeometry(0.00054, 0.00145, 0.00042)
+  const lens = new T.BoxGeometry(0.00034, 0.00032, 0.00004)
+  for (const side of [-1, 1]) {
+    const lamp = new T.Group()
+    lamp.rotation.z = repairAngle + side * (halfGap + sector * 0.06)
+    lamp.translateX(outerRadius)
+    lamp.translateZ(-feed.geometry.parameters.tube)
+    feed.add(lamp)
+    lamp.add(new T.Mesh(casing, shell))
+    for (let i = -1; i <= 1; i++) {
+      const pane = new T.Mesh(lens, floodFace)
+      pane.position.set(0, i * 0.00041, -0.00022)
+      lamp.add(pane)
+    }
+    const wash = new T.SpotLight(0xb4deff, 0.075, 0.21, 0.58, 0.8)
+    wash.position.set(0.00036, -side * 0.00074, -0.00051)
+    wash.target.position.set(0, -side * 0.006, 0.0015)
+    lamp.add(wash, wash.target)
+    mist(lamp, fx.aura, 0x98cdff, 0.0026, 0.5).position.z = -0.00029
+  }
+
+  // Carry the hull lettering across the raised collars in station coordinates.
+  collar.onBeforeCompile = (shader, renderer) => {
+    shadeHull(shader, renderer)
+    shader.uniforms.stencil = { value: stencil }
+    shader.vertexShader = 'attribute float beacon; varying float boost; varying vec3 platePosition;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', `
+        $&
+        boost = beacon;
+        // Match paint's center - station direction. Each instance spans one collar.
+        float station = float(gl_InstanceID) + atan(position.y, ${radius} + position.x) / ${sector};
+        platePosition = vec3((${collarStation}.0 - station) / ${stencilBays}, position.xz);
+      `)
+    shader.fragmentShader = 'uniform sampler2D stencil; varying float boost; varying vec3 platePosition;\n' + shader.fragmentShader
+      .replace('#include <emissivemap_fragment>', `
+        $&
+        totalEmissiveRadiance *= 1.0 + 3.0 * boost;
+        if (abs(platePosition.x) < 0.5) {
+          float v = 0.5 - atan(platePosition.z, platePosition.y) / ${2 * Math.PI};
+          vec4 pigment = texture2D(stencil, vec2(${letterU} + platePosition.x, v));
+          totalEmissiveRadiance += pigment.rgb * 0.31;
+        }
+      `)
+  }
+
+  function weatherStencil(map: T.CanvasTexture, wear: HTMLImageElement) {
+    const ink = map.image.getContext('2d')!
+    ink.save()
+    ink.resetTransform()
+    ink.globalCompositeOperation = 'destination-out'
+    const pattern = ink.createPattern(wear, 'repeat')!
+    for (const [size, opacity] of [[160, 0.94], [64, 0.48]]) {
+      ink.globalAlpha = opacity
+      pattern.setTransform(new DOMMatrix().scale(size / wear.width, size / wear.height))
+      ink.fillStyle = pattern
+      ink.fillRect(0, 0, map.image.width, map.image.height)
+    }
+    ink.restore()
+    map.needsUpdate = true
+  }
+
+  const insignia = new Path2D(document.querySelector('#insignia path')!.getAttribute('d')!)
+  const white = '#ffffff'
+  const amber = '#ec9b41'
+  function stripes(ink: CanvasRenderingContext2D, x: number, y: number, count: number) {
+    ink.save()
+    ink.translate(x, y)
+    ink.transform(1, 0, -0.42, 1, 0, 0)
+    ink.fillStyle = amber
+    for (let i = 0; i < count; i++) ink.fillRect(i * 44, 0, 23, 72)
+    ink.restore()
+  }
+
+  // Compress the heavy Mincho type to fit the fixed-width equipment plates.
+  function japanese(
+    ink: CanvasRenderingContext2D,
+    label: string,
+    x: number,
+    y: number,
+    width: number,
+    size: number,
+  ) {
+    ink.save()
+    ink.font = `800 ${size}px Shippori`
+    ink.letterSpacing = '0px'
+    ink.lineWidth = size * 0.035
+    ink.strokeStyle = ink.fillStyle
+    ink.strokeText(label, x, y, width)
+    ink.fillText(label, x, y, width)
+    ink.restore()
+  }
+
+  const wear = new T.ImageLoader(manager).setPath('/assets/kepler/').loadAsync('stencil-wear.png')
+  Promise.all([
+    wear,
+    document.fonts.load('700 270px Barlow'),
+    document.fonts.load('800 88px Shippori', '主加速器排気口高電圧危険'),
+  ]).then(([scratches]) => {
+    if (disposed) return
+    ink.fillStyle = '#fa672c'
+    ink.save()
+    ink.translate(620, 378)
+    ink.scale(11, 7)
+    ink.fill(insignia)
+    ink.restore()
+    ink.fillStyle = white
+    ink.save()
+    ink.font = '700 270px Barlow'
+    ink.letterSpacing = '42px'
+    const name = 'GAMMATOMICS'
+    // Center the second and third Ms on collars 45 and 44.
+    const middleM = name.indexOf('MM') + 1
+    const lastM = name.lastIndexOf('M')
+    const m = ink.measureText('M')
+    const anchor = ink.measureText(name.slice(0, lastM)).width + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2
+    const span = ink.measureText(name.slice(middleM, lastM)).width
+    const collarSpacing = stencil.image.width / stencilBays
+    ink.translate(letterCenter, 607)
+    ink.scale(collarSpacing / span, 1)
+    ink.fillText(name, -anchor, 0)
+    ink.restore()
+
+    ink.translate(letterCenter - 2048, 0)
+    // The two circulating beams travel in opposite directions.
+    ink.font = '700 24px Barlow'
+    ink.letterSpacing = '2px'
+    ink.fillText('BEAM', 532, 336)
+    ink.fillText('A', 606, 336)
+    frame(613, 328, 32)
+    ink.fillRect(636, 325, 342, 5)
+    ink.fill(new Path2D('M972 315l34 13-34 13z'))
+    ink.fillStyle = '#99d2df'
+    ink.fillText('BEAM', 1012, 376)
+    ink.fillText('B', 1086, 376)
+    frame(1093, 368, 32)
+    ink.fillRect(666, 365, 338, 5)
+    ink.fill(new Path2D('M672 355l-34 13 34 13z'))
+
+    ink.fillStyle = white
+    ink.font = '700 31px Barlow'
+    ink.letterSpacing = '3px'
+    ink.fillText('SEC', 2318, 354)
+    ink.fillText('044', 2384, 354)
+    frame(2409, 343, 56)
+    japanese(ink, '主加速器', 2470, 356, 138, 38)
+
+    // Flank the exhaust grille on collar 44 with a keep-clear boundary.
+    ink.save()
+    ink.scale(0.6, 0.5)
+    stripes(ink, 2960, 648, 5)
+    stripes(ink, 3680, 648, 2)
+    ink.restore()
+    ink.fillStyle = amber
+    japanese(ink, '排気口', 1616, 346, 112, 38)
+    ink.font = '700 20px Barlow'
+    ink.letterSpacing = '1.5px'
+    ink.fillText('KEEP CLEAR', 1616, 373)
+    ink.fillStyle = white
+    ink.fillText('He-3 RETURN', 3070, 369)
+    ink.fillRect(3200, 360, 56, 3)
+    ink.fill(new Path2D('M3254 353l20 9-20 9z'))
+    weatherStencil(stencil, scratches)
+
+    power.fillStyle = white
+    power.font = '700 24px Barlow'
+    power.letterSpacing = '2px'
+    power.fillText('PV', 244, 242)
+    power.fillText('07', 282, 242)
+    powerFrame(295, 234, 34)
+    power.fillText('BUS', 1100, 242)
+    power.fillText('02', 1153, 242)
+    powerFrame(1167, 234, 34)
+    // The array feeds the isolation switch at the striped break in the bus.
+    power.fillStyle = amber
+    power.fill(new Path2D('M518 211h17l-13 18h13l-29 27 8-21h-11z'))
+    japanese(power, '高電圧危険', 548, 244, 106, 31)
+    power.fillStyle = white
+    power.font = '700 16px Barlow'
+    power.fillText('ISOLATE', 1212, 242)
+    power.fillRect(984, 231, 96, 3)
+    power.fill(new Path2D('M1077 225l13 8-13 8z'))
+    power.save()
+    power.scale(0.25, 0.25)
+    stripes(power, 3780, 896, 3)
+    stripes(power, 5260, 896, 3)
+    power.restore()
+    weatherStencil(markings, scratches)
+  })
+
+  // A virtual blue horizon in the cover glass. Reflect the eye ray using
+  // the cell normal map, so the sheen travels with the camera and breaks
+  // along the cell edges without a second render of the station.
+  cells.onBeforeCompile = (shader, renderer) => {
+    shadeHull(shader, renderer)
+    shader.uniforms.mirrorImage = { value: mirrorTarget.texture }
+    shader.uniforms.mirrorDepth = { value: mirrorTarget.depthTexture }
+    shader.uniforms.mirrorInverse = { value: mirrorInverse }
+    shader.uniforms.mirrorProjection = { value: mirrorProjection }
+    shader.uniforms.mirrorGain = mirrorGain
+    shader.vertexShader = `
+      uniform mat4 mirrorProjection;
+      varying vec3 glassClip;
+    ` + shader.vertexShader
+      // Narrower banks toward the planet take fewer cells. Snap to complete
+      // cells on the 8 × 8 sheet so the frame never slices through a cell.
+      .replace('#include <uv_vertex>', `
+        $&
+        vec2 span = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+        vec2 cellCount = floor(span * 1000.0 + 0.5);
+        vMapUv = vNormalMapUv = vRoughnessMapUv = uv * cellCount / 8.0;
+      `)
+      .replace('#include <project_vertex>', `$&
+        glassClip = (mirrorProjection * modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyw;
+      `)
+    shader.fragmentShader = `
+      uniform sampler2D mirrorImage;
+      uniform sampler2D mirrorDepth;
+      uniform mat4 mirrorInverse;
+      uniform float mirrorGain;
+      varying vec3 glassClip;
+    ` + shader.fragmentShader.replace('#include <lights_fragment_end>', `
+      $&
+      // Paired collector strips on the cell glass. Fade them before they
+      // become subpixel lines at the far side of the bank.
+      vec2 cell = vMapUv * 8.0;
+      float width = max(fwidth(cell.y), 0.0001);
+      float strip = abs(abs(fract(cell.y) - 0.5) - 0.25);
+      float conductor = 1.0 - smoothstep(0.0, width + 0.002, strip);
+      conductor *= 1.0 - smoothstep(0.012, 0.045, width);
+      reflectedLight.indirectSpecular += vec3(0.009, 0.016, 0.026) * conductor * diffuseColor.b;
+      vec3 eye = normalize(vViewPosition);
+      vec3 reflected = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
+      float facing = clamp(dot(normal, eye), 0.0, 1.0);
+      float grazing = pow(1.0 - facing, 3.0);
+      float horizon = 1.0 - smoothstep(0.0, 0.105, abs(reflected.y + 0.17));
+      float limb = 1.0 - smoothstep(0.012, 0.045, abs(reflected.y + 0.17));
+      float glass = (0.08 + 0.92 * grazing) * (1.0 - roughnessFactor);
+      vec3 sheen = vec3(0.008, 0.021, 0.058) * horizon + vec3(0.011, 0.026, 0.042) * limb;
+      reflectedLight.indirectSpecular += sheen * glass * (0.4 + 8.0 * diffuseColor.b);
+      if (mirrorGain > 0.0 && glassClip.z > 0.0) {
+        vec2 uv = 0.5 + 0.5 * glassClip.xy / glassClip.z;
+        uv += (normal.xy - nonPerturbedNormal.xy) * 0.002;
+        float bounds = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
+        // The hull writes depth. Additive exhaust over empty space leaves the clear depth.
+        float depth = texture2D(mirrorDepth, uv).r;
+        vec4 hit = mirrorInverse * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
+        float nearField = depth == 1.0 ? 1.0 : 1.0 - smoothstep(0.5, 2.0, -hit.z / hit.w);
+        // Match the clear depth texel exactly so filtering cannot pull the
+        // planet's bright limb into the exhaust on the adjacent sky pixel.
+        if (depth == 1.0) {
+          vec2 resolution = vec2(textureSize(mirrorImage, 0));
+          uv = (floor(uv * resolution) + 0.5) / resolution;
+        }
+        vec4 reflection = texture2D(mirrorImage, uv);
+        // Schlick Fresnel for cover glass, muted to keep the dark cells legible.
+        float incidence = clamp(dot(nonPerturbedNormal, eye), 0.0, 1.0);
+        float fresnel = 0.04 + 0.96 * pow(1.0 - incidence, 5.0);
+        // The planet-facing edge is the top of each cell on the array's upper face.
+        float row = cell.x;
+        float falloff = 0.08 + 0.92 * smoothstep(0.0, 1.0, fract(row));
+        // Blend to the average once several cells share a pixel.
+        falloff = mix(falloff, 0.54, smoothstep(0.2, 1.0, fwidth(row)));
+        float glassStrength = 0.26 * falloff * fresnel * (1.0 - roughnessFactor);
+        float strength = mirrorGain * smoothstep(0.0, 0.025, bounds) * mix(glassStrength, 0.58 + 0.32 * fresnel, nearField);
+        reflectedLight.indirectDiffuse *= 1.0 - reflection.a * strength;
+        reflectedLight.indirectSpecular *= 1.0 - reflection.a * strength;
+        // Preserve the blue drive's highlights through the fast foreground blur.
+        vec3 tint = mix(vec3(0.7, 0.81, 0.96), vec3(1.25, 1.55, 2.0), nearField);
+        reflectedLight.indirectSpecular += reflection.rgb * tint * strength;
+      }
+    `)
+  }
+
+  // Leave open space between the collider and the array belt.
+  // The truss map spans eight square tiles along the beam. Its end caps
+  // only need one. Cut thin strips from the same sheet for the glass edges.
+  const beamBox = new T.BoxGeometry(radius - outerRadius, 0.004, 0.004)
+  const endUV = beamBox.attributes.uv
+  for (let i = 0; i < endUV.count; i++) {
+    if (beamBox.attributes.normal.getX(i)) endUV.setX(i, endUV.getX(i) / 8)
+  }
+  const supports = new T.InstancedMesh(beamBox, truss, bayRows.length)
+  const panelBox = new T.BoxGeometry()
+  const edgeUV = panelBox.attributes.uv
+  for (let i = 0; i < edgeUV.count; i++) {
+    const normal = panelBox.attributes.normal
+    if (normal.getX(i)) edgeUV.setXY(i, edgeUV.getX(i) / 64, edgeUV.getY(i) * 4)
+    if (normal.getY(i)) edgeUV.setXY(i, edgeUV.getX(i) / 8, edgeUV.getY(i) / 8)
+  }
+  panelBox.clearGroups()
+  panelBox.addGroup(0, 24, 0)
+  panelBox.addGroup(24, 12, 1)
+  // Three.js culls a whole instance batch at once. Pair adjacent bays so
+  // the close pass can skip the banks behind and to either side of the lens.
+  const banks = []
+  for (let i = 0; i < bayRows.length; i += 2) {
+    const count = (bayRows[i] + bayRows[i + 1] + 2 * extraRows) * stride
+    const panels = new T.InstancedMesh(panelBox, [truss, cells], count)
+    const braces = new T.InstancedMesh(supports.geometry, shell, 3 * count)
+    panels.count = braces.count = 0
+    panels.receiveShadow = braces.receiveShadow = true
+    banks.push({ panels, braces })
+    track.add(panels, braces)
+  }
+  track.add(supports)
+  supports.receiveShadow = true
   unit.scale.setScalar(1)
   for (let i = 0; i < supports.count; i++) {
     unit.rotation.z = i * stride * sector
@@ -271,97 +925,317 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     unit.updateMatrix()
     supports.setMatrixAt(i, unit.matrix)
   }
-  let panelIndex = 0
+  // Tie the banks into the support structure. Vary the bolt positions
+  // within each slot, but keep them fixed as the ring rotates.
+  const random = T.MathUtils.seededRandom
+  random(125)
+  function brace(
+    braces: T.InstancedMesh, angle: number, r: number, offset: number,
+    radial: number, tangent: number, rise = 0, height = 0,
+  ) {
+    unit.rotation.set(0, 0, angle)
+    unit.position.set(r, offset, height).applyQuaternion(unit.quaternion)
+    unit.rotateZ(Math.atan2(tangent, radial))
+    unit.rotateY(Math.atan2(rise, Math.hypot(radial, tangent)))
+    unit.scale.set(Math.hypot(radial, tangent, rise) / (radius - outerRadius), 0.06, 0.025)
+    unit.updateMatrix()
+    braces.setMatrixAt(braces.count++, unit.matrix)
+  }
+
+  const glass = new T.Color()
+  const guideCount = bayRows.reduce((sum, rows) => sum + Math.ceil((rows + extraRows) / 4), 0) * stride * 2
+  const guides = sparks(track, guideCount, 0.026)
+  const corner = new T.Vector3()
+  const inset = 0.0001
+  const guideRows: number[] = []
   for (let i = 0; i < stations.count; i++) {
-    const rows = bayRows[Math.floor(i / stride)]
-    unit.rotation.set(0, 0, (i + 0.5) * sector)
+    const { panels, braces } = banks[Math.floor(i / (2 * stride))]
+    const rows = bayRows[Math.floor(i / stride)] + extraRows
+    const angle = (i + 0.5) * sector
+    const adjacent = bayRows[Math.floor(((i + 1) % stations.count) / stride)] + extraRows
     for (let row = 0; row < rows; row++) {
-      const r = outerRadius - (row + 0.5) * pitch
+      const gap = row % 2 === 0 ? rowGap : bankGap
+      const r = outerRadius - (row + 0.5) * pitch + (gap - rowGap) / 2
+      const width = (r - pitch / 2) * sector - 0.008
+      unit.rotation.set(0, 0, angle)
       unit.position.set(r, 0, 0).applyQuaternion(unit.quaternion)
-      unit.scale.set(pitch - 0.0007, (r - pitch / 2) * sector - 0.005, 0.0015)
+      unit.rotateY(panelTilt)
+      unit.scale.set(pitch - gap, width, panelDepth)
       unit.updateMatrix()
-      panels.setMatrixAt(panelIndex++, unit.matrix)
-    }
-  }
-  track.add(supports, panels)
-  rail(outerRadius, 0.0015, shell).receiveShadow = true
-
-  // The two far-side labs share a courier route.
-  const lab = new T.Group()
-  lab.scale.setScalar(0.4)
-  lab.position.set(radius + 0.024, 0, 0.006)
-  const hub = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.043, 12), shell)
-  lab.add(hub)
-  lab.add(new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.009, 12), housing))
-  lab.add(new T.Mesh(new T.BoxGeometry(0.0025, 0.196, 0.0025), shell))
-  for (const side of [-1, 1]) {
-    const brace = new T.Mesh(new T.BoxGeometry(0.052, 0.0035, 0.004), shell)
-    brace.position.set(-0.029, side * 0.009, 0)
-    brace.rotation.z = -side * 0.19
-    lab.add(brace)
-    const band = new T.Mesh(new T.CylinderGeometry(0.0085, 0.0085, 0.002, 12), amber)
-    band.position.y = side * 0.018
-    lab.add(band)
-    for (const offset of [0.046, 0.083]) {
-      const panel = new T.Mesh(new T.BoxGeometry(0.024, 0.031, 0.001), cells)
-      panel.position.y = side * offset
-      panel.rotation.y = -0.55
-      lab.add(panel)
-    }
-  }
-  lab.traverse((part) => {
-    part.receiveShadow = true
-  })
-
-  // Navigation lights mark the larger collars.
-  const spacing = Math.PI / 6
-  const beacons = Array.from({ length: 12 }, (_, i) => {
-    const dock = new T.Group()
-    dock.rotation.z = i * spacing
-    track.add(dock)
-    if (i === 3 || i === 9 || i === 10) {
-      const station = lab.clone()
-      if (i === 10) {
-        const mast = new T.Mesh(new T.CylinderGeometry(0.0015, 0.0025, 0.083, 8), shell)
-        mast.rotation.z = Math.PI / 2
-        mast.position.x = 0.047
-        station.add(mast)
-        const tip = new T.Mesh(new T.BoxGeometry(0.005, 0.008, 0.005), amber)
-        tip.position.x = 0.089
-        station.add(tip)
+      if (row % 4 === 0) {
+        for (const side of [-1, 1]) {
+          corner.set(unit.scale.x / 2 - inset, side * (width / 2 - inset), -panelDepth / 2 - 0.00006)
+            .applyQuaternion(unit.quaternion).add(unit.position)
+          guides.positions.setXYZ(guideRows.length, corner.x, corner.y, corner.z)
+          guideRows.push(row / 4)
+        }
       }
-      dock.add(station)
+      // Slightly different reflection from each bank of photovoltaic glass.
+      glass.setScalar(0.78 + 0.22 * Math.cos(i * 2.4 + row * 1.7))
+      panels.setColorAt(panels.count, glass)
+      panels.setMatrixAt(panels.count++, unit.matrix)
+      // Span the slots radially, then stitch adjacent banks together only
+      // where both have glass. Reuse the existing metal support mesh.
+      if (row + 1 < rows && (gap === bankGap || random() < 0.4)) {
+        // Embed each end in the glass frame, accounting for unequal row lengths.
+        const nextGap = row % 2 === 0 ? bankGap : rowGap
+        const span = pitch - (gap + nextGap) / 2 - 0.0004
+        const run = pitch + (gap - nextGap) / 2 - span * Math.cos(panelTilt)
+        const height = (nextGap - gap) * slope / 4
+        const seam = r - pitch / 2
+        const tilt = (random() - 0.5) * 2 * gap
+        brace(braces, angle, seam, -width * (0.12 + 0.26 * random()), run, tilt, span * slope, height)
+        brace(braces, angle, seam, width * (0.12 + 0.26 * random()), run, -tilt, span * slope, height)
+      }
+      if (row < adjacent && random() < 0.55) {
+        const radial = (random() - 0.5) * 0.004
+        brace(braces, (i + 1) * sector, r, 0, radial, 0.0086, radial * Math.tan(panelTilt))
+      }
     }
-    const light = mist(dock, fx.aura, new T.Color(0x85eaff), 0.108, 0.8)
-    light.position.set(radius + 0.013, 0, 0.006)
-    const core = mist(dock, fx.aura, new T.Color(0xffffff), 0.034, 1)
-    core.position.copy(light.position)
-    return { light, core }
+  }
+
+  const spacing = Math.PI / 6
+  const shuttle = new T.Group()
+  let pointDishes: ((target: T.Vector3, dt: number) => void) | undefined
+  const localShip = new T.Vector3()
+  new GLTFLoader(manager).load('/assets/kepler/orbital-kit.glb', ({ scene: kit }) => {
+    if (disposed) return release(kit)
+    const modules = ['node', 'tanks', 'truss', 'cupola']
+    const fittings = ['camera', 'cargo', 'reel']
+    const mounts = new Map<string, T.Matrix4[]>()
+    // The kit's mounting faces sit at Y=0. Align each one to the outside
+    // of the tube or to the top of a support running out to the cells.
+    function fit(name: string, angle: number, r: number, height: number, size: number) {
+      unit.rotation.set(0, 0, angle)
+      unit.position.set(r, 0, height).applyQuaternion(unit.quaternion)
+      // The kit's +Z axis follows the rail. Sink each base into its collar.
+      unit.rotateX(Math.sign(height) * Math.PI / 2)
+      unit.scale.setScalar(size)
+      unit.updateMatrix()
+      const places = mounts.get(name) ?? []
+      places.push(unit.matrix.clone())
+      mounts.set(name, places)
+    }
+
+    // Outfit the collars as service bays instead of attaching free-standing
+    // equipment to the smooth spans. Reserve tall antennas for the crossbars.
+    random(314)
+    const pick = (parts: string[]) => parts[Math.floor(random() * parts.length)]
+    for (let i = 0; i < stations.count; i++) {
+      const angle = i * sector
+      const bay = i % stride === 0
+      if (bay) {
+        fit(modules[(i / stride) % modules.length], angle, radius, -tube * 0.45, 0.0021)
+        const antenna = random() < 0.5 ? 'dish' : 'aerial'
+        fit(antenna, angle, radius - 0.022, -0.0016, 0.0015)
+        fit(pick(fittings), angle, outerRadius, -0.0011, 0.00125)
+      } else if (random() < 0.4) {
+        fit(pick(modules), angle, radius, (i % 2 ? 1 : -1) * tube * 0.51, 0.00145)
+      }
+      fit(pick(fittings), angle, radius + tube * 0.53, tube * 0.67, 0.00145)
+    }
+    kit.traverse((part) => {
+      if (!(part instanceof T.Mesh)) return
+      const material = part.material
+      material.color.set(0x3f5068)
+      material.envMap = studio
+      material.envMapIntensity = 0.035
+      material.onBeforeCompile = shadeHull
+      if (part.name === 'drone') {
+        part.scale.multiplyScalar(0.025)
+        part.position.multiplyScalar(0.025)
+        for (const { craft } of shuttles) {
+          const tug = part.clone()
+          tug.castShadow = true
+          craft.add(tug)
+        }
+        return
+      }
+      const places = mounts.get(part.name)
+      if (!places) return
+      const copies = new T.InstancedMesh(part.geometry, material, places.length)
+      part.updateMatrix()
+      places.forEach((base, i) => copies.setMatrixAt(i, unit.matrix.multiplyMatrices(base, part.matrix)))
+      if (part.name === 'dish') {
+        // Tilt each feed in its mount's local frame, keeping the foot fixed.
+        const angles = new Float32Array(places.length)
+        const bearing = new T.Vector3()
+        const tilt = new T.Matrix4()
+        const inverse = places.map((base) => base.clone().invert())
+        pointDishes = (target, dt) => {
+          places.forEach((base, i) => {
+            bearing.copy(target).applyMatrix4(inverse[i])
+            const pitch = T.MathUtils.clamp(Math.atan2(bearing.z, Math.abs(bearing.y)), -0.52, 0.52)
+            angles[i] = T.MathUtils.damp(angles[i], pitch, 1.65, dt)
+            tilt.makeRotationX(angles[i])
+            unit.matrix.multiplyMatrices(base, tilt).multiply(part.matrix)
+            copies.setMatrixAt(i, unit.matrix)
+          })
+          copies.instanceMatrix.needsUpdate = true
+        }
+      }
+      copies.receiveShadow = true
+      track.add(copies)
+    })
   })
 
-  // Shuttle noses point along local +Y.
-  const shuttle = new T.Group()
-  const hull = new T.Mesh(
-    new T.OctahedronGeometry(1),
-    new T.MeshStandardMaterial({
-      color: 0x7890a3,
-      emissive: 0x17232e,
-      metalness: 0.78,
-      roughness: 0.32,
-      envMap: studio,
-      envMapIntensity: 0.15,
-      flatShading: true,
-    }),
-  )
-  hull.scale.set(0.011, 0.026, 0.008)
-  shuttle.add(hull)
-  const engine = new T.Mesh(
-    new T.BoxGeometry(0.011, 0.005, 0.006),
-    new T.MeshBasicMaterial({ color: 0x94dfff }),
-  )
-  engine.position.y = -0.016
-  shuttle.add(engine)
-  mist(shuttle, fx.aura, new T.Color(0x59ccff), 0.046, 0.7).position.y = -0.021
+  // Unroll the quarter turn between the crown pipe and the service line.
+  // Wrap the strike back onto the hull so both ends land inside the copper.
+  const quarter = tube * Math.PI / 2
+  const randomFloat = T.MathUtils.randFloat
+  // Give each nearby bay its own noise field and clock. Reuse the buffers
+  // as the camera passes from one station to the next.
+  const arcs = Array.from({ length: 9 }, () => {
+    const geometry = new LightningStrike({
+      sourceOffset: new T.Vector3(0.0036, 0, 0),
+      destOffset: new T.Vector3(0.017, quarter, 0),
+      maxIterations: 6,
+      maxSubrayRecursion: 2,
+      ramification: 3,
+      subrayPeriod: 0.45,
+      subrayDutyCycle: 0.75,
+      straightness: 0.76,
+      roughness: 0.96,
+      timeScale: 0.77,
+      radius0: 0.000043,
+      radius1: 0.000029,
+      minRadius: 0.000015,
+    })
+    const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({
+      ...glow, color: 0xff882a, toneMapped: false,
+    }))
+    mesh.visible = false
+    mesh.frustumCulled = false
+    track.add(mesh)
+    return { mesh, start: randomFloat(0, 0.7), duration: 0, echo: 0, lift: 0, energy: 0 }
+  })
+  const spill = new T.PointLight(0xff5b0a, 0, 0.23)
+  track.add(spill)
+  const heat = new T.Color(0xff882a).multiply(new T.Color().setRGB(2, 1.35, 1))
+  function discharge(time: number, nearest: number, range: number) {
+    spill.intensity = 0
+    const gain = (1 - schematic.value) * (1 - T.MathUtils.smoothstep(range, 1.4, 4.5))
+    const reach = Math.floor(arcs.length / 2)
+    for (let step = -reach; step <= reach; step++) {
+      const index = nearest + step
+      const arc = arcs[T.MathUtils.euclideanModulo(index, arcs.length)]
+      const { mesh } = arc
+      mesh.visible = false
+      if (gain <= 0 || time < arc.start) continue
+      const strike = mesh.geometry
+      const { sourceOffset, destOffset } = strike.rayParameters
+      if (arc.duration === 0) {
+        arc.start = time
+        arc.duration = randomFloat(0.09, 0.32)
+        arc.echo = Math.random() < 0.25 ? randomFloat(0.04, 0.14) : 0
+        arc.lift = randomFloat(0.0006, 0.0024)
+        arc.energy = randomFloat(0.55, 1.25)
+        const direction = Math.random() < 0.5 ? -1 : 1
+        sourceOffset.x = direction * randomFloat(0.0035, 0.018)
+        destOffset.x = direction * randomFloat(0.0035, 0.018)
+        mesh.rotation.z = index * sector
+      }
+      const age = time - arc.start
+      if (age >= arc.duration + arc.echo) {
+        arc.duration = 0
+        arc.start = time + randomFloat(0.07, 0.96)
+        continue
+      }
+      const phase = age / arc.duration
+      let flash = T.MathUtils.smoothstep(phase, 0, 0.08) * (1 - T.MathUtils.smoothstep(phase, 0.4, 1))
+      if (age >= arc.duration) {
+        const peak = arc.duration + arc.echo * 0.6
+        flash = 0.65 * (1 - T.MathUtils.smoothstep(Math.abs(age - peak), 0, arc.echo * 0.4))
+      }
+      const power = gain * arc.energy * flash
+      if (!power) continue
+      mesh.visible = true
+      mesh.material.color.copy(heat).multiplyScalar(power)
+      strike.update(time)
+      const vertices = strike.attributes.position
+      for (let i = 0; i < strike.currentVertex; i++) {
+        const u = vertices.getY(i) / quarter
+        const angle = u * Math.PI / 2
+        const lift = Math.sin(Math.PI * u) * (arc.lift + vertices.getZ(i))
+        const r = tube + 0.00042 + Math.max(0, lift)
+        vertices.setXYZ(i, radius + r * Math.cos(angle), vertices.getX(i), -r * Math.sin(angle))
+      }
+      // Share one light among the strikes so the brightest nearby flash lights the hull.
+      const intensity = power * 0.022 / (1 + Math.abs(step))
+      if (intensity > spill.intensity) {
+        spill.position.set(radius + 0.005, (sourceOffset.x + destOffset.x) / 2, -0.005).applyQuaternion(mesh.quaternion)
+        spill.intensity = intensity
+      }
+    }
+  }
+
+  const postHeight = 0.00016
+  const postRadius = 0.00004
+  const postMetal = new T.MeshStandardMaterial({
+    color: 0x8a9bad, metalness: 0.46, roughness: 0.5, emissive: 0x2c394a,
+  })
+  const post = new T.CylinderGeometry(postRadius * 0.8, postRadius, postHeight, 10)
+    .translate(0, postHeight / 2, 0).rotateX(-Math.PI / 2)
+  const lampCap = new T.CylinderGeometry(0.000105, 0.000135, 0.0002, 10)
+    .translate(0, postHeight + 0.0001, 0).rotateX(-Math.PI / 2)
+  // The collar lip is the origin of each rotor. Its local Z points out
+  // from the sleeve so the beam sweeps along the curved pressure hull.
+  const warnings = [-1, 0, 1].map((offset) => {
+    const collarIndex = collarStation + offset
+    stations.getMatrixAt(collarIndex, unit.matrix)
+    const rotor = new T.Group()
+    unit.matrix.decompose(rotor.position, rotor.quaternion, rotor.scale)
+    rotor.translateY(-0.0023)
+    rotor.rotateY(3 * Math.PI / 4)
+    rotor.translateZ(0.006)
+    const base = new T.Mesh(post, postMetal)
+    base.rotation.x = Math.PI
+    const lens = new T.Mesh(lampCap, new T.MeshBasicMaterial({ color: 0xff950d }))
+    lens.scale.set(0.3, 0.3, 0.35)
+    lens.position.z = postHeight * (1 - lens.scale.z)
+    lens.rotation.x = Math.PI
+    const beam = new T.SpotLight(0xff810e, 0, 0.42, 0.64, 0.84)
+    beam.position.set(0, 0, postHeight + 0.0001)
+    rotor.add(base, lens, beam, beam.target)
+    track.add(rotor)
+    return { rotor, lens, beam, offset }
+  })
+  const viewer = new T.Vector3()
+  function rotateWarnings(time: number) {
+    for (const { rotor, lens, beam, offset } of warnings) {
+      const range = localEye.distanceTo(rotor.position) * ringScale
+      const gain = 1 - T.MathUtils.smoothstep(range, 1.6, 4)
+      const phase = time * 4.2 + offset * 2 * Math.PI / 3
+      beam.target.position.set(0.003 * Math.cos(phase), 0.008 * Math.sin(phase), -0.003)
+      beam.intensity = 0.5 * gain
+      rotor.worldToLocal(viewer.copy(camera.position))
+      const facing = Math.cos(phase - Math.atan2(viewer.y, viewer.x))
+      const brightness = 0.5 + 3 * T.MathUtils.smoothstep(facing, 0.74, 1)
+      lens.material.color.setHex(0xff950d).multiplyScalar(brightness)
+    }
+  }
+
+  // Only the closest bay needs a real light. Its range ends well before
+  // the next support, so the station shares one moving inspection lamp.
+  const workLight = new T.SpotLight(0xffc486, 0, 0.68, 0.33, 0.72)
+  track.add(workLight, workLight.target)
+  const localEye = new T.Vector3()
+  function serviceBays(time: number, audioMs: number) {
+    track.worldToLocal(localEye.copy(camera.position))
+    const bayAngle = stride * sector
+    const bearing = Math.atan2(localEye.y, localEye.x)
+    const bay = Math.round(bearing / bayAngle)
+    const angle = bay * bayAngle
+    const sweep = Math.sin(time * 1.18 + bay * 2.1)
+    workLight.position.set(radius * Math.cos(angle), radius * Math.sin(angle), -0.016)
+    const range = localEye.distanceTo(workLight.position) * ringScale
+    rotateWarnings(audioMs / 1000)
+    discharge(time, Math.round(bearing / sector), range)
+    workLight.intensity = 0.46 * (1 - T.MathUtils.smoothstep(range, 1.2, 3.5))
+    const target = radius - 0.016 - 0.011 * sweep
+    workLight.target.position.set(target * Math.cos(angle), target * Math.sin(angle), 0)
+  }
+
   let elapsed = 0
   function route(fly: (craft: T.Group, time: number) => void, parent = track) {
     const craft = shuttle.clone()
@@ -411,19 +1285,32 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     plane.rotation.x = tilt
     track.add(plane)
     return route((craft, time) => {
-      const angle = start * spacing + speed * time + 0.09 * Math.sin(time * 0.62 + start)
-      const r = radius + clearance + 0.025 * Math.sin(angle * 3)
+      const angle = start * spacing + speed * time
+      const r = radius + clearance
       craft.position.set(r * Math.cos(angle), r * Math.sin(angle), 0)
       craft.rotation.z = angle + (speed < 0 ? Math.PI : 0)
     }, plane)
   }
 
   const courier = localTrip(3.2, 2.4, 4.1, 1.3, 0.7)
+  // Inspection tugs traverse the gaps at the ends of the panel banks.
+  function inspectBay(bay: number) {
+    const trip = localTrip(5.6, 1.7, 6.4, 2.2, bay * 3.7)
+    return route((craft, time) => {
+      const { progress, turn } = trip(time)
+      const angle = (bay * stride + 1) * sector
+      const r = outerRadius - (0.5 + progress * (bayRows[bay] + extraRows - 1)) * pitch
+      craft.position.set(r * Math.cos(angle), r * Math.sin(angle), -0.01)
+      craft.rotation.set(0.48, 0.65, angle + Math.PI / 2 + turn, 'ZXY')
+      craft.scale.multiplyScalar(0.48)
+    })
+  }
+
   const shuttles = [
-    maintenance(1, 3.1, 2.8, 0.3),
-    maintenance(6, 4.2, 1.9, 5.2),
-    maintenance(13, 3.7, 4.1, 2.7),
-    maintenance(20, 2.9, 3.4, 7.6),
+    ...Array.from({ length: bayRows.length / 2 }, (_, i) => inspectBay(i * 2)),
+    ...Array.from({ length: bayRows.length / 3 }, (_, i) =>
+      maintenance(i * 3 + 1, 3.1 + (i % 4) * 0.38, 1.9 + (i % 3), (i * 3.7) % 11),
+    ),
     patrol(3, 0.19, 0.22, 0.29),
     patrol(9, -0.24, 0.15, -0.21),
     route((craft, time) => {
@@ -443,37 +1330,159 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     }),
   ]
 
-  const beam = emission(track, fx, 0xff7722, 0.006).body
-
   const ship = new T.Group()
-  // Aim at the near rail, a little left of Kepler in the closing shot.
   const berth = T.MathUtils.degToRad(96)
   const destination = new T.Vector3(Math.cos(berth), 0, Math.sin(berth))
     .multiplyScalar(radius * ringScale)
-  const departure = new T.Vector3()
+  const passHeight = 0.0035
+  const farSpan = new T.Vector3(-3.9, passHeight, -14.48)
+  // Center a column of the deepest bank under the ship at ignition.
+  const orbitRate = 0.0024
+  const crossingDistance = 2.44
+  const standoff = 0.45
+  const lane = farSpan.clone().sub(destination).setY(0).normalize()
+  const ignition = destination.clone().addScaledVector(lane, crossingDistance - standoff)
+  const approachPhase = Math.atan2(ignition.z, ignition.x) - bankAngle - orbitRate * approachMs.burn / 1000
+  const landingAngle = Math.atan2(farSpan.z, farSpan.x)
+  const dock = Math.round((landingAngle - approachPhase - orbitRate * approachMs.burn / 1000) / sector)
+  // Finish inside the opposite rail at the same height above the glass.
+  farSpan.addScaledVector(lane, -0.15).applyQuaternion(world.quaternion)
+  const railPoint = destination.clone().applyQuaternion(world.quaternion)
+  const railClearance = (tube + pipeRadius) * ringScale + 0.0018
+  const levelOutDistance = 0.76
+  const grade = 0.095
+  const panelUp = new T.Vector3(0, 1, 0).applyQuaternion(world.quaternion)
+  lane.applyQuaternion(world.quaternion)
+  // Join the straight approach from port, tangent to the lane at the exit.
+  const inbound = lane.clone().addScaledVector(panelUp, -grade)
+  const turnEnd = 8
+  const turnLength = wide.z - railPoint.z - turnEnd
+  const crest = railPoint.clone().addScaledVector(panelUp, railClearance)
+  const turnExit = crest.clone().addScaledVector(inbound, -turnEnd)
+  // Continue through the crossing on the same tangent and level out once over the glass.
+  const skimStart = railPoint.clone().addScaledVector(panelUp, passHeight).addScaledVector(lane, levelOutDistance)
+  const descent = new T.CubicBezierCurve3(
+    crest,
+    crest.clone().addScaledVector(inbound, levelOutDistance / 3),
+    skimStart.clone().addScaledVector(lane, -levelOutDistance / 3),
+    skimStart,
+  )
+  const turnStart = turnExit.clone().addScaledVector(inbound, -turnLength)
+    .addScaledVector(lane.clone().cross(panelUp), -0.92)
+  const entryArc = new T.CubicBezierCurve3(
+    turnStart,
+    turnStart.clone().addScaledVector(inbound, turnLength / 3),
+    turnExit.clone().addScaledVector(inbound, -turnLength / 3),
+    turnExit,
+  )
+  const origin = new T.Vector3()
+  const course = new T.Vector3()
+  const attitude = new T.Matrix4()
+  const eyeOffset = new T.Vector3()
+  const chaseEye = new T.Vector3()
+  const openingPitch = 0.33
+  // One world unit is Kepler's radius (6,371 km). The hull is 11 model units long.
+  const flightScale = 0.1
+  const shipScale = 0.0017 * flightScale
+  // Camera-space offsets at the opening, the two rolls and the final chase.
+  const slide = new T.CatmullRomCurve3([
+    new T.Vector3(),
+    new T.Vector3(-0.092, 0.025, 0),
+    new T.Vector3(0.115, -0.018, 0),
+    new T.Vector3(),
+  ], false, 'catmullrom', 0.34)
+  const offset = new T.Vector3()
+  const trailing = new T.Vector3()
   const stabilizers: T.Group[] = []
-  let correction = 0
-  const pulses: number[] = []
-  const wakes: Array<(dt: number, time: number, burn: number) => void> = []
-  function hoverPhase(time: number) {
-    return 1.67 * time + 0.42 * Math.sin(1.12 * time)
+  // Pick the corrections once per approach. Their timing follows the radio
+  // clock so a short valve pulse stays short even over the slowest panels.
+  const trims: {
+    start: number
+    brake: number
+    side: number
+    strength: number
+    width: number
+    lift: number
+  }[] = []
+  const ignitionMs = welcomeMs + approachMs.burn
+  let side = Math.random() < 0.5 ? -1 : 1
+  for (let start = 2300; start < ignitionMs - 1800; ) {
+    const skim = approachTime(start) >= 8150
+    const brake = T.MathUtils.randFloat(390, 840)
+    trims.push({
+      start,
+      brake,
+      side,
+      strength: T.MathUtils.randFloat(skim ? 0.72 : 0.45, 1),
+      width: T.MathUtils.randFloat(165, 235),
+      lift: T.MathUtils.randFloat(-0.028, 0.028),
+    })
+    side = -side
+    start += brake + (skim ? T.MathUtils.randFloat(650, 1100) : T.MathUtils.randFloat(1000, 2450))
   }
-  ship.scale.setScalar(0.055)
+
+  function stabilize(audioMs: number, flightMs: number) {
+    // Let the hull wander within the chase frame as the wings level out.
+    const skim = T.MathUtils.smootherstep(flightMs, 7800, 9600)
+      * (1 - T.MathUtils.smootherstep(audioMs, ignitionMs - 1200, ignitionMs))
+    if (skim > 0) {
+      const t = audioMs / 1000
+      const sway = noise.noise(t * 0.83, 2.7, 5.1)
+      const jitter = noise.noise(4.6, t * 4.1, 0.3)
+      ship.translateX(shipScale * skim * (0.48 * sway + 0.055 * jitter))
+      ship.translateY(shipScale * skim * 0.18 * noise.noise(1.3, 4.2, t * 1.7))
+      ship.rotateZ(skim * (0.105 * sway + 0.019 * jitter))
+      ship.rotateX(skim * 0.012 * noise.noise(t * 3.2, 1.7, 2.2))
+    }
+    // Keep the three larger course corrections tied to the banks and final trim.
+    let port = 1 - T.MathUtils.smoothstep(Math.abs(flightMs - 8640), 0, 270)
+    let starboard = 1 - T.MathUtils.smoothstep(Math.abs(flightMs - 6380), 0, 270)
+    starboard += 0.55 * (1 - T.MathUtils.smoothstep(Math.abs(flightMs - 11050), 0, 210))
+    for (const { start, brake, side, strength, width, lift } of trims) {
+      const age = audioMs - start
+      if (age < -width || age > brake + 920) continue
+      // A short push moves the hull off the chase line. The opposite jet
+      // arrests the drift and the hull settles back onto the original path.
+      const push = 1 - T.MathUtils.smoothstep(Math.abs(age), 0, width)
+      const check = 1 - T.MathUtils.smoothstep(Math.abs(age - brake), 0, width * 0.77)
+      const pulse = side * strength * (push - 0.82 * check)
+      port = Math.max(port, -pulse)
+      starboard = Math.max(starboard, pulse)
+      const drift = strength * (
+        T.MathUtils.smootherstep(age, -width, brake)
+        - T.MathUtils.smootherstep(age, brake, brake + 920)
+      )
+      ship.translateX(-side * drift * shipScale * 0.44)
+      ship.rotateY(side * drift * 0.047)
+      ship.rotateX(lift * drift)
+      ship.rotateZ(-side * drift * 0.092)
+    }
+    for (const vent of stabilizers) {
+      const puff = vent.position.x > 0 ? starboard : port
+      vent.visible = puff > 0
+      vent.scale.setScalar((0.75 + 0.55 * skim) * Math.sqrt(puff))
+    }
+  }
+
+  const engineFlares = new T.Scene()
+  engineFlares.matrixAutoUpdate = false
+  const strobes: T.Mesh<T.SphereGeometry, T.MeshBasicMaterial>[] = []
+  const wakes: Array<(time: number, burn: number, height: number) => void> = []
+  ship.scale.setScalar(shipScale)
   ship.visible = false
   scene.add(ship, camera)
-
-  function sparks(parent: T.Object3D, count: number, size: number, depthTest = true) {
+  function sparks(parent: T.Object3D, count: number, size: number, map = fx.aura) {
     const geometry = new T.BufferGeometry()
     const positions = new T.Float32BufferAttribute(new Float32Array(count * 3), 3)
     const colors = new T.Float32BufferAttribute(new Float32Array(count * 3), 3)
     geometry.setAttribute('position', positions)
     geometry.setAttribute('color', colors)
     const cloud = new T.Points(geometry, new T.PointsMaterial({
-      ...glow, map: fx.aura, vertexColors: true, size, depthTest,
+      ...glow, map, vertexColors: true, size,
     }))
     cloud.frustumCulled = false
     parent.add(cloud)
-    return { geometry, positions, colors }
+    return { cloud, geometry, positions, colors }
   }
 
   // Only the struck part of the bow shield lights up. The ripple expands
@@ -486,29 +1495,29 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const cap = new T.SphereGeometry(shieldRadius, 32, 24, 0, 2 * Math.PI, 0, 0.65)
   const tint = new T.Float32BufferAttribute(new Float32Array(4 * cap.attributes.position.count), 4)
   cap.setAttribute('color', tint)
-  const patch = new T.Mesh(cap, new T.MeshBasicMaterial({
+  const patch = new T.Mesh(lampCap, new T.MeshBasicMaterial({
     ...glow, vertexColors: true, side: T.DoubleSide,
   }))
   shield.add(patch)
   const up = new T.Vector3(0, 1, 0)
   const flash = mist(shield, fx.aura, 0x70deff, 1, 1)
-  const samples = 64
-  const debris = sparks(shield, 2 * samples, 0.022)
-  let impactTime = 4.25
+  const samples = 40
+  const debris = sparks(shield, 4 * samples, 0.7 * shipScale)
+  let impactTime = 4.65
   let azimuth = 2.1
   let contact = 0.74
-  let strength = 0.75
-  let count = 2
+  let strength = 0.38
+  let count = 1
   function deflect(time: number, burn: number) {
     const clock = time + 1.2 * burn ** 2
     // Compress the approach, impact and sweep together while keeping hits sparse.
     const sweepRate = 4.5
     if (clock > impactTime + 1.42 / sweepRate) {
-      impactTime += T.MathUtils.randFloat(1.95, 3.25)
+      impactTime += T.MathUtils.randFloat(3.15, 4.75)
       azimuth = T.MathUtils.randFloat(1.25, 3.5)
       contact = T.MathUtils.randFloat(0.58, 0.91)
-      strength = T.MathUtils.randFloat(0.3, 1)
-      count = strength > 0.7 ? 2 : 1
+      strength = T.MathUtils.randFloat(0.18, 0.46)
+      count = strength > 0.41 ? 4 : 2
     }
     const age = (clock - impactTime) * sweepRate
     if (age < -0.48 || age > 1.42) {
@@ -520,11 +1529,11 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     patch.quaternion.setFromUnitVectors(up, flash.position)
     flash.position.multiplyScalar(shieldRadius)
     flash.visible = age >= 0 && age < 0.17
-    flash.scale.setScalar(0.85 + 7 * Math.max(0, age))
+    flash.scale.setScalar(0.34 + 2.6 * Math.max(0, age))
     flash.material.opacity = strength * (1 - T.MathUtils.smoothstep(age, 0, 0.17))
     patch.visible = age >= 0 && age < 0.46
     if (patch.visible) {
-      const fade = strength * (1 - T.MathUtils.smoothstep(age, 0.04, 0.46))
+      const fade = 0.34 * strength * (1 - T.MathUtils.smoothstep(age, 0.04, 0.46))
       const { widthSegments, heightSegments, thetaLength } = cap.parameters
       for (let row = 0; row <= heightSegments; row++) {
         const angle = thetaLength * row / heightSegments
@@ -545,7 +1554,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       const spread = i === 0 ? 0 : 0.82 * Math.sin(i * 2.4 + azimuth)
       for (let j = 0; j < samples; j++) {
         const index = i * samples + j
-        const t = age - 0.18 * j / samples
+        const t = age - 0.115 * j / samples
         const travel = Math.max(0, t) * speed
         const arc = contact + travel
         const direction = azimuth + spread * travel
@@ -553,111 +1562,155 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         const z = shieldRadius * Math.cos(arc) - 11.5 * Math.min(0, t)
         debris.positions.setXYZ(index, Math.cos(direction) * distance, Math.sin(direction) * distance, z)
         const fade = T.MathUtils.smoothstep(t, -0.48, -0.15) * (1 - T.MathUtils.smoothstep(arc, 1.85, 2.72))
-        const light = i > 0 && t < 0 ? 0 : 0.4 * strength * fade * (1 - j / samples) ** 2
-        debris.colors.setXYZ(index, 0.36 * light, 0.83 * light, light)
+        const light = i > 0 && t < 0 ? 0 : strength * fade * (1 - j / samples) ** 2
+        if (i === 0) debris.colors.setXYZ(index, 0.16 * light, 0.34 * light, 0.4 * light)
+        else debris.colors.setXYZ(index, 0.24 * light, 0.13 * light, 0.045 * light)
       }
     }
     debris.positions.needsUpdate = true
     debris.colors.needsUpdate = true
   }
 
-  // Draw one continuous ribbon per nozzle in camera space. Keep its head
-  // fixed to the current nozzle and let only the tail inherit older poses.
-  function exhaust(nozzle: T.Object3D) {
-    const segments = 48
-    const lifetime = 0.79
-    const strip = new T.PlaneGeometry(1, 1, 6, segments)
-    const positions = strip.getAttribute('position')
-    const colors = new T.Float32BufferAttribute(new Float32Array(4 * positions.count), 4)
-    const profile = [0, 0.055, 0.32, 1, 0.32, 0.055, 0]
-    const path = Array.from({ length: segments + 1 }, () => new T.Vector3())
-    const curve = path.map(() => new T.Vector3())
-    for (let i = 0; i <= segments; i++) {
-      const fade = 1 - T.MathUtils.smoothstep(i / segments, 0.35, 1)
-      profile.forEach((alpha, j) => {
-        colors.setXYZW(i * profile.length + j, 1, 0.009, 0.004, alpha * fade)
-      })
+  const enginePosition = new T.Vector3()
+  function exhaust(nozzle: T.Object3D, lens: Lensflare) {
+    // Lensflare owns and disposes its maps. Keep the game's textures shared elsewhere.
+    const glint = new LensflareElement(fx.glint.clone(), 0, 0, new T.Color(0x6cabe2))
+    const halo = new LensflareElement(fx.aura.clone(), 0, 0, new T.Color(0x233e97))
+    const ghost = new LensflareElement(fx.aura.clone(), 0, 0.68, new T.Color(0x294985))
+    lens.addElement(glint)
+    lens.addElement(halo)
+    lens.addElement(ghost)
+    // Overlap soft cross sections along the nozzle's local -Z axis.
+    // Looking straight into the engine foreshortens the plume to its hot core.
+    const samples = 192
+    const plume = sparks(nozzle, samples, 3.2 * shipScale)
+    const hot = new T.Color(0xbaf5ff)
+    const blue = new T.Color(0x125aff)
+    const tint = new T.Color()
+    for (let i = 0; i < samples; i++) {
+      const t = i / (samples - 1)
+      const fade = (1 - t) ** 1.4
+      tint.copy(hot).lerp(blue, T.MathUtils.smoothstep(t, 0, 0.32)).multiplyScalar(0.095 * fade)
+      plume.positions.setXYZ(i, 0, 0, -t)
+      plume.colors.setXYZ(i, tint.r, tint.g, tint.b)
     }
-    strip.setAttribute('color', colors)
-    const material = new T.MeshBasicMaterial({
-      ...glow, vertexColors: true, side: T.DoubleSide, depthTest: false,
-    })
-    const ribbon = new T.Mesh(strip, material)
-    ribbon.frustumCulled = false
-    ribbon.visible = false
-    camera.add(ribbon)
-    const embers = Array.from({ length: 24 }, () => ({
-      phase: Math.random(),
-      rate: T.MathUtils.randFloat(1.8, 3.6),
-      drift: T.MathUtils.randFloat(-0.026, 0.026),
-    }))
-    const spray = sparks(ribbon, embers.length, 0.014, false)
-    const head = new T.Vector3()
-    const normal = new T.Vector3()
-    return (dt: number, time: number, burn: number) => {
-      nozzle.getWorldPosition(head).applyMatrix4(camera.matrixWorldInverse)
-      const depth = -head.z
-      head.divideScalar(depth)
-      ribbon.position.copy(head)
-      if (!ribbon.visible) {
-        for (const point of path) point.copy(head)
-        ribbon.visible = true
-      }
-      const advance = dt * segments / lifetime
-      const steps = Math.max(1, Math.ceil(advance))
-      for (let step = steps; step > 0; step--) {
-        for (let i = segments; i > 0; i--) path[i].lerp(path[i - 1], advance / steps)
-        path[0].lerp(head, 1 / step)
-      }
-      path[0].copy(head)
-      const boost = T.MathUtils.smoothstep(burn, 0, 0.19)
-      const length = (0.235 + 0.52 * boost) / depth
-      material.opacity = 1 - T.MathUtils.smoothstep(depth, 9, 24)
-      for (let i = 0; i <= segments; i++) {
-        const t = i / segments
-        const point = curve[i].subVectors(path[i], head)
-        const wave = Math.sin(hoverPhase(time - lifetime * t)) - Math.sin(hoverPhase(time))
-        point.x -= length * t
-        point.y += length * (-0.28 * t + 0.075 * wave + 0.014 * t * Math.sin(10 * time - 15 * t))
-      }
-      for (let i = 0; i <= segments; i++) {
-        const point = curve[i]
-        normal.subVectors(curve[Math.max(i - 1, 0)], curve[Math.min(i + 1, segments)])
-        normal.set(-normal.y, normal.x, 0).setLength((0.008 - 0.006 * i / segments) / depth)
-        for (let j = 0; j < profile.length; j++) {
-          const offset = j - 3
-          positions.setXYZ(i * profile.length + j, point.x + offset * normal.x, point.y + offset * normal.y, 0)
-        }
-      }
-      embers.forEach(({ phase, rate, drift }, i) => {
-        const age = (phase + rate * (time + burn ** 2)) % 1
-        const point = curve[Math.floor(age * segments * 0.72)]
-        const spread = drift * age / depth
-        spray.positions.setXYZ(i, point.x - 0.28 * spread, point.y + spread, 0)
-        const light = Math.sin(Math.PI * age) * material.opacity
-        spray.colors.setXYZ(i, light, 0.19 * light, 0.048 * light)
-      })
-      spray.positions.needsUpdate = true
-      spray.colors.needsUpdate = true
-      positions.needsUpdate = true
+    return (time: number, burn: number, height: number) => {
+      const depth = -nozzle.getWorldPosition(enginePosition).applyMatrix4(camera.matrixWorldInverse).z
+      // Both engines share a gentle beat beneath the ignition flare.
+      const boost = T.MathUtils.smoothstep(burn, 0, 0.065)
+      const flare = 1 - T.MathUtils.smoothstep(burn, 0.025, 0.12)
+      const pulse = Math.sin(2 * Math.PI * 1.6 * time)
+      const distant = 0.64 * depth / flightScale
+      nozzle.scale.setScalar((1 + 0.06 * pulse) * (1 + boost * (1.45 + 3 * flare + distant)))
+      // Limit the ignition bloom so the two cores stay distinct. Sizes are in pixels.
+      const size = camera.projectionMatrix.elements[5] * height * shipScale / depth
+      // Each nozzle flickers independently over the slower, shared drive pulse.
+      const flicker = 1 + 0.24 * noise.noise(14 * elapsed, nozzle.position.x, 2.7)
+      const bloom = size * Math.min(nozzle.scale.x, 1.55) * flicker
+      glint.size = 2.6 * bloom
+      halo.size = 3.6 * bloom
+      ghost.size = 0.85 * size
+      // Keep the exhaust clear of the chase camera as the ship accelerates.
+      const length = Math.min(22 + 14 * boost, (depth - camera.near) * 0.8 / shipScale)
+      plume.cloud.scale.z = Math.max(0, length) / nozzle.scale.x
+      plume.cloud.material.size = (3.2 + boost) * shipScale
     }
   }
 
-  new GLTFLoader(manager).load('/assets/kepler/Insurgent.glb', ({ scene: hull }) => {
+  // Signed distances keep the painted edges smooth as the camera pulls away.
+  const marking = `
+    float blackPaint(float distanceToEdge) {
+      float edge = max(fwidth(distanceToEdge), 0.0001);
+      return 1.0 - smoothstep(-0.5 * edge, 0.5 * edge, distanceToEdge);
+    }
+  `
+  new GLTFLoader(manager).load('/assets/kepler/Insurgent-Gunmetal.glb', ({ scene: hull }) => {
     if (disposed) return release(hull)
     hull.traverse((part) => {
       if (part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial) {
-        part.material.color.set(0x9199a1)
-        part.material.metalness = 0.68
-        part.material.roughness = 0.64
+        if (part.material.map) part.material.map.anisotropy = 16
+        part.castShadow = true
+        // Light the nozzle interiors inside the dark metal rims.
+        part.material.onBeforeCompile = (shader) => {
+          shader.vertexShader = `varying vec3 hullPosition;\n${shader.vertexShader}`.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n hullPosition = position;',
+          )
+          shader.fragmentShader = `varying vec3 hullPosition;\n${marking}\n${shader.fragmentShader}`.replace(
+            '#include <map_fragment>',
+            `
+              #include <map_fragment>
+              vec3 base = diffuseColor.rgb;
+              vec2 aft = vec2(abs(hullPosition.x), hullPosition.z);
+              float bay = blackPaint(max(aft.y + 2.32, aft.x - 1.94));
+              float radius = length(vec2(aft.x, hullPosition.y) - vec2(1.18, 0.27));
+              float socket = blackPaint(radius - 0.41) * bay;
+              float rim = blackPaint(abs(radius - 0.52) - 0.11) * bay;
+              float pod = blackPaint(2.02 - aft.x);
+              float metal = max(rim, pod);
+              vec3 gunmetal = vec3(0.014, 0.018, 0.022) + 0.24 * base;
+              vec3 paint = mix(base, gunmetal, max(bay, pod));
+              float vent = blackPaint(max(aft.x - 0.56, abs(hullPosition.y - 0.28) - 0.35)) * bay;
+              paint = mix(paint, vec3(0.002), vent);
+              diffuseColor.rgb = mix(paint, vec3(0.003), socket);
+            `,
+          ).replace('#include <metalnessmap_fragment>', `
+            $&
+            metalnessFactor = mix(metalnessFactor, 0.68, metal);
+            roughnessFactor = mix(roughnessFactor, 0.36, metal);
+          `).replace('#include <opaque_fragment>', `
+            vec2 hull = vec2(abs(hullPosition.x), hullPosition.z);
+            float bands = min(abs(hull.y - 0.65) - 0.32, abs(hull.y - 1.3) - 0.08);
+            float ring = abs(length(hull - vec2(0.0, -1.02)) - 0.58) - 0.13;
+            outgoingLight *= mix(1.0, 0.018, blackPaint(min(bands, ring)));
+            // Keep the white-hot center clear of the angular cutouts in the nozzle rim.
+            float core = 1.0 - smoothstep(0.10, 0.31, radius);
+            float edge = 1.0 - smoothstep(0.24, 0.41, radius);
+            vec3 drive = mix(vec3(0.035, 0.34, 1.0), vec3(1.4, 1.8, 2.0), core);
+            outgoingLight *= 1.0 - 0.92 * bay * blackPaint(radius - 0.68);
+            outgoingLight = mix(outgoingLight, drive, socket * edge);
+            $&
+          `)
+        }
+        part.material.color.set(0x82909e)
+        part.material.metalness = 0.46
+        part.material.roughness = 0.62
         part.material.envMap = studio
-        part.material.envMapIntensity = 0.12
-        part.material.emissiveMap = part.material.map
-        part.material.emissive.set(0x1d2630)
+        part.material.envMapIntensity = 0.18
       }
     })
+    hull.traverse((part) => part.layers.enable(1))
     ship.add(hull)
+    // Follow the slope of the aft plate between the two exhausts.
+    const grille = new T.InstancedMesh(
+      new T.BoxGeometry(1.12, 0.046, 0.06),
+      new T.MeshStandardMaterial({
+        color: 0x343c45, metalness: 0.62, roughness: 0.48, envMap: studio, envMapIntensity: 0.12,
+      }),
+      6,
+    )
+    grille.rotation.x = 0.28
+    grille.position.set(0, 0.28, -3.14)
+    const slat = new T.Matrix4().makeRotationX(-0.34)
+    for (let i = 0; i < grille.count; i++) {
+      slat.setPosition(0, (i - 2.5) * 0.115, 0)
+      grille.setMatrixAt(i, slat)
+    }
+    grille.layers.enable(1)
+    ship.add(grille)
+    const bulb = new T.SphereGeometry(0.055, 10, 6)
     for (const side of [-1, 1]) {
+      // Steady port and starboard lights on the pods, paired strobes on the fin tips.
+      const color = side > 0 ? 0xff3925 : 0x28ffa6
+      const nav = new T.Mesh(bulb, new T.MeshBasicMaterial({ color }))
+      nav.position.set(side * 2.737, 0.077, -2.454)
+      nav.layers.enable(1)
+      const strobe = new T.Mesh(bulb, new T.MeshBasicMaterial())
+      strobe.position.set(side * 1.09, 1.939, -2.49)
+      strobe.layers.enable(1)
+      ship.add(nav, strobe)
+      strobes.push(strobe)
+
       const vent = new T.Group()
       vent.position.set(side * 2.76, -0.03, -1.6)
       vent.rotation.z = (-side * Math.PI) / 2
@@ -671,26 +1724,82 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       puff.position.y = 0.475
       vent.add(puff)
 
-      const jet = emission(ship, fx, 0xff1008, 0.43)
+      const jet = emission(ship, fx, 0x268aff, 0.43)
       jet.body.position.set(side * 1.18, 0.27, -3.26)
-      wakes.push(exhaust(jet.body))
+      // Attach the plume before enabling the full drive in the glass reflection.
+      const lens = new Lensflare()
+      lens.position.copy(jet.body.position)
+      engineFlares.add(lens)
+      wakes.push(exhaust(jet.body, lens))
+      jet.body.traverse((part) => part.layers.enable(1))
+      // The lens pass runs after the mirror. Give the reflected cores their own streak.
+      const streak = mist(jet.body, fx.glint, 0x72bcff, 4.5, 0.92)
+      streak.scale.y *= 0.38
+      streak.material.depthTest = false
+      streak.layers.set(1)
     }
   })
+
+  const mirrorNormal = new T.Vector3()
+  const mirrorAxis = new T.Vector3(0, 0, 1)
+  function reflectPanels(renderer: T.WebGLRenderer, flightMs: number) {
+    // Share one tilted plane tangent to the bank under the ship. Project
+    // each glass face into it so the reflection breaks at the row seams.
+    mirrorGain.value = T.MathUtils.smootherstep(flightMs, 0, approachMs.enter)
+    if (!mirrorGain.value) return
+    mirror.position.copy(ship.visible ? localShip : localEye).setZ(0)
+    mirrorNormal.copy(mirror.position).normalize().multiplyScalar(-slope)
+      .setZ(-Math.cos(panelTilt)).transformDirection(track.matrixWorld)
+    track.localToWorld(mirror.position).addScaledVector(mirrorNormal, panelDepth * ringScale / 2)
+    mirror.quaternion.setFromUnitVectors(mirrorAxis, mirrorNormal)
+    mirror.updateMatrixWorld()
+    const skyColor = scene.background
+    const alpha = renderer.getClearAlpha()
+    renderer.getClearColor(savedClear)
+    const shadows = renderer.shadowMap.enabled
+    const airDepth = rim.depthWrite
+    try {
+      scene.background = null
+      renderer.setClearColor(0, 0)
+      renderer.shadowMap.enabled = false
+      // The atmospheric limb extends past the ground. Give it the planet's
+      // depth in the mirror so it never picks up the drive's bright tint.
+      rim.depthWrite = true
+      mirror.onBeforeRender(renderer, scene, camera, mirror.geometry, mirror.material as T.ShaderMaterial, ship)
+      mirrorProjection.multiplyMatrices(mirror.camera.projectionMatrix, mirror.camera.matrixWorldInverse)
+      // Reflector replaces the near plane with the tilted glass plane.
+      mirrorInverse.copy(mirror.camera.projectionMatrix).invert()
+    } finally {
+      rim.depthWrite = airDepth
+      renderer.shadowMap.enabled = shadows
+      renderer.setClearColor(savedClear, alpha)
+      scene.background = skyColor
+    }
+  }
 
   // Only the intro owns these meshes. The sprite textures belong to the game.
   function release(root: T.Object3D) {
     root.traverse((part) => {
       if (part instanceof T.InstancedMesh) part.dispose()
       if (part instanceof T.Mesh || part instanceof T.LineSegments || part instanceof T.Points) {
-        part.geometry.dispose()
-        if (part.material instanceof T.MeshStandardMaterial && part.material !== housing) {
-          part.material.map?.dispose()
+        if (part instanceof Lensflare) part.dispose()
+        else part.geometry.dispose()
+      }
+      if (part instanceof T.Mesh || part instanceof T.LineSegments || part instanceof T.Points || part instanceof T.Sprite) {
+        const materials = Array.isArray(part.material) ? part.material : [part.material]
+        for (const material of materials) {
+          if (material instanceof T.MeshStandardMaterial && material.map !== steelMap) {
+            material.map?.dispose()
+            material.normalMap?.dispose()
+            material.roughnessMap?.dispose()
+            material.metalnessMap?.dispose()
+          }
+          material.dispose()
         }
       }
-      if (part instanceof T.Mesh || part instanceof T.LineSegments || part instanceof T.Points || part instanceof T.Sprite)
-        part.material.dispose()
     })
   }
+  const motion = flybyBlur()
   const framing = close.clone()
   let lead = stops.offer
   let pull = stops.offer
@@ -703,6 +1812,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     now: number,
     view: KeplerView,
     flightMs: number,
+    audioMs: number,
   ) {
     const dt = last ? Math.min((now - last) / 1000, 0.2) : 0
     last = now
@@ -717,12 +1827,16 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     if (Math.abs(target - pull) < 0.00001 && Math.abs(target - lead) < 0.00001) {
       pull = lead = target
     }
-    // Glimpse the far side below Kepler before the near side enters the frame.
-    const orbit = T.MathUtils.smoothstep(pull, stops.offer, stops.beam)
-    const reveal = T.MathUtils.smoothstep(pull, stops.beam, stops.planet)
+    // A fast reader can start the flight mid-zoom. Finish the pullback
+    // before revealing the hull so a residual wide offset cannot dwarf the chase gap.
+    const entry = T.MathUtils.smoothstep(flightMs, 0, approachMs.enter)
+    const page = T.MathUtils.lerp(pull, stops.planet, entry)
+    // Finish the turn at the beam so the planet reveal only zooms out.
+    const orbit = T.MathUtils.smoothstep(page, stops.offer, stops.beam)
+    const reveal = T.MathUtils.smoothstep(page, stops.beam, stops.planet)
     // The damped zoom takes about half a second to cover this last stretch.
-    const restore = T.MathUtils.smoothstep(pull, 0.96, 0.981)
-    const ink = T.MathUtils.smoothstep(pull, 0.07, stops.beam) * (1 - restore)
+    const restore = T.MathUtils.smoothstep(page, 0.96, 0.981)
+    const ink = T.MathUtils.smoothstep(page, 0.07, stops.beam) * (1 - restore)
     schematic.value = ink
     clouds.material.opacity = 0.85 * (1 - ink)
     rim.uniforms.color1.value.copy(skyBlue).lerp(grid.material.color, ink)
@@ -730,17 +1844,18 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     grid.material.opacity = 0.66 * ink
     outline.opacity = 0.38 * ink
     framing.lerpVectors(close, station, orbit).lerp(wide, reveal)
-    if (pull < stops.beam) {
-      framing.z = close.z * (station.z / close.z) ** (pull / stops.beam)
+    if (page < stops.beam) {
+      framing.z = close.z * (station.z / close.z) ** (page / stops.beam)
     } else {
-      framing.z = station.z * (wide.z / station.z) ** ((pull - stops.beam) / (stops.planet - stops.beam))
+      framing.z = station.z * (wide.z / station.z) ** ((page - stops.beam) / (stops.planet - stops.beam))
     }
-    if (view === 'flight') {
-      const approach = T.MathUtils.smootherstep(flightMs, 0, approachMs.burn)
-      const distance = framing.z * (arrival.z / framing.z) ** approach
-      framing.lerp(arrival, approach)
-      framing.z = distance
-    }
+    const approach = T.MathUtils.smoothstep(flightMs, 0, approachMs.burn)
+    const burn = T.MathUtils.clamp((flightMs - approachMs.burn) / (approachMs.end - approachMs.burn), 0, 1)
+    // Spread the gain in distance over the whole shot. At this camera gap
+    // even a short burst would otherwise shrink the craft to a dot.
+    const launchRate = Math.log1p(Math.expm1(5.7) / flightScale)
+    const launch = Math.expm1(launchRate * burn) / Math.expm1(launchRate)
+    if (view === 'flight') framing.lerp(arrival, approach)
     const pass = T.MathUtils.smoothstep(flightMs, approachMs.enter, approachMs.pass)
     // Drift across page stops without rolling the horizon. The close pass
     // nudges the framing toward the ship, then takes longer to settle.
@@ -748,9 +1863,70 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     framing.x += 15 * noise.noise(elapsed * 0.16, 3.1, 0.7) - 22 * nudge
     framing.y += 10 * noise.noise(1.8, elapsed * 0.19, 5.3) + 9 * nudge
     camera.fov = T.MathUtils.lerp(openingFov, 28, reveal)
-    camera.rotation.x = orbitAngle * (1 - orbit) - 0.135 * reveal
+    // Start nearly level with the wings, then reveal the array's tilt.
+    const skimView = T.MathUtils.smootherstep(flightMs, 8300, 10900)
+    const pitch = T.MathUtils.lerp(openingPitch, 0.4, approach) + 0.045 * skimView
+    camera.rotation.set(T.MathUtils.lerp(orbitAngle, -pitch, orbit), -0.16 * orbit, 0.1 * orbit * (1 - approach))
     camera.position.set(0, 0, framing.z).applyQuaternion(camera.quaternion)
-    camera.setViewOffset(w, h, -framing.x * scale, -framing.y * scale, w, h)
+    // Sample the same path a beat late for the camera. The difference
+    // lets the ship lead each slide, then eases it back into the frame.
+    const settle = approachMs.burn - 550
+    const chase = T.MathUtils.smoothstep(flightMs, 3100, settle)
+    const lag = 440 * (1 - T.MathUtils.smoothstep(flightMs, 9300, settle))
+    slide.getPoint(chase, offset)
+    slide.getPoint(T.MathUtils.smoothstep(flightMs - lag, 3100, settle), trailing)
+    const correction = (offset.x - trailing.x) * h * 0.65
+    const impulse = T.MathUtils.smoothstep(burn, 0, 0.04) * (1 - T.MathUtils.smootherstep(burn, 0.04, 0.36))
+    const tremor = 4 * impulse * scale
+    const shakeX = tremor * noise.noise(21 * burn, 1.4, 4.3)
+    const shakeY = tremor * noise.noise(27 * burn, 3.7, 1.8)
+    // Close the gap before the hull enters. Keep the wide shot's depth
+    // precision until the flight starts. setViewOffset rebuilds the projection.
+    const chaseScale = T.MathUtils.lerp(1, flightScale, entry)
+    camera.near = wideNear * chaseScale
+    camera.setViewOffset(w, h, correction - framing.x * scale + shakeX, shakeY - framing.y * scale, w, h)
+
+    ship.visible = flightMs >= approachMs.enter
+    if (reveal > 0) {
+      // Follow the tangent of the turn and the approach over the rail.
+      const glideMs = approachMs.burn - 6950
+      const crossing = T.MathUtils.clamp((flightMs - 6950) / glideMs, 0, 1)
+      // Continue along the tangent of crossing² at the incoming panel speed.
+      const coast = 2 * cruiseRate * (1 - slowdown) * Math.max(0, flightMs - approachMs.burn) / glideMs
+      const range = wide.z * (arrival.z / wide.z) ** approach - railPoint.z
+      const distance = range * (standoff / range) ** approach - crossingDistance * (crossing ** 2 + coast)
+      if (distance > turnEnd) {
+        const turn = 1 - (distance - turnEnd) / turnLength
+        entryArc.getPoint(turn, ship.position)
+        entryArc.getTangent(turn, course)
+      } else if (distance > 0) {
+        ship.position.copy(crest).addScaledVector(inbound, -distance)
+        course.copy(inbound)
+      } else if (distance > -levelOutDistance) {
+        const progress = -distance / levelOutDistance
+        descent.getPoint(progress, ship.position)
+        descent.getTangent(progress, course)
+      } else {
+        ship.position.copy(skimStart).addScaledVector(lane, -distance - levelOutDistance)
+        course.copy(lane)
+      }
+      ship.quaternion.setFromRotationMatrix(attitude.lookAt(course, origin, panelUp))
+
+      // Lift the chase camera into position before it settles behind the hull.
+      const enter = T.MathUtils.smoothstep(flightMs, approachMs.enter, 3520)
+      const gap = chaseScale * 0.18
+      const lensShift = 2 * framing.x * scale / (w * camera.projectionMatrix.elements[0])
+      eyeOffset.set(
+        offset.x - lensShift - 0.59 * (1 - enter),
+        offset.y - 0.026 + 0.095 * skimView - 0.24 * (1 - enter) ** 2,
+        -1,
+      )
+      eyeOffset.multiplyScalar(gap).applyQuaternion(camera.quaternion)
+      // The wide shot already shares the opening eye when the letter closes.
+      chaseEye.subVectors(ship.position, eyeOffset)
+      camera.position.lerp(chaseEye, reveal)
+      ship.position.lerp(farSpan, launch)
+    }
 
     // A distant sun holds its angular size as it moves past the lens.
     camera.updateMatrixWorld()
@@ -781,84 +1957,116 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     })
     ground.rotation.y += dt * 0.014
     clouds.rotation.y += dt * 0.019
-    // Hold the distant dock below the planet while the shuttles pass it.
-    track.rotation.z += dt * 0.014 * reveal
+    // Anchor the flyover to takeoff regardless of time spent on the letter.
+    track.rotation.z = approachPhase + orbitRate * flightMs / 1000
+    serviceBays(elapsed, audioMs)
+    // A pulse travels from the rail toward the planet, repeating every second.
+    const chaseRow = elapsed * 5
+    for (let i = 0; i < guideRows.length; i++) {
+      const phase = T.MathUtils.euclideanModulo(chaseRow - guideRows[i], 5)
+      const light = 0.24 + 5 * (1 - T.MathUtils.smoothstep(Math.abs(phase - 1.25), 0, 1.25))
+      guides.colors.setXYZ(i, 0.18 * light, 1.05 * light, 1.85 * light)
+    }
+    guides.colors.needsUpdate = true
+    // Pulse pairs of real vent lights inward toward the docking collar.
+    const cue = flightMs - approachMs.burn - 1100
+    if (flightMs >= approachMs.burn) {
+      for (let step = -4; step <= 4; step++) {
+        const index = T.MathUtils.euclideanModulo(dock + step, stations.count)
+        const delta = Math.abs(cue + Math.abs(step) * 155)
+        beacon.setX(index, 1 - T.MathUtils.smoothstep(delta, 0, 300))
+      }
+      beacon.needsUpdate = true
+    }
     // Keep foreground traffic out of the planet close-up.
-    const size = 0.55 * T.MathUtils.smootherstep(pull, 0.22, 0.46)
+    const size = 0.32 * T.MathUtils.smootherstep(pull, 0.22, 0.46)
     shuttles.forEach(({ craft, fly }) => {
-      fly(craft, elapsed)
       craft.visible = size > 0
       craft.scale.setScalar(size)
+      fly(craft, elapsed * 0.24)
     })
-    beacons.forEach(({ light, core }, i) => {
-      const pulse = (now / 1000 + i * 0.73) % 3.8
-      const flash = Math.max(0, 1 - Math.abs(pulse - 0.16) / 0.16)
-      const intensity = 0.38 + 1.15 * flash
-      light.scale.setScalar(0.108 * intensity)
-      core.scale.setScalar(0.034 * intensity)
-    })
-    const theta = now * 0.00037
-    beam.position.set(Math.cos(theta) * (radius + tube), Math.sin(theta) * (radius + tube), 0)
-    ship.visible = flightMs >= approachMs.enter
     if (ship.visible) {
-      // Start just ahead of the camera even if the reader advances mid-zoom.
       const time = flightMs / 1000
-      const phase = hoverPhase(time)
-      const coast =
-        pass * (1 - T.MathUtils.smoothstep(flightMs, approachMs.burn - 850, approachMs.burn))
-      const sway = Math.sin(phase) * coast
-      // Let the ship gain on the camera as it closes on the near rail.
-      const glide = T.MathUtils.clamp(
-        (flightMs - approachMs.pass) / (approachMs.burn - approachMs.pass),
-        0,
-        1,
-      )
-      departure
-        .set(-1.13 + 0.23 * pass + 0.19 * glide + 0.046 * sway, -0.5 + 0.21 * pass, -0.84)
-        .applyMatrix4(camera.matrixWorld)
-      const burn = Math.max(0, (flightMs - approachMs.burn) / (approachMs.end - approachMs.burn))
       deflect(time, burn)
-      const progress = 0.055 * pass + 0.175 * (flightMs / approachMs.burn) + 0.72 * burn ** 2.6
-      ship.position.lerpVectors(departure, destination, progress)
-      ship.lookAt(destination)
-      ship.rotateZ(0.2 + 0.055 * sway)
-      // Schedule once per reversal so frame rate cannot change the burst pattern.
-      const turn = Math.floor((phase + Math.PI / 2 + 0.42) / Math.PI)
-      if (turn !== correction) {
-        correction = turn
-        pulses.length = 0
-        const count = T.MathUtils.randInt(1, 3)
-        let start = flightMs + T.MathUtils.randInt(0, 65)
-        for (let i = 0; i < count; i++) {
-          pulses.push(start)
-          start += T.MathUtils.randInt(145, 225)
-        }
-      }
-      let puff = 0
-      for (const start of pulses) {
-        const age = flightMs - start
-        if (age >= 0 && age < 90) puff = 1 - T.MathUtils.smoothstep(age, 20, 90)
-      }
-      const side = turn % 2 === 1 ? 1 : -1
-      for (const vent of stabilizers) {
-        vent.visible = vent.position.x * side > 0 && puff * coast > 0
-        vent.scale.setScalar(puff * coast)
-      }
-      for (const follow of wakes) follow(dt, time, burn)
+      track.worldToLocal(localShip.copy(ship.position))
+      pointDishes?.(localShip, dt)
+
+      // Lead the turn with the right wing down, then roll through level
+      // as the nose comes around and the chase camera catches up.
+      const entryBank = T.MathUtils.smootherstep(flightMs, approachMs.enter, 1750)
+      const rollOut = T.MathUtils.smootherstep(flightMs, 1760, 3490)
+      const left = T.MathUtils.smootherstep(flightMs, 2620, 5120)
+      const right = T.MathUtils.smootherstep(flightMs, 4910, 8310)
+      const level = T.MathUtils.smootherstep(flightMs, 8150, settle)
+      ship.rotateZ(1.03 * (entryBank - rollOut) - 0.75 * left + 1.55 * right - 0.8 * level)
+      stabilize(audioMs, flightMs)
+      // Use the audio clock so the double flash stays short during the slow pass.
+      const phase = audioMs % 1400
+      const flash = 1 - T.MathUtils.smoothstep(Math.min(Math.abs(phase - 110), Math.abs(phase - 295)), 32, 110)
+      for (const strobe of strobes) strobe.material.color.setHex(0xe3f4ff).multiplyScalar(flash)
+      for (const follow of wakes) follow(time, burn, renderer.domElement.height)
+    }
+    // The planet and the ship need very different shadow-map coverage.
+    // Once the ship is in view, concentrate the existing map on the hull.
+    if (ship.visible) {
+      sun.target.position.copy(ship.position)
+      sun.position.lerpVectors(daylight, grazing, approach).add(ship.position)
+      sun.shadow.camera.zoom = 14 / flightScale
+      sun.shadow.camera.updateProjectionMatrix()
+      sun.shadow.radius = 2.5
+      sun.shadow.needsUpdate = true
     }
     const shadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = true
     try {
-      renderer.render(scene, camera)
+      if (view === 'flight') {
+        const skim = T.MathUtils.smootherstep(flightMs, 9200, approachMs.burn)
+        reflectPanels(renderer, flightMs)
+        motion.draw(renderer, scene, camera, ship, dt, skim)
+        // Lensflare reads the framebuffer, so draw it after the multisampled flyby resolves.
+        if (ship.visible) {
+          engineFlares.matrix.copy(ship.matrixWorld)
+          engineFlares.updateMatrixWorld(true)
+          const clear = renderer.autoClear
+          try {
+            renderer.autoClear = false
+            renderer.render(engineFlares, camera)
+          } finally {
+            renderer.autoClear = clear
+          }
+        }
+      } else renderer.render(scene, camera)
     } finally {
       renderer.shadowMap.enabled = shadows
     }
   }
+  // The opaque letter covers the first draw. Include the far side of the
+  // ring so the pullback doesn't need to upload those meshes mid-shot.
+  function prepare(renderer: T.WebGLRenderer, w: number, h: number, now: number) {
+    const culled: T.Object3D[] = []
+    track.traverse((part) => {
+      if (part instanceof T.Mesh && part.frustumCulled) {
+        culled.push(part)
+        part.frustumCulled = false
+      }
+    })
+    try {
+      draw(renderer, w, h, now, 'offer', 0, 0)
+    } finally {
+      for (const part of culled) part.frustumCulled = true
+    }
+  }
   function dispose() {
     disposed = true
+    stencil.dispose()
+    markings.dispose()
+    motion.dispose()
+    mirror.dispose()
+    mirror.geometry.dispose()
     sun.shadow.dispose()
+    release(engineFlares)
     release(scene)
-    for (const map of [studio, terrain, weather, steel, dust]) map?.dispose()
+    for (const map of [studio, terrain, weather, patina, lights, dust]) map.dispose()
   }
-  return { draw, dispose }
+  return { prepare, draw, dispose }
 }

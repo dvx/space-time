@@ -1,14 +1,31 @@
 import { sound } from '@audio/playback'
-import { approachMs, kepler, type KeplerView } from '@render/kepler'
+import { approachMs, approachTime, kepler, welcomeMs, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
 import { storyMarkup, storyText } from '../story'
+import { transmission } from './transmission'
 import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
 const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
-const idleGain = { offer: 0.16, beam: 0.32, planet: 0.48 }
+const idleGain = { offer: 0.22, beam: 0.44, planet: 0.66 }
+
+// Cue against the recording in milliseconds, before the camera's time remap.
+const calls = [
+  [570, 7300, 'pilot-id'],
+  [7760, 9250, 'pilot-approach'],
+  [9250, 10750, 'pilot-clearance'],
+  [10750, 12580, 'pilot-codes'],
+  [12580, 13200, 'pilot-over'],
+  [14800, 17100, 'tower-id'],
+  [17300, 18400, 'tower-codes'],
+  [18600, 20400, 'tower-bay'],
+  [welcomeMs + 880, welcomeMs + 5750, 'ja-welcome'],
+  [welcomeMs + 6300, welcomeMs + 8100, 'ja-stay'],
+  [welcomeMs + 8650, welcomeMs + 11950, 'en-welcome'],
+  [welcomeMs + 12250, welcomeMs + 13650, 'en-stay'],
+] as const
 
 export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
   const scene = element('dialog', null, 'berkeley')
@@ -50,10 +67,34 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     </aside>
     <footer>
       <span class="folio"></span>
-      <button class="forward" data-intent="commit" aria-keyshortcuts="Space Enter ArrowRight" autofocus>
+      <button class="forward" data-intent="commit" aria-keyshortcuts="Space Enter ArrowRight">
         <span></span><kbd>Space</kbd><svg><use href="#arrow"/></svg>
       </button>
-    </footer>`
+    </footer>
+    <div class="subtitles" hidden aria-live="polite">
+      <div class="transmission-body"><span class="speech"></span></div>
+    </div>`
+  const subtitles = scene.querySelector<HTMLElement>('.subtitles')!
+  const line = subtitles.querySelector<HTMLElement>('.speech')!
+  let signal: ReturnType<typeof transmission> | undefined
+  let current: (typeof calls)[number] | undefined
+  function caption(ms: number) {
+    const cue = calls.find(([start, end]) => ms >= start && ms < end)
+    if (cue === current) return
+    current = cue
+    subtitles.hidden = !cue
+    if (!cue) {
+      signal?.dispose()
+      signal = undefined
+      return
+    }
+    const key = cue[2]
+    subtitles.dataset.speaker = key.split('-')[0]
+    line.lang = key.startsWith('ja-') ? 'ja' : 'en'
+    line.textContent = storyText('intro', key)
+    signal ??= transmission(subtitles)
+    signal.tune()
+  }
   const previous = scene.querySelector<HTMLButtonElement>('.previous')!
   const skip = scene.querySelector<HTMLButtonElement>('.skip')!
   const forward = scene.querySelector<HTMLButtonElement>('.forward')!
@@ -71,10 +112,11 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   let engine: ReturnType<typeof sound>
   let closing = false
   let loaded = false
+  let prepared = false
   // Load during the opening pages. Fast readers can skip at any time.
   const orbit = kepler(fx, fx.steel, () => {
     loaded = true
-    if (view) invalidate()
+    invalidate()
   })
   function finish() {
     closing = true
@@ -95,7 +137,6 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     }
     signatures.hidden = shot === 'letter'
     previous.hidden = page === 0
-    if (previous.hidden && document.activeElement === previous) forward.focus()
     article.replaceChildren(storyMarkup(storyText('intro', shot)))
     folio.textContent = `0${page + 1} / 0${pages.length}`
     forward.querySelector('span')!.textContent =
@@ -128,11 +169,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     if (event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      if (!event.repeat)
-        (event.key === 'Enter' && event.target instanceof HTMLButtonElement
-          ? event.target
-          : forward
-        ).click()
+      if (!event.repeat) forward.click()
     } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault()
       if (!event.repeat) step(event.key === 'ArrowRight' ? 1 : -1)
@@ -149,20 +186,28 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
       engine?.stop()
       engine = sound('kepler-approach')
     }
-    const flightMs = takeoff == null ? 0 : Math.max(0, now - takeoff)
+    const audioMs = takeoff == null ? 0 : Math.max(0, now - takeoff)
+    const flightMs = approachTime(audioMs)
     // Uncover the canvas on the frame that draws the lab, including on Skip.
     if (closing || flightMs >= approachMs.end) {
       engine?.stop()
+      signal?.dispose()
       orbit.dispose()
       scene.close()
       scene.remove()
       onFinish()
       return
     }
-    if (!view || !loaded) return 'page'
+    if (!loaded) return 'page'
+    if (!prepared) {
+      orbit.prepare(renderer, w, h, now)
+      prepared = true
+    }
+    if (!view) return 'page'
     // Start on the first visible space frame and keep the loop in phase across pages.
     if (!engine && view !== 'flight') engine = sound('carry-low', idleGain[view], 30560 / 48000, 1.2)
-    orbit.draw(renderer, w, h, now, view, flightMs)
+    orbit.draw(renderer, w, h, now, view, flightMs, audioMs)
+    if (view === 'flight') caption(audioMs)
     scene.toggleAttribute('data-orbit', true)
     if (flightMs > approachMs.fade) {
       const fade = MathUtils.smoothstep(flightMs, approachMs.fade, approachMs.end)

@@ -10,11 +10,11 @@ Guide
 
 ## Fuller
 
-Fuller
+Magda Fuller
 
 ## Voss
 
-Voss
+Donovan Voss
 
 ## skip
 

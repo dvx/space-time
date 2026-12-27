@@ -200,7 +200,6 @@ body:is(.building, .movingBench) #goal {
   isolation: isolate;
   background: transparent;
   border: none;
-  outline-offset: 5px;
 }
 #target .tile canvas {
   display: block;

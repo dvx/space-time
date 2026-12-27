@@ -18,9 +18,18 @@
 
 **First law at 3.03.** In the tutorial the player recovers a sample they already have. In 3.03 they start empty and bring home an entire Resonance. That earns Echo symmetry. Apply it to the first Bond in 3.04.
 
+## Explaining a result
+
+**Proposed Guide behavior.** Offer [Why?](dialogue-draft.md#why) after extraction. Keep Next available. Explain the result using samples and reactions the player has already seen.
+
+- Match the explanation to the route taken. In [4.06](dialogue-draft.md#why406), Backscatter produces Rho-1 directly. Annihilation returns Rho-1 from a deeper branch. Both routes leave the same sample on the middle track.
+- Keep completion, discovery and proof rewards independent of reading. Accept every verified solution. Preserve the existing star and shortcut prerequisites even when the player skips all explanations. Leave ordinary reaction beams available in their teaching experiments.
+
 ## Reactions
 
-The first column gives the first planned opportunity. A new operation is available **during** its teaching experiment. Completing that experiment records the discovery. A lesson can show a later product incidentally, as with Rho-2 in First light.
+The symbols in this table are for designers. In the chamber, `¬A` is a particle with one shell around `A`. Both can be loaded together.
+
+The first column marks the first teaching opportunity. The player may see a later product sooner, as with double inversion in 0.02.
 
 | First | Load or inspect | BOOM choice | Principle |
 | --- | --- | --- | --- |
@@ -33,7 +42,7 @@ The first column gives the first planned opportunity. A new operation is availab
 | 3.01 | Run empty and shape the white cloud as `B` | Open a track with virtual `B` | Assumption. Samples from ancestors remain available. A visit to a track changes the view. |
 | 3.01 | Solo `Y` on a track opened with `X` | Central wormhole offers `X → Y` | CD. Extract to the immediate parent. Recirculation keeps `Y` here. |
 | 4.01 | Collide `X` and `¬X` on a branch opened with `A` | Annihilation returns `¬A`. Open with `¬A` to return `A`. | ID. Close one branch. The collision can involve any exact opposite pair. At home there is no assumption to discharge. |
-| 5.01 | Solo `A`, edit the fork | Superposition gives `A ∨ B` or `B ∨ A` | Addition. Draft the missing arm. Only the supplied arm needs evidence. |
+| 5.01 | Solo `A`, edit the fork | Superposition gives `A ∨ B` or `B ∨ A` | Addition. Draft the missing arm. Only the first sample comes from the collection. |
 | 5.02 | Collide `A ∨ B` with `¬A` or `¬B` | Selective release gives the other arm | Disjunctive syllogism. A solo fork cannot supply an arbitrary arm. |
 | 6.01 | Collide `A → B` and `B → A` together | Twin Resonance gives `A ↔ B` | Biconditional introduction. Keep the ordinary Bonds available too. |
 | 6.02 | Solo `A ↔ B` | Extract `A → B` or `B → A` | Biconditional elimination. Then use Transfer or Backscatter as usual. |
@@ -46,20 +55,20 @@ The first column gives the first planned opportunity. A new operation is availab
 | --- | --- | --- |
 | 3.01 | White cloud on an empty run | Open with virtual Delta. The branch inherits Rho. Its new samples stay local. |
 | 3.01 | Central wormhole after running the Bond alone on EXP-1 | Return a Resonance one level. Record the cloud and the return as reactions. |
-| 3.03 | Echo symmetry in Discoveries | Earn the first star by completing a proof at home with no starting samples. |
-| 3.04 | Black sphere alongside the cloud | Fill the star with the entire Bond. Keep the cloud available for a fresh proof. |
-| 3.06 | White cloud on a branch | Open another assumption one level deeper. |
+| 3.03 | Echo symmetry in Discoveries | Earn the first star on completion. It is available on the next eligible empty run. |
+| 3.04 | First guided visit to the Singularity | The sphere appears on eligible empty runs once 3.03 is complete. Use the entire Bond in the star. The cloud remains available. |
+| 3.06 | First guided empty run on a branch | Teach nesting and the first return to EXP-1. The controls have allowed nesting since 3.01. [Scene cues](dialogue-draft.md#306) |
 
 ### From Annihilation to proof by cases
 
 | First | What changes | What the player already knows |
 | --- | --- | --- |
 | 4.01 | Annihilate a sample and its inversion. | Open a track and read the wormhole destination. |
-| 4.02–4.03 | Change the pair, then the opening assumption. | The opening sample determines the return. |
-| 5.01–5.03 | Draft an arm, then learn to rule an arm out. | Invert a sample and collide it with a compound. |
-| 5.04 | Prove excluded middle. | Nest two indirect derivations. Earn **Opposite arms** here. |
+| 4.02–4.03 | Change the collision pair, then the opener. | The return is the inversion of the opening sample. |
+| 5.01–5.03 | Draft one arm and recover the other. | Match the shelled sample to one arm of a fork. |
+| 5.04 | Prove excluded middle. | The player has already nested branches and used Annihilation. Combine the moves twice. |
 | 5.06 | Use ID to solve both cases. | Backscatter, Selective release, Transfer and Annihilation suffice. |
-| 5.07 | Package the proof as **Common return**. | Repeat 5.06 inside two conditional branches. |
+| 5.07 | Turn both routes into a reusable law. | Repeat 5.06 inside two conditional branches. |
 
 5.06 earns a completed experiment. Proof by cases needs no extra beam. The reusable theorem belongs to 5.07.
 
@@ -89,9 +98,11 @@ The campaign awards **ten stars**. Three also add a BOOM product. The star alway
 
 ### Unlock order
 
-- Introduce Bond drafting in 0.03, Resonance in 2.01 and inversion in 2.06. Enable the empty cloud and conditional returns at 3.01, Annihilation at 4.01 and the fork at 5.01. Supply reversed Resonances in 6.01 and add the Twin to the Synth on completion. Keep the same Synth and branch controls throughout.
-- Complete the named proof on EXP-0 to earn its star and any associated shortcut together. Save the discovery even when the player skips its dialogue. Run empty to reach the first star at 3.04. Show the Singularity whenever at least one earned star is available.
-- Require the award before entering its first application from the menu. In the experiment list, let a missing prerequisite take the player back to its proof. Unlock each chapter's bonus exercises after its main sequence. Continue directly to the next principle.
+- **0.03–2.06.** Bond formation starts at 0.03. Teach Separation at 1.01 and Resonance drafting at 2.01. Add the inversion shell to the Synth in 2.06.
+- **3.01–4.01.** Enable the cloud, inherited samples, nesting and conditional returns together in 3.01. Enable Annihilation in 4.01. Backscatter is already available from the direct-derivation lessons.
+- **5.01–6.02.** Open the fork editor during 5.01. Enable free Synth drafting of the fork on completion. Supply the reversed Resonances at 6.01. Add the Twin to the Synth on completion. Teach solo extraction in 6.02.
+- Complete the named proof at home to earn both the star and its associated shortcut. Skipping dialogue keeps the award. The next eligible empty run shows the Singularity. The cloud stays available.
+- Require each star for the application in its **Use next** column. Offer a link back to the proof if it is missing. A player can skip any bonus and continue. Supply the full starting inventory on direct entry to 3.B2. Repeat the self-collision hint in [6.04](dialogue-draft.md#guide604) even if 1.B1 was skipped.
 - Replays use the tools introduced up to that experiment. Hide its own reward and later rewards. In particular 1.03 still requires rearrangement, 3.05 still requires a virtual Rho, and 3.13 cannot use Exchange or Mutual exchange. Accept a fresh derivation in every application puzzle.
 - Extracting a star on a nested track publishes it on EXP-0. A shortcut using a virtual sample stays on that sample’s track and carries its dependencies. Every path must pass the same proof verifier. For example Cascade applies T4 to the two inputs by MP twice.
 
@@ -100,6 +111,8 @@ The campaign awards **ten stars**. Three also add a BOOM product. The star alway
 T1–T4 and T13 come from [Parsons, Chapter 1, §11](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=39). [T24](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf) proves the biconditional. Exchange in 3.13 proves just the forward conditional. T24 in 6.06 needs both. These are curriculum references, separate from internal award IDs.
 
 ## What ships today
+
+**Live controls.** The [reaction code](../src/game/reactions.ts) already offers double inversion, Separation, Transfer and Backscatter when the samples fit. The proposed lesson numbers mark their introduction. The [campaign controls](../src/nucleus/campaign/levels.ts) gate Synth shapes, branching, Annihilation and the fork editor. Once empty runs are enabled, branches can already nest. Cascade transfer has its own law check.
 
 The [playable list](../src/nucleus/campaign/chapter-0.txt) awards Echo symmetry at live 0.13 and uses it at 0.14. [The proof builders](../src/logic/theorems.ts) cover T1–T4. [The lab](../src/game/reactions.ts) includes Cascade transfer behind its unlock. [Track handling](../src/nucleus/scopes.ts) implements conditional and indirect returns and publishes laws at home. [Current progress](../src/nucleus/campaign/campaign.ts) records completion and masks a law in its own proof via the lab. The chapter order, replay limits, additional stars, Exchange and Reverse transfer beams, and Twin Resonances above are campaign design decisions.
 

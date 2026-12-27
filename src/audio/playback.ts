@@ -235,7 +235,15 @@ export function sound(
       mix.gain.setValueAtTime(0, start)
       mix.gain.linearRampToValueAtTime(gain, start + attack)
     } else mix.gain.value = gain
-    player.connect(mix).connect(effects)
+    if (id === 'kepler-approach') {
+      // The engine and radio share one recording. Lift the low rumble under the voices.
+      const rumble = audio.createBiquadFilter()
+      rumble.type = 'lowshelf'
+      rumble.frequency.value = 140
+      rumble.gain.value = 3
+      player.connect(rumble).connect(mix)
+    } else player.connect(mix)
+    mix.connect(effects)
     voice = {
       detune: player.detune,
       fadeTo(target, seconds) {

@@ -72,14 +72,6 @@ export function explainModelPart(build: Builder, level: Level, p: SynthItem) {
   else text = 'Drag ' + name + ' onto a particle and choose how they connect.'
   build.help = text
 }
-function updateDraftName(build: Builder) {
-  const shown = build.proposed?.stationary ? build.active : (build.proposed?.f ?? build.active)
-  const heading = $('draftName')
-  if (heading.dataset.model !== shown) {
-    heading.dataset.model = shown
-    heading.textContent = shown ? particleName(shown) : ''
-  }
-}
 interface EditorControls {
   build: Builder
   level: Level
@@ -114,7 +106,6 @@ export function renderEditorControls({
   const editing = !!build.material
   const saved = !!f && modelSaved(f)
   const complete = training && state.solved
-  updateDraftName(build)
   const titles: Record<EditorPurpose, string> = {
     materialize: 'Cloud in the BOOM',
     shape: 'Singularity',
@@ -180,7 +171,6 @@ export function renderPreview({
 }: Preview) {
   const hovered = complete || picking ? null : build.hot
   const proposed = build.proposed
-  updateDraftName(build)
   const item = hovered
   const canMove = draggablePart(hovered)
   const edit = !complete && !dragging && !picking ? build.pairAt(mouse.x, mouse.y, hovered) : null
@@ -344,9 +334,6 @@ export function renderDrawer(
         slot,
       ]),
     )
-    const focused = tray.contains(document.activeElement)
-      ? (document.activeElement as HTMLElement)
-      : null
     tray.replaceChildren(
       ...drawer.bands.map(({ section }) => {
         const bracket = element('div', null, 'trayBracket')
@@ -398,9 +385,6 @@ export function renderDrawer(
         return slot
       }),
     )
-    if (focused) {
-      if (!inactive) (focused.isConnected ? focused : tray).focus({ preventScroll: true })
-    }
   }
   for (const [i, band] of drawer.bands.entries()) {
     const bracket = tray.children[i] as HTMLElement

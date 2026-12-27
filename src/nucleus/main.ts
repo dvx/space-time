@@ -7,12 +7,32 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload()
 })
 
+// Native dialogs and pointer clicks can select a control and steal the next shortcut.
+document.addEventListener(
+  'focus',
+  (event) => {
+    if (event.target instanceof HTMLElement) event.target.blur()
+  },
+  true,
+)
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key === 'Tab') event.preventDefault()
+    const dialog = document.querySelector('dialog:modal')
+    if (dialog instanceof HTMLDialogElement) {
+      event.stopPropagation()
+      dialog.onkeydown?.(event)
+    }
+  },
+  true,
+)
+
 const mixer = $('mixer')
 function settings() {
   mixer.showModal()
 }
 $('closeMixer').onclick = () => mixer.close()
-mixer.onkeydown = (event) => event.stopPropagation()
 mixer.onclick = (event) => {
   if (event.target !== mixer) return
   const box = mixer.getBoundingClientRect()
@@ -36,14 +56,6 @@ if (view === 'chamber' || view === 'synth' || view === 'experiments' || view ===
   document.title = 'Spacetime · Kepler-125b'
   document.body.append($('titleScreen').content)
   const menu = document.querySelector<HTMLElement>('.titleMenu')!
-  // Keep a single selection when tabbing with the cursor parked over another key.
-  const pointerMode = () => menu.classList.remove('keyFocus')
-  menu.addEventListener('focusin', () => {
-    if (!menu.querySelector(':focus-visible')) return
-    menu.classList.add('keyFocus')
-    window.addEventListener('pointermove', pointerMode, { once: true })
-  })
-  menu.addEventListener('focusout', pointerMode)
   void import('./title/pursuit')
     .then(({ followParticle }) => followParticle($('pursuit'), menu))
     .catch((error) => console.error('Cannot render the chamber', error))

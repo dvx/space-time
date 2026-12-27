@@ -1,4 +1,4 @@
-body.substituting #builder > :not(#synthHead, #draftName),
+body.substituting #builder > :not(#synthHead),
 body.substituting #rack,
 body.substituting #goal {
   display: none;

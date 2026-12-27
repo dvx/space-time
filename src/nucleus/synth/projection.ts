@@ -8,25 +8,26 @@ const plateHeight = 90
 // A fictional control loop for the drawer display. Each instruction occupies
 // one four-byte slot, including the branch back to the first address.
 const firmware = [
-  ['10 00 A0 00', 'IN', 'R0, [BEAM.A]'],
-  ['10 01 A0 04', 'IN', 'R1, [BEAM.B]'],
-  ['21 00 F0 08', 'LD.V', 'V0, [FIELD + 0x08]'],
-  ['21 01 F0 10', 'LD.V', 'V1, [FIELD + 0x10]'],
-  ['43 00 00 01', 'DOT', 'F0, V0, V1'],
-  ['32 02 00 00', 'MOV', 'R2, F0'],
-  ['65 00 00 00', 'PHASE', 'R0, V0.x'],
-  ['65 01 00 01', 'PHASE', 'R1, V0.y'],
-  ['39 02 00 01', 'ADD', 'R2, R2, 0x01'],
-  ['71 02 00 01', 'FUSE', 'R2, R0, R1'],
-  ['42 03 0F FF', 'MASK', 'R3, R2, 0x0FFF'],
-  ['49 03 A4 C1', 'XOR', 'R3, R3, 0xA4C1'],
-  ['24 02 B0 03', 'ST', '[LATTICE + R3], R2'],
-  ['0C 00 00 02', 'SYNC', 'CLK.02'],
-  ['11 02 D0 00', 'OUT', '[DRAFT], R2'],
-  ['80 00 7C 00', 'JMP', '0x7C00'],
+  ['10 00 A0 00', 'IN', 'R0, [BEAM.A]', 'A4C1 00FE', '11111110'],
+  ['10 01 A0 04', 'IN', 'R1, [BEAM.B]', '3B08 00FD', '11111101'],
+  ['21 00 F0 08', 'LD.V', 'V0, [FIELD + 0x08]', 'F017 310A', '00001010'],
+  ['21 01 F0 10', 'LD.V', 'V1, [FIELD + 0x10]', 'DA74 310B', '00001011'],
+  ['43 00 00 01', 'DOT', 'F0, V0, V1', 'C0DE 7140', '01000000'],
+  ['32 02 00 00', 'MOV', 'R2, F0', '008F 7000', '00000000'],
+  ['65 00 00 00', 'PHASE', 'R0, V0.x', '5E71 0208', '00001000'],
+  ['65 01 00 01', 'PHASE', 'R1, V0.y', 'B33C 0209', '00001001'],
+  ['39 02 00 01', 'ADD', 'R2, R2, 0x01', '0041 1801', '00000001'],
+  ['71 02 00 01', 'FUSE', 'R2, R0, R1', 'F2A9 FF0C', '00001100'],
+  ['42 03 0F FF', 'MASK', 'R3, R2, 0x0FFF', '0FFF 8003', '00000011'],
+  ['49 03 A4 C1', 'XOR', 'R3, R3, 0xA4C1', 'A4C1 040F', '00001111'],
+  ['24 02 B0 03', 'ST', '[LATTICE + R3], R2', 'BB32 2000', '00000000'],
+  ['0C 00 00 02', 'SYNC', 'CLK.02', '7C10 0002', '00000010'],
+  ['11 02 D0 00', 'OUT', '[DRAFT], R2', 'D0EA 0040', '01000000'],
+  ['80 00 7C 00', 'JMP', '0x7C00', '7C00 0000', '00000000'],
 ]
 
 const lineHeight = 12
+const secondsPerLine = 0.72
 const loopHeight = firmware.length * lineHeight
 
 // Paint the whole loop once. Linear texture sampling keeps the lettering
@@ -42,17 +43,20 @@ function firmwareDisplay() {
   const amber = colors.getPropertyValue('--amber').trim()
   ctx.font = '10.5px Share'
   ctx.letterSpacing = '0.5px'
-  for (const [index, [bytes, opcode, operands]] of firmware.entries()) {
+  for (const [index, [bytes, opcode, operands, bus, flags]] of firmware.entries()) {
     const address = (0x7c00 + index * 4).toString(16).toUpperCase()
     const y = 10 + index * lineHeight
     ctx.fillStyle = opcode === 'FUSE' ? amber : blue
     ctx.globalAlpha = 0.42
-    ctx.fillText('0x' + address, 130, y)
-    ctx.fillText(bytes, 203, y)
+    ctx.fillText(bus, 20, y)
+    ctx.fillText('0x' + address, 105, y)
+    ctx.fillText(bytes, 169, y)
     ctx.globalAlpha = 0.65
-    ctx.fillText(opcode, 310, y)
+    ctx.fillText(opcode, 267, y)
     ctx.globalAlpha = 0.55
-    ctx.fillText(operands, 375, y)
+    ctx.fillText(operands, 325, y)
+    ctx.globalAlpha = 0.42
+    ctx.fillText(flags, 473, y)
   }
   const ink = new T.CanvasTexture(canvas)
   ink.wrapT = T.RepeatWrapping
@@ -77,27 +81,70 @@ function synthFrame() {
   return frame
 }
 
-export function synthProjection(plane: T.PlaneGeometry) {
-  const ink = firmwareDisplay()
-  // Combine the type and the rotating solids before applying interference:
-  // a damaged scanline should cut through the entire mark at the same height.
-  const signal = new T.WebGLRenderTarget(plateWidth * 2, plateHeight * 2, { depthBuffer: false })
+function orbisDisplay(plane: T.PlaneGeometry, frame: T.Mesh, core: T.Mesh) {
   const scene = new T.Scene()
   scene.background = new T.Color(0)
-  const camera = new T.OrthographicCamera(-plateWidth / 2, plateWidth / 2, plateHeight / 2, -plateHeight / 2, 1, 200)
-  camera.position.z = 100
-  const lettering = new T.MeshBasicMaterial({ map: ink, transparent: true, depthWrite: false })
-  const plate = new T.Mesh(plane, lettering)
+  frame.position.set(-86, 10, 0)
+  frame.scale.setScalar(0.79)
+  core.position.copy(frame.position)
+  core.scale.copy(frame.scale)
+  scene.add(frame, core)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = plateWidth * 2
+  canvas.height = plateHeight * 2
+  const ctx = canvas.getContext('2d')!
+  ctx.scale(2, 2)
+  ctx.translate(plateWidth / 2, plateHeight / 2)
+  // The shoulders repeat the slope of the hexagon. Each letter has
+  // a ten-unit stem and the same clear space to the next letter.
+  ctx.fillStyle = '#63dcff'
+  function letter(x: number, outline: string) {
+    ctx.save()
+    ctx.translate(x, -30)
+    ctx.fill(new Path2D(outline), 'evenodd')
+    ctx.restore()
+  }
+  letter(-56, 'M0 0H30L40 6V20L31 25L42 40H29L19 26H10V40H0Z M10 8V18H28L30 17V9L28 8Z')
+  letter(-4, 'M0 0H30L39 5V16L33 20L40 24V35L31 40H0Z M10 8V16H27L29 15V9L27 8Z M10 24V32H28L30 31V25L28 24Z')
+  letter(46, 'M0 0H10V40H0Z')
+  letter(66, 'M40 5V12H30V10L27 8H12L10 9V14L13 16H31L40 21V35L31 40H9L0 35V28H10V30L13 32H28L30 31V26L27 24H9L0 19V5L9 0H31Z')
+
+  const ink = new T.CanvasTexture(canvas)
+  const print = new T.MeshBasicMaterial({ map: ink, transparent: true })
+  const plate = new T.Mesh(plane, print)
   plate.scale.set(plateWidth, plateHeight, 1)
   scene.add(plate)
+  void document.fonts.load('700 12px Space').then(() => {
+    ctx.fillStyle = '#60d2ff'
+    ctx.font = '700 12px Space'
+    const label = 'INSTRUMENTS'
+    const tracking = (212 - ctx.measureText(label).width) / (label.length - 1)
+    ctx.letterSpacing = tracking + 'px'
+    ctx.fillText(label, -106, 31)
+    ink.needsUpdate = true
+  })
+  function dispose() {
+    print.dispose()
+    ink.dispose()
+  }
+  return { scene, dispose }
+}
+
+function receiver(
+  plane: T.PlaneGeometry,
+  texture: T.Texture,
+  shared: Record<'time' | 'burst' | 'voltage', T.IUniform<number>>,
+  firmware: boolean,
+) {
   const uniforms = {
-    frame: { value: signal.texture },
+    frame: { value: texture },
     extent: { value: new T.Vector2(plateWidth, plateHeight) },
     view: { value: new T.Vector2() },
     size: { value: new T.Vector2() },
-    time: { value: 0 },
-    burst: { value: 0 },
-    voltage: { value: 0 },
+    scroll: { value: 0 },
+    shutdown: { value: 0 },
+    ...shared,
   }
   const material = new T.ShaderMaterial({
     uniforms,
@@ -112,36 +159,50 @@ export function synthProjection(plane: T.PlaneGeometry) {
         vUv = uv;
         gl_Position = vec4(view + position.xy * size, 0., 1.);
       }`,
+    defines: { FIRMWARE: Number(firmware) },
     fragmentShader: /* glsl */ `
       #include <common>
       ${interference}
       uniform sampler2D frame;
       uniform vec2 extent;
-      uniform float time, burst, voltage;
+      uniform float time, burst, voltage, scroll, shutdown;
       varying vec2 vUv;
       void main() {
+        vec2 screen = vUv;
+        #if FIRMWARE
+        // Only show rows that have entered through the bottom of the display.
+        if (vUv.y * extent.y > scroll) discard;
+        #else
         // The beam spreads into a line before the vertical deflection starts.
         // Compress the entire signal so the letters and the crystal fold together.
         vec2 d = abs(vUv - .5) * extent;
         float span = smoothstep(.09, .47, voltage);
         float raster = smoothstep(.41, 1., voltage);
         vec2 scale = mix(vec2(.012, .018), vec2(1.), vec2(span, raster));
-        vec2 screen = .5 + (vUv - .5) / scale;
+        screen = .5 + (vUv - .5) / scale;
+        #endif
         vec2 p = vec2(screen.x, 1. - screen.y) * extent;
         Interference fault = interference(p, vUv.y, false, time, burst);
         vec2 uv = screen + vec2(fault.shift / extent.x, 0.);
         vec2 edge = vec2(fault.fringe / extent.x, 0.);
         vec3 signal = vec3(texture2D(frame, uv + edge).r, texture2D(frame, uv).g,
                            texture2D(frame, uv - edge).b);
+        #if FIRMWARE
         // Feather the text as rows cross the top and bottom of the readout.
         float fade = 1. - smoothstep(21., 33., abs(p.y - extent.y * .5));
-        signal *= mix(1., fade, smoothstep(88., 120., p.x));
+        signal *= fade;
+        #endif
         float scan = .87 + .13 * cos(p.y * 2.1 + time * .7);
         float sweep = 1. - smoothstep(0., 5., abs(p.y - (fract(time * .35) * 108. - 9.)));
         // Drop the whole signal for a few receiver ticks during a surge.
         float tick = floor(time * 22.);
         float power = 1. - .13 * rand(vec2(tick, 5.)) - burst * .82 * step(.5, rand(vec2(tick, 3.)));
         vec3 light = signal * (scan + .36 * sweep + 1.4 * fault.light);
+        #if FIRMWARE
+        // Sweep a soft fade upward across two rows as the drawer closes.
+        float edgeY = shutdown * (extent.y + 24.);
+        power *= smoothstep(edgeY - 24., edgeY, vUv.y * extent.y);
+        #else
         if (voltage < 1.) {
           float reach = 2. + span * 239.;
           float beam = 1. - smoothstep(reach, reach + 6., d.x);
@@ -152,14 +213,36 @@ export function synthProjection(plane: T.PlaneGeometry) {
           light = light * smoothstep(.38, .58, voltage) + phosphor * (1. - smoothstep(0., .76, raster));
           power = smoothstep(0., .1, voltage);
         }
+        #endif
         gl_FragColor = vec4(light, power);
       }`,
   })
   const mesh = new T.Mesh(plane, material)
   mesh.frustumCulled = false
   mesh.renderOrder = 3
+  return { mesh, uniforms, material }
+}
+
+export function synthProjection(plane: T.PlaneGeometry) {
+  const ink = firmwareDisplay()
+  // Combine the type and the rotating solids before applying interference:
+  // a damaged scanline should cut through the entire mark at the same height.
+  const signal = new T.WebGLRenderTarget(plateWidth * 2, plateHeight * 2, { depthBuffer: false })
+  const scene = new T.Scene()
+  scene.background = new T.Color(0)
+  const camera = new T.OrthographicCamera(-plateWidth / 2, plateWidth / 2, plateHeight / 2, -plateHeight / 2, 1, 200)
+  camera.position.z = 100
+  const lettering = new T.MeshBasicMaterial({ map: ink, transparent: true, depthWrite: false })
+  const plate = new T.Mesh(plane, lettering)
+  plate.scale.set(plateWidth, plateHeight, 1)
+  scene.add(plate)
+  const shared = { time: { value: 0 }, burst: { value: 0 }, voltage: { value: 0 } }
+  const { mesh, uniforms, material } = receiver(plane, signal.texture, shared, true)
+  const logo = signal.clone()
+  const brand = receiver(plane, logo.texture, shared, false)
+  mesh.add(brand.mesh)
   const crystal = new T.ShaderMaterial({
-    uniforms: { time: uniforms.time },
+    uniforms: { time: shared.time },
     transparent: true,
     depthTest: false,
     depthWrite: false,
@@ -187,11 +270,7 @@ export function synthProjection(plane: T.PlaneGeometry) {
   })
   const frame = new T.Mesh(synthFrame(), crystal)
   const core = new T.Mesh(new T.IcosahedronGeometry(10), crystal)
-  scene.add(frame, core)
-  frame.position.set(-203, 0, 0)
-  frame.scale.setScalar(0.8)
-  core.scale.copy(frame.scale)
-  core.position.copy(frame.position)
+  const orbis = orbisDisplay(plane, frame, core)
   let start = 0
   let nextBurst = 0
   let until = 0
@@ -199,35 +278,47 @@ export function synthProjection(plane: T.PlaneGeometry) {
     renderer: T.WebGLRenderer,
     layout: ConsoleLayout,
     now: number,
-    boundary: number,
     shutdown: number,
   ) {
     const { width, height, unit, rim } = layout
-    const bottom = boundary + rim(width / 2)
+    const bottom = layout.top + rim(width / 2)
     uniforms.view.value.set(0, 1 - 2 * (bottom - (plateHeight / 2) * unit) / height)
     uniforms.size.value.set((2 * plateWidth * unit) / width, (2 * plateHeight * unit) / height)
+    brand.uniforms.view.value.set(0, 0.9)
+    brand.uniforms.size.value.copy(uniforms.size.value)
     start ||= now
     const t = (now - start) / 1000
-    // Expand in place, then follow the descending table on shutdown. A
-    // quick close during warmup must never brighten the tube back to full.
+    // A quick close during warmup must never brighten the tube back to full.
     const voltage = Math.min(t / 0.36, 1 - shutdown)
-    // Decreasing V moves the readout upward by one line every 720 ms.
-    ink.offset.y = -(t / (0.72 * firmware.length)) % 1
-    uniforms.time.value = t
-    uniforms.voltage.value = voltage
+    // Ease the extra opening speed down to zero as the first rows fill the plate.
+    const fillTime = 0.246 // Match the first 42% of eased drawer travel on close.
+    const fill = Math.min(t / fillTime, 1)
+    const speed = lineHeight / secondsPerLine
+    const scroll = t * speed + (plateHeight - fillTime * speed) * fill * (2 - fill)
+    ink.offset.y = -(scroll / loopHeight) % 1
+    uniforms.scroll.value = scroll
+    uniforms.shutdown.value = shutdown
+    shared.time.value = t
+    shared.voltage.value = voltage
     if (voltage === 1 && now >= nextBurst) {
       until = now + 240
       nextBurst = now + 1200 + Math.random() * 1400
     }
-    uniforms.burst.value = voltage === 1 ? Math.max(0, (until - now) / 240) : 0
+    shared.burst.value = voltage === 1 ? Math.max(0, (until - now) / 240) : 0
     frame.rotation.set(0.28, t * 0.68, 0.12)
     core.rotation.set(t * 0.57, -t * 1.1, 0.6)
     const previous = renderer.getRenderTarget()
     try {
+      renderer.setRenderTarget(logo)
+      renderer.render(orbis.scene, camera)
       renderer.setRenderTarget(signal)
       renderer.render(scene, camera)
     } finally {
       renderer.setRenderTarget(previous)
+    }
+    return {
+      centerY: (1 + brand.uniforms.view.value.y) * height / (2 * unit),
+      power: T.MathUtils.smoothstep(voltage, 0.38, 0.95) * (1 - 0.35 * shared.burst.value),
     }
   }
   function dispose() {
@@ -235,6 +326,9 @@ export function synthProjection(plane: T.PlaneGeometry) {
     core.geometry.dispose()
     crystal.dispose()
     lettering.dispose()
+    orbis.dispose()
+    brand.material.dispose()
+    logo.dispose()
     signal.dispose()
     material.dispose()
     ink.dispose()

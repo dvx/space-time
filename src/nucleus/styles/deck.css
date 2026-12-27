@@ -271,7 +271,7 @@ body #ignition :is(#run, #exit)[inert] {
 #ignition #run:enabled:not([inert]) span {
   animation: hotSwitch 3.8s linear infinite;
 }
-#ignition #run:enabled:not([inert]):is(:hover, :focus-visible) span {
+#ignition #run:enabled:not([inert]):hover span {
   animation: none;
   background: color-mix(in srgb, var(--action) 78%, white);
   border-color: #ffdc8b;
@@ -323,7 +323,7 @@ body #ignition :is(#run, #exit)[inert] {
 #ignition #exit span::before {
   display: none;
 }
-#ignition #exit:enabled:is(:hover, :focus-visible) span {
+#ignition #exit:enabled:hover span {
   background: var(--action);
   color: #111013;
   box-shadow: 0 0 16px #fff3dc44;

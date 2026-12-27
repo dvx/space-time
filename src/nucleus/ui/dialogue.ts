@@ -222,7 +222,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
       speech.scrollBy({ top: event.key === 'ArrowUp' ? -line : line })
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      if (!event.repeat) (event.target === skip ? skip : panel).click()
+      if (!event.repeat) panel.click()
     }
   }
   panel.onkeyup = panel.onwheel = panel.onpointermove = (event: Event) => event.stopPropagation()

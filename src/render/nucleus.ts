@@ -1,7 +1,7 @@
 import { layout, type Shape } from './particle-layout'
 import type { assets } from './orbits'
 import * as T from 'three'
-import { plasma } from './plasma'
+import { plasma, shellGold } from './plasma'
 import { spirit } from './spirit'
 
 const colors: Record<string, number> = {
@@ -12,6 +12,20 @@ const colors: Record<string, number> = {
   E: 0x19ffac,
 }
 Object.assign(colors, { P: colors.A, Q: colors.B, R: colors.E, S: colors.D, T: colors.C })
+const neutral = 0xaedbff
+
+// Each atom and gold shell contributes once, including repeated parts.
+export function particleTint(key: string) {
+  const sum = new T.Color(0)
+  const tint = new T.Color()
+  let count = 0
+  for (const symbol of key) {
+    if (symbol === '&' || symbol === '|' || symbol === '>') continue
+    sum.add(tint.set(symbol === '~' ? shellGold : colors[symbol] ?? neutral))
+    count++
+  }
+  return count ? sum.multiplyScalar(1 / count) : sum.set(neutral)
+}
 
 const ease = (t: number) => {
   t = Math.min(1, Math.max(0, t))
@@ -137,7 +151,7 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
         orbit(group(g, n.ax, n.ay), n, path, g)
         break
       default:
-        field.energy(g, 0, 0, 0.0783, colors[n.op] ?? 0xaedbff)
+        field.energy(g, 0, 0, 0.0783, colors[n.op] ?? neutral)
         regions.push({ g, r: n.r, key: n.key, path })
         return
     }

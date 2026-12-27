@@ -311,6 +311,7 @@ export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
     steelwork: rig,
     power,
     steel: textures[9],
+    steelNormal: textures[10],
     setMode,
     updateMode,
     scan(on: boolean) {

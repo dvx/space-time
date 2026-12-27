@@ -449,12 +449,7 @@ export function createInput(s: Session) {
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
         rotate(e.key === 'ArrowLeft' ? -0.085 : 0.085)
-      if (
-        e.code === 'Space' &&
-        !s.reading &&
-        !e.repeat &&
-        !(e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))
-      ) {
+      if (e.code === 'Space' && !s.reading && !e.repeat) {
         e.preventDefault()
         deps.boomEvent.start()
       }

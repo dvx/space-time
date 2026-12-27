@@ -23,20 +23,12 @@ body.training.finished :is(#buildActions, #trayLabels) {
   visibility: hidden;
 }
 
-#draftName,
 #chooseShape,
 #draftTools,
 #partName {
   position: absolute;
   left: 50%;
   translate: -50% -50%;
-}
-#builder #draftName {
-  top: 5.5vh;
-  font: 700 calc(22 * var(--ui))/1.1 var(--condensed);
-  color: var(--cream);
-  text-transform: uppercase;
-  letter-spacing: 0.065em;
 }
 #builder #draftTools {
   top: max(9vh, calc(64 * var(--ui)));
@@ -173,7 +165,7 @@ body:has(.dialogue[open]) #builder.firstDraft #emptyField {
   height: var(--tool-height);
   font-size: calc(18 * var(--ui));
 }
-#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], :hover, :focus-visible) {
+#builder #buildActions button.eu-btn:enabled:not([data-intent='commit'], :hover) {
   background: var(--eu-surface);
   color: var(--action);
   box-shadow: none;
@@ -225,7 +217,7 @@ body:has(.dialogue[open]) #builder.firstDraft #emptyField {
     serif;
   letter-spacing: 0;
 }
-#builder #buildActions button#saveModel:enabled:is(:hover, :focus-visible) .btnFace {
+#builder #buildActions button#saveModel:enabled:hover .btnFace {
   box-shadow: 0 0 23px color-mix(in srgb, var(--action) 42%, transparent);
 }
 #builder #buildActions button#saveModel:active:enabled .btnFace {
@@ -414,7 +406,7 @@ body.building:not(.training) #tray[data-panning] {
 #builder .particlePick[data-tool] {
   color: var(--amber);
 }
-:is(#rack, #builder) .particlePick:enabled:is(:hover, :focus-visible) {
+:is(#rack, #builder) .particlePick:enabled:hover {
   color: var(--synth);
 }
 #rack .particlePick.chosen,
@@ -438,7 +430,7 @@ body.building:not(.training) #tray[data-panning] {
   font: calc(18 * var(--ui)) var(--mono);
   opacity: 0.72;
 }
-#builder .traySlot .forget:is(:hover, :focus-visible) {
+#builder .traySlot .forget:hover {
   opacity: 1;
   background: transparent;
   color: var(--danger);
@@ -524,7 +516,7 @@ body.building:not(.training) #tray[data-panning] {
 #builder #arrangeChoices button[aria-current='true'] {
   color: #89d7c1;
 }
-#builder #arrangeChoices button:is(:hover, :focus-visible) {
+#builder #arrangeChoices button:hover {
   color: #effffc;
   border-color: #99e8cf;
   outline: 0;

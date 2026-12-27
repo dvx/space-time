@@ -226,8 +226,6 @@ function finish(change?: Change) {
   s.time(0, 4)
   const showChoices = () => {
     $('completion').hidden = false
-    if (!s.look && !s.drag && !document.querySelector('dialog[open], :popover-open'))
-      $('advance').focus({ preventScroll: true })
   }
   function matched() {
     if (isExperiment(s.level)) {
@@ -308,7 +306,6 @@ function selectLevel(i: number, restart = false) {
 function enterLevel(i: number, restart: boolean) {
   s.victory.clear()
   reticle.clear()
-  const fromDialog = s.dialog.open
   if (s.view !== 'chamber') {
     s.view = 'chamber'
     history.replaceState(null, '', '?view=chamber')
@@ -385,8 +382,6 @@ function enterLevel(i: number, restart: boolean) {
     persist()
     if (s.level.workshop && (!firstDraft || s.state.solved)) synth.openEditor('lesson')
     else if (!s.state.solved) hud.teach('enter', true)
-    if (fromDialog && !s.build)
-      (s.state.solved ? $('advance') : s.canvas).focus({ preventScroll: true })
     if (!s.state.solved && !firstDraft && s.level.control !== 'beam') hud.dialogue('entry')
     invalidate()
   }
@@ -490,7 +485,6 @@ $('back').onclick = () => lens.depth(0)
 $('advance').onclick = hud.nextLevel
 $('retry').onclick = () => selectLevel(s.index, true)
 $('run').onclick = () => boomEvent.start()
-$('clearDialog').onkeydown = (event) => event.stopPropagation()
 $('clear').onclick = () => {
   if ($('clear').hidden) return
   confirmDiscard('chamber', () => {
@@ -562,6 +556,7 @@ async function boot() {
     document.fonts.load('64px Share').catch(() => null),
   ])
   s.fx.steel = s.vessel.steel
+  s.fx.steelNormal = s.vessel.steelNormal
   s.softNow = s.vessel.soft
   s.cache = staticDepth(s.renderer, s.scene, s.camera)
   s.focus = focusPass(s.renderer, s.scene, s.camera)

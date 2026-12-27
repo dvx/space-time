@@ -87,7 +87,6 @@
       <main id="stage">
         <canvas
           id="chamber"
-          tabindex="0"
           aria-label="Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom."
         ></canvas>
         <aside id="phasePanel" aria-label="Particle zoom" hidden>
@@ -212,7 +211,6 @@
       </aside>
       <section id="builder" aria-label="Synth" hidden>
         <header id="synthHead"><span id="synthPurpose"></span></header>
-        <div id="draftName"></div>
         <div id="emptyField" hidden></div>
         <div id="chooseShape"></div>
         <div id="draftTools">
@@ -232,7 +230,7 @@
           </div>
         </nav>
         <div id="formCue" hidden><strong></strong><span></span></div>
-        <aside id="arrange" hidden role="dialog" tabindex="-1" aria-describedby="arrangePair">
+        <aside id="arrange" hidden role="dialog" aria-describedby="arrangePair">
           <div id="arrangePair"></div>
           <div id="arrangeChoices"></div>
         </aside>
@@ -245,7 +243,7 @@
             <path class="eu-sync-tick" d="M0 45h8M0 90h16M0 135h8M1920 45h-8M1920 90h-16M1920 135h-8" />
           </svg>
           <div id="trayCursor" aria-hidden="true"><span></span></div>
-          <div id="trayLabels" role="group" aria-label="Particle drawer" aria-keyshortcuts="ArrowLeft ArrowRight" tabindex="-1"></div>
+          <div id="trayLabels" role="group" aria-label="Particle drawer" aria-keyshortcuts="ArrowLeft ArrowRight"></div>
           <div id="trayGuides" aria-hidden="true" hidden>
             <svg viewBox="0 0 24 40"><path d="M20 3 4 20l16 17" /></svg>
             <svg viewBox="0 0 24 40"><path d="m4 3 16 17L4 37" /></svg>
@@ -312,7 +310,7 @@
               <span class="eu-alert-jp" id="clearMark" lang="ja"></span>
             </div>
             <div class="resultChoices">
-              <button id="cancelClear" value="cancel" autofocus></button>
+              <button id="cancelClear" value="cancel"></button>
               <button id="confirmClear" value="confirm" data-intent="danger"></button>
             </div>
           </div>

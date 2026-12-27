@@ -12,7 +12,7 @@
 
 I scrolled down to see who’d signed the letter.
 
-Dr. Voss had been my doctoral advisor. I knew Dr. Magda Fuller only by reputation. Both of them were, indubitably, geniuses. Gammatomics owed virtually everything to those two.
+Dr. Voss had been my doctoral advisor, and Dr. Magda Fuller I only knew by reputation. Both of them were, undoubtedly, the best of the best. Gammatomics owed virtually everything to those two.
 
 ## scan
 
@@ -24,7 +24,7 @@ Why *me*?
 
 ## offer
 
-Associate Professor at Berkeley was not exactly a dream job. At Gammatomics I could do research instead of grading exams. Plus, I’d have actual lab assistants.
+An associate professorship at Berkeley was not exactly a dream job. At Gammatomics I could do at least do research instead of grading exams. Plus, I’d have actual lab assistants.
 
 I liked most of my undergraduates well enough, but the prospect of having somebody assist *me* for a change was very appealing.
 
@@ -63,3 +63,51 @@ Next
 ## enter
 
 Enter chamber
+
+## pilot-id
+
+This is, uh… Aegis-November 402.
+
+## pilot-approach
+
+Approaching Quadrant Four.
+
+## pilot-clearance
+
+Requesting clearance to dock.
+
+## pilot-codes
+
+Sending confirmation codes now.
+
+## pilot-over
+
+Over.
+
+## tower-id
+
+Aegis-November 402.
+
+## tower-codes
+
+Codes confirmed.
+
+## tower-bay
+
+Clear to dock at Bay Six.
+
+## ja-welcome
+
+大規模エネルギーケプラー惑星衝突型加速器へようこそ。
+
+## ja-stay
+
+どうぞごゆっくり。
+
+## en-welcome
+
+Welcome to the Massive Energy Kepler Planetary Collider.
+
+## en-stay
+
+Enjoy your stay!

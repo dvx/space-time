@@ -65,7 +65,6 @@ export function substitution(
   document.body.classList.add('building', 'substituting')
   $('builder').hidden = false
   $('synthPurpose').textContent = 'Metaparticles'
-  $('draftName').textContent = laws.dn.name
   $('chamber').setAttribute('aria-label', level.title)
   $('chamber').style.cursor = 'default'
 
@@ -249,7 +248,6 @@ export function substitution(
     bench.dispose()
     host.remove()
     $('builder').hidden = true
-    $('draftName').removeAttribute('data-model')
     document.body.classList.remove('building', 'substituting')
     $('chamber').style.cursor = ''
   }

@@ -277,6 +277,30 @@ Insurgent from Ultimate Spaceships by Quaternius, CC0.
 https://quaternius.com/packs/ultimatespaceships.html
 https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/spaceships_pack/Insurgent.glb
 
+Orbital hardware and inspection drone, Space Station and Docking Bays by 3DAssets.dev, CC0.
+https://3dassets.dev/packs/orbital-station-and-docking-bays
+Source asset IDs 24526, 24532, 24536, 24539, 24546, 24559, 24560, 24563, 24564 and 24567.
+Simplified with meshoptimizer and packed with glTF Transform into orbital-kit.glb.
+
+Collider housing and vents — Sci-Fi Metal Panel 007 and 004 by 3DTextures.me, CC0.
+https://3dtextures.me/2024/10/28/sci-fi-metal-panel-007/
+https://3dtextures.me/2022/03/04/sci-fi-metal-panel-004/
+Conduits — Sci-Fi Pipes 001 by 3DTextures.me, CC0.
+https://3dtextures.me/2021/09/29/sci-fi-pipes-001/
+Stencil wear — Scratches 001 and Surface Imperfections 001 by ambientCG, CC0.
+The opacity maps are combined at different scales in stencil-wear.png.
+https://ambientcg.com/a/Scratches001
+https://ambientcg.com/a/SurfaceImperfections001
+
+Metal finish — Metal Plates 008 by ambientCG, CC0.
+https://ambientcg.com/a/MetalPlates008
+Solar array support plating — Metal Plates 015 B by ambientCG, CC0.
+https://ambientcg.com/a/MetalPlates015B
+https://ambientcg.com/get?file=MetalPlates015B_1K-JPG.zip
+Photovoltaic array — Solar Panel 003 by ambientCG, CC0.
+https://ambientcg.com/a/SolarPanel003
+https://ambientcg.com/get?file=SolarPanel003_1K-JPG.zip
+
 Dialogue portraits
 Portraits Collection (FREE) by DatIndie. Fuller uses portrait14 and Voss uses portrait1.
 https://datindie.itch.io/portraits-collections-free
