@@ -83,6 +83,30 @@ function restorePosition() {
 }
 score.addEventListener('loadedmetadata', restorePosition, { once: true })
 
+// Keep the intro mix independent of the player's volume and the power-up fade.
+let introGain = 1
+let introTarget = 1
+let introFrame = 0
+function updateScoreVolume() {
+  score.volume = fade * introGain * gainFor(musicVolume)
+}
+export function fadeMusicForFlight(inFlight: boolean) {
+  const target = inFlight ? 0 : 1
+  if (introTarget === target) return
+  introTarget = target
+  cancelAnimationFrame(introFrame)
+  const from = introGain
+  if (from === target) return
+  const start = performance.now()
+  function step(now: number) {
+    const progress = Math.min(1, Math.max(0, (now - start) / 1200))
+    introGain = from + (target - from) * progress
+    updateScoreVolume()
+    if (progress < 1) introFrame = requestAnimationFrame(step)
+  }
+  introFrame = requestAnimationFrame(step)
+}
+
 // Only the first three seconds of actual playback get the power-up fade.
 let fade = 0,
   fadeFrame = 0
@@ -90,7 +114,7 @@ function fadeIn() {
   fadeFrame = 0
   if (score.paused || fade === 1) return
   fade = Math.min(1, score.currentTime / 3)
-  score.volume = fade * gainFor(musicVolume)
+  updateScoreVolume()
   if (fade < 1) fadeFrame = requestAnimationFrame(fadeIn)
 }
 score.onplaying = () => {
@@ -102,7 +126,7 @@ function syncScore() {
     if (!score.paused) score.pause()
     return
   }
-  score.volume = fade * gainFor(musicVolume)
+  updateScoreVolume()
   // If autoplay is blocked, unlock() retries on the first click or keypress.
   if (score.paused) score.play().catch(() => {})
 }

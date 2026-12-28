@@ -1,4 +1,4 @@
-import { sound } from '@audio/playback'
+import { fadeMusicForFlight, sound } from '@audio/playback'
 import { approachMs, approachTime, beamMs, kepler, welcomeMs, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
@@ -131,6 +131,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     const shot = pages[page]
     scene.dataset.shot = shot
     view = shot === 'offer' || shot === 'beam' || shot === 'planet' ? shot : undefined
+    fadeMusicForFlight(!!view)
     if (view) {
       engine?.fadeTo?.(engineGain[view], 1.2)
       invalidate()
@@ -194,6 +195,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     const flightMs = approachTime(audioMs)
     // Uncover the canvas on the frame that draws the lab, including on Skip.
     if (closing || flightMs >= approachMs.end) {
+      fadeMusicForFlight(false)
       engine?.stop()
       approach?.stop()
       signal?.dispose()

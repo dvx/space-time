@@ -19,7 +19,7 @@ const stops = { offer: 0, beam: 0.24, planet: 1, flight: 1 }
 export type KeplerView = keyof typeof stops
 
 // Motion cues on the original welcome and engine timeline, in milliseconds.
-export const approachMs = { enter: 650, pass: 3900, burn: 12460, fade: 13850, end: 15250 }
+export const approachMs = { enter: 650, pass: 3900, crossing: 6950, burn: 12460, fade: 13850, end: 15250 }
 
 // The chime starts as the hull clears the electrified rail. The Japanese
 // announcement starts 880 ms into the welcome recording.
@@ -298,11 +298,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   const world = new T.Group()
   world.rotation.set(-0.31, 0, 0.445, 'ZXY')
-  // Aim the shadow down and left across the far span in the reveal.
-  const daylight = new T.Vector3(0.7, -0.02, 1).applyQuaternion(world.quaternion).setLength(5)
-  // Raking sunlight carries the hull silhouette ahead of the engines,
-  // where the tracking camera can see it on the array.
-  const grazing = new T.Vector3(0.25, 1, 1.55).applyQuaternion(world.quaternion).setLength(5)
+  // Light the station's front while keeping a crescent of Kepler in shadow.
+  const daylight = new T.Vector3(1, -0.02, 0.88).applyQuaternion(world.quaternion).setLength(5)
   scene.add(world)
   // Local fill preserves the night-side weather without lighting the eclipsed rail.
   const fill = new T.PointLight(0x9ecbff, 18, 6)
@@ -334,9 +331,9 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const rim = getFresnelMat({ rimHex: 0x70d9ff })
   rim.depthWrite = false
   rim.uniforms.fresnelBias.value = 0.025
-  rim.uniforms.fresnelPower.value = 2.8
+  rim.uniforms.fresnelPower.value = 4.3
   const air = new T.Mesh(globe, rim)
-  air.scale.setScalar(1.011)
+  air.scale.setScalar(1.007)
   air.renderOrder = 1
   // At the chase camera's near plane, the distant shells can round to the
   // same depth as the terrain. Bias both overlays forward by two depth units.
@@ -2079,8 +2076,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     ship.visible = flightMs >= approachMs.enter
     if (reveal > 0) {
       // Follow the tangent of the turn and the approach over the rail.
-      const glideMs = approachMs.burn - 6950
-      const crossing = T.MathUtils.clamp((flightMs - 6950) / glideMs, 0, 1)
+      const glideMs = approachMs.burn - approachMs.crossing
+      const crossing = T.MathUtils.clamp((flightMs - approachMs.crossing) / glideMs, 0, 1)
       // Continue along the tangent of crossing² at the incoming panel speed.
       const coast = 2 * cruiseRate * (1 - slowdown) * Math.max(0, flightMs - approachMs.burn) / glideMs
       const range = wide.z * (arrival.z / wide.z) ** approach - railPoint.z
@@ -2129,13 +2126,23 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       for (const { material, opacity } of glare) material.opacity = opacity * glareStrength
     }
 
-    const light = T.MathUtils.smootherstep(pull, stops.offer, stops.beam)
+    // Finish sunrise under the wireframe and hold the same sun through the flyby.
+    const light = T.MathUtils.smootherstep(page, stops.offer, stops.beam)
     if (light !== exposure) {
       exposure = light
-      fill.intensity = 18 * exposure
-      sky.intensity = T.MathUtils.lerp(0.012, 0.21, exposure)
+      fill.intensity = 6 * exposure
+      sky.intensity = T.MathUtils.lerp(0.012, 0.2, exposure)
       rim.uniforms.fresnelScale.value = T.MathUtils.lerp(0.24, 1, exposure)
       sun.position.lerpVectors(dawn, daylight, exposure)
+      sun.shadow.needsUpdate = true
+    }
+    // Move the shadow map from Kepler to the hull without changing the light direction.
+    if (flightMs >= approachMs.crossing) {
+      sun.target.position.copy(ship.position)
+      sun.position.copy(daylight).add(ship.position)
+      sun.shadow.camera.zoom = 14 / flightScale
+      sun.shadow.camera.updateProjectionMatrix()
+      sun.shadow.radius = 2.5
       sun.shadow.needsUpdate = true
     }
     band.position.copy(camera.position)
@@ -2202,16 +2209,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       const wakeGain = T.MathUtils.smootherstep(flightMs, 10300, approachMs.burn - 520)
         * (1 - T.MathUtils.smootherstep(burn, 0.52, 0.88))
       for (const follow of wakes) follow(time, renderer.domElement.height, boost, ignitionFade, wakeGain)
-    }
-    // The planet and the ship need very different shadow-map coverage.
-    // Once the ship is in view, concentrate the existing map on the hull.
-    if (ship.visible) {
-      sun.target.position.copy(ship.position)
-      sun.position.lerpVectors(daylight, grazing, approach).add(ship.position)
-      sun.shadow.camera.zoom = 14 / flightScale
-      sun.shadow.camera.updateProjectionMatrix()
-      sun.shadow.radius = 2.5
-      sun.shadow.needsUpdate = true
     }
     const shadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = true

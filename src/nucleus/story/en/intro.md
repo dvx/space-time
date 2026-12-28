@@ -40,8 +40,6 @@ It wasn’t.
 
 The lab circumscribed the entire *planet*.
 
-(Dwarf planet, but still.)
-
 ## signed-by
 
 Signed,

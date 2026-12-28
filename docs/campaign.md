@@ -91,14 +91,12 @@ All four connectors and Invert are available in the Synth from the start. **Save
 
 Show the target beside the drafting table. The player can inspect it and must build it from loose parts. **Save draft** checks the connector at every level, the order of the parts and the position of every shell. All four exercises take place entirely in the Synth.
 
-| ID | Example target | What the player practices |
+| ID | Target | What the player practices |
 | --- | --- | --- |
 | 0.04 | `B → A` | Match the connector and the order of the two particles. Here Delta is the input and Rho is the output. |
 | 0.05 | `A ∨ ¬(B ∧ C)` | Build `B ∧ C`, wrap the whole Bond in a shell and place it on the right arm of a Superposition. |
 | 0.06 | `(A ∨ B) → (B ∧ ¬A)` | Build a Superposition and a Bond using the same two particles. Invert only the Rho inside the Bond. Use the Superposition as the input and the Bond as the output. |
 | 0.07 | `(A → ¬(B ∨ C)) ↔ (¬A ∧ (C → B))` | Build each half of the Symmetry separately. The left shell covers a Superposition. The right shell covers just Rho. Check the order of the inner conditional before joining the halves. |
-
-**Random targets.** Pick a fresh target when the player selects **Try another**. Keep it fixed during edits and retries. Shuffle the three particle names consistently across the target. In 0.04 choose any of the four connectors. In 0.05–0.07 vary the inner connectors, swap the sides and move the shell between a single particle and an entire group. Keep the number of parts and nesting depth fixed for each difficulty. Avoid repeating the previous target.
 
 ## 1 · Inference rules
 
