@@ -14,8 +14,8 @@ export const orbitTint = new T.Color(0x86c5fa)
 export const shellGold = 0xffab28
 export const orbitHighlight = orbitTint.clone().lerp(white, 0.43)
 
-// All rims use the same grains. Only their path and the shell's meaning
-// change. Keep the extra depth near the crossover so both lobes look equal.
+// The four connectors share a grain. Keep the extra depth near the
+// crossover so both lobes of a Symmetry look equal.
 const figureEight = new T.CatmullRomCurve3(
   Array.from({ length: 80 }, (_, i) => {
     const a = (tau * i) / 80
@@ -28,6 +28,8 @@ const figureEight = new T.CatmullRomCurve3(
   true,
 )
 const circle = new T.EllipseCurve(0, 0, 1, 1)
+const gold = new T.Color(shellGold)
+const goldHighlight = gold.clone().lerp(white, 0.25)
 type Field = 'orbit' | 'bond' | 'inversion' | 'symmetry'
 
 export function mist(
@@ -143,13 +145,65 @@ export function plasma(tex: Textures) {
     })
     clouds.push({ g: flicker, speed: -0.48, p: rand() * tau, tilt: 0.35 })
   }
+  function volume(g: T.Object3D, r: number, kind: 'bond' | 'inversion') {
+    const inverted = kind === 'inversion'
+    const tint = inverted ? gold : orbitTint
+    const haze = mist(g, tex.aura, tint, 4.7 * r, inverted ? 0.06 : 0.09)
+    haze.scale.y *= 0.9
+    const haze2 = mist(g, tex.star, tint, 2.65 * r, inverted ? 0.115 : 0.13)
+    haze2.material.rotation = rand() * tau
+    const mote = cloud(g, 485, r * 0.079, () => {
+      const t = rand() * tau
+      if (inverted) {
+        // Sample the front and back of a thin spherical layer around the core.
+        const z = rand() * 2 - 1
+        const radius = r * (0.954 + 0.035 * noise())
+        const d = radius * Math.sqrt(1 - z * z)
+        return [d * Math.cos(t), d * Math.sin(t), radius * z, tint, rand() * 0.16]
+      }
+      const d = r * Math.sqrt(rand()) * 1.03
+      return [d * Math.cos(t), d * Math.sin(t), r * noise(), tint, rand() * 0.28]
+    })
+    clouds.push({ g: mote, speed: inverted ? -0.14 : 0.14, p: rand() * tau, tilt: 0.22 })
+  }
+
+  // A shell wraps the whole operand. Its fine edge and diffuse halo turn
+  // independently, with the edge centered on the Synth's peel target.
+  function inversion(g: T.Object3D, r: number) {
+    for (const halo of [false, true]) {
+      const base = rand() * tau
+      const layer = cloud(g, halo ? 462 : 1100, r * (halo ? 0.061 * 1.95 : 0.037), (u) => {
+        const t = u * tau
+        const wave =
+          Math.sin(3 * t + base) + 0.45 * Math.sin(7 * t + base * 0.72) + 0.22 * Math.cos(13 * t)
+        const spread = noise() * (0.4 + rand() ** 3 * 2.7)
+        const dist = halo
+          ? r * (0.954 + 0.071 * (spread + 0.24 * wave))
+          : r * (0.954 + 0.018 * wave + 0.012 * spread)
+        const strength =
+          0.7 +
+          0.27 * Math.sin(t * 3 + base * 0.8) +
+          0.19 * Math.cos(t * 5 + base) +
+          0.14 * Math.sin(11 * t)
+        const alpha = (0.17 + rand() ** 2 * 0.9) * strength
+        return [
+          dist * Math.cos(t),
+          dist * Math.sin(t),
+          r * (halo ? 0.071 : 0.021) * (noise() * 2 + wave),
+          rand() < 0.36 ? goldHighlight : gold,
+          alpha * (halo ? 0.273 : 0.93),
+        ]
+      })
+      clouds.push({ g: layer, speed: -2.23 * (halo ? 0.088 : 0.152), p: base, tilt: 0.2 })
+    }
+    volume(g, r, 'inversion')
+  }
+
   // Relative morphs let each grain drift in place. The shape stays legible
   // at every phase, even when the path isn't rotationally symmetric.
   const rims: { weights: number[]; phase: number }[] = []
   function stream(g: T.Object3D, r: number, kind: Field = 'orbit', frame = r) {
-    const inverted = kind === 'inversion'
-    const tint = inverted ? new T.Color(shellGold) : orbitTint
-    const pale = inverted ? tint.clone().lerp(white, 0.25) : orbitHighlight
+    if (kind === 'inversion') return inversion(g, r)
     const path = kind === 'symmetry' ? figureEight : circle
     const unit = Math.min(frame * 0.66, r * 1.45)
     const density = Math.round((1100 * r * path.getLength()) / (tau * unit))
@@ -175,7 +229,7 @@ export function plasma(tex: Textures) {
           point.x + spread * noise(),
           point.y + spread * noise(),
           point.z + spread * (noise() + wave),
-          rand() < 0.36 ? pale : tint,
+          rand() < 0.36 ? orbitHighlight : orbitTint,
           strength * (halo ? 0.27 : 0.95),
         ]
       })
@@ -185,18 +239,7 @@ export function plasma(tex: Textures) {
       rims.push({ weights: layer.morphTargetInfluences!, phase: base })
     }
 
-    // Only a Bond encloses a cloud. Superposition has an open interior.
-    if (kind !== 'bond') return
-    const haze = mist(g, tex.aura, tint, 4.7 * r, 0.09)
-    haze.scale.y *= 0.9
-    const haze2 = mist(g, tex.star, tint, 2.65 * r, 0.13)
-    haze2.material.rotation = rand() * tau
-    const mote = cloud(g, 485, r * 0.079, () => {
-      const t = rand() * tau,
-        d = r * Math.sqrt(rand()) * 1.03
-      return [d * Math.cos(t), d * Math.sin(t), r * noise(), tint, rand() * 0.28]
-    })
-    clouds.push({ g: mote, speed: 0.14, p: rand() * tau, tilt: 0.22 })
+    if (kind === 'bond') volume(g, r, kind)
   }
 
   function radiusInParent(g: T.Object3D, camera: T.Camera) {

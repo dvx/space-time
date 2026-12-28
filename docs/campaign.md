@@ -142,7 +142,7 @@ Finishing or skipping the credits clears the pending ending and returns the play
 
 A steady luminous field forms a figure eight in 3D. Each tall, rounded loop leaves room around one gently drifting particle. Give the two endpoints equal prominence. The outline stays in place even on inspection. Keep letters and logic symbols out of the particle.
 
-All four connectors share the same grain, glow and subtle drift along the rim. Only a Bond has a filled interior. Gold marks an inversion. Keep the particles the same size as the player changes a pair’s form. A lone particle gets a larger view.
+All four connectors share the same grain, glow and subtle drift along the rim. Only a Bond has a filled interior. Each inversion adds a three-dimensional gold shell around the entire particle. Keep the particles the same size as the player changes a pair’s form. A lone particle gets a larger view.
 
 Keep the first endpoint on the left in the default view. Swapping endpoints changes the ordered target even though either direction can be extracted. A compound endpoint occupies one loop as a unit. Inverting the Symmetry wraps both loops in a single shell.
 
