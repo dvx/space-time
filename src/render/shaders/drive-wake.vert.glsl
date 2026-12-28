@@ -2,6 +2,7 @@ uniform float charge;
 uniform float thrust;
 uniform bool reflected;
 varying vec2 ribbon;
+varying float clipZ;
 varying float eyeDepth;
 varying float distanceBack;
 
@@ -12,9 +13,11 @@ void main() {
   vec3 path = position + vec3(edge * width, 0.0, 0.0);
   vec4 view = modelViewMatrix * vec4(path, 1.0);
   gl_Position = projectionMatrix * view;
-  // Let the light pass the chase lens without moving the near plane for
-  // the hull or overriding the oblique clipping plane of the mirror.
-  if (!reflected) gl_Position.z = max(gl_Position.z, -0.9999 * gl_Position.w);
+  // At ignition long triangles cross the eye. Clamping their vertices
+  // separately can put the foreground behind the glass. Defer the clamp
+  // to the fragment shader and keep the mirror's oblique clipping plane.
+  clipZ = gl_Position.z;
+  if (!reflected) gl_Position.z = 0.0;
   eyeDepth = -view.z;
   distanceBack = -position.z;
   ribbon = vec2(edge, age);

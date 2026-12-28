@@ -17,21 +17,21 @@
 
 Select a chapter below to see its required experiments in play order, followed by optional practice and then the hardest challenges. Only required experiments advance the story.
 
-**The first Singularity visit is experiment 21** on the required route. The player earns Echo symmetry on experiment 20 and uses it immediately. The expanded drafting lesson needs a new timing estimate from playtesting.
+**The first Singularity visit is experiment 22** on the required route. The player earns Echo symmetry on experiment 21 and uses it immediately. The expanded drafting lesson needs a new timing estimate from playtesting.
 
 | Chapter | Exit requirement | Required | Optional | Challenging |
 | --- | --- | ---: | ---: | ---: |
 | [0 · Tutorial](#0--tutorial) | Build all four bond types, add a shell, run solo and extract a collision product. | 3 | 4 | 0 |
-| [1 · Inference rules](#1--inference-rules) | Apply MP, MT and disjunctive syllogism (DS). Combine MP and MT without prompts. | 5 | 4 | 2 |
+| [1 · Inference rules](#1--inference-rules) | Apply MP, MT, double negation, disjunctive syllogism (DS) and Addition. Combine MP and MT without prompts. | 7 | 2 | 2 |
 | [2 · Conjunction](#2--conjunction) | Separate and reverse a Bond. Build the complete input for MP. | 3 | 4 | 4 |
-| [3 · Disjunction](#3--disjunction) | Use Addition on either side, eliminate one arm and combine the two survivors. | 3 | 3 | 2 |
+| [3 · Disjunction](#3--disjunction) | Eliminate one arm from each of two Superpositions and combine the survivors. | 2 | 2 | 2 |
 | [4 · Implication](#4--implication) | Identify the input and output of a conditional. Match compound inputs and follow a two-device relay in both directions. | 4 | 4 | 2 |
 | [5 · Conditional derivation](#5--conditional-derivation) | Assume a missing input, discharge by CD, return through two levels and instantiate a star. | 6 | 10 | 6 |
-| [6 · Indirect derivation](#6--indirect-derivation) | Discharge a contradiction by ID with both shell orientations. Use ID inside CD. | 6 | 6 | 6 |
+| [6 · Indirect derivation](#6--indirect-derivation) | Discharge a contradiction by ID with both shell orientations. Use ID inside CD. | 5 | 6 | 6 |
 | [7 · Biconditional derivation](#7--biconditional-derivation) | Extract a direction, prove the missing route and assemble a Symmetry from two sibling proofs. | 6 | 4 | 4 |
 | [8 · Proof by cases and equivalences](#8--proof-by-cases-and-equivalences) | Derive a shared result by cases, package it and prove De Morgan I in both directions. | 6 | 5 | 9 |
 | [9 · Classical implication](#9--classical-implication) | Convert material implication both ways and derive Peirce’s Law. | 6 | 4 | 3 |
-| **Total** | **Main completion at 9.09** | **48** | **48** | **38** |
+| **Total** | **Main completion at 9.09** | **48** | **45** | **38** |
 
 Each experiment starts fresh. Play the required experiments from top to bottom, even when their numbers skip or go backward.
 
@@ -107,16 +107,16 @@ Show the target beside the drafting table. The player can inspect it and must bu
 | 1.01 | `A ∧ B ⊢ B` | **Separation.** Run `A ∧ B` solo and extract `B`. |
 | 1.02 | `A → B, A ⊢ B` | **Modus ponens (MP).** Collide `A` with `A → B` to extract `B`. |
 | 1.03 | `A → B, ¬B ⊢ ¬A` | **Modus tollens (MT).** Collide `¬B` with `A → B` to extract `¬A`. |
+| 1.04 | `¬¬A ⊢ A` | **Double negation (DN).** Run `¬¬A` solo to remove both shells. The reverse move adds two shells to `A`. |
 | 1.06 | `A ∨ B, ¬A ⊢ B` | **Disjunctive syllogism (DS).** Collide `A ∨ B` with `¬A` to extract Delta. |
+| 1.07 | `A ⊢ A ∨ B` | **Addition.** Run Rho solo and draft Delta on the right. |
 | 1.08 | `A, A → (B → C), ¬C ⊢ ¬B` | Apply MP with `A` to get `B → C`. Apply MT with `¬C` to get `¬B`. |
 
 ### Optional experiments
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 1.04 | `¬¬A ⊢ A` | Run `¬¬A` solo. Remove both shells in one step by **double negation (DN)**. |
 | 1.05 | `A → ¬B, B ⊢ ¬A` | Run Delta solo to extract `¬¬B`. Collide it with `A → ¬B` by MT. |
-| 1.07 | `A ⊢ A ∨ B` | **Addition.** Run Rho solo, keep it on the left and draft Delta on the right. |
 | 1.B2 | `¬¬(A ∨ B), ¬A, B → ¬C ⊢ ¬C` | Remove both shells to get `A ∨ B`. Use DS with `¬A`, then MP with `B → ¬C`. |
 
 ### Challenging experiments
@@ -160,7 +160,6 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 3.02 | `B ⊢ A ∨ B` | Unlock both orders of Addition. Run Delta solo, keep it on the right and draft Rho on the left. Only Delta needs proof. |
 | 3.03 | `A ∨ B, ¬B ⊢ A` | Collide `¬B` with `A ∨ B` to eliminate the right arm and extract Rho. |
 | 3.04 | `A ∨ B, B ∨ C, ¬B ⊢ A ∧ C` | Apply DS with `¬B` to each Superposition. Bind the surviving `A` and `C` in that order. |
 
@@ -168,7 +167,6 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 3.01 | `A ⊢ A ∨ B` and `A ⊢ B ∨ A` | Run Rho solo twice. Use Addition with Delta drafted on the right, then on the left. |
 | 3.05 | `A ∨ B, ¬A, B → C ⊢ C` | Apply DS with `¬A` to get Delta. Use Delta with `B → C` to get Sigma. |
 | 3.B1 | `A ∨ (B ∨ C), ¬A ∧ ¬B ⊢ C` | Separate `¬A` and `¬B`. Eliminate `A` to get `B ∨ C`, then eliminate `B` to get `C`. |
 
@@ -255,7 +253,6 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 6.01 | `A, B → ¬A ⊢ ¬B ∧ A` | Run `A` solo to get `¬¬A`. Apply MT with `B → ¬A` to get `¬B`. Remove both shells from `¬¬A` by DN and bind `¬B` to `A`. |
 | 6.04 | `A, ¬B ⊢ ¬(A → B)` | Assume `A → B`. Apply MP with `A` to get `B`. Collide `B` with `¬B` and choose **Annihilation**. The track closes and returns `¬(A → B)`. |
 | 6.05 | `A → B, A → ¬B ⊢ ¬A` | Assume `A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `¬A`. |
 | 6.06 | `¬A → B, ¬A → ¬B ⊢ A` | Assume `¬A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `A`. |
@@ -364,7 +361,7 @@ Material implication converts `¬A ∨ B` into `A → B`. This lets the player b
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to unlock conversion from a conditional to a Superposition. |
+| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to unlock Material Implication. |
 | 9.02 | `¬A ∨ B ⊢ A → B` | Assume `A`. Run it solo to get `¬¬A`. Use DS to eliminate `¬A` and extract `B`. Close by CD to unlock conversion from a Superposition to a conditional. |
 | 9.03 | `⊢ (A → B) ↔ (¬A ∨ B)` | Assume `A → B` and convert it to `¬A ∨ B`. Close by CD. Separately assume `¬A ∨ B`, convert it to `A → B` and close by CD. Combine both directions to earn **Material implication**. |
 | 9.07 | `¬A ⊢ A → B` | Use Addition on `¬A` to form `¬A ∨ B`. Run the Superposition solo and extract `A → B` by Material implication. |
@@ -427,7 +424,7 @@ Chapters 1–4 use premises on a single track. Chapters 5–7 introduce temporar
 | --- | --- | --- |
 | [Parsons, Logic 2010, Ch. 1, pp. 11–22](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=11) | Direct proofs with MP, MT and DN precede CD and ID. The first ID example uses `A, ¬B ⊢ ¬(A → B)`. | 1.02–05 and 6.04 follow that order. Move conjunction and disjunction ahead of CD from [Parsons’s Chapter 2](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=12). |
 | [Matthew Van Cleave, §2.11](https://human.libretexts.org/Bookshelves/Philosophy/Logic_and_Reasoning/Introduction_to_Logic_and_Critical_Thinking_2e_%28van_Cleave%29/02%3A_Formal_Methods_of_Evaluating_Arguments/2.11%3A_Proofs_and_the_Eight_Valid_Forms_of_Inference) | The first proof uses `R ∨ S` as one premise for MP, followed by MT. | 1.08 uses plain Rho. 4.04 repeats the proof with the Superposition intact, reusing Rho to keep three roots. |
-| [Teller, Vol. I, §§5-1–5-2](https://tellerprimer.ucdavis.edu/sites/g/files/dgvnsk14476/files/media/documents/1ch5.pdf#page=1) | MP, disjunctive syllogism, the two-transfer relay and Addition precede subderivations. | Teach DS in 1.06 and Addition in 3.02. 4.06 and 5.01 use the same relay. |
+| [Teller, Vol. I, §§5-1–5-2](https://tellerprimer.ucdavis.edu/sites/g/files/dgvnsk14476/files/media/documents/1ch5.pdf#page=1) | MP, disjunctive syllogism, the two-transfer relay and Addition precede subderivations. | Teach DS in 1.06 and Addition in 1.07. 4.06 and 5.01 use the same relay. |
 | [Language, Proof and Logic, pp. vii–viii](https://home.fau.edu/wmcgove1/web/Courses/LPLtext.pdf#page=8) | Chapters 6–8 teach conjunction and disjunction proof rules before the main conditional unit. | Chapters 2–4 use this connective order. The earlier MP and MT puzzles use supplied Resonances. |
 | [Tao, QED exercises 1–12](https://raw.githubusercontent.com/teorth/QED/master/docs/js/main.js) | 2.1–2.2 reverse and regroup, 3.1 introduces Addition and 9.1 returns to disjunction. 12.7–8 cover Peirce and Resolution. | Early DS and MT follow Parsons and Teller. Resolution waits until 8.12. |
 | [forall x, §§17.4–7](https://forallx.openlogicproject.org/html/Ch17.html) and [§§19.1–5](https://forallx.openlogicproject.org/html/Ch19.html) | Conditional and biconditional proofs use subproofs. General disjunction elimination requires a common conclusion in both cases. Disjunctive syllogism and MT are additional rules. | Use two separate CD returns for a Symmetry. Teach direct disjunction elimination before the two-route proof. |

@@ -88,7 +88,7 @@ function sector(tile: T.CircleGeometry, index: number) {
   return { center, chip }
 }
 
-export function workbench(fx: WorkbenchTextures) {
+export function workbench(fx: WorkbenchTextures, singularity = false) {
   const scene = new T.Scene(),
     bed = new T.Group(),
     background = new T.Color(0x000000)
@@ -509,12 +509,18 @@ export function workbench(fx: WorkbenchTextures) {
   })
   // Light the steel through its existing texture and bevel normals.
   const logoLight = new T.Vector2()
+  const logoTint = singularity ? new T.Color(1, 0.055, 0.025) : new T.Color(0.06, 0.63, 1)
   black.onBeforeCompile = (shader) => {
     const { notch, span, pixel, edge } = display.uniforms
-    Object.assign(shader.uniforms, { notch, span, pixel, edge, logoLight: { value: logoLight } })
+    Object.assign(shader.uniforms, {
+      notch, span, pixel, edge,
+      logoLight: { value: logoLight },
+      logoTint: { value: logoTint },
+    })
     shader.fragmentShader = `
       ${rimProfile}
       uniform vec2 logoLight;
+      uniform vec3 logoTint;
     ` + shader.fragmentShader.replace(
       '#include <lights_fragment_end>',
       `#include <lights_fragment_end>
@@ -525,9 +531,9 @@ export function workbench(fx: WorkbenchTextures) {
          delta.x -= clamp(delta.x, -90., 90.);
          float spill = exp(-dot(delta, delta) / 9600.) * logoLight.y;
          float facing = max(0., dot(normal, normalize(vec3(delta, 55.))));
-         vec3 cyan = vec3(0.06, 0.63, 1.) * spill * 0.75;
-         reflectedLight.indirectDiffuse += diffuseColor.rgb * cyan * 7. * facing;
-         reflectedLight.directSpecular += cyan * 0.045 * pow(facing, 8.);
+         vec3 glow = logoTint * spill * 0.75;
+         reflectedLight.indirectDiffuse += diffuseColor.rgb * glow * 7. * facing;
+         reflectedLight.directSpecular += glow * 0.045 * pow(facing, 8.);
        }
        if (notch.z > 0.) {
          float gap = point.y - edge + rimDepth(point.x);
@@ -569,7 +575,7 @@ export function workbench(fx: WorkbenchTextures) {
     const boundary = shelfPosition(layout.top, h, progress)
     // The receiver only powers up once the table has reached its stop.
     if (strip && opening && progress === 1 && !projection) {
-      projection = synthProjection(square)
+      projection = synthProjection(square, singularity)
       scene.add(projection.mesh)
     }
     const shutdown = (1 - progress) / 0.42

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { flybyBlur } from './flyby-blur'
+import { repairSwarm } from './repair-swarm'
 import shieldFragment from './shaders/impact-shield.frag.glsl?raw'
 import wakeVertex from './shaders/drive-wake.vert.glsl?raw'
 import wakeFragment from './shaders/drive-wake.frag.glsl?raw'
@@ -109,30 +110,40 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
   const graphite = 0x9da5ad
   const parts: T.BufferGeometry[] = []
   function plate(x: number, y: number, z: number, width: number, length: number, depth: number,
-    finish: number, angle = 0) {
+    finish: number, angle = 0, marking?: 'collar' | 'rail') {
     const part = new T.BoxGeometry(width, length, depth)
+    const paint = addPart(part, finish)
     // Match the feed's tile density across each pair of box faces.
     const tile = 2 * Math.PI * pipeRadius
     const uv = part.attributes.uv
     for (let i = 0; i < uv.count; i++) {
+      // The top of the stencil holds the collar stripes, the bottom the
+      // dashed line along the rail. Only coat the outward face of each.
+      if (part.attributes.normal.getZ(i) > 0) {
+        if (marking === 'collar') paint.setXY(i, uv.getX(i), (96 + 160 * uv.getY(i)) / 256)
+        if (marking === 'rail') paint.setXY(i, uv.getY(i), (32 + 12 * uv.getX(i)) / 256)
+      }
       const u = i < 8 ? depth : width
       const v = i >= 8 && i < 16 ? depth : length
       uv.setXY(i, uv.getX(i) * u / tile, uv.getY(i) * v / tile)
     }
     part.rotateZ(angle)
     part.translate(x, y, z)
-    addPart(part, finish)
   }
   function addPart(part: T.BufferGeometry, finish: number) {
     const tint = new T.Color(finish)
     const colors = new T.BufferAttribute(new Float32Array(part.attributes.position.count * 3), 3)
     for (let i = 0; i < colors.count; i++) colors.setXYZ(i, tint.r, tint.g, tint.b)
     part.setAttribute('color', colors)
+    // Unmarked fittings sample the transparent corner of the stencil.
+    const paint = new T.BufferAttribute(new Float32Array(colors.count * 2), 2)
+    part.setAttribute('uv1', paint)
     parts.push(part)
+    return paint
   }
 
   plate(halfWidth, 0, face, 0.095, 2 * span, 0.11, graphite)
-  plate(halfWidth, 0, face + 0.06, 0.045, 2 * span, 0.025, edge)
+  plate(halfWidth, 0, face + 0.06, 0.045, 2 * span, 0.025, edge, 0, 'rail')
   // A pair of recessed lines passes through the webs of the split collars.
   for (const x of [-0.11, 0.11]) {
     plate(x, 0, 0.93, 0.055, 2 * span, 0.055, steel)
@@ -141,7 +152,8 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
     const end = side * span
     const hub = side * 1.36
     for (const y of [end - side * 0.09, hub]) {
-      plate(0, y, face, 2 * halfWidth, 0.18, 0.14, graphite)
+      const striped = y === hub ? side > 0 : side < 0
+      plate(0, y, face, 2 * halfWidth, 0.18, 0.14, graphite, 0, striped ? 'collar' : undefined)
       plate(0, y, 0.94, 0.46, 0.19, 0.16, steel)
       for (const sign of [-1, 1]) {
         plate(0, y + sign * 0.085, face + 0.07, 2 * halfWidth, 0.034, 0.06, edge)
@@ -568,6 +580,18 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   // Align the flyover with the deepest array bank.
   const bankAngle = (7 * stride + 2.5) * sector
 
+  function stencilMap(width: number, height: number) {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const map = new T.CanvasTexture(canvas)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 16
+    map.premultiplyAlpha = true
+    map.channel = 1
+    return map
+  }
+
   // Register each stencil in station coordinates, independent of the metal
   // tiles. Wrap across the UV seam on the outer centerline of the torus.
   function paint(
@@ -578,15 +602,9 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     intensity: number,
     height = width / 4,
   ) {
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 16
+    const map = stencilMap(width, height)
+    const canvas = map.image
     map.wrapT = T.RepeatWrapping
-    map.premultiplyAlpha = true
-    map.channel = 1
     const uv = hoop.geometry.attributes.uv.clone()
     const repeats = Math.round(hoop.geometry.parameters.radius / hoop.geometry.parameters.tube)
     for (let i = 0; i < uv.count; i++) {
@@ -647,11 +665,15 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   // The fittings are modeled in thousandths of a ring unit.
   const repair = serviceCage(1000 * skin, 1000 * outerRadius, halfStep, sections, housing)
+  const safety = stencilMap(1024, 256)
+  repair.material.emissiveMap = safety
+  repair.material.emissive.setScalar(0.65)
   repair.rotateZ(repairAngle)
   repair.translateX(outerRadius)
   repair.scale.setScalar(0.001)
   repair.receiveShadow = true
   feed.add(repair)
+  const workOnCage = repairSwarm(repair, 1000 * outerRadius * Math.sin(halfStep), fx)
 
   // Bracket the full opening with work lights on the solid pipe.
   const floodFace = new T.MeshBasicMaterial({ color: 0xe4faff, toneMapped: false })
@@ -720,11 +742,11 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const insignia = new Path2D(document.querySelector('#insignia path')!.getAttribute('d')!)
   const white = '#ffffff'
   const amber = '#ec9b41'
-  function stripes(ink: CanvasRenderingContext2D, x: number, y: number, count: number) {
+  function stripes(ink: CanvasRenderingContext2D, x: number, y: number, count: number, color = amber) {
     ink.save()
     ink.translate(x, y)
     ink.transform(1, 0, -0.42, 1, 0, 0)
-    ink.fillStyle = amber
+    ink.fillStyle = color
     for (let i = 0; i < count; i++) ink.fillRect(i * 44, 0, 23, 72)
     ink.restore()
   }
@@ -755,6 +777,18 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     document.fonts.load('800 88px Shippori', '主加速器排気口高電圧危険'),
   ]).then(([scratches]) => {
     if (disposed) return
+    const caution = safety.image.getContext('2d')!
+    const yellow = '#ffcf16'
+    caution.save()
+    caution.scale(2.7, 1.5)
+    stripes(caution, 105, 17, 5, yellow)
+    caution.restore()
+    caution.fillStyle = yellow
+    for (const start of [80, 696]) {
+      for (let i = 0; i < 4; i++) caution.fillRect(start + i * 66, 208, 50, 20)
+    }
+    weatherStencil(safety, scratches)
+
     ink.fillStyle = '#fa672c'
     ink.save()
     ink.translate(620, 378)
@@ -1102,8 +1136,12 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       material.envMapIntensity = 0.035
       material.onBeforeCompile = shadeHull
       if (part.name === 'drone') {
-        part.scale.multiplyScalar(0.025)
-        part.position.multiplyScalar(0.025)
+        // The other orbital fittings share the kit material.
+        part.material = material.clone()
+        part.material.onBeforeCompile = shadeHull
+        part.material.color.set(0x1b2431)
+        part.scale.multiplyScalar(0.005)
+        part.position.multiplyScalar(0.005)
         for (const { craft } of shuttles) {
           const tug = part.clone()
           tug.castShadow = true
@@ -1468,6 +1506,22 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   // One world unit is Kepler's radius (6,371 km). The hull is 11 model units long.
   const flightScale = 0.1
   const shipScale = 0.0017 * flightScale
+
+  // The glass reads getShadowMask() even at zero light power. Lean the
+  // projection toward daylight to keep the silhouette beside the reflected jets.
+  const overheadOffset = daylight.clone().setLength(0.4).add(panelUp).multiplyScalar(passHeight)
+  const overhead = new T.DirectionalLight(0xffffff, 0)
+  overhead.target = ship
+  overhead.castShadow = true
+  const halfSpan = 9 * shipScale
+  overhead.shadow.camera = new T.OrthographicCamera(-halfSpan, halfSpan, halfSpan, -halfSpan, 0, 5 * passHeight)
+  overhead.shadow.camera.up.copy(lane)
+  overhead.shadow.mapSize.set(128, 128)
+  overhead.shadow.radius = 3
+  overhead.shadow.intensity = 0
+  overhead.shadow.autoUpdate = false
+  scene.add(overhead)
+
   // Camera-space offsets at the opening, the two rolls and the final chase.
   const slide = new T.CatmullRomCurve3([
     new T.Vector3(),
@@ -2155,6 +2209,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     track.rotation.z = approachPhase + orbitRate * flightMs / 1000
     motion.clearContacts()
     serviceBays(elapsed, audioMs)
+    workOnCage((audioMs - beamMs) / 1000)
     const charge = T.MathUtils.smoothstep(flightMs, 7600, 8600) * (1 - T.MathUtils.smoothstep(flightMs, 9900, 10400))
     crossing.mesh.visible = charge > 0
     if (crossing.mesh.visible) {
@@ -2202,6 +2257,15 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       const skimBank = T.MathUtils.degToRad(7) * level * (1 - boost)
       ship.rotateZ(1.03 * (entryBank - rollOut) - 0.75 * left + 1.55 * right - 0.8 * level + skimBank)
       stabilize(audioMs, flightMs)
+
+      // Fade in on descent and stop updating the map as the ship pulls away.
+      const proximity = 1 - T.MathUtils.smoothstep(-localShip.z * ringScale, passHeight, 3 * passHeight)
+      overhead.shadow.intensity = 0.4 * proximity * (1 - T.MathUtils.smoothstep(burn, 0, 0.4))
+      if (overhead.shadow.intensity > 0) {
+        overhead.position.addVectors(ship.position, overheadOffset)
+        overhead.shadow.needsUpdate = true
+      }
+
       // Use the audio clock so the double flash stays short during the slow pass.
       const phase = audioMs % 1400
       const flash = 1 - T.MathUtils.smoothstep(Math.min(Math.abs(phase - 110), Math.abs(phase - 295)), 32, 110)
@@ -2258,9 +2322,11 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     disposed = true
     stencil.dispose()
     markings.dispose()
+    safety.dispose()
     motion.dispose()
     mirror.dispose()
     mirror.geometry.dispose()
+    overhead.shadow.dispose()
     sun.shadow.dispose()
     release(engineFlares)
     bands.dispose()

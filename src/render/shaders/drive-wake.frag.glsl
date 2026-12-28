@@ -3,10 +3,13 @@ uniform float thrust;
 uniform bool reflected;
 uniform float nearPlane;
 varying vec2 ribbon;
+varying float clipZ;
 varying float eyeDepth;
 varying float distanceBack;
 
 void main() {
+  // Restore the projected depth for occlusion, saturating at the near plane.
+  gl_FragDepth = reflected ? gl_FragCoord.z : max(0.0, 0.5 + 0.5 * clipZ * gl_FragCoord.w);
   float x = abs(ribbon.x);
   float age = ribbon.y;
   // Tighten the luminous bands at ignition. Keep a pixel of coverage

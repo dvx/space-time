@@ -65,7 +65,7 @@ export function construction({
   material,
   templates = [],
 }: ConstructionOptions) {
-  const bench = workbench(fx),
+  const bench = workbench(fx, purpose === 'shape'),
     scene = bench.scene
   const frame = material && materialField(scene, fx, material)
   const center = { x: 0, y: 0 }

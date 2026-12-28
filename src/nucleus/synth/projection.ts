@@ -1,9 +1,11 @@
 import * as T from 'three'
 import interference from '../ui/interference.glsl?raw'
+import horizon from './orbis-horizon.glsl?raw'
 import type { ConsoleLayout } from './workbench'
 
 const plateWidth = 560
 const plateHeight = 90
+const emblem = new T.Vector2(-86, 10)
 
 // A fictional control loop for the drawer display. Each instruction occupies
 // one four-byte slot, including the branch back to the first address.
@@ -32,7 +34,7 @@ const loopHeight = firmware.length * lineHeight
 
 // Paint the whole loop once. Linear texture sampling keeps the lettering
 // moving by fractions of a pixel between rows, including across the branch.
-function firmwareDisplay() {
+function firmwareDisplay(singularity: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = plateWidth * 2
   canvas.height = loopHeight * 2
@@ -41,22 +43,29 @@ function firmwareDisplay() {
   const colors = getComputedStyle(document.body)
   const blue = colors.getPropertyValue('--synth').trim()
   const amber = colors.getPropertyValue('--amber').trim()
+  const danger = colors.getPropertyValue('--danger').trim()
   ctx.font = '10.5px Share'
   ctx.letterSpacing = '0.5px'
+  ctx.strokeStyle = danger
+  ctx.lineWidth = 0.32
   for (const [index, [bytes, opcode, operands, bus, flags]] of firmware.entries()) {
     const address = (0x7c00 + index * 4).toString(16).toUpperCase()
     const y = 10 + index * lineHeight
-    ctx.fillStyle = opcode === 'FUSE' ? amber : blue
-    ctx.globalAlpha = 0.42
-    ctx.fillText(bus, 20, y)
-    ctx.fillText('0x' + address, 105, y)
-    ctx.fillText(bytes, 169, y)
-    ctx.globalAlpha = 0.65
-    ctx.fillText(opcode, 267, y)
-    ctx.globalAlpha = 0.55
-    ctx.fillText(operands, 325, y)
-    ctx.globalAlpha = 0.42
-    ctx.fillText(flags, 473, y)
+    // Leave one instruction in four intact. The fault moves between data columns.
+    const corrupt = singularity && index % 4 !== 1
+    const failed = corrupt ? index % 3 : -1
+    ctx.fillStyle = corrupt ? danger : opcode === 'FUSE' ? amber : blue
+    function column(x: number, text: string, opacity: number, error = false) {
+      ctx.globalAlpha = error ? 1 : corrupt ? 0.66 : opacity
+      if (error) ctx.strokeText('[ERROR]', x, y)
+      ctx.fillText(error ? '[ERROR]' : text, x, y)
+    }
+    column(20, bus, 0.42, failed === 0)
+    column(105, '0x' + address, 0.42)
+    column(169, bytes, 0.42, failed === 1)
+    column(267, opcode, 0.65, corrupt)
+    column(325, operands, 0.55)
+    column(473, flags, 0.42, failed === 2)
   }
   const ink = new T.CanvasTexture(canvas)
   ink.wrapT = T.RepeatWrapping
@@ -84,7 +93,7 @@ function synthFrame() {
 function orbisDisplay(plane: T.PlaneGeometry, frame: T.Mesh, core: T.Mesh) {
   const scene = new T.Scene()
   scene.background = new T.Color(0)
-  frame.position.set(-86, 10, 0)
+  frame.position.set(emblem.x, emblem.y, 0)
   frame.scale.setScalar(0.79)
   core.position.copy(frame.position)
   core.scale.copy(frame.scale)
@@ -134,11 +143,14 @@ function orbisDisplay(plane: T.PlaneGeometry, frame: T.Mesh, core: T.Mesh) {
 function receiver(
   plane: T.PlaneGeometry,
   texture: T.Texture,
-  shared: Record<'time' | 'burst' | 'voltage', T.IUniform<number>>,
-  firmware: boolean,
+  shared: Record<'time' | 'burst' | 'voltage' | 'pulse', T.IUniform<number>>,
+  display: 'firmware' | 'orbis',
+  feed?: T.Texture,
 ) {
   const uniforms = {
     frame: { value: texture },
+    feed: { value: feed },
+    emblem: { value: emblem },
     extent: { value: new T.Vector2(plateWidth, plateHeight) },
     view: { value: new T.Vector2() },
     size: { value: new T.Vector2() },
@@ -151,7 +163,9 @@ function receiver(
     transparent: true,
     depthWrite: false,
     depthTest: false,
-    blending: T.AdditiveBlending,
+    // The dark center masks the steel. Outside it, zero alpha adds light as usual.
+    blending: feed ? T.NormalBlending : T.AdditiveBlending,
+    premultipliedAlpha: !!feed,
     vertexShader: `
       uniform vec2 view, size;
       varying vec2 vUv;
@@ -159,14 +173,21 @@ function receiver(
         vUv = uv;
         gl_Position = vec4(view + position.xy * size, 0., 1.);
       }`,
-    defines: { FIRMWARE: Number(firmware) },
+    defines: { FIRMWARE: Number(display === 'firmware'), SINGULARITY: Number(!!feed) },
     fragmentShader: /* glsl */ `
       #include <common>
       ${interference}
       uniform sampler2D frame;
       uniform vec2 extent;
-      uniform float time, burst, voltage, scroll, shutdown;
+      uniform float time, burst, voltage, scroll, shutdown, pulse;
       varying vec2 vUv;
+      vec3 readFrame(vec2 uv, vec2 edge) {
+        return vec3(texture2D(frame, uv + edge).r, texture2D(frame, uv).g,
+                    texture2D(frame, uv - edge).b);
+      }
+      #if SINGULARITY
+      ${horizon}
+      #endif
       void main() {
         vec2 screen = vUv;
         #if FIRMWARE
@@ -185,19 +206,29 @@ function receiver(
         Interference fault = interference(p, vUv.y, false, time, burst);
         vec2 uv = screen + vec2(fault.shift / extent.x, 0.);
         vec2 edge = vec2(fault.fringe / extent.x, 0.);
-        vec3 signal = vec3(texture2D(frame, uv + edge).r, texture2D(frame, uv).g,
-                           texture2D(frame, uv - edge).b);
+        #if SINGULARITY
+        float shadow;
+        vec3 signal = orbisHorizon(screen, uv, edge, shadow);
+        #else
+        vec3 signal = readFrame(uv, edge);
+        #endif
         #if FIRMWARE
         // Feather the text as rows cross the top and bottom of the readout.
         float fade = 1. - smoothstep(21., 33., abs(p.y - extent.y * .5));
         signal *= fade;
         #endif
         float scan = .87 + .13 * cos(p.y * 2.1 + time * .7);
+        #if SINGULARITY
+        // Separate the fast data tears from the slow warning pulse.
+        float power = 1.;
+        vec3 light = signal * scan;
+        #else
         float sweep = 1. - smoothstep(0., 5., abs(p.y - (fract(time * .35) * 108. - 9.)));
         // Drop the whole signal for a few receiver ticks during a surge.
         float tick = floor(time * 22.);
         float power = 1. - .13 * rand(vec2(tick, 5.)) - burst * .82 * step(.5, rand(vec2(tick, 3.)));
         vec3 light = signal * (scan + .36 * sweep + 1.4 * fault.light);
+        #endif
         #if FIRMWARE
         // Sweep a soft fade upward across two rows as the drawer closes.
         float edgeY = shutdown * (extent.y + 24.);
@@ -209,12 +240,20 @@ function receiver(
           float core = exp(-d.y * d.y) * beam;
           float glow = exp(-d.y * .28) * beam;
           float dotGlow = exp(-length(d) * .15) * (1. - span);
+          #if SINGULARITY
+          vec3 phosphor = vec3(1., .3, .21) * core + vec3(1., .1, .06) * (.48 * glow + dotGlow);
+          #else
           vec3 phosphor = vec3(.76, .98, 1.) * core + vec3(.08, .62, 1.) * (.48 * glow + dotGlow);
+          #endif
           light = light * smoothstep(.38, .58, voltage) + phosphor * (1. - smoothstep(0., .76, raster));
           power = smoothstep(0., .1, voltage);
         }
         #endif
+        #if SINGULARITY
+        gl_FragColor = vec4(light * power * pulse, shadow * raster);
+        #else
         gl_FragColor = vec4(light, power);
+        #endif
       }`,
   })
   const mesh = new T.Mesh(plane, material)
@@ -223,8 +262,8 @@ function receiver(
   return { mesh, uniforms, material }
 }
 
-export function synthProjection(plane: T.PlaneGeometry) {
-  const ink = firmwareDisplay()
+export function synthProjection(plane: T.PlaneGeometry, singularity: boolean) {
+  const ink = firmwareDisplay(singularity)
   // Combine the type and the rotating solids before applying interference:
   // a damaged scanline should cut through the entire mark at the same height.
   const signal = new T.WebGLRenderTarget(plateWidth * 2, plateHeight * 2, { depthBuffer: false })
@@ -236,10 +275,16 @@ export function synthProjection(plane: T.PlaneGeometry) {
   const plate = new T.Mesh(plane, lettering)
   plate.scale.set(plateWidth, plateHeight, 1)
   scene.add(plate)
-  const shared = { time: { value: 0 }, burst: { value: 0 }, voltage: { value: 0 } }
-  const { mesh, uniforms, material } = receiver(plane, signal.texture, shared, true)
+  const shared = {
+    time: { value: 0 },
+    burst: { value: 0 },
+    voltage: { value: 0 },
+    pulse: { value: 1 },
+  }
+  const { mesh, uniforms, material } = receiver(plane, signal.texture, shared, 'firmware')
   const logo = signal.clone()
-  const brand = receiver(plane, logo.texture, shared, false)
+  const feed = singularity ? signal.texture : undefined
+  const brand = receiver(plane, logo.texture, shared, 'orbis', feed)
   mesh.add(brand.mesh)
   const crystal = new T.ShaderMaterial({
     uniforms: { time: shared.time },
@@ -270,6 +315,7 @@ export function synthProjection(plane: T.PlaneGeometry) {
   })
   const frame = new T.Mesh(synthFrame(), crystal)
   const core = new T.Mesh(new T.IcosahedronGeometry(10), crystal)
+  frame.visible = core.visible = !singularity
   const orbis = orbisDisplay(plane, frame, core)
   let start = 0
   let nextBurst = 0
@@ -300,6 +346,7 @@ export function synthProjection(plane: T.PlaneGeometry) {
     uniforms.shutdown.value = shutdown
     shared.time.value = t
     shared.voltage.value = voltage
+    if (singularity) shared.pulse.value = 0.79 + 0.21 * Math.cos((2 * Math.PI * t) / 3.2)
     if (voltage === 1 && now >= nextBurst) {
       until = now + 240
       nextBurst = now + 1200 + Math.random() * 1400
@@ -318,7 +365,9 @@ export function synthProjection(plane: T.PlaneGeometry) {
     }
     return {
       centerY: (1 + brand.uniforms.view.value.y) * height / (2 * unit),
-      power: T.MathUtils.smoothstep(voltage, 0.38, 0.95) * (1 - 0.35 * shared.burst.value),
+      power:
+        T.MathUtils.smoothstep(voltage, 0.38, 0.95) *
+        (singularity ? shared.pulse.value : 1 - 0.35 * shared.burst.value),
     }
   }
   function dispose() {

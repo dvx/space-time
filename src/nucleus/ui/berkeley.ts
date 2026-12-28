@@ -9,7 +9,7 @@ import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
 const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
-const engineGain = { offer: 0.38, beam: 0.44, planet: 0.66, flight: 0.38 }
+const engineGain = { offer: 0.19, beam: 0.22, planet: 0.33, flight: 0.19 }
 
 // Cue against the recording in milliseconds, before the camera's time remap.
 const calls = [
