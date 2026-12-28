@@ -17,6 +17,7 @@ export { gateHit, isEndpoint }
 
 interface DetectorFrame {
   t: number
+  burn?: number
   orbit: T.Quaternion
   w: number
   h: number
@@ -33,12 +34,12 @@ export function makeDetector(
   {
     products = [],
     mode,
-    annihilated = false,
+    canAnnihilate = false,
     gate,
   }: {
     products?: DetectorProduct[]
     mode: string
-    annihilated?: boolean
+    canAnnihilate?: boolean
     gate?: DetectorGate
   },
 ) {
@@ -131,9 +132,9 @@ export function makeDetector(
     return i == null ? null : (groups[i]?.result ?? null)
   }
 
-  const burn = annihilated ? dissolve(event, fanMesh, traces, dots, mesh, tracks) : null
+  const burn = canAnnihilate ? dissolve(event, fanMesh, traces, dots, mesh, tracks, groups) : null
   const core = addSprite(event, fx.aura, 0xf4f8ff)
-  const haze = addSprite(event, fx.aura, annihilated ? 0xff7226 : solo ? 0xff945b : 0x60aefd)
+  const haze = addSprite(event, fx.aura, solo ? 0xff945b : 0x60aefd)
   const flash = addSprite(event, fx.glint, 0xecfcff)
 
   const eyeDirection = new T.Vector3()
@@ -155,6 +156,7 @@ export function makeDetector(
       t === 1 &&
       settled?.w === w &&
       settled.h === h &&
+      settled.burn === frame.burn &&
       settled.margin === frame.margin &&
       settled.hover === frame.hover &&
       camera.quaternion.equals(orbit)
@@ -191,13 +193,12 @@ export function makeDetector(
       dest.set((1 + v.x) * w * 0.5, (1 - v.y) * h * 0.5)
     }
 
-    burn?.(t)
     const picking = isEndpoint(hover)
     bands.scale.setScalar(0.44 + 0.56 * smooth(t / 0.53))
-    const dim = annihilated ? 1 - 0.66 * smooth((t - 0.44) / 0.39) : 1
+    const dim = 1 - 0.66 * smooth(((frame.burn ?? 0) - 0.22) / 0.54)
     readout.material.opacity = (picking ? 0.61 : 0.91) * smooth((t - 0.145) / 0.38) * dim
     barrel.material.opacity *= picking ? 0.63 : 1
-    jets.scale.setScalar(0.012 + 0.988 * smooth(t / (annihilated ? 0.33 : 0.62)))
+    jets.scale.setScalar(0.012 + 0.988 * smooth(t / 0.62))
     fanMesh.material.opacity =
       (picking ? 0.39 : 0.86) * smooth(t / 0.13) * (1 - 0.1 * smooth((t - 0.62) / 0.38))
     const shock = 1 - smooth(t / 0.29)
@@ -217,11 +218,8 @@ export function makeDetector(
       project(originPoint, center)
       hitRadius = portal.place(h, bands.scale.x, dark, hover === centerHit)
     }
-    if (annihilated) {
-      traces.visible = dots.visible = mesh.visible = t < 1
-      if (t === 1) return
-    }
     trackSystem.updateTracks(t, hover, picking, camera, eyeDirection, project)
+    burn?.(frame.burn ?? 0)
   }
 
   function hit(x: number, y: number): DetectorHit | null {

@@ -300,7 +300,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       if (!loaded(op, a, b)) return null
       const row = react(op, a, b)
       const product = row.products.find((p) => tag(p) === id)
-      return row.annihilated ? discharge(product ?? null) : accept(product)
+      return product?.rule === 'id' ? discharge(product) : accept(product)
     }
     return null
   }

@@ -39,6 +39,16 @@ Open the address Vite prints. These links use the default development port.
 
 The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save.
 
+### Unrestricted play
+
+In development, [open all playable experiments](http://localhost:5173/?unlock=all) with `?unlock=all`. The picker combines the live route and the preview chapters. All implemented reactions and the four Singularity stars are available. Completions, drafts and scores use a separate save. Remove the flag to return to normal progression.
+
+### Annihilation preview
+
+[Play 6.02–6.06](http://localhost:5173/?view=experiments&preview=annihilation) with the tools available in Chapter 6. Add `&unlock=all` to use all implemented tools in just these five experiments.
+
+In 6.02, collide Delta and Delta-1 on EXP-0 to see the two possible Bonds. In 6.03 and 6.04, open a branch with Pion and collide it with Rho to get Delta. Collide Delta with Delta-1. Inspect either fork to keep a Bond on the branch, or inspect the center to return Pion-1. Only extracting the center triggers Annihilation. Use the left and right arrows during inspection to cycle through the results.
+
 ### Symmetry preview
 
 In development, [open the Synth with a Symmetry](http://localhost:5173/?view=synth&preview=symmetry) or [play 7.01 and 7.03 in the chamber](http://localhost:5173/?view=chamber&preview=symmetry). Both previews share a separate save. The drawer includes a simple pair, an inverted pair and two compound examples.

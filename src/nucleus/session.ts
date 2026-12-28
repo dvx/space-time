@@ -36,7 +36,7 @@ export interface Reading {
   row: EventRow
   outcomes: Outcome[]
   selection?: { index: number; outcome: Outcome; hasNewDraft: boolean }
-  returning?: { outcome: Outcome; progress: number; hold?: number }
+  returning?: { outcome: Outcome; progress: number; burn?: number; hold?: number }
   t: number
   running: boolean
   yaw: number

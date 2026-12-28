@@ -9,7 +9,6 @@ type Empty = {
   inputs: string[]
   rule: ''
   products: Particle[]
-  annihilated?: false
   limit?: false
   reason?: string
 }
@@ -59,7 +58,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
     node,
     virtual: node.deps.length > 0,
     step: [row.mode, a, b ?? null, identity(node)],
-    ...(row.annihilated && destination),
+    ...(node.rule === 'id' && destination),
   }))
   if (row.mode !== 'solo' || row.inputs.length !== 1) return results
   const base = frame.samples.get(a)
@@ -119,9 +118,9 @@ export function materialize(
 }
 
 export function outcomeLabel(o: Outcome) {
+  if (o.node?.rule === 'id' || o.method === 'id') return name(o.key) + ' · Annihilation'
   if (o.destination) return name(o.key)
   if (o.node?.rule === 'r') return name(o.key) + ' · Recirculation'
-  if (o.method === 'id') return name(o.key) + ' · Annihilation'
   if (o.method === 'cd') return name(o.key) + ' · Resonance'
   if (!o.key) return o.parts?.map((f) => (f ? name(f) : '未確定')).join(' + ') ?? '未確定'
   if (o.edit && !o.edit.fork) return name(o.key) + ' · New track'

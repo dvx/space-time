@@ -1,7 +1,7 @@
 import { storyText } from '../story'
 import { theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
-import { preview, symmetryReactions } from './preview'
+import { allPreviews, symmetryReactions, unlockAll } from './preview'
 import { parse } from '@logic/formula'
 
 interface Pattern {
@@ -22,7 +22,6 @@ function discovery(id: string, key = 'discovery') {
 
 // Use the samples from the experiment in each diagram.
 export const reactions: Record<string, Pattern> = {
-  ...(preview?.id === 'symmetry' && symmetryReactions),
   '0.02': {
     ...discovery('0.02'),
     rule: 'r',
@@ -71,6 +70,23 @@ export const laws: Record<string, Law> = {
   },
 }
 
+if (unlockAll) {
+  const names = [
+    ['t2', 'Simplification'],
+    ['t3', 'Resonant capture'],
+    ['t4', 'Hypothetical syllogism'],
+  ] as const
+  for (const [id, name] of names) {
+    laws[id] = {
+      name,
+      pattern: [theoremShape(id)],
+      ref: id.toUpperCase(),
+      discovery: '',
+      use: '',
+    }
+  }
+}
+
 export const examples: Record<string, string[][]> = {
   '0.01': [['A']],
   '0.02': [['A', '→', 'A']],
@@ -116,14 +132,41 @@ export const examples: Record<string, string[][]> = {
   ],
 }
 
-if (preview?.id === 'symmetry') {
-  examples['7.01'] = [reactions['7.01'].pattern, reactions['0.07'].pattern]
-  examples['7.03'] = [reactions['7.03'].pattern]
-}
-if (preview?.id === 'complex') {
-  for (const { id, previewTitle, goal, givens } of preview.chapter.required) {
-    const pattern = givens ? [parse(givens[0]), '→', parse(goal)] : [parse(goal)]
-    examples[id] = [pattern]
-    reactions[id] = { name: previewTitle!, pattern, discovery: '', use: '' }
+for (const preview of allPreviews) {
+  if (preview.id === 'symmetry') {
+    Object.assign(reactions, symmetryReactions)
+    examples['7.01'] = [reactions['7.01'].pattern, reactions['0.07'].pattern]
+    examples['7.03'] = [reactions['7.03'].pattern]
+  }
+  if (preview.id === 'annihilation') {
+    const transfer = reactions['0.07'].pattern
+    const clash = ['B', '+', 'B~']
+    const bond = [...clash, '→', 'BB~&']
+    reactions['6.04'] = {
+      name: preview.chapter.title,
+      rule: 'id',
+      pattern: clash,
+      discovery: '',
+      use: '',
+    }
+    // The assumption determines the return. Keep it separate from the colliding pair.
+    examples['6.02'] = [transfer, bond]
+    examples['6.03'] = [['AB>'], transfer, bond, ['AB>BB~&>']]
+    examples['6.04'] = [['AB>'], transfer, clash, ['AB>~']]
+    examples['6.05'] = [['A'], transfer, ['AB~>', '+', 'A', '→', 'B~'], clash, ['A~']]
+    examples['6.06'] = [
+      ['A~'],
+      ['A~B>', '+', 'A~', '→', 'B'],
+      ['A~B~>', '+', 'A~', '→', 'B~'],
+      clash,
+      ['A~~', '→', 'A'],
+    ]
+  }
+  if (preview.id === 'complex') {
+    for (const { id, previewTitle, goal, givens } of preview.chapter.required) {
+      const pattern = givens ? [parse(givens[0]), '→', parse(goal)] : [parse(goal)]
+      examples[id] = [pattern]
+      reactions[id] = { name: previewTitle!, pattern, discovery: '', use: '' }
+    }
   }
 }

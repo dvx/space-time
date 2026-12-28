@@ -23,6 +23,7 @@ import {
 import { lawView } from './law-view'
 
 const SPREAD = 2.08
+const DISSOLVE_DURATION = 1.2
 const RETURN_COLLAPSE = 0.75
 const RETURN_HOLD = 0.25
 
@@ -83,8 +84,9 @@ export function createBoomEvent(
           })
         : null
     const det = makeDetector(s.fx, {
-      ...row,
+      mode: row.mode,
       products: outcomes,
+      canAnnihilate: outcomes.some((o) => o.node?.rule === 'id'),
       gate: laws?.gate,
     })
     s.reading = {
@@ -203,8 +205,9 @@ export function createBoomEvent(
     const outcome = s.reading.selection?.outcome
     if (!outcome?.step) return
     if (outcome.destination) {
-      s.reading.returning = { outcome, progress: 0 }
-      sound('wormhole')
+      const annihilate = outcome.node?.rule === 'id'
+      s.reading.returning = { outcome, progress: 0, burn: annihilate ? 0 : undefined }
+      sound(annihilate ? 'annihilation' : 'wormhole')
       hud.dismiss()
       lens.depth(0)
       return
@@ -288,7 +291,7 @@ export function createBoomEvent(
     s.az = g.from + g.pan * ease(elapsed / 0.38)
     const t = elapsed < FLIGHT_DURATION ? elapsed / FLIGHT_DURATION : 1 + (elapsed - FLIGHT_DURATION)
     if (t >= 1 && !g.flashed) {
-      sound(g.row.annihilated ? 'annihilation' : 'impact')
+      sound('impact')
       g.flashed = true
       g.trail.frame(1.016, s.lights)
     } else if (elapsed >= FLIGHT_DURATION + 0.17) {
@@ -304,17 +307,20 @@ export function createBoomEvent(
   }
 
   function stepReturn(dt: number) {
-    // Advance the return spiral while the inspection camera pulls back, so the
-    // wormhole collapse and the zoom-out run concurrently. Keep the closed
-    // wormhole on screen for a beat before the chamber returns.
-    if (s.reading?.returning) {
-      const r = s.reading.returning
-      if (r.progress < 1) r.progress = Math.min(1, r.progress + dt / RETURN_COLLAPSE)
-      else r.hold = (r.hold ?? 0) + dt
-      s.hooks.invalidate()
+    const r = s.reading?.returning
+    if (!r) return
+    s.hooks.invalidate()
+    // Let the camera clear the sample before the tracks burn away. Start
+    // closing the wormhole as the wave reaches the two Bond forks.
+    if (r.burn != null) {
+      if (s.look) return
+      r.burn = Math.min(1, r.burn + dt / DISSOLVE_DURATION)
+      if (r.burn < 0.72) return
     }
-    if (s.reading?.returning && (s.reading.returning.hold ?? 0) >= RETURN_HOLD) {
-      const { outcome } = s.reading.returning
+    if (r.progress < 1) r.progress = Math.min(1, r.progress + dt / RETURN_COLLAPSE)
+    else r.hold = (r.hold ?? 0) + dt
+    if ((r.hold ?? 0) >= RETURN_HOLD) {
+      const { outcome } = r
       chamber()
       if (outcome.step && s.hooks.record(outcome.step) && !s.proof.complete())
         rememberReaction(outcome)
@@ -339,6 +345,7 @@ export function createBoomEvent(
     if (r.t >= 0.51) r.origin = null
     r.det.update({
       t: r.t,
+      burn: r.returning?.burn,
       orbit: r.orbit,
       w: s.w,
       h: s.h,

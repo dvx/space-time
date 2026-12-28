@@ -1,5 +1,5 @@
 import type { Chapter } from './levels'
-import { preview } from './preview'
+import { allPreviews, preview } from './preview'
 
 // The playable experiments keep their passage IDs. Chapter membership and the
 // route come from these lists, never from a numeric sort of the IDs.
@@ -71,4 +71,7 @@ const laws: Chapter = {
   challenges: [{ id: '0.B1', givens: ['(B->B)->C'], goal: 'C', control: 'missing' }],
 }
 
-export const chapters: Chapter[] = preview ? [preview.chapter] : [first, bonds, branches, laws]
+export const chapters: Chapter[] = [
+  ...(preview ? [] : [first, bonds, branches, laws]),
+  ...allPreviews.map(({ chapter }) => chapter),
+]

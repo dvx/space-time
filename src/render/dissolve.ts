@@ -1,6 +1,7 @@
 // Emissive dissolve after Jatin Chopra (Codrops). See sources.txt and licenses.txt.
 // Evaluate the same field on the surface and at each spark's point of origin.
 import * as T from 'three'
+import type { EventGroup, Track } from './detector-tracks'
 import { simplexNoise } from './phase'
 
 const field = `
@@ -15,8 +16,7 @@ float burnAt(vec3 p){
 
 // Sample the existing cone walls and curved tracks in detector coordinates.
 // Weight triangles by area so sampling doesn't pile up at the collision.
-type SourceTrack = { curve: T.Vector3[] }
-function sampleSources(fan: T.Mesh, tracks: SourceTrack[]) {
+function sampleSources(fan: T.Mesh, tracks: Track[]) {
   const positions: number[] = [],
     seeds: number[] = [],
     p = new T.Vector3(),
@@ -61,7 +61,8 @@ export function dissolve(
   traces: T.LineSegments<T.BufferGeometry, T.LineBasicMaterial>,
   dots: T.Points<T.BufferGeometry, T.PointsMaterial>,
   ribbons: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>,
-  tracks: SourceTrack[],
+  tracks: Track[],
+  groups: EventGroup[],
 ) {
   const time = { value: 0 },
     height = { value: 1 }
@@ -150,9 +151,21 @@ export function dissolve(
     height.value = renderer.domElement.height
   }
   event.add(sparks)
-  return (t: number) => {
+  // The fork glints and particle tips have their own materials. Shrink
+  // them at the same radial front as the traces after each track update.
+  const emitters = [...groups.map((g) => g.marker), ...tracks.map((o) => o.tip)]
+  return (progress: number) => {
+    const t = progress > 0 ? 0.28 + 0.72 * progress : 0
     time.value = t
-    sparks.visible = t < 1
+    sparks.visible = t > 0 && t < 1
     fan.visible = t < 0.8
+    if (!progress) return
+    for (const node of emitters) {
+      if (!node) continue
+      const arrival = 0.33 + 0.43 * Math.log1p(2 * node.position.length())
+      const fade = T.MathUtils.smoothstep(t, arrival - 0.05, arrival + 0.025)
+      if (fade === 1) node.visible = false
+      else node.scale.multiplyScalar(1 - fade)
+    }
   }
 }

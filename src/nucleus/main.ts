@@ -1,5 +1,6 @@
 import '@audio/playback'
 import { campaign } from './campaign/campaign'
+import { unlockAll } from './campaign/preview'
 import { $ } from './ui/dom'
 
 // A restored document can hold an older campaign than the one we just left.
@@ -46,7 +47,9 @@ mixer.onclick = (event) => {
 }
 
 const view =
-  location.hash === '#compare' ? 'chamber' : new URLSearchParams(location.search).get('view')
+  location.hash === '#compare'
+    ? 'chamber'
+    : (new URLSearchParams(location.search).get('view') ?? (unlockAll ? 'experiments' : null))
 if (view === 'chamber' || view === 'synth' || view === 'experiments' || view === 'discoveries') {
   document.body.append($('gameScreen').content)
   $('audioToggle').onclick = settings

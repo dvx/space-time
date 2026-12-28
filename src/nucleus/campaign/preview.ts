@@ -1,7 +1,8 @@
 import { parse } from '@logic/formula'
-import type { Assignment, Chapter } from './levels'
+import type { Assignment, Chapter, Tool } from './levels'
 
 const params = import.meta.env.DEV ? new URLSearchParams(location.search) : null
+export const unlockAll = params?.get('unlock') === 'all'
 
 // Diagram-only discoveries for the preview. The authored passages come later.
 export const symmetryReactions = {
@@ -49,22 +50,45 @@ function symmetry() {
     '(A & B) <-> (B & A)',
     '(A -> ~(B | C)) <-> (~A & (C -> B))',
   ].map(parse)
-  return { id: 'symmetry', chapter, drafts, initial: drafts[0] }
+  return { id: 'symmetry', open: false, chapter, drafts, initial: drafts[0] }
+}
+
+const branchTools: Tool[] = ['r', 'dn', 'adj', 's', 'add', 'mtp', 'mp', 'mt', 'cd', 'nested', 'id']
+export const previewTools: Tool[] = [...branchTools, 'be', 'cb']
+
+function withTools(teaches: Tool[]) {
+  return (id: string, previewTitle: string, goal: string, givens?: string[]): Assignment => ({
+    id,
+    previewTitle,
+    control: 'preview',
+    goal,
+    givens,
+    teaches,
+  })
+}
+
+function annihilation() {
+  const puzzle = withTools(branchTools)
+  const chapter: Chapter = {
+    title: 'Annihilation',
+    required: [
+      puzzle('6.04', 'Annihilation', '~(A -> B)', ['A', '~B']),
+      puzzle('6.05', 'Assuming Rho', '~A', ['A -> B', 'A -> ~B']),
+      puzzle('6.06', 'Assuming Rho-1', 'A', ['~A -> B', '~A -> ~B']),
+    ],
+    practice: [
+      puzzle('6.02', 'Bond on EXP-0', 'B & ~B', ['A', '~B', 'A -> B']),
+      puzzle('6.03', 'Bond on a branch', '(A -> B) -> (B & ~B)', ['A', '~B']),
+    ],
+  }
+  const drafts = ['A -> B', '~A'].map(parse)
+  return { id: 'annihilation', open: true, chapter, drafts, initial: drafts[0] }
 }
 
 // Use the planned premises and goals. Every experiment can be opened directly
 // and proved with the existing basic reactions and nested tracks, without stars.
 function complex() {
-  function puzzle(id: string, previewTitle: string, goal: string, givens?: string[]): Assignment {
-    return {
-      id,
-      previewTitle,
-      control: 'preview',
-      goal,
-      givens,
-      teaches: ['r', 'dn', 'adj', 's', 'add', 'mtp', 'mp', 'mt', 'cd', 'nested', 'id', 'be', 'cb'],
-    }
-  }
+  const puzzle = withTools(previewTools)
   const chapter: Chapter = {
     title: 'Complex particles',
     required: [
@@ -81,8 +105,20 @@ function complex() {
   // The interesting particle in 7.08 is the given Resonance. The target is Delta.
   const drafts = chapter.required.map(({ givens, goal }) => parse(givens?.[0] ?? goal))
   const index = chapter.required.findIndex(({ id }) => id === params?.get('particle'))
-  return { id: 'complex', chapter, drafts, initial: drafts[index] ?? drafts[0] }
+  return { id: 'complex', open: true, chapter, drafts, initial: drafts[index] ?? drafts[0] }
 }
 
-const mode = params?.get('preview')
-export const preview = mode === 'symmetry' ? symmetry() : mode === 'complex' ? complex() : null
+function selectPreview() {
+  const mode = params?.get('preview')
+  if (mode === 'symmetry') return symmetry()
+  if (mode === 'annihilation') return annihilation()
+  if (mode === 'complex') return complex()
+  return null
+}
+
+export const preview = selectPreview()
+export const allPreviews = preview
+  ? [preview]
+  : unlockAll
+    ? [symmetry(), annihilation(), complex()]
+    : []

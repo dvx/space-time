@@ -1,11 +1,13 @@
 import { byId, levels, route, type Entry, type Level, type Tool } from './levels'
-import { preview } from './preview'
+import { allPreviews, preview, previewTools, unlockAll } from './preview'
 import type { Step } from '../scopes'
 import type { Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
-import type { TheoremId } from '@logic/theorems'
+import { theorems, type TheoremId } from '@logic/theorems'
 
-const saveName = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v1'
+// Unrestricted runs can include steps that a normal save cannot replay.
+const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v1'
+const saveName = unlockAll ? profile + '.unlocked' : profile
 
 export interface Progress {
   runs: number
@@ -40,21 +42,25 @@ function load(): Campaign {
   } catch {
     // Storage may be unavailable.
   }
-  if (preview) return { states: {}, best: {}, models: [...preview.drafts] }
+  if (allPreviews.length)
+    return { states: {}, best: {}, models: allPreviews.flatMap(({ drafts }) => drafts) }
   return { states: {}, best: {} }
 }
 
 export const campaign = load()
 export const completed = (id: string) => campaign.best[id] != null
 
-// The required route is independent of which experiment is on screen. A
-// replay resets only that attempt, never completion, rewards or later access.
+// In the unrestricted picker, stay in the chosen chapter until the player
+// finishes it. Otherwise a jump to a preview would send them back to 0.01.
 export function currentMain() {
-  return route.find((entry) => !completed(entry.id))
+  const chapter = unlockAll && campaign.selected ? byId.get(campaign.selected)?.chapter : undefined
+  return route.find(
+    (entry) => (chapter === undefined || entry.chapter === chapter) && !completed(entry.id),
+  )
 }
 
 export function missing(entry: Entry) {
-  if (preview?.id === 'complex') return []
+  if (unlockAll || preview?.open) return []
   return entry.requires.filter((id) => !completed(id))
 }
 
@@ -88,7 +94,7 @@ export function prepareLevel(entry: Entry): Level {
     else rules.add(tool)
   }
   for (const source of levels) {
-    const done = completed(source.id)
+    const done = unlockAll || completed(source.id)
     for (const tool of source.teaches ?? []) {
       if (done || source.id === entry.id || campaign.reactions?.[tool]) enable(tool)
     }
@@ -96,10 +102,16 @@ export function prepareLevel(entry: Entry): Level {
     source.awards?.forEach(enable)
     if (source.unlock) laws.add(source.unlock)
   }
+  if (unlockAll) {
+    // A single preview chapter may omit lessons for otherwise playable tools.
+    previewTools.forEach(enable)
+    singularity = true
+    for (const { id } of theorems) laws.add(id)
+  }
   if (!singularity || entry.workshop) laws.clear()
   const cloud = !entry.workshop && rules.has('cd')
   const lesson = entry.lesson && { ...entry.lesson }
-  if (lesson && completed(entry.id)) {
+  if (lesson && (unlockAll || completed(entry.id))) {
     delete lesson.assumption
     delete lesson.shape
     delete lesson.capacity

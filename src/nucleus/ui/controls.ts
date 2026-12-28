@@ -89,8 +89,9 @@ export function renderControls(view: Controls) {
   $('chamber').inert = draftFirst && inChamber
   $('rack').hidden = draftFirst
   $('goal').hidden = view.standalone || done || draftFirst
+  const canAnnihilate = reading?.outcomes.some((o) => o.node?.rule === 'id')
   $('eventTarget').hidden =
-    view.proof.current().kind !== 'id' || (!!reading?.row.annihilated && !reading.running)
+    view.proof.current().kind !== 'id' || (!!canAnnihilate && !reading?.running)
   document.body.classList.toggle('derivation', level.virtuals && !build && !reading && !look)
   const creator = $('creator')
   creator.hidden = false
@@ -164,8 +165,8 @@ export function renderControls(view: Controls) {
             ? reading.laws.count
               ? 'Singularity. Drag to rotate. Click or scroll in on a flicker to inspect a law.'
               : 'Singularity. No laws available here. Press Escape to return to the BOOM.'
-            : reading?.row.annihilated
-              ? 'Annihilation. Select the particle in the middle to inspect it.'
+            : canAnnihilate
+              ? 'Inspect the center for Annihilation or a fork for a Bond.'
               : reading
                 ? reading.laws && !reading.outcomes.length
                   ? 'BOOM. Click the black sphere to enter the Singularity.'

@@ -33,7 +33,6 @@ export interface ReactionResult {
   preview?: Formula
   reason?: string
   limit?: boolean
-  annihilated?: boolean
 }
 
 export type Lab = ReturnType<typeof makeLab>
@@ -191,15 +190,6 @@ export function makeLab(level: LabLevel) {
     }
     if (mode !== 'collision' || !valid(second))
       return miss('Use the middle track alone or both outer tracks together.')
-    if (enabled('id') && activeAssumption?.rule === 'ass' && clash(first.f, second.f)) {
-      // A clash negates the entire assumption. Double negation is a separate solo run.
-      const { f, track } = activeAssumption
-      const target = f + '~'
-      if (fits(target)) {
-        const result = derive(target, 'id', [first, second], f, track)
-        return { ...finish([particle(result)]), annihilated: true }
-      }
-    }
     const compose = enabled('mp') && available('t4')
     const products = [
       ...collisionProducts(first, second, enabled, compose),
@@ -207,7 +197,13 @@ export function makeLab(level: LabLevel) {
     ]
     // Both input orders give independent steps. List unlocked laws last.
     const rank = (p: Particle) => (p.law ? 2 : p.rule === 'adj' ? 1 : 0)
-    return finish(products.sort((a, b) => rank(a) - rank(b)))
+    products.sort((a, b) => rank(a) - rank(b))
+    // Only the central return discharges the assumption. Both Bonds stay local.
+    if (enabled('id') && activeAssumption?.rule === 'ass' && clash(first.f, second.f)) {
+      const { f, track } = activeAssumption
+      products.unshift(particle(derive(f + '~', 'id', [first, second], f, track)))
+    }
+    return finish(products)
   }
 
   return { starting, assume, close, superpose, theorem, available, react, fits }
