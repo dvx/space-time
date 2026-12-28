@@ -133,9 +133,9 @@ class FitchDerivation {
     const { scope, start } = this.branch(parent, assumption, track)
     const citations = args.map((argument) => this.compile(argument, scope))
     if (rule === 'id') {
+      requireProof(target === assumption + '~')
       const end = this.line(scope, contradiction, RULES.CONTRA_INTRO, citations)
-      const method = target === assumption + '~' ? RULES.NEG_INTRO : RULES.IP
-      return this.line(parent, target, method, [], [start, end])
+      return this.line(parent, target, RULES.NEG_INTRO, [], [start, end])
     }
     let end = citations[0]
     const result = this.lines[end - 1]

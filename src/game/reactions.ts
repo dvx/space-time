@@ -26,12 +26,6 @@ export interface LabLevel {
   previewDoubleNegation: boolean
 }
 
-export interface ReactionFrame {
-  kind: 'id'
-  target: Formula
-  assumption: ProofNode
-}
-
 export interface ReactionResult {
   rule: Rule | ''
   products: Particle[]
@@ -181,7 +175,7 @@ export function makeLab(level: LabLevel) {
     first: Sample,
     second: Sample,
     mode: string,
-    frame?: ReactionFrame,
+    activeAssumption: Particle | null,
   ): ReactionResult {
     if (!valid(first)) return miss('Select a particle from your collection.')
     if (mode === 'solo' && !second) {
@@ -197,10 +191,14 @@ export function makeLab(level: LabLevel) {
     }
     if (mode !== 'collision' || !valid(second))
       return miss('Use the middle track alone or both outer tracks together.')
-    if (frame?.kind === 'id' && clash(first.f, second.f)) {
-      const { f, track } = frame.assumption
-      const result = derive(frame.target, 'id', [first, second], f, track)
-      return { ...finish([particle(result)]), annihilated: true }
+    if (enabled('id') && activeAssumption?.rule === 'ass' && clash(first.f, second.f)) {
+      // A clash negates the entire assumption. Double negation is a separate solo run.
+      const { f, track } = activeAssumption
+      const target = f + '~'
+      if (fits(target)) {
+        const result = derive(target, 'id', [first, second], f, track)
+        return { ...finish([particle(result)]), annihilated: true }
+      }
     }
     const compose = enabled('mp') && available('t4')
     const products = [

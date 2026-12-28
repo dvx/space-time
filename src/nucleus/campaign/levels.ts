@@ -64,7 +64,6 @@ export interface Level extends Entry {
   virtuals: boolean
   cloud: boolean
   nested: boolean
-  annihilation: boolean
   forms: string
   invert: boolean
 }

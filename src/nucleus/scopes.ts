@@ -1,7 +1,7 @@
 // The saved steps rebuild the whole tree. Only the selected path drives the lab.
-import { parts, opposite, isFormula, type Formula } from '@logic/formula'
+import { parts, isFormula, type Formula } from '@logic/formula'
 import { theorems, type TheoremId } from '@logic/theorems'
-import { identity as tag, type Lab, type Particle, type ReactionFrame } from '@game/reactions'
+import { identity as tag, type Lab, type Particle } from '@game/reactions'
 import type { Level } from './campaign/levels'
 
 export type Collection = Map<string, Particle>
@@ -213,14 +213,12 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   }
 
   function react(method: RunMode, a: string, b?: string | null) {
-    const frame = current()
-    let reaction: ReactionFrame | undefined
-    if (frame.kind === 'id') reaction = frame
-    else if (level.annihilation && frame.kind === 'cd') {
-      const target = opposite(frame.assumption.f)
-      if (lab.fits(target)) reaction = { kind: 'id', assumption: frame.assumption, target }
-    }
-    const result = lab.react(inventory.get(a), b ? inventory.get(b) : undefined, method, reaction)
+    const result = lab.react(
+      inventory.get(a),
+      b ? inventory.get(b) : undefined,
+      method,
+      current().assumption,
+    )
     return { ...result, mode: method, inputs: b ? [a, b] : [a] }
   }
 

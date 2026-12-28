@@ -101,10 +101,6 @@ export function constituents(value: Formula): Formula[] {
   return [value, ...parts(value).flatMap(constituents)]
 }
 
-export function opposite(value: Formula): Formula {
-  return top(value) === '~' ? value.slice(0, -1) : value + '~'
-}
-
 export function clash(left: Formula, right: Formula): boolean {
   return left + '~' === right || right + '~' === left
 }

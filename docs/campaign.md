@@ -16,7 +16,7 @@ Read the required rows of each chapter in table order. IDs are references. The *
 | [3 · Disjunction](#3--disjunction) | 13–18 | Add either arm, allow both to hold and eliminate an arm with evidence. | 6 | 3 | 3 |
 | [4 · Implication](#4--implication) | 19–22 | Match compound inputs and follow a relay forward or reason backward from a negation. | 4 | 4 | 2 |
 | [5 · Conditional derivation](#5--conditional-derivation) | 23–28 | Open a branch, return a conditional, use a star and close nested branches. | 6 | 10 | 6 |
-| [6 · Indirect derivation](#6--indirect-derivation) | 29–33 | Discharge both kinds of assumption by contradiction and use ID inside CD. | 5 | 6 | 6 |
+| [6 · Indirect derivation](#6--indirect-derivation) | 29–33 | Discharge an assumption by contradiction, practice double negation on the parent track and use ID inside CD. | 5 | 6 | 6 |
 | [7 · Biconditional derivation](#7--biconditional-derivation) | 34–39 | Extract one direction and prove both directions on sibling branches. | 6 | 4 | 4 |
 | [8 · Proof by cases and equivalences](#8--proof-by-cases-and-equivalences) | 40–45 | Construct two cases with a common conclusion and prove De Morgan I. | 6 | 5 | 9 |
 | [9 · Classical implication](#9--classical-implication) | 46–51 | Convert material implication both ways and derive Peirce’s Law. | 6 | 4 | 3 |
@@ -180,7 +180,7 @@ The following practice opens immediately after its listed required experiment. A
 | 5.05 | 5.B6 | Use Echo as an input. |
 | 5.06 | 5.07, 5.10, 5.11, 5.B2 | Use Simplification or practice the new returns. |
 | 6.04 | 6.02, 6.03 | Compare keeping a Bond with discharging an assumption. |
-| 6.06 | 6.07a | Use an inverted assumption. |
+| 6.06 | 6.07a | Discharge an inverted assumption and use double negation on EXP-0. |
 | 7.01 | 7.02a, 7.02b | Inspect both directions. |
 | 7.04 | 7.06 | Replace a Bond component. |
 | 8.03 | 8.04 | Rehearse one half of 8.05 before earning the shortcut. |
@@ -407,7 +407,7 @@ A Superposition means at least one arm holds. Both can hold. Drafting the other 
 
 ## 6 · Indirect derivation
 
-**Indirect derivation (ID).** To prove `¬X`, assume `X`. To prove a positive `X`, assume `¬X`. Collide a pair `Y` and `¬Y` available on the branch and choose **Annihilation**. The opening assumption determines the result one level up. Choosing a Bond instead keeps the branch open. Closing a track discharges a logical assumption. What happens to a physical universe remains an open question for the characters.
+**Indirect derivation (ID).** Collide `Y` and `¬Y` on a branch and choose **Annihilation**. This closes the branch and returns the negation of its opening assumption to the parent. If you assumed `¬X`, you get `¬¬X`. Run it solo on the parent track to get `X` by double negation (1.04). Choosing a Bond instead keeps the branch open. Closing a track discharges a logical assumption. What happens to a physical universe remains an open question for the characters.
 
 ### Required experiments
 
@@ -415,7 +415,7 @@ A Superposition means at least one arm holds. Both can hold. Drafting the other 
 | --- | --- | --- | --- |
 | 6.04 | `A, ¬B ⊢ ¬(A → B)` | Assume `A → B`. Apply MP with `A` to get `B`. Collide `B` with `¬B` and choose **Annihilation**. The track closes and returns `¬(A → B)`. | **MOCKUP COPY** Hold on the parent track after the flash. Fuller checks which assumption closed before she will interpret the reading. |
 | 6.05 | `A → B, A → ¬B ⊢ ¬A` | Assume `A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `¬A`. | **SILENT** |
-| 6.06 | `¬A → B, ¬A → ¬B ⊢ A` | Assume `¬A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `A`. | **MOCKUP COPY** Voss watches the opening assumption. Wait for the unshelled return before he reacts. |
+| 6.06 | `¬A → B, ¬A → ¬B ⊢ A` | Assume `¬A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `¬¬A`. Run it solo on EXP-0 to extract `A` by DN. | **MOCKUP COPY** Voss watches the opening assumption. Wait for the player to extract Rho on EXP-0 before he reacts. |
 | 6.08 | `(C ∧ A) → B, (C ∧ A) → ¬B ⊢ C → ¬A` | Assume `C`, then `A`. Form `C ∧ A` and apply MP to both conditionals. Collide `B` with `¬B` to return `¬A` to the outer track. Close by CD to get `C → ¬A`. | **SILENT** |
 | 6.11 | `⊢ ¬(A ∧ ¬A)` | Assume `A ∧ ¬A`. Separate the parts and collide them to close by ID. Earn **Noncontradiction**. | **MOCKUP COPY** Fuller sets aside the proofs and asks for the original negatives. The fault could still be in the camera. |
 
@@ -427,7 +427,7 @@ A Superposition means at least one arm holds. Both can hold. Drafting the other 
 | --- | --- | --- |
 | 6.02 | `A, ¬B, A → B ⊢ B ∧ ¬B` | Apply MP to obtain `B`. Collide it with `¬B` and extract the Bond `B ∧ ¬B` on EXP-0. |
 | 6.03 | `A, ¬B ⊢ (A → B) → (B ∧ ¬B)` | Assume `A → B`. Apply MP with `A` to get `B`. Bind `B` to `¬B`. Run the Bond solo and close by CD to return `(A → B) → (B ∧ ¬B)`. |
-| 6.07a | `¬A → A ⊢ A` | Assume `¬A`. Use MP to obtain `A` and collide it with the assumption to return `A`. |
+| 6.07a | `¬A → A ⊢ A` | Assume `¬A`. Use MP to obtain `A` and collide it with the assumption to return `¬¬A`. Run it solo on EXP-0 to get `A`. |
 | 6.10 | `B → C ⊢ ¬C → ¬B` | Fill **Contraposition** with `B` and `C`. Apply MP with `B → C` to obtain `¬C → ¬B`. Unlock the solo shortcut. |
 | 6.12 | `¬((A ∧ B) ∧ ¬(A ∧ B)) → C ⊢ C` | Fill **Noncontradiction** with `A ∧ B`. Use the entire result as the input to MP. |
 | 6.14 | `(B ∨ ¬B) → C ⊢ C` | Fill **Excluded middle** with `B` to get `B ∨ ¬B`. Apply MP to obtain `C`. |
@@ -436,12 +436,12 @@ A Superposition means at least one arm holds. Both can hold. Drafting the other 
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 6.07b | `⊢ (¬A → A) → A` | Assume `¬A → A`, then `¬A`. Apply MP to obtain `A` and collide it with the inner assumption. ID returns `A`. Close by CD to earn **Clavius’s Law**. |
+| 6.07b | `⊢ (¬A → A) → A` | Assume `¬A → A`, then `¬A`. Apply MP to obtain `A` and collide it with the inner assumption. ID returns `¬¬A` to the outer track. Run it solo there to get `A`. Close by CD to earn **Clavius’s Law**. |
 | 6.09 | `⊢ (A → B) → (¬B → ¬A)` | Assume `A → B`, then `¬B`. Use MT to obtain `¬A`. Close both tracks by CD. Earn **Contraposition**. |
-| 6.13 | `⊢ A ∨ ¬A` | Assume `¬(A ∨ ¬A)`. On an inner track assume `A`, add `¬A` on the right and collide the Superposition with the outer assumption. This returns `¬A`. Add `A` on the left and collide the Superposition with the outer assumption to earn **Excluded middle**. |
+| 6.13 | `⊢ A ∨ ¬A` | Assume `¬(A ∨ ¬A)`. On an inner track assume `A`, add `¬A` on the right and collide the Superposition with the outer assumption. This returns `¬A`. Add `A` on the left and collide the Superposition with the outer assumption to return `¬¬(A ∨ ¬A)`. Run it solo on EXP-0 to extract `A ∨ ¬A` and earn **Excluded middle**. |
 | 6.B1 | `⊢ ¬((A ∧ B) ∧ ¬(A ∧ B))` | Disable the Noncontradiction star. Assume the outer Bond. Extract `A ∧ B` and `¬(A ∧ B)` and collide them to close by ID. |
 | 6.B2 | `(A ∧ B) → C, (A ∧ B) → ¬C ⊢ ¬(B ∧ A)` | Assume `B ∧ A`. Separate and rebind to get `A ∧ B`. Use MP to obtain `C` and `¬C`. Collide them to discharge the assumption. |
-| 6.B3 | `¬(B ∧ C) → (B ∧ C) ⊢ C ∧ B` | Assume `¬(B ∧ C)`. Apply MP to get `B ∧ C` and collide it with the assumption. Separate the returned Bond and bind the parts in reverse order. |
+| 6.B3 | `¬(B ∧ C) → (B ∧ C) ⊢ C ∧ B` | Assume `¬(B ∧ C)`. Apply MP to get `B ∧ C` and collide it with the assumption to return `¬¬(B ∧ C)`. Run it solo on EXP-0 to get `B ∧ C`. Separate the Bond and bind the parts in reverse order. |
 
 ## 7 · Biconditional derivation
 
@@ -473,7 +473,7 @@ A Symmetry lets the player extract either direction. To establish one, combine r
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 7.B1 | `A → B, (B ∧ ¬A) → C, (B ∧ ¬A) → ¬C ⊢ A ↔ B` | Assume `B`, then `¬A`. Bind the assumptions and apply MP to both conditionals to get `C` and `¬C`. Close by ID to get `A`, then by CD to get `B → A`. Combine with `A → B`. |
+| 7.B1 | `A → B, (B ∧ ¬A) → C, (B ∧ ¬A) → ¬C ⊢ A ↔ B` | Assume `B`, then `¬A`. Bind the assumptions and apply MP to both conditionals to get `C` and `¬C`. ID returns `¬¬A` to the `B` track. Run it solo to get `A`, then close by CD to get `B → A`. Combine with `A → B`. |
 | 7.B2 | `⊢ (A ∧ (B ∧ C)) ↔ ((C ∧ B) ∧ A)` | Assume `A ∧ (B ∧ C)`. Extract all three parts and build `C ∧ B` first. Close by CD. Prove the reverse by building `B ∧ C` first. Combine both conditionals. |
 | 7.B3 | `A ↔ B, B ↔ C ⊢ (A → C) ∧ (C → A)` | Extract both directions of each Symmetry. Assume `A` and derive `C` through `B`. Separately assume `C` and derive `A` through `B`. Bind the two CD results in order. |
 | 7.R2 | `A → B ⊢ (A ∧ B) ↔ A` | Assume `A ∧ B` and extract `A`. Close by CD. Separately assume `A`, derive `B` by MP and bind them. Close by CD and combine both directions. |
@@ -486,14 +486,14 @@ With DS the player can rule out an arm. Here either arm can lead to the same res
 
 | ID | Premises ⊢ target | Intended proof and unlock | Story cue |
 | --- | --- | --- | --- |
-| 8.01 | `A ∨ B, A → C, B → C ⊢ C` | Assume `¬C`. Apply MT to `A → C` to get `¬A`. DS gives `B` and MP gives `C`. Collide `C` with `¬C` to return `C` by ID. | **MOCKUP COPY** Either observing post can order a shutdown. Fuller needs a guarantee even if the record cannot identify which post called. |
-| 8.02 | `⊢ ((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | Assume the Bond and separate the two Resonances. Assume `A ∨ B`, then `¬C`. MT gives `¬A`, DS gives `B` and MP gives `C`. Close by ID, then CD twice. Earn **Common return**. | **SILENT** |
+| 8.01 | `A ∨ B, A → C, B → C ⊢ C` | Assume `¬C`. Apply MT to `A → C` to get `¬A`. DS gives `B` and MP gives `C`. Collide `C` with `¬C` to return `¬¬C` by ID. Run it solo on EXP-0 to get `C`. | **MOCKUP COPY** Either observing post can order a shutdown. Fuller needs a guarantee even if the record cannot identify which post called. |
+| 8.02 | `⊢ ((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | Assume the Bond and separate the two Resonances. Assume `A ∨ B`, then `¬C`. MT gives `¬A`, DS gives `B` and MP gives `C`. Close by ID to return `¬¬C` to the `A ∨ B` track. Run it solo there to get `C`, then close twice by CD. Earn **Common return**. | **SILENT** |
 | 8.03 | `A ∨ B ⊢ B ∨ A` | Assume `A`, add `B` on the left and close by CD. On a sibling track assume `B`, add `A` on the right and close by CD. Bind the two returns in `A`, `B` order. Fill **Common return** with `A`, `B`, `B ∨ A`. MP with the Bond gives `(A ∨ B) → (B ∨ A)`. MP with the premise finishes the proof. | **MOCKUP COPY** Voss reverses the channel order on the second panel. The shutdown instruction must work at either post. |
 | 8.05 | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` | Assume `A`, add `B` on the right and collide the Superposition with `¬(A ∨ B)` to return `¬A`. On a separate track assume `B` and add `A` on the left to derive `¬B` by ID. Bind the results. Unlock De Morgan I on a negated Superposition. | **SILENT** |
 | 8.06 | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` | Assume `A ∨ B`. Separate `¬A` and `¬B`. Use DS with `¬A` to get `B`, then collide it with `¬B`. Unlock De Morgan I on a Bond of negations. | **SILENT** |
 | 8.07 | `⊢ ¬(A ∨ B) ↔ (¬A ∧ ¬B)` | Assume `¬(A ∨ B)` and extract `¬A ∧ ¬B` solo. Close by CD. On a separate track assume `¬A ∧ ¬B` and extract `¬(A ∨ B)` solo. Close by CD and combine both conditionals to earn **De Morgan I**. | **MOCKUP COPY** Fuller checks the all-clear condition. It requires confirmation that neither post has called for a halt. Voss takes the physical keys outside. |
 
-**Guide cue for 8.02.** This is the first required proof with three nested assumptions. On request, show which track will receive `C` after the contradiction and which two returns still need closing.
+**Guide cue for 8.02.** This is the first required proof with three nested assumptions. On request, show where `¬¬C` lands, how to get `C` on that track and which two returns still need closing.
 
 **Chapter break** · [Lights out](#interlude-viii--lights-out)
 
@@ -503,7 +503,7 @@ With DS the player can rule out an arm. Here either arm can lead to the same res
 | --- | --- | --- |
 | 8.04 | `¬(A ∨ B) ⊢ ¬A` | Assume `A` and add `B` on the right. Collide `A ∨ B` with `¬(A ∨ B)` to return `¬A`. |
 | 8.08 | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` | Assume `A ∧ B` and separate it. Add two shells to `A`. Use DS with `¬¬A` to get `¬B` and collide it with `B`. Unlock De Morgan II on a Superposition of negations. |
-| 8.11 | `A ∨ B, A → C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Apply De Morgan I and separate `¬C` and `¬B`. Use MT to get `¬A`, then DS to get `B`. Collide it with `¬B` to unlock disjunction transfer. |
+| 8.11 | `A ∨ B, A → C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Apply De Morgan I and separate `¬C` and `¬B`. Use MT to get `¬A`, then DS to get `B`. Collide it with `¬B` to return `¬¬(C ∨ B)`. Run it solo on EXP-0 to get `C ∨ B` and unlock disjunction transfer. |
 | 8.13 | `A ∨ B, ¬A ∨ C, (C ∨ B) → (B ∧ C) ⊢ B ∧ C` | Resolve on `A` and `¬A`. Extract `C ∨ B` in that order. Use the whole Superposition as the input to MP to obtain `B ∧ C`. |
 | 8.B4 | `¬(B ∧ C), ¬¬B ⊢ ¬C` | Run `¬(B ∧ C)` solo to get `¬B ∨ ¬C`. Apply DS with `¬¬B` to extract `¬C`. |
 
@@ -511,12 +511,12 @@ With DS the player can rule out an arm. Here either arm can lead to the same res
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 8.09 | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` | Assume `¬(¬A ∨ ¬B)`. De Morgan I gives `¬¬A ∧ ¬¬B`. Separate and remove both double negations. Bind `A` to `B` and collide the Bond with `¬(A ∧ B)`. Unlock De Morgan II on a negated Bond. |
+| 8.09 | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` | Assume `¬(¬A ∨ ¬B)`. De Morgan I gives `¬¬A ∧ ¬¬B`. Separate and remove both double negations. Bind `A` to `B` and collide the Bond with `¬(A ∧ B)` to return `¬¬(¬A ∨ ¬B)`. Run it solo on EXP-0 to get `¬A ∨ ¬B` and unlock De Morgan II on a negated Bond. |
 | 8.10 | `⊢ ¬(A ∧ B) ↔ (¬A ∨ ¬B)` | Assume `¬(A ∧ B)` and convert it to `¬A ∨ ¬B`. Close by CD. Assume `¬A ∨ ¬B` on a separate track and convert it to `¬(A ∧ B)`. Close by CD and combine both conditionals to earn **De Morgan II**. |
-| 8.12 | `A ∨ B, ¬A ∨ C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Use De Morgan I and separate `¬C` and `¬B`. DS with `¬B` gives `A`. DS with `¬C` gives `¬A`. Collide the pair to unlock **Resolution**. |
-| 8.B1 | `B ∨ B ⊢ B` | Assume `¬B`. Use DS to eliminate one copy of `B` and collide the other with `¬B`. Unlock **Contraction**. |
-| 8.B2 | `A ∨ B, ¬A ∨ C, ¬B ∨ C ⊢ C` | Resolve on `A` to get `C ∨ B`, then on `B` to get `C ∨ C`. Assume `¬C`, extract `C` by DS and close by ID. Contraction also yields `C` directly. |
-| 8.B3 | `A → C, ¬A → C ⊢ C` | Assume `¬C`. Apply MT to both conditionals to derive `¬A` and `¬¬A`. Collide them to return `C`. Alternatively, use **Excluded middle** to get `A ∨ ¬A` and apply **Common return** to the two conditionals and the Superposition. |
+| 8.12 | `A ∨ B, ¬A ∨ C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Use De Morgan I and separate `¬C` and `¬B`. DS with `¬B` gives `A`. DS with `¬C` gives `¬A`. Collide the pair to return `¬¬(C ∨ B)`. Run it solo on EXP-0 to get `C ∨ B` and unlock **Resolution**. |
+| 8.B1 | `B ∨ B ⊢ B` | Assume `¬B`. Use DS to eliminate one copy of `B` and collide the other with `¬B` to return `¬¬B`. Run it solo on EXP-0 to get `B` and unlock **Contraction**. |
+| 8.B2 | `A ∨ B, ¬A ∨ C, ¬B ∨ C ⊢ C` | Resolve on `A` to get `C ∨ B`, then on `B` to get `C ∨ C`. Assume `¬C`, extract `C` by DS and close by ID to return `¬¬C`. Run it solo on EXP-0 to get `C`. Contraction also yields `C` directly. |
+| 8.B3 | `A → C, ¬A → C ⊢ C` | Assume `¬C`. Apply MT to both conditionals to derive `¬A` and `¬¬A`. Collide them to return `¬¬C`. Run it solo on EXP-0 to get `C`. Alternatively, use **Excluded middle** to get `A ∨ ¬A` and apply **Common return** to the two conditionals and the Superposition. |
 | 8.B5 | `A ∨ B, A → C, B → C ⊢ C` | Direct rules only. Apply disjunction transfer with `A → C` to get `C ∨ B`, then with `B → C` to get `C ∨ C`. Contract to `C`. |
 | 8.R1 | `⊢ (A ∧ (B ∨ C)) ↔ ((A ∧ B) ∨ (A ∧ C))` | Use [Common return in both directions](#8r1--distribution-and-factoring). Collide the two Resonances on EXP-0 and extract the Symmetry to earn Distribution and factoring together. |
 | 8.R2 | `A ⊢ (A ∧ B) ∨ (A ∧ ¬B)` | Fill **Excluded middle** with `B`. Bind `A` to `B ∨ ¬B` and distribute. |
@@ -537,11 +537,11 @@ Material implication lets the player convert `¬A ∨ B` to `A → B`. In 9.08 t
 
 | ID | Premises ⊢ target | Intended proof and unlock | Story cue |
 | --- | --- | --- | --- |
-| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to unlock Material Implication. | **MOCKUP COPY** Voss takes the night watch alone. He slips a strip of chart paper under the lab door. The line recording starlight is broken into pulses. |
+| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to return `¬¬(¬A ∨ B)`. Run it solo on EXP-0 to get `¬A ∨ B` and unlock Material Implication. | **MOCKUP COPY** Voss takes the night watch alone. He slips a strip of chart paper under the lab door. The line recording starlight is broken into pulses. |
 | 9.02 | `¬A ∨ B ⊢ A → B` | Assume `A`. Run it solo to get `¬¬A`. Use DS to eliminate `¬A` and extract `B`. Close by CD to unlock conversion from a Superposition to a conditional. | **SILENT** |
 | 9.03 | `⊢ (A → B) ↔ (¬A ∨ B)` | Assume `A → B` and convert it to `¬A ∨ B`. Close by CD. Separately assume `¬A ∨ B`, convert it to `A → B` and close by CD. Combine both directions to earn **Material implication**. | **SILENT** |
 | 9.07 | `¬A ⊢ A → B` | Use Addition on `¬A` to form `¬A ∨ B`. Run the Superposition solo and extract `A → B` by Material implication. | **SILENT** |
-| 9.08 | `(A → B) → A ⊢ A` | Assume `¬A`. Form `¬A ∨ B` by Addition and convert it to `A → B`. Apply MP to get Rho and collide it with the assumption. Earn the solo form of Peirce’s deduction. | **MOCKUP COPY** On the player’s signal, Fuller takes the strip down from above the kettle. At the verified return, she aligns its first mark with the start of the gaps in the starlight. Stop before the final interval. |
+| 9.08 | `(A → B) → A ⊢ A` | Assume `¬A`. Form `¬A ∨ B` by Addition and convert it to `A → B`. Apply MP to get Rho and collide it with the assumption to return `¬¬A`. Run it solo on EXP-0 to get `A`. Earn the solo form of Peirce’s deduction. | **MOCKUP COPY** On the player’s signal, Fuller takes the strip down from above the kettle. At the verified return, she aligns its first mark with the start of the gaps in the starlight. Stop before the final interval. |
 | 9.09 | `⊢ ((A → B) → A) → A` | Assume `(A → B) → A`. Run it solo to extract Rho by Peirce’s deduction, then close by CD. Earn **Peirce’s Law**. | **MOCKUP COPY** Let the law take its place in the Singularity. Then leave the console for the coda. |
 
 **Main ending** · [The extra pulse](#coda--the-extra-pulse)
@@ -560,8 +560,8 @@ Material implication lets the player convert `¬A ∨ B` to `A → B`. In 9.08 t
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
 | 9.10 | `⊢ A → A` | Use only Simplification, Hypothetical syllogism, Peirce’s Law and MP. Set the middle slot of Hypothetical syllogism to `(A → B) → A` and both endpoints to `A`. |
-| 9.B2 | `(A → B) → C, ¬C ⊢ A ∧ ¬B` | MT gives `¬(A → B)`. Assume `¬A`, add `B` on the right and convert the Superposition to `A → B`. Close by ID to get `A`. Next assume `B`, then `A`. Return `A → B` by CD and close by ID to get `¬B`. Bind the results. |
-| 9.B3 | `⊢ ((A → B) → A) → A` | Disable the Peirce and Material implication stars and shortcuts. Assume `(A → B) → A`, then `¬A`, then `A`. Form `¬A ∨ B` from `¬A`. Double-negate `A` and apply DS to get `B`. Return `A → B`, apply MP and collide `A` with `¬A`. Close by CD. |
+| 9.B2 | `(A → B) → C, ¬C ⊢ A ∧ ¬B` | MT gives `¬(A → B)`. Assume `¬A`, add `B` on the right and convert the Superposition to `A → B`. Close by ID to return `¬¬A`. Run it solo on EXP-0 to get `A`. Next assume `B`, then `A`. Return `A → B` by CD and close by ID to get `¬B`. Bind the results. |
+| 9.B3 | `⊢ ((A → B) → A) → A` | Disable the Peirce and Material implication stars and shortcuts. Assume `(A → B) → A`, then `¬A`, then `A`. Form `¬A ∨ B` from `¬A`. Double-negate `A` and apply DS to get `B`. Return `A → B`, apply MP and collide `A` with `¬A` to return `¬¬A` to the outer track. Run it solo there to get `A`, then close by CD. |
 
 ### 9.10 · Identity from three axioms
 

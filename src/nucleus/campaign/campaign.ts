@@ -113,7 +113,6 @@ export function prepareLevel(entry: Entry): Level {
     nested,
     virtuals: cloud || laws.size > 0,
     superposition: rules.has('add'),
-    annihilation: rules.has('id'),
     previewDoubleNegation: !!lesson?.previewDoubleNegation && !rules.has('dn'),
     forms: '>&|=',
     invert: true,

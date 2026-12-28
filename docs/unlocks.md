@@ -17,7 +17,7 @@ Use the [planned IDs](campaign.md#required-route). The 51 required experiments p
 
 ### Winning a proof
 
-Accept any verified derivation of the target on EXP-0 from the experiment’s premises and available tools. Use the same rule on the first attempt and every replay. Check dependencies internally. A matching shape on a temporary track still needs a valid return. The Guide can recommend a technique without making it a condition of victory.
+Accept any verified derivation of the exact target on EXP-0 from the experiment’s premises and available tools. If the target is `¬A` and the player derives `¬¬¬A`, they can run it solo to get `¬A` by double negation. Use the same rule on the first attempt and every replay. Check dependencies internally. A matching shape on a temporary track still needs a valid return. The Guide can recommend a technique without making it a condition of victory.
 
 | Experiment | Examples of valid solutions |
 | --- | --- |
@@ -25,7 +25,7 @@ Accept any verified derivation of the target on EXP-0 from the experiment’s pr
 | 5.09 | Use Exchange or separate and rebuild the Bond in reverse order. Either route earns solo reversal after the final MP. On replay, solo reversal itself works. |
 | 6.04 | Use Annihilation or, if earned, Resonant capture from 5.B4 followed by MP and MT. |
 | 7.04 | Derive `B → A` on a temporary track or fill Hypothetical syllogism from 5.12 with `B`, `C`, `A` and apply MP twice. Collide the result with `A → B` to form the Symmetry. |
-| 8.03 | Combine two conditionals using Common return or prove the reversed Superposition by contradiction. |
+| 8.03 | Combine two conditionals using Common return or assume `¬(B ∨ A)`, derive a contradiction and run the returned `¬¬(B ∨ A)` solo on EXP-0. |
 
 ### Restricted challenges
 
@@ -85,7 +85,7 @@ The two outer tracks accept either load order. Match each complete input, includ
 | 1.02 | Modus ponens · MP | `A, A → B ⊢ B` |
 | 1.03 | Modus tollens · MT | `A → B, ¬B ⊢ ¬A`. For `A → ¬B`, load `¬¬B`. |
 | 3.03a | Disjunctive syllogism · DS | `A ∨ B, ¬A ⊢ B` or `A ∨ B, ¬B ⊢ A`. To eliminate `¬A`, load `¬¬A`. |
-| 6.04 | Annihilation | `Y` and `¬Y` close the active assumption by indirect derivation. |
+| 6.04 | Annihilation | Choose Annihilation for `Y` and `¬Y` to close the active branch by ID and return the negation of its opening assumption. |
 | 7.03 | Symmetry formation | `A → B, B → A ⊢ A ↔ B` or `B ↔ A`. Offer both distinct endpoint orders regardless of load order. |
 
 | Earned after | Collision shortcut | Inputs ⊢ product |
@@ -106,8 +106,8 @@ Available samples and newly created products retain their proof dependencies. A 
 | 5.04 | First star | Completing the empty-inventory proof earns Echo. The Singularity opens in 5.05. |
 | 5.05 | Singularity | From the first empty run of 5.05, offer the sphere beside the white cloud on EXP-0. Keep it available on later visits and in earlier chamber experiments even if the player chose the cloud. Instantiate laws at home so every child track can use them. |
 | 5.06 | Nested cloud | Open another assumption inside a branch. Each return closes one track. |
-| 6.04 | Annihilation under `X` | A clash in the active branch returns `¬X` to the parent by ID. |
-| 6.06 | Annihilation under `¬X` | A clash can now return `X` directly. Retain the 6.04 option to return `¬¬X`. |
+| 6.04 | Annihilation | For any opening assumption `X`, return `¬X` to the parent track. |
+| 6.06 | Practice with an inverted assumption | Annihilation under `¬X` returns `¬¬X`. Run it solo on the parent track to get `X` by DN (1.04). No new rule unlocks. |
 | 6.08 | ID inside CD | Assume `C`, then `A`. Annihilation returns `¬A` one level up. The wormhole returns `C → ¬A` to EXP-0. |
 
 ## Stars and shortcuts
