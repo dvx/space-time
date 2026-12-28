@@ -1,55 +1,188 @@
 # Spacetime · Propositional campaign
 
-**Proposed teaching order.** [Chapters](#required-route) · [Sources](#curriculum-sources) · [Unlocks by experiment](unlocks.md#unlock-order) · [Live IDs](#live-to-planned-ids)
+**Design draft for review** · [Required route](#required-route) · [Campaign map](#campaign-map) · [Story and interludes](#story-and-interludes) · [Symmetry](#symmetry-in-the-chamber) · [Progression](#progression) · [Practice](#early-practice) · [Live passages](#live-to-planned-ids) · [Sources](#curriculum-sources) · [Unlocks](unlocks.md#unlock-order)
+
+A Berkeley physicist accepts a post at Gammatomics. Voss trained you. Fuller has never met you. Why did she sign the offer herself?
+
+## Required route
+
+Read the required rows of each chapter in table order. IDs are references. The **Position** column below counts required experiments, including the Synth lesson. It excludes side work and scenes. Main completion is **9.09**.
+
+| Chapter | Position | What the player can do by the end | Required | Practice | Challenges |
+| --- | ---: | --- | ---: | ---: | ---: |
+| [0 · Tutorial](#0--tutorial) | 1–3 | Make a draft, run solo and extract a collision product. | 3 | 4 | 0 |
+| [1 · Inference rules](#1--inference-rules) | 4–8 | Match a rule to its inputs and combine MP and MT without prompts. | 5 | 1 | 1 |
+| [2 · Conjunction](#2--conjunction) | 9–12 | Separate, reverse and duplicate parts. Build a complete input for MP. | 4 | 4 | 4 |
+| [3 · Disjunction](#3--disjunction) | 13–18 | Add either arm, allow both to hold and eliminate an arm with evidence. | 6 | 3 | 3 |
+| [4 · Implication](#4--implication) | 19–22 | Match compound inputs and follow a relay forward or reason backward from a negation. | 4 | 4 | 2 |
+| [5 · Conditional derivation](#5--conditional-derivation) | 23–28 | Open a branch, return a conditional, use a star and close nested branches. | 6 | 10 | 6 |
+| [6 · Indirect derivation](#6--indirect-derivation) | 29–33 | Discharge both kinds of assumption by contradiction and use ID inside CD. | 5 | 6 | 6 |
+| [7 · Biconditional derivation](#7--biconditional-derivation) | 34–39 | Extract one direction and prove both directions on sibling branches. | 6 | 4 | 4 |
+| [8 · Proof by cases and equivalences](#8--proof-by-cases-and-equivalences) | 40–45 | Construct two cases with a common conclusion and prove De Morgan I. | 6 | 5 | 9 |
+| [9 · Classical implication](#9--classical-implication) | 46–51 | Convert material implication both ways and derive Peirce’s Law. | 6 | 4 | 3 |
+| **Total** | **1–51** | **134 experiments. Nine required stars and six challenge stars.** | **51** | **45** | **38** |
+
+**Pacing.** Get to the accelerator on the second assignment. Go straight from 0.03 to 1.01. Keep the interlude between 4.06 and 5.01 short enough to hold the relay in mind. Echo is the 24th required experiment. The Singularity becomes available in the 25th. Keep those two together. Review the time to both discoveries during playtesting.
+
+## Campaign map
+
+Open the map from **Experiments** on the title screen or the chapter selector in the chamber. **Next** follows the required route directly. A player can finish the story without opening the map.
+
+- **Base view.** A circular wireframe of the base divides the accelerator ring into ten chapter sectors. Light completed sectors, pulse the current one and leave future sectors unpowered. Chapter completion counts required work only.
+- **Chapter view.** Run the required experiments across a horizontal line in play order. Branch practice and challenges off the relevant lessons. Distinguish completed, in-progress, available and locked experiments. Keep the interrupted main assignment marked during side work.
+- **Experiment details.** Preview the target particle, starting samples, best run count and available discoveries. Show outstanding prerequisites on locked experiments and any [challenge limits](unlocks.md#restricted-challenges) before launch. Offer replay for completed experiments and unlocked scenes.
+
+## Story and interludes
+
+The story column specifies what a scene contributes and when it plays. These are editorial notes. All new scenes, including the ending, are **MOCKUP COPY** pending review. There is no proposed spoken dialogue in this draft.
+
+| Mark | Direction |
+| --- | --- |
+| **REUSE** | Draw from the [live passage map](#live-to-planned-ids). Keep the original speaker and cue where the action still matches. |
+| **MOCKUP COPY** | Reserve the beat for new writing. Give the player the discovery before anyone interprets it. |
+| **SILENT** | Leave the experiment to the player. Objective, controls and on-demand Guide help remain available. |
+
+Give Fuller the detail that changes an interpretation. Give Voss something he can try. Keep step-by-step help with the Guide. Let the rack and target establish the assignment. Omit sample histories, victory recaps and announcements about inventory. Explain scope when a choice depends on which track holds a result.
+
+Tie reactions to what happened on screen. If the player solves 6.04 without Annihilation, skip the reaction to the flash. Trigger story beats that advance the plot, such as the strip alignment in 9.08, on verified completion by any route.
+
+**Eight interludes.** Give every chapter transition an interlude except 0 → 1. The opening and the coda at 9.09 stand separately. The optional 9.10 has no further story scene.
+
+On the first completion of each chapter from 1 through 8, queue its interlude for entry into the next chapter. Keep it pending through side trips and reloads. Next, the map and resuming the campaign all enter through the same scene. Finishing or skipping it leads to the same opening assignment. Replaying a proof never repeats a chapter break.
+
+No scene awards a tool, supplies a premise or relies on side work. The lab story below is one possible direction. Its observations are fictional. Every proof must stand on the listed premises alone.
+
+**Opening · REUSE** — Keep the [offer, signatures and flight](../src/nucleus/story/en/intro.md). Let the scale of the collider land. Save the promise of a full complement of lab assistants for later.
+
+### Interlude player
+
+Generalize the [Berkeley intro](../src/nucleus/ui/berkeley.ts) into a shared player under `src/nucleus/interludes/`. Give the opening, eight chapter breaks and coda one folder each, from `00-berkeley/` through `09-the-extra-pulse/`. Keep the opening's mix of reader-paced slides, animation and timed scenes.
+
+The player handles navigation, transitions, subtitles, audio cues, skip, resume and cleanup. Each folder owns its shots, assets and interactions. Let a scene use a single silent shot or pause for a gesture such as turning a negative. A tap on a scene prop must never also advance the slide.
+
+Save the current scene and slide across reloads. Keep story inputs such as the greeting in **The night shift** with the campaign. A scene replay from the map returns there and leaves the original greeting, pending transitions and active proof intact.
+
+### Interlude I · The keys
+
+**MOCKUP COPY · After 1.08, before 2.01.** Voss leads the player down a corridor of identical doors. His badge flashes red at the last one. He tries again, rubs it on his sleeve and looks offended. The player's badge opens the door.
+
+Inside is a lab with a view of the ring. Fuller has already unpacked the player's battered desk lamp from Berkeley. Voss waits on the threshold until the player waves him in.
+
+### Interlude II · The night shift
+
+**MOCKUP COPY · After 2.05, before 3.01a.** Over a late lunch, Voss takes the player to the survey gallery. A maintenance crew is working its way around the planetary ring. On the dark side, the only way to pick them out by eye is to watch for their lamp.
+
+Voss hands over the signal key. Let the player tap out a greeting. After a pause the tiny light across the valley gives the taps back, then adds one. Voss waves with his sandwich. The lamp recorder draws two rows of pulses on a moving paper strip. Fuller dates it and pins it above the kettle. Leave the extra pulse visible.
+
+### Interlude III · Return address
+
+**MOCKUP COPY · After 3.04, before 4.01.** Two maintenance reports arrive in the same tube. Each station insists it sent the calibration pulse. Voss has pencilled a question mark against both signatures.
+
+Let the player turn the slips over. The second dispatch carries the first station’s receipt number in its reply box. A pulse went out and a reply came back. The office filed both under the names of the two stations, in alphabetical order. Fuller draws a small arrow on each sleeve. Voss quietly rubs out the question marks.
+
+### Interlude IV · Long exposure
+
+**MOCKUP COPY · After 4.06, before 5.01.** One silent shot. The two relay housings are reflected in the survey gallery window. Voss winds the camera, opens the shutter and offers the player his seat at the console. Cut back to the same view of the two devices. Leave the first empty run to Voss's invitation in 5.01.
+
+### Interlude V · The bottom drawer
+
+**MOCKUP COPY · After 5.08, before 6.04.** Voss has a bet riding on whether the Singularity shows up on film. He and the player hold a photographic negative against the gallery window. The lamp and the night crew are easy to find. High above the ring, a fine arc cuts through the stars.
+
+Fuller takes a stack of older negatives from the bottom drawer. Let the player slide two over each other. The stars move with the seasons. The arc stays put on the film. A scratch in the camera back would do that. Voss goes looking for a screwdriver. Fuller puts the oldest negative back in its envelope.
+
+### Interlude VI · A quarter turn
+
+**MOCKUP COPY · After 6.11, before 7.01.** In the darkroom, Voss hangs two negatives to dry. Between exposures he turned the camera a quarter turn about its lens. He puts a fingertip on a scratch by the edge of the first frame. It sits in exactly the same corner of the second.
+
+Let the player rotate one frame until the horizon lines up. The scratches move apart. The two arcs lie exactly on top of each other. Fuller takes the envelope out of her pocket and clears a space beside the light box for a notebook.
+
+### Interlude VII · The Berkeley control
+
+**MOCKUP COPY · After 7.08, before 8.01.** On the desk is a copy of the player's Berkeley lab book, open to a sketch of a paired signal and a timing pulse. In the published paper, the apparatus passed a check in both directions. In the margin, the player had moved the pulse across the *whole pair* and caught two supposedly independent instruments using the same clock. The unusual grouping in 7.08 is what Fuller wanted to see the player notice.
+
+Fuller requested the notebook through Voss. She recruited someone willing to question the agreement of two detectors. The negative in the envelope shows the same arc on a second camera. One scratched camera back can’t explain both images. The clocks printed on the frames agree to the second, but both cameras took their time from the station timer. The player sets up independently timed observing posts at opposite ends of the valley. Fuller and Voss have signed themselves in as the player’s lab assistants.
+
+### Interlude VIII · Lights out
+
+**MOCKUP COPY · After 8.07, before 9.01.** Either post can call a halt. Both orders now lead to the same action. The crews disconnect the station timer and shutter the survey lamps. Fuller watches through a small optical telescope. Voss stands outside with a paper star chart. The player can compare the two pencil tracings against the sky.
+
+The arc is still there. Voss marks a star at its edge. The star goes out. He moves his pencil to the next one and waits. By the end of the scene a clean black curve has eaten its way across a familiar constellation. Nobody turns the lamps back on.
+
+### Coda · The extra pulse
+
+**MOCKUP COPY · On completing 9.09.** In the gallery, the planet is dark. Return to the two aligned traces. The gaps in the starlight reproduce the greeting, down to the spacing between taps. Keep the player’s rhythm through skips, replays and resume. Use a fixed crew greeting on both records only if no taps were captured.
+
+Hold through the pause where the crew added one. A second arc answers from the opposite side of the sky. Pull back far enough to recognize the shape of the detector around the point where the two arcs meet. Kepler occupies that point. Cut before anyone names what is looking in.
+
+Keep the origin of the arcs open for review. Peirce’s Law holds independently of these observations. The timing of the reply is the disturbing evidence. The optional 9.10 can echo the opening without resolving the mystery.
+
+### Credits and return to the map
+
+**Internal production note.** On the first completion of 9.09, save the win and Peirce’s Law, then queue the coda. Finishing or skipping the coda opens the mock credits. Resume the pending scene or credits after a reload. Replaying 9.09 leaves the ending available on the map. Open the credits with this title card.
+
+> **SPACETIME**<br>
+> a game by David Titarenco
+
+Follow with asset and contributor credits, then the applicable license notices. Start with the [source list](../public/sources.txt), [interface credits](../public/licenses/UI-SOURCES.txt), [audio credits](../public/assets/audio/sources.txt), [lab audio credits](../public/assets/audio/lab/sources.txt) and [license records](../public/licenses.txt). Before release, check the list against the assets and libraries that ship, including new interlude assets, and retain the [individual notices](../public/licenses/).
+
+Finishing or skipping the credits clears the pending ending and returns the player to the [campaign map](#campaign-map). Keep progress, discoveries and best scores intact so players can finish skipped challenges, pursue 9.10 or replay any completed experiment.
 
 ## Stars and BOOM reactions
 
 | | Star (theorem) | BOOM reaction (inference rule) |
 | --- | --- | --- |
-| How do I earn it? | Prove a designated formula from an empty inventory and close every assumption. | Complete the experiment that introduces a specific operation on supplied samples. |
+| How do I earn it? | Prove a designated formula from an empty inventory and close every assumption. | Basic rules work during their lessons. Derived shortcuts are earned by completing the designated proofs. |
 | How do I use it? | Run empty, open the Singularity, choose the law and fill its variables in the Synth. | Load the matching particle or pair. BOOM automatically offers the learned products. |
 | What do I extract? | A complete instance of the theorem on EXP-0. Each occurrence of a variable gets the same shape. | A consequence of the loaded samples, with their dependencies. Ordinary products stay on the current track. |
 | Example | Exchange gives `(A ∧ B) → (B ∧ A)`. | Run `A ∧ B` solo and extract `B ∧ A` directly. |
 
 **Exchange.** The star gives a conditional. To reverse a Bond with it, fill both slots and apply MP. Once the solo shortcut is unlocked, running a Bond alone also offers the reverse order.
 
-## Required route
+### Symmetry in the chamber
 
-Select a chapter below to see its required experiments in play order, followed by optional practice and then the hardest challenges. Only required experiments advance the story.
+A continuous luminous field traces a figure eight in 3D. One gently drifting particle sits inside each loop. Give the two endpoints equal prominence and keep each inside its own loop as energy passes through the crossover. On inspection, show the transfer in one direction and then the other. Keep letters and logic symbols out of the particle.
 
-**The first Singularity visit is experiment 22** on the required route. The player earns Echo symmetry on experiment 21 and uses it immediately. The expanded drafting lesson needs a new timing estimate from playtesting.
+Keep the first endpoint on the left in the default view. Swapping endpoints changes the ordered target even though either direction can be extracted. A compound endpoint occupies one loop as a unit. Inverting the Symmetry wraps both loops in a single shell.
 
-| Chapter | Exit requirement | Required | Optional | Challenging |
-| --- | --- | ---: | ---: | ---: |
-| [0 · Tutorial](#0--tutorial) | Build all four bond types, add a shell, run solo and extract a collision product. | 3 | 4 | 0 |
-| [1 · Inference rules](#1--inference-rules) | Apply MP, MT, double negation, disjunctive syllogism (DS) and Addition. Combine MP and MT without prompts. | 7 | 2 | 2 |
-| [2 · Conjunction](#2--conjunction) | Separate and reverse a Bond. Build the complete input for MP. | 3 | 4 | 4 |
-| [3 · Disjunction](#3--disjunction) | Eliminate one arm from each of two Superpositions and combine the survivors. | 2 | 2 | 2 |
-| [4 · Implication](#4--implication) | Identify the input and output of a conditional. Match compound inputs and follow a two-device relay in both directions. | 4 | 4 | 2 |
-| [5 · Conditional derivation](#5--conditional-derivation) | Assume a missing input, discharge by CD, return through two levels and instantiate a star. | 6 | 10 | 6 |
-| [6 · Indirect derivation](#6--indirect-derivation) | Discharge a contradiction by ID with both shell orientations. Use ID inside CD. | 5 | 6 | 6 |
-| [7 · Biconditional derivation](#7--biconditional-derivation) | Extract a direction, prove the missing route and assemble a Symmetry from two sibling proofs. | 6 | 4 | 4 |
-| [8 · Proof by cases and equivalences](#8--proof-by-cases-and-equivalences) | Derive a shared result by cases, package it and prove De Morgan I in both directions. | 6 | 5 | 9 |
-| [9 · Classical implication](#9--classical-implication) | Convert material implication both ways and derive Peirce’s Law. | 6 | 4 | 3 |
-| **Total** | **Main completion at 9.09** | **48** | **45** | **38** |
+Use the same form in the Synth, target preview, chamber and BOOM. Drafting opens in 0.01. Solo extraction opens in 7.01 and collision formation in 7.03. A Bond of two reversed Resonances remains a distinct product.
 
-Each experiment starts fresh. Play the required experiments from top to bottom, even when their numbers skip or go backward.
+## Progression
 
-| Section | Opens | Completion effect |
+**Main route.** Start with 0.01. Open one new required experiment at a time, following table order even where IDs run backward (5.05 precedes 5.03). Completing all required experiments in a chapter opens the next chapter and makes the finished chapter’s challenges available. Apply [additional prerequisites](#side-experiment-prerequisites) only to side work.
+
+**Side trips.** Offer unlocked practice on request or after a stall. Save each experiment’s work separately, including open tracks. Keep the active required assignment separate from the last experiment visited. **Continue** resumes the last unfinished activity. Finishing side work offers a direct return to the main route, including any pending interlude. Keep replays and unfinished side work accessible in their own chapters.
+
+**Reading the tables.** In `A, A → B ⊢ B`, the left side gives the premises and the right side the target on EXP-0. A bare `⊢` has no premises. Use at most three distinct roots per task. Repetition is allowed. A draft fills a slot. Only a premise or a verified result counts as evidence. An absent sample tells us nothing about its inversion.
+
+**Solutions.** Each proof experiment has one target on EXP-0. Any verified proof using available tools wins, on the first attempt or a replay. Only [four designated challenges](unlocks.md#restricted-challenges) limit earned tools. The routes below are examples for designers and Guide walkthroughs. Keep formal notation out of the particle art and hide loading instructions at checkpoints.
+
+**Combining results.** In 5.R1 and 5.R2 the target is a Bond of two Resonances. In 7.R1 and 8.R1 it is a Symmetry. Each experiment grants both associated shortcuts when its single target is proved. No separate progress counter is needed for the two halves.
+
+### Early practice
+
+The following practice opens immediately after its listed required experiment. All other practice opens at chapter completion. Apply any [additional prerequisites](#side-experiment-prerequisites) in either case.
+
+| After | Practice | Purpose |
 | --- | --- | --- |
-| Required experiments | The tutorial opens immediately. | Finish all required experiments to open the next chapter. |
-| Optional experiments | After completing the chapter and any prerequisites. | Practice a specific rule or earn a side reward. A skipped puzzle stays available in its own chapter. |
-| Challenging experiments | From Chapter 1 onward, after completing the chapter and any prerequisites. | Earn additional laws or solve proofs with restricted tools. |
-
-**Hints.** Hide loading instructions at checkpoints. Offer practice if the player stalls. Accept any verified solution within the listed tool limits.
-
-**Unlock timing.** Enable each rule during its lesson. Award a star when the proof closes. Once earned, a BOOM shortcut appears on every matching run. [Unlock schedule](unlocks.md#unlock-order)
-
-**Notation.** In `A, A → B ⊢ B`, the left side lists live premises. The right side is the target on EXP-0. A bare `⊢` starts with an empty inventory. A Synth draft can fill a slot but cannot count as evidence. Use three distinct roots per experiment as a working limit. Repeated occurrences are allowed.
+| 0.01 | 0.04–0.07 | Explore the full drafting table without delaying First light. |
+| 1.04 | 1.05 | Add two shells for MT. |
+| 2.01 | 2.03, 2.04 | Inspect and regroup nested Bonds. |
+| 2.02 | 2.06, 2.B1 | Rebuild in a new order. |
+| 3.03a | 3.B4 | Remove shells from a compound and use DS. |
+| 3.03b | 3.05, 3.B1 | Use a surviving arm before combining two survivors. |
+| 4.01 | 4.02, 4.03 | Match a compound. |
+| 4.04 | 4.05a, 4.B1 | Rehearse a chain. |
+| 5.01 | 5.02, 5.B1, 5.B3 | Practice one branch. Offer 5.02 if the player stalls on 5.03. |
+| 5.05 | 5.B6 | Use Echo as an input. |
+| 5.06 | 5.07, 5.10, 5.11, 5.B2 | Use Simplification or practice the new returns. |
+| 6.04 | 6.02, 6.03 | Compare keeping a Bond with discharging an assumption. |
+| 6.06 | 6.07a | Use an inverted assumption. |
+| 7.01 | 7.02a, 7.02b | Inspect both directions. |
+| 7.04 | 7.06 | Replace a Bond component. |
+| 8.03 | 8.04 | Rehearse one half of 8.05 before earning the shortcut. |
+| 9.03 | 9.04–9.06, 9.B1 | Convert whole conditionals or work inside a larger structure. |
 
 ### Side experiment prerequisites
-
-The required route awards nine stars. Side experiments award six. Frege’s theorem is a proposed research reward. [Star list](unlocks.md#stars-and-shortcuts)
 
 | Experiment | Requires |
 | --- | --- |
@@ -63,19 +196,29 @@ The required route awards nine stars. Side experiments award six. Frege’s theo
 | 8.10 | Both directions of De Morgan II (8.08 and 8.09) |
 | 8.B5 | Contraction (8.B1) and disjunction transfer (8.11) |
 | 8.R2 | Distribution (8.R1) and Excluded middle (6.13) |
+| 9.04 | Importation (5.B2) |
+| 9.05 | Exportation (5.10) |
 | 9.10 | Simplification (5.06), Hypothetical syllogism (5.12) and Peirce’s Law (9.09) |
+
+### Replay and discovery
+
+Replay 2.02 in three runs with Separation and Bond formation, in two with Exchange and MP, or in one with solo reversal. The shorter proof is the reward. Keep the [star list](unlocks.md#stars-and-shortcuts) and its examples available for planning.
 
 ## 0 · Tutorial
 
+All four connectors and Invert are available in the Synth from the start. Keep the first assignment short. In proof experiments, saving a draft never adds a live sample.
+
 ### Required experiments
 
-| ID | Task | What the player does |
-| --- | --- | --- |
-| 0.01 | Try all four connectors and Invert | Place Rho (`A`) and Delta (`B`) on the drafting table. Change the connector to match each preview below. Finish by placing a shell around the whole Symmetry. |
-| 0.02 | `A ⊢ A` | Load Rho alone, run the chamber and extract Rho. |
-| 0.03 | `A, B ⊢ A ∧ B` | Collide Rho and Delta. Choose `A ∧ B` from the two Bond orders. |
+| ID | Task | Action | Story cue |
+| --- | --- | --- | --- |
+| 0.01 | Place Rho | Open the Synth and drag Rho onto the workbench. Complete on placement. | **REUSE** Fuller welcomes the player and introduces the workbench. |
+| 0.02 | `A ⊢ A` | Load Rho alone, run the chamber and extract Rho. Leave a second, double-shelled reading to inspect. | **REUSE** Voss takes over at the accelerator. Keep the Rho-2 exchange only on inspection. |
+| 0.03 | `A, B ⊢ A ∧ B` | Collide Rho and Delta. Choose the Bond with Rho first. | **REUSE** Start with the target. Let the two beams motivate the comparison of Bond orders. |
 
-**0.01 · Drafting table**
+### Optional experiments
+
+These four assignments take place entirely in the Synth. Show the target beside the bench. **Save draft** checks the connector at every level, the order of the parts and the position of every shell. Offer the following previews on demand, including during 0.01.
 
 | Shape | Preview | What to look for |
 | --- | --- | --- |
@@ -84,12 +227,6 @@ The required route awards nine stars. Side experiments award six. Frege’s theo
 | Resonance | `A → B` | Rho is the input and Delta is the output. Swap them to see the direction change, then swap back. |
 | Symmetry | `A ↔ B` | One Resonance goes from Rho to Delta. The other goes from Delta to Rho. |
 | Inverted Symmetry | `¬(A ↔ B)` | Invert the whole Symmetry so the shell encloses both endpoints. |
-
-All four connectors and Invert are available in the Synth from the start. **Save draft** checks the shape in assembly exercises. In a proof, a saved draft can fill a slot. Only samples with proof behind them can enter the chamber. The tutorial teaches the chamber controls through Recirculation and Bond formation. The first inference lesson is Separation in Chapter 1.
-
-### Optional experiments
-
-Show the target beside the drafting table. The player can inspect it and must build it from loose parts. **Save draft** checks the connector at every level, the order of the parts and the position of every shell. All four exercises take place entirely in the Synth.
 
 | ID | Target | What the player practices |
 | --- | --- | --- |
@@ -100,41 +237,46 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 ## 1 · Inference rules
 
+At 1.02 show the Pion label on `A → B` and let the player inspect Rho at the center and Delta in orbit before loading. At 1.03 supply positive evidence of an inversion. A missing reading would leave the input undecided.
+
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 1.01 | `A ∧ B ⊢ B` | **Separation.** Run `A ∧ B` solo and extract `B`. |
-| 1.02 | `A → B, A ⊢ B` | **Modus ponens (MP).** Collide `A` with `A → B` to extract `B`. |
-| 1.03 | `A → B, ¬B ⊢ ¬A` | **Modus tollens (MT).** Collide `¬B` with `A → B` to extract `¬A`. |
-| 1.04 | `¬¬A ⊢ A` | **Double negation (DN).** Run `¬¬A` solo to remove both shells. The reverse move adds two shells to `A`. |
-| 1.06 | `A ∨ B, ¬A ⊢ B` | **Disjunctive syllogism (DS).** Collide `A ∨ B` with `¬A` to extract Delta. |
-| 1.07 | `A ⊢ A ∨ B` | **Addition.** Run Rho solo and draft Delta on the right. |
-| 1.08 | `A, A → (B → C), ¬C ⊢ ¬B` | Apply MP with `A` to get `B → C`. Apply MT with `¬C` to get `¬B`. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 1.01 | `A ∧ B ⊢ B` | **Separation.** Run `A ∧ B` solo and extract `B`. | **REUSE** Voss wants to break the Bond. Go straight to his invitation. |
+| 1.02 | `A → B, A ⊢ B` | **Modus ponens (MP).** Collide `A` with `A → B` to extract `B`. | **REUSE** Open with the Berkeley mnemonic. Save the nucleus comparison for Pion inspection. |
+| 1.03 | `A → B, ¬B ⊢ ¬A` | **Modus tollens (MT).** Collide `¬B` with `A → B` to extract `¬A`. | **MOCKUP COPY** A calibration report blames Rho. The inverted output rules Rho out. Leave the actual fault open. |
+| 1.04 | `¬¬A ⊢ A` | **Double negation (DN).** Run `¬¬A` solo to remove both shells. The reverse move adds two shells to `A`. | **MOCKUP COPY** On inspection, let the player count the two shells before running the sample. |
+| 1.08 | `A, A → (B → C), ¬C ⊢ ¬B` | Apply MP with `A` to get `B → C`. Apply MT with `¬C` to get `¬B`. | **SILENT** |
+
+**Chapter break** · [The keys](#interlude-i--the-keys)
 
 ### Optional experiments
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
 | 1.05 | `A → ¬B, B ⊢ ¬A` | Run Delta solo to extract `¬¬B`. Collide it with `A → ¬B` by MT. |
-| 1.B2 | `¬¬(A ∨ B), ¬A, B → ¬C ⊢ ¬C` | Remove both shells to get `A ∨ B`. Use DS with `¬A`, then MP with `B → ¬C`. |
 
 ### Challenging experiments
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
 | 1.B1 | `A → B, B → ¬C, C ⊢ ¬A` | Add two shells to `C`. Apply MT with `¬¬C` to get `¬B`, then MT with `¬B` to get `¬A`. |
-| 1.B3 | `A, A → (B → C), ¬C ⊢ ¬B ∧ (A ∨ C)` | Use MP to get `B → C` and MT to get `¬B`. Run Rho solo and draft Sigma on the right by Addition. Bind `¬B` to `A ∨ C`. |
 
 ## 2 · Conjunction
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 2.01 | `A ∧ C, A → B ⊢ B` | Extract Rho from the Bond. Apply MP with `A → B` to get Delta. |
-| 2.02 | `A ∧ B ⊢ B ∧ A` | Extract Rho and Delta separately. Load Delta first and Rho second to form `B ∧ A`. |
-| 2.05 | `A, B, (A ∧ B) → C ⊢ C` | Bind Rho and Delta in that order. Collide the whole Bond with `(A ∧ B) → C` by MP. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 2.01 | `A ∧ C, A → B ⊢ B` | Extract Rho from the Bond. Apply MP with `A → B` to get Delta. | **REUSE** At entry, Voss and Fuller leave the player in charge while they get lunch. |
+| 2.02 | `A ∧ B ⊢ B ∧ A` | Extract the two parts on separate runs. Collide them and choose the reverse order. | **SILENT** |
+| 2.07 | `A ⊢ A ∧ A` | Load Rho in both positions. Identical orders give one Bond. | **SILENT** |
+| 2.05 | `A, B, (A ∧ B) → C ⊢ C` | Bind Rho and Delta in that order. Collide the whole Bond with `(A ∧ B) → C` by MP. | **SILENT** |
+
+**Guide cue for 2.07.** If the second position stays empty, highlight the original Rho on the rack. Using one premise twice requires no second premise.
+
+**Chapter break** · [The night shift](#interlude-ii--the-night-shift)
 
 ### Optional experiments
 
@@ -156,17 +298,26 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 ## 3 · Disjunction
 
+A Superposition means at least one arm holds. Both can hold. Drafting the other arm does not establish it, and a solo run cannot select an arbitrary arm.
+
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 3.03 | `A ∨ B, ¬B ⊢ A` | Collide `¬B` with `A ∨ B` to eliminate the right arm and extract Rho. |
-| 3.04 | `A ∨ B, B ∨ C, ¬B ⊢ A ∧ C` | Apply DS with `¬B` to each Superposition. Bind the surviving `A` and `C` in that order. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 3.01a | `A ⊢ A ∨ B` | **Addition.** Run Rho solo and draft Delta on the right. | **MOCKUP COPY** Voss tries an empty arm in the Synth. The draft makes the Superposition available without establishing Delta on its own. |
+| 3.01b | `A ⊢ C ∨ (A ∨ B)` | Add Delta on the right. Run the whole result and add Sigma on the left. | **SILENT** |
+| 3.02 | `A ∧ B ⊢ (A ∧ B) ∧ (A ∨ B)` | Separate one part. Use Addition to build `A ∨ B`. Bind the intact Bond to the Superposition. | **MOCKUP COPY** Let Fuller inspect both halves of the target together. Both readings can hold at once. |
+| 3.03a | `A ∨ B, ¬A ⊢ B` | **Disjunctive syllogism (DS).** Collide `A ∨ B` with `¬A` to extract Delta. | **MOCKUP COPY** Fuller lets the player rule out one arm of a fork using an inverted sample. |
+| 3.03b | `A ∨ B, ¬B ⊢ A` | Collide `¬B` with `A ∨ B` to eliminate the right arm and extract Rho. | **SILENT** |
+| 3.04 | `A ∨ B, B ∨ C, ¬B ⊢ A ∧ C` | Apply DS with `¬B` to each Superposition. Bind the surviving `A` and `C` in that order. | **MOCKUP COPY** Voss has two unresolved readings. One exclusion settles both. Leave the loading order to the player. |
+
+**Chapter break** · [Return address](#interlude-iii--return-address)
 
 ### Optional experiments
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
+| 3.B4 | `¬¬(A ∨ B), ¬A, B → ¬C ⊢ ¬C` | Remove both shells to get `A ∨ B`. Use DS with `¬A`, then MP with `B → ¬C`. |
 | 3.05 | `A ∨ B, ¬A, B → C ⊢ C` | Apply DS with `¬A` to get Delta. Use Delta with `B → C` to get Sigma. |
 | 3.B1 | `A ∨ (B ∨ C), ¬A ∧ ¬B ⊢ C` | Separate `¬A` and `¬B`. Eliminate `A` to get `B ∨ C`, then eliminate `B` to get `C`. |
 
@@ -176,17 +327,20 @@ Show the target beside the drafting table. The player can inspect it and must bu
 | --- | --- | --- |
 | 3.B2 | `A ∨ B, ¬A ∨ C, ¬C ⊢ B` | Use `¬C` to extract `¬A` from the second Superposition. Use `¬A` to extract `B` from the first. |
 | 3.B3 | `A ∨ B, B → C, ¬C ⊢ (A ∨ C) ∧ ¬B` | Apply MT with `¬C` to get `¬B`. DS gives `A`. Add `C` on the right and bind `A ∨ C` to `¬B`. |
+| 3.B5 | `A, A → (B → C), ¬C ⊢ ¬B ∧ (A ∨ C)` | Use MP to get `B → C` and MT to get `¬B`. Run Rho solo and draft Sigma on the right by Addition. Bind `¬B` to `A ∨ C`. |
 
 ## 4 · Implication
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 4.01 | `A → B, B → A, A ⊢ B` | Choose the conditional whose input matches Rho. Collide `A` with `A → B` and extract Delta by MP. |
-| 4.04 | `A ∨ B, (A ∨ B) → (A → C), ¬C ⊢ ¬A` | Use the whole Superposition as the input to MP to get `A → C`. Apply MT with `¬C` to get `¬A`. |
-| 4.05 | `A → B, B → C, ¬C ⊢ ¬A` | Apply MT to `B → C` with `¬C`. Use the resulting `¬B` with `A → B` to get `¬A`. |
-| 4.06 | `A → B, B → C, A ⊢ C` | Apply MP to `A → B` with Rho. Use the resulting Delta with `B → C` to get Sigma. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 4.01 | `A → B, B → A, A ⊢ B` | Choose the conditional whose input matches Rho. Collide `A` with `A → B` and extract Delta by MP. | **MOCKUP COPY** Two lab records list the same endpoints in opposite orders. Voss wants to know which device accepts Rho. |
+| 4.04 | `A ∨ B, (A ∨ B) → (A → C), ¬C ⊢ ¬A` | Use the whole Superposition as the input to MP to get `A → C`. Apply MT with `¬C` to get `¬A`. | **SILENT** |
+| 4.05 | `A → B, B → C, ¬C ⊢ ¬A` | Apply MT to `B → C` with `¬C`. Use the resulting `¬B` with `A → B` to get `¬A`. | **SILENT** |
+| 4.06 | `A → B, B → C, A ⊢ C` | Apply MP to `A → B` with Rho. Use the resulting Delta with `B → C` to get Sigma. | **SILENT** |
+
+**Chapter break** · [Long exposure](#interlude-iv--long-exposure)
 
 ### Optional experiments
 
@@ -206,18 +360,20 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 ## 5 · Conditional derivation
 
-**Conditional derivation (CD).** Assume `X` on a temporary track. Derive `Y` there, run it solo and return `X → Y` through the wormhole. Each return closes one track.
+**Conditional derivation (CD).** Assume `X` on a temporary track. Derive `Y` there, run it solo and return `X → Y` through the wormhole. Each return closes one track. The parent’s samples are available on the branch. Only the returned conditional crosses back by this route.
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 5.01 | `A → B, B → C ⊢ A → C` | Open the white cloud and assume Rho. Apply MP to get Delta, then Sigma. Run Sigma solo and use the central wormhole to return `A → C` to EXP-0. |
-| 5.04 | `⊢ A → A` | Assume Rho. Run it solo and return it through the wormhole to prove `A → A`. Earn **Echo symmetry**, the first star. |
-| 5.05 | `⊢ (A ∧ B) → (A ∧ B)` | Enter the Singularity for the first time. Select **Echo symmetry** and fill its single slot with `A ∧ B`. Extract the complete conditional. |
-| 5.03 | `A, (B → (A ∧ B)) → C ⊢ C` | Assume Delta and bind it to the inherited Rho in the order `A ∧ B`. Return `B → (A ∧ B)` by CD. Collide that conditional with the remaining Resonance to extract Sigma. |
-| 5.06 | `⊢ A → (B → A)` | Assume Rho, then Delta. Run Rho solo on the inner track to return `B → A`. Return that conditional to EXP-0 to earn **Simplification** (T2). |
-| 5.08 | `⊢ (A ∧ B) → (B ∧ A)` | Assume `A ∧ B`. Separate the two parts, bind them in reverse order and close by CD. Earn **Exchange**. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 5.01 | `A → B, B → C ⊢ A → C` | Open the white cloud and assume Rho. Apply MP to get Delta, then Sigma. Run Sigma solo and use the central wormhole to return `A → C` to EXP-0. | **REUSE** Keep the offer-letter dare, the first cloud and the wormhole discovery. Cue the Guide for Rho and the relay. |
+| 5.04 | `⊢ A → A` | Assume Rho. Run it solo and return it through the wormhole to prove `A → A`. Earn **Echo symmetry**, the first star. | **REUSE** On return, give Fuller the recognition of a universal law. |
+| 5.05 | `⊢ (A ∧ B) → (A ∧ B)` | The Singularity appears beside the white cloud. Fill **Echo symmetry** with `A ∧ B` and extract the complete conditional. Returning the assumed Bond through the wormhole also works. | **REUSE** Play the black-hole argument when the sphere appears. Let the player decide when to touch it. |
+| 5.03 | `A, (B → (A ∧ B)) → C ⊢ C` | Assume Delta and bind it to the inherited Rho in the order `A ∧ B`. Return `B → (A ∧ B)` by CD. Collide that conditional with the remaining Resonance to extract Sigma. | **REUSE** Let Voss study the missing nucleus. Keep the virtual Sigma warning conditional on the player finding one. |
+| 5.06 | `⊢ A → (B → A)` | Assume Rho, then Delta. Run Rho solo on the inner track to return `B → A`. Return that conditional to EXP-0 to earn **Simplification** (T2). | **REUSE** Move the first nested-run question here. Wait for the inner track before Voss reacts. |
+| 5.08 | `⊢ (A ∧ B) → (B ∧ A)` | Assume `A ∧ B`. Separate the two parts, bind them in reverse order and close by CD. Earn **Exchange**. | **SILENT** |
+
+**Chapter break** · [The bottom drawer](#interlude-v--the-bottom-drawer)
 
 ### Optional experiments
 
@@ -225,14 +381,14 @@ Show the target beside the drafting table. The player can inspect it and must bu
 | --- | --- | --- |
 | 5.02 | `A ⊢ B → (A ∧ B)` | Assume Delta. Bind Rho and Delta, then close by CD to return `B → (A ∧ B)`. |
 | 5.07 | `C ⊢ A → C` | Fill **Simplification** with `C` and `A`. Apply MP to `C → (A → C)` with `C`. |
-| 5.09 | `B ∧ C, (C ∧ B) → A ⊢ A` | Enable solo Bond reversal. Run `B ∧ C` solo and extract `C ∧ B`. Apply MP to obtain `A`. |
-| 5.10 | `(A ∧ B) → C ⊢ A → (B → C)` | Assume Rho and then Delta. Form `A ∧ B` and apply MP. Return `B → C`, then `A → (B → C)`. |
+| 5.09 | `B ∧ C, (C ∧ B) → A ⊢ A` | Fill **Exchange** with `B`, `C`. Apply MP with the Bond to get `C ∧ B`, then MP again to get `A`. Earn solo Bond reversal. |
+| 5.10 | `(A ∧ B) → C ⊢ A → (B → C)` | Assume Rho and then Delta. Form `A ∧ B` and apply MP. Return `B → C`, then `A → (B → C)`. Earn **Exportation**. |
 | 5.11 | `A → B ⊢ (B → C) → (A → C)` | Assume `B → C`, then assume Rho. Apply MP twice to get Sigma. Return `A → C` to the outer track, then close by CD. |
 | 5.B1 | `A → B, B → C ⊢ A → (B ∧ C)` | Assume `A`. Use MP to get `B`, then `C`. Bind `B` and `C` before closing by CD. |
-| 5.B2 | `A → (B → C) ⊢ (A ∧ B) → C` | Assume `A ∧ B` and separate it. Apply MP with `A` to get `B → C`, then with `B` to get `C`. Close by CD. |
+| 5.B2 | `A → (B → C) ⊢ (A ∧ B) → C` | Assume `A ∧ B` and separate it. Apply MP with `A` to get `B → C`, then with `B` to get `C`. Close by CD. Earn **Importation**. |
 | 5.B3 | `A → B, A → C ⊢ A → (B ∧ C)` | Assume `A`. Apply MP to each conditional, bind `B` to `C` and close by CD. |
 | 5.B6 | `(B → B) → C ⊢ C` | Fill **Echo symmetry** with `B` to get `B → B`. Use the complete conditional as the input to MP. |
-| 5.R1 | `⊢ ((A ∧ B) ∧ C) → (A ∧ (B ∧ C))` | Assume `(A ∧ B) ∧ C`. Separate the parts and build `B ∧ C`, then `A ∧ (B ∧ C)`. Close by CD. Prove the converse by building `A ∧ B` first. Each proof unlocks one direction of Association. |
+| 5.R1 | `⊢ (((A ∧ B) ∧ C) → (A ∧ (B ∧ C))) ∧ ((A ∧ (B ∧ C)) → ((A ∧ B) ∧ C))` | Assume `(A ∧ B) ∧ C`, separate the parts and build `B ∧ C` first. Bind `A` on the left and close by CD. On a sibling track prove the reverse by building `A ∧ B` first. Bind the two returns in target order on EXP-0 to earn both directions of **Association**. |
 
 ### Challenging experiments
 
@@ -242,22 +398,24 @@ Show the target beside the drafting table. The player can inspect it and must bu
 | 5.13 | `B → C, C → A ⊢ B → A` | Fill **Hypothetical syllogism** with `B`, `C`, `A` in that order. Apply MP with `B → C`, then with `C → A`. |
 | 5.B4 | `⊢ A → ((A → B) → B)` | Assume `A`, then `A → B`. Apply MP to obtain `B`. Close both tracks by CD. Earn **Resonant capture**. |
 | 5.B5 | `B ⊢ (B → C) → C` | Fill **Resonant capture** with `B` and `C` to get `B → ((B → C) → C)`. Apply MP with `B`. |
-| 5.R2 | `A → B ⊢ A → (A ∧ B)` | Assume `A` and derive `B` by MP. Bind `A` to `B` and close by CD. Prove `A → (B ∧ A)` separately to unlock the other order of Absorption. |
-| 5.R3 | `A → (B → C), A → B ⊢ A → C` | Assume `A`. Derive `B → C` and `B` by MP, then use MP again to obtain `C`. Close by CD. For the **Frege** research star, start empty and assume both conditionals before assuming `A`. Close all three tracks. |
+| 5.R2 | `A → B ⊢ (A → (A ∧ B)) ∧ (A → (B ∧ A))` | Assume `A`, obtain `B` by MP and bind `A ∧ B`. Close by CD. On a sibling track assume `A` again, derive `B` there and bind `B ∧ A`. Close by CD and bind the two returns in target order on EXP-0 to earn both orders of **Absorption**. |
+| 5.R3 | `A → (B → C), A → B ⊢ A → C` | Assume `A`. Derive `B → C` and `B` by MP, then use MP again to obtain `C`. Close by CD. The [Frege star](unlocks.md#future-research) would require a separate empty-inventory proof. |
 
 ## 6 · Indirect derivation
 
-**Indirect derivation (ID).** To prove `¬X`, assume `X`. To prove a positive `X`, assume `¬X`. Collide any pair `Y` and `¬Y` on that track. The assumption determines which result returns to the parent.
+**Indirect derivation (ID).** To prove `¬X`, assume `X`. To prove a positive `X`, assume `¬X`. Collide a pair `Y` and `¬Y` available on the branch and choose **Annihilation**. The opening assumption determines the result one level up. Choosing a Bond instead keeps the branch open. Closing a track discharges a logical assumption. What happens to a physical universe remains an open question for the characters.
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 6.04 | `A, ¬B ⊢ ¬(A → B)` | Assume `A → B`. Apply MP with `A` to get `B`. Collide `B` with `¬B` and choose **Annihilation**. The track closes and returns `¬(A → B)`. |
-| 6.05 | `A → B, A → ¬B ⊢ ¬A` | Assume `A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `¬A`. |
-| 6.06 | `¬A → B, ¬A → ¬B ⊢ A` | Assume `¬A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `A`. |
-| 6.08 | `(C ∧ A) → B, (C ∧ A) → ¬B ⊢ C → ¬A` | Assume `C`, then `A`. Form `C ∧ A` and apply MP to both conditionals. Collide `B` with `¬B` to return `¬A` to the outer track. Close by CD to get `C → ¬A`. |
-| 6.11 | `⊢ ¬(A ∧ ¬A)` | Assume `A ∧ ¬A`. Separate the parts and collide them to close by ID. Earn **Noncontradiction**. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 6.04 | `A, ¬B ⊢ ¬(A → B)` | Assume `A → B`. Apply MP with `A` to get `B`. Collide `B` with `¬B` and choose **Annihilation**. The track closes and returns `¬(A → B)`. | **MOCKUP COPY** Hold on the parent track after the flash. Fuller checks which assumption closed before she will interpret the reading. |
+| 6.05 | `A → B, A → ¬B ⊢ ¬A` | Assume `A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `¬A`. | **SILENT** |
+| 6.06 | `¬A → B, ¬A → ¬B ⊢ A` | Assume `¬A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `A`. | **MOCKUP COPY** Voss watches the opening assumption. Wait for the unshelled return before he reacts. |
+| 6.08 | `(C ∧ A) → B, (C ∧ A) → ¬B ⊢ C → ¬A` | Assume `C`, then `A`. Form `C ∧ A` and apply MP to both conditionals. Collide `B` with `¬B` to return `¬A` to the outer track. Close by CD to get `C → ¬A`. | **SILENT** |
+| 6.11 | `⊢ ¬(A ∧ ¬A)` | Assume `A ∧ ¬A`. Separate the parts and collide them to close by ID. Earn **Noncontradiction**. | **MOCKUP COPY** Fuller sets aside the proofs and asks for the original negatives. The fault could still be in the camera. |
+
+**Chapter break** · [A quarter turn](#interlude-vi--a-quarter-turn)
 
 ### Optional experiments
 
@@ -283,18 +441,20 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 ## 7 · Biconditional derivation
 
-**Biconditional derivation (BD).** Prove `A → B` and `B → A` on separate tracks. Keep the first result visible while proving the second. Collide both results at home to form a Symmetry. Use the existing solo picker to extract either direction.
+A Symmetry lets the player extract either direction. To establish one, combine reversed conditionals. A direction may be supplied, instantiated from a star or proved by CD. When both need proving, keep the first return visible while opening a sibling branch. This is Parsons’s **CB** rule. His **BD** technique chains equivalences.
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 7.01 | `A ↔ B, A ⊢ B` | Run the Symmetry solo. Inspect both directions, extract `A → B` and use MP with Rho to get Delta. |
-| 7.03 | `A → B, B → A ⊢ A ↔ B` | Collide the two Resonances and extract the Symmetry. Its endpoints must match in reverse order. Unlock Symmetry formation. |
-| 7.04 | `A → B, B → C, C → A ⊢ A ↔ B` | Assume `B`. Use MP with `B → C` and then `C → A`. Close by CD to get `B → A`. Collide it with `A → B`. |
-| 7.05 | `⊢ A ↔ (A ∧ A)` | Assume `A`, bind it to itself and return `A → (A ∧ A)`. Separately assume `A ∧ A`, extract `A` and return `(A ∧ A) → A`. Combine the conditionals. |
-| 7.07 | `⊢ (A ∧ B) ↔ (B ∧ A)` | Fill **Exchange** with `A`, `B` and again with `B`, `A`. Collide the two reversed conditionals to earn **Mutual exchange**. |
-| 7.08 | `(((C ∧ A) ∧ A) ↔ (A ∧ (C ∧ A))) → B ⊢ B` | Fill **Mutual exchange** with `C ∧ A` and `A`. Apply MP with the entire Symmetry to extract `B`. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 7.01 | `A ↔ B, A ⊢ B` | Run the Symmetry solo. Inspect both directions, extract `A → B` and use MP with Rho to get Delta. | **MOCKUP COPY** Fuller opens a two-way record. Let the player inspect its two directions separately. |
+| 7.03 | `A → B, B → A ⊢ A ↔ B` | Enable Symmetry formation. Collide the two Resonances whose endpoints match in reverse order. Choose the Symmetry with Rho first. | **MOCKUP COPY** Two teams have submitted one direction each. Voss asks for a joint result. |
+| 7.04 | `A → B, B → C, C → A ⊢ A ↔ B` | Assume `B`. Use MP with `B → C` and then `C → A`. Close by CD to get `B → A`. Collide it with `A → B`. | **SILENT** |
+| 7.05 | `⊢ A ↔ (A ∧ A)` | Assume `A`, bind it to itself and return `A → (A ∧ A)`. Separately assume `A ∧ A`, extract `A` and return `(A ∧ A) → A`. Combine the conditionals. | **SILENT** |
+| 7.07 | `⊢ (A ∧ B) ↔ (B ∧ A)` | Fill **Exchange** with `A`, `B` and again with `B`, `A`. Collide the two reversed conditionals to earn **Mutual exchange**. | **SILENT** |
+| 7.08 | `(((C ∧ A) ∧ A) ↔ (A ∧ (C ∧ A))) → B ⊢ B` | Fill **Mutual exchange** with `C ∧ A` and `A`. Apply MP with the entire Symmetry to extract `B`. | **MOCKUP COPY** Fuller uncovers the diagram on her desk only after the entire compound passes the check. |
+
+**Chapter break** · [The Berkeley control](#interlude-vii--the-berkeley-control)
 
 ### Optional experiments
 
@@ -303,7 +463,7 @@ Show the target beside the drafting table. The player can inspect it and must bu
 | 7.02a | `A ↔ B, B ⊢ A` | Run the Symmetry solo. Extract `B → A` and apply MP with `B`. |
 | 7.02b | `A ↔ B ⊢ (A → B) ∧ (B → A)` | Run the Symmetry solo twice. Extract one direction each time. Bind `A → B` on the left to `B → A` on the right. |
 | 7.06 | `A ∧ B, A ↔ C ⊢ C ∧ B` | Separate the Bond. Extract `A → C` from the Symmetry. Use MP with `A` and bind the resulting `C` to `B`. Unlock substitution on the left of a Bond. |
-| 7.R1 | `A → B, A ↔ C ⊢ C → B` | Assume `C`. Extract `C → A` from the Symmetry. Use MP to get `A`, then `B`. Close by CD to unlock substitution in a conditional’s input. For output substitution prove `A → C` from `A → B` and `B ↔ C`. |
+| 7.R1 | `A ↔ C, A → B, B → A ⊢ C ↔ B` | Extract `C → A` and `A → C` on separate runs. Assume `C` and derive `B` via `A`. Close by CD. On a sibling track assume `B` and derive `C` via `A`. Close by CD and collide `C → B` with `B → C`. Extract `C ↔ B` to earn substitution at either end of a conditional. |
 
 ### Challenging experiments
 
@@ -316,18 +476,22 @@ Show the target beside the drafting table. The player can inspect it and must bu
 
 ## 8 · Proof by cases and equivalences
 
-For proof by cases, prove that both arms lead to the same conclusion. **Resolution** takes two Superpositions that contain opposite arms, removes that pair and joins the remaining arms.
+With DS the player can rule out an arm. Here either arm can lead to the same result. First derive the rule from supplied routes, then construct the routes. **Resolution** is a separate side reward for cancelling opposite arms in two Superpositions.
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 8.01 | `A ∨ B, A → C, B → C ⊢ C` | Assume `¬C`. Apply MT to `A → C` to get `¬A`. DS gives `B` and MP gives `C`. Collide `C` with `¬C` to return `C` by ID. |
-| 8.02 | `⊢ ((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | Assume the Bond and separate the two Resonances. Assume `A ∨ B`, then `¬C`. MT gives `¬A`, DS gives `B` and MP gives `C`. Close by ID, then CD twice. Earn **Common return**. |
-| 8.03 | `A → C, B → C ⊢ (A ∨ B) → C` | Bind `A → C` and `B → C`. Fill **Common return** with `A`, `B`, `C`. Apply MP with the Bond to get `(A ∨ B) → C`. |
-| 8.05 | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` | Assume `A`, add `B` on the right and collide the Superposition with `¬(A ∨ B)` to return `¬A`. On a separate track assume `B` and add `A` on the left to derive `¬B` by ID. Bind the results. Unlock De Morgan I on a negated Superposition. |
-| 8.06 | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` | Assume `A ∨ B`. Separate `¬A` and `¬B`. Use DS with `¬A` to get `B`, then collide it with `¬B`. Unlock De Morgan I on a Bond of negations. |
-| 8.07 | `⊢ ¬(A ∨ B) ↔ (¬A ∧ ¬B)` | Assume `¬(A ∨ B)` and extract `¬A ∧ ¬B` solo. Close by CD. On a separate track assume `¬A ∧ ¬B` and extract `¬(A ∨ B)` solo. Close by CD and combine both conditionals to earn **De Morgan I**. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 8.01 | `A ∨ B, A → C, B → C ⊢ C` | Assume `¬C`. Apply MT to `A → C` to get `¬A`. DS gives `B` and MP gives `C`. Collide `C` with `¬C` to return `C` by ID. | **MOCKUP COPY** Either observing post can order a shutdown. Fuller needs a guarantee even if the record cannot identify which post called. |
+| 8.02 | `⊢ ((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | Assume the Bond and separate the two Resonances. Assume `A ∨ B`, then `¬C`. MT gives `¬A`, DS gives `B` and MP gives `C`. Close by ID, then CD twice. Earn **Common return**. | **SILENT** |
+| 8.03 | `A ∨ B ⊢ B ∨ A` | Assume `A`, add `B` on the left and close by CD. On a sibling track assume `B`, add `A` on the right and close by CD. Bind the two returns in `A`, `B` order. Fill **Common return** with `A`, `B`, `B ∨ A`. MP with the Bond gives `(A ∨ B) → (B ∨ A)`. MP with the premise finishes the proof. | **MOCKUP COPY** Voss reverses the channel order on the second panel. The shutdown instruction must work at either post. |
+| 8.05 | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` | Assume `A`, add `B` on the right and collide the Superposition with `¬(A ∨ B)` to return `¬A`. On a separate track assume `B` and add `A` on the left to derive `¬B` by ID. Bind the results. Unlock De Morgan I on a negated Superposition. | **SILENT** |
+| 8.06 | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` | Assume `A ∨ B`. Separate `¬A` and `¬B`. Use DS with `¬A` to get `B`, then collide it with `¬B`. Unlock De Morgan I on a Bond of negations. | **SILENT** |
+| 8.07 | `⊢ ¬(A ∨ B) ↔ (¬A ∧ ¬B)` | Assume `¬(A ∨ B)` and extract `¬A ∧ ¬B` solo. Close by CD. On a separate track assume `¬A ∧ ¬B` and extract `¬(A ∨ B)` solo. Close by CD and combine both conditionals to earn **De Morgan I**. | **MOCKUP COPY** Fuller checks the all-clear condition. It requires confirmation that neither post has called for a halt. Voss takes the physical keys outside. |
+
+**Guide cue for 8.02.** This is the first required proof with three nested assumptions. On request, show which track will receive `C` after the contradiction and which two returns still need closing.
+
+**Chapter break** · [Lights out](#interlude-viii--lights-out)
 
 ### Optional experiments
 
@@ -336,7 +500,7 @@ For proof by cases, prove that both arms lead to the same conclusion. **Resoluti
 | 8.04 | `¬(A ∨ B) ⊢ ¬A` | Assume `A` and add `B` on the right. Collide `A ∨ B` with `¬(A ∨ B)` to return `¬A`. |
 | 8.08 | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` | Assume `A ∧ B` and separate it. Add two shells to `A`. Use DS with `¬¬A` to get `¬B` and collide it with `B`. Unlock De Morgan II on a Superposition of negations. |
 | 8.11 | `A ∨ B, A → C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Apply De Morgan I and separate `¬C` and `¬B`. Use MT to get `¬A`, then DS to get `B`. Collide it with `¬B` to unlock disjunction transfer. |
-| 8.13 | `A ∨ B, ¬A ∨ C, ¬C ⊢ B` | Resolve the two Superpositions on `A` and `¬A` to get `C ∨ B`. Use DS with `¬C` to extract `B`. |
+| 8.13 | `A ∨ B, ¬A ∨ C, (C ∨ B) → (B ∧ C) ⊢ B ∧ C` | Resolve on `A` and `¬A`. Extract `C ∨ B` in that order. Use the whole Superposition as the input to MP to obtain `B ∧ C`. |
 | 8.B4 | `¬(B ∧ C), ¬¬B ⊢ ¬C` | Run `¬(B ∧ C)` solo to get `¬B ∨ ¬C`. Apply DS with `¬¬B` to extract `¬C`. |
 
 ### Challenging experiments
@@ -350,32 +514,42 @@ For proof by cases, prove that both arms lead to the same conclusion. **Resoluti
 | 8.B2 | `A ∨ B, ¬A ∨ C, ¬B ∨ C ⊢ C` | Resolve on `A` to get `C ∨ B`, then on `B` to get `C ∨ C`. Assume `¬C`, extract `C` by DS and close by ID. Contraction also yields `C` directly. |
 | 8.B3 | `A → C, ¬A → C ⊢ C` | Assume `¬C`. Apply MT to both conditionals to derive `¬A` and `¬¬A`. Collide them to return `C`. Alternatively, use **Excluded middle** to get `A ∨ ¬A` and apply **Common return** to the two conditionals and the Superposition. |
 | 8.B5 | `A ∨ B, A → C, B → C ⊢ C` | Direct rules only. Apply disjunction transfer with `A → C` to get `C ∨ B`, then with `B → C` to get `C ∨ C`. Contract to `C`. |
-| 8.R1 | `A ∧ (B ∨ C) ⊢ (A ∧ B) ∨ (A ∧ C)` | Separate `A` and `B ∨ C`. Assume `B`, form `A ∧ B` and add `A ∧ C` on the right. Close by CD. Assume `C`, form `A ∧ C` and add `A ∧ B` on the left. Close by CD. Use **Common return** with both conditionals and `B ∨ C`. Unlock Distribution. |
-| 8.R2 | `A ⊢ (A ∧ B) ∨ (A ∧ ¬B)` | Fill **Excluded middle** with `B`. Bind `A` to `B ∨ ¬B` and distribute. To prove the converse, assume each Bond separately, extract `A` and close by CD. Use **Common return** to derive `A` from the Superposition. |
+| 8.R1 | `⊢ (A ∧ (B ∨ C)) ↔ ((A ∧ B) ∨ (A ∧ C))` | Use [Common return in both directions](#8r1--distribution-and-factoring). Collide the two Resonances on EXP-0 and extract the Symmetry to earn Distribution and factoring together. |
+| 8.R2 | `A ⊢ (A ∧ B) ∨ (A ∧ ¬B)` | Fill **Excluded middle** with `B`. Bind `A` to `B ∨ ¬B` and distribute. |
+
+### 8.R1 · Distribution and factoring
+
+For this walkthrough, let `L` stand for `A ∧ (B ∨ C)` and `R` for `(A ∧ B) ∨ (A ∧ C)`. On EXP-0 fill **Common return** twice, first with `B`, `C`, `R` and then with `A ∧ B`, `A ∧ C`, `L`.
+
+1. **Distribution.** Assume `L` and separate `A` and `B ∨ C`. Under `B`, form `A ∧ B` and add `A ∧ C` on the right. Return `B → R`. Under `C`, form `A ∧ C` and add `A ∧ B` on the left. Return `C → R`. Bind the returns in that order. MP with the first star gives `(B ∨ C) → R`. Use `B ∨ C` to get `R`, then close the outer track to return `L → R`.
+2. **Factoring.** Starting from EXP-0, assume `A ∧ B`. Separate the parts, add `C` to `B` on the right and bind `A` to the resulting Superposition. Return `(A ∧ B) → L`. On a sibling track assume `A ∧ C`, separate the parts and add `B` to `C` on the left. Bind `A` to the same Superposition and return `(A ∧ C) → L`. Bind the two returns in order. MP with the second star gives `R → L` directly.
+3. **Final collision.** Combine `L → R` and `R → L` and choose `L ↔ R`.
 
 ## 9 · Classical implication
 
-Material implication converts `¬A ∨ B` into `A → B`. This lets the player build the input to `(A → B) → A` while assuming `¬A`.
+Material implication lets the player convert `¬A ∨ B` to `A → B`. In 9.08 that conditional is precisely what the outer Resonance needs. The hard inference belongs to 9.08. Let 9.09 make it universal. Keep the lab’s interpretation of the sky provisional.
 
 ### Required experiments
 
-| ID | Samples ⊢ target or task | Solution and unlock |
-| --- | --- | --- |
-| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to unlock Material Implication. |
-| 9.02 | `¬A ∨ B ⊢ A → B` | Assume `A`. Run it solo to get `¬¬A`. Use DS to eliminate `¬A` and extract `B`. Close by CD to unlock conversion from a Superposition to a conditional. |
-| 9.03 | `⊢ (A → B) ↔ (¬A ∨ B)` | Assume `A → B` and convert it to `¬A ∨ B`. Close by CD. Separately assume `¬A ∨ B`, convert it to `A → B` and close by CD. Combine both directions to earn **Material implication**. |
-| 9.07 | `¬A ⊢ A → B` | Use Addition on `¬A` to form `¬A ∨ B`. Run the Superposition solo and extract `A → B` by Material implication. |
-| 9.08 | `(A → B) → A ⊢ A` | Assume `¬A`. Form `¬A ∨ B` by Addition and convert it to `A → B`. Apply MP to get Rho and collide it with the assumption. Earn the solo form of Peirce’s deduction. |
-| 9.09 | `⊢ ((A → B) → A) → A` | Assume `(A → B) → A`. Run it solo to extract Rho by Peirce’s deduction, then close by CD. Earn **Peirce’s Law**. |
+| ID | Premises ⊢ target | Intended proof and unlock | Story cue |
+| --- | --- | --- | --- |
+| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to unlock Material Implication. | **MOCKUP COPY** Voss takes the night watch alone. He slips a strip of chart paper under the lab door. The line recording starlight is broken into pulses. |
+| 9.02 | `¬A ∨ B ⊢ A → B` | Assume `A`. Run it solo to get `¬¬A`. Use DS to eliminate `¬A` and extract `B`. Close by CD to unlock conversion from a Superposition to a conditional. | **SILENT** |
+| 9.03 | `⊢ (A → B) ↔ (¬A ∨ B)` | Assume `A → B` and convert it to `¬A ∨ B`. Close by CD. Separately assume `¬A ∨ B`, convert it to `A → B` and close by CD. Combine both directions to earn **Material implication**. | **SILENT** |
+| 9.07 | `¬A ⊢ A → B` | Use Addition on `¬A` to form `¬A ∨ B`. Run the Superposition solo and extract `A → B` by Material implication. | **SILENT** |
+| 9.08 | `(A → B) → A ⊢ A` | Assume `¬A`. Form `¬A ∨ B` by Addition and convert it to `A → B`. Apply MP to get Rho and collide it with the assumption. Earn the solo form of Peirce’s deduction. | **MOCKUP COPY** On the player’s signal, Fuller takes the strip down from above the kettle. At the verified return, she aligns its first mark with the start of the gaps in the starlight. Stop before the final interval. |
+| 9.09 | `⊢ ((A → B) → A) → A` | Assume `(A → B) → A`. Run it solo to extract Rho by Peirce’s deduction, then close by CD. Earn **Peirce’s Law**. | **MOCKUP COPY** Let the law take its place in the Singularity. Then leave the console for the coda. |
+
+**Main ending** · [The extra pulse](#coda--the-extra-pulse)
 
 ### Optional experiments
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 9.04 | `A → (B → C) ⊢ (A ∧ B) → C` | Assume `A ∧ B` and separate it. Use MP with `A` to get `B → C` and with `B` to get `C`. Close by CD to earn Importation. |
-| 9.05 | `(A ∧ B) → C ⊢ A → (B → C)` | Assume `A`, then `B`. Bind them and use MP to get `C`. Return `B → C`, then `A → (B → C)`. Earn Exportation. |
+| 9.04 | `A → (B → C) ⊢ ¬(A ∧ B) ∨ C` | Use **Importation** to get `(A ∧ B) → C`. Convert it by Material implication. The shell encloses the whole Bond. |
+| 9.05 | `(A ∧ B) → C, A ⊢ ¬B ∨ C` | Use **Exportation** to get `A → (B → C)`. Apply MP with `A`, then convert `B → C` by Material implication. |
 | 9.06 | `A → (B → C) ⊢ B → (A → C)` | Assume `B`, then `A`. Apply MP with `A` to get `B → C`, then with `B` to get `C`. Return `A → C`, then `B → (A → C)`. Earn Permutation. |
-| 9.B1 | `(A → B) → C ⊢ (¬A ∨ B) → C` | Assume `¬A ∨ B`. Fill **Material implication** with `A` and `B`. Extract `(¬A ∨ B) → (A → B)` from the Symmetry. Use MP twice to get `C` and close by CD. |
+| 9.B1 | `(A → B) → C ⊢ (¬A ∨ B) → C` | Fill **Material implication** with `A` and `B` on EXP-0. Extract `(¬A ∨ B) → (A → B)` from the Symmetry. Assume `¬A ∨ B`, use MP twice to get `C` and close by CD. |
 
 ### Challenging experiments
 
@@ -395,41 +569,35 @@ In the [Tarski–Bernays system](https://www.cs.cmu.edu/~fp/papers/cade88.pdf#pa
 
 ## Live to planned IDs
 
-The [playable chapter](../src/nucleus/campaign/chapter-0.txt) uses the IDs on the left. The right column specifies the proposed teaching order. A change to a lesson’s position can also change which controls and hints it needs.
+Use the [playable chapter](../src/nucleus/campaign/chapter-0.txt), [English passages](../src/nucleus/story/en) and [Ink cues](../src/nucleus/story/triggers.ink) for reuse. This map supersedes earlier numbering in the [dialogue draft](dialogue-draft.md) and [story guide](story.md#campaign-numbering). Match by meaning and event. The same number can describe a different assignment. The notes below flag future copy review. All live wording stays in place pending approval.
 
-| Playable | Proposed | Reuse |
+| Live source | Planned use | Passage and trigger notes |
 | --- | --- | --- |
-| 0.01–03 | 0.01–03 | Expand the Synth lesson to cover all four connectors and Invert. Keep the solo run and collision. |
-| 0.04, 0.05 | 1.01, 2.02 | Use Separation first as a rule, then as part of Bond reversal. |
-| 0.06, 0.07 | 0.01, 1.02 | Teach the shape of a Resonance in the Synth and MP in the chamber. |
-| 0.08 | 2.01 | Extract the input from a Bond before applying MP. |
-| 0.10 | 5.01 | Assume Rho to prove the conditional by CD. |
-| 0.09, 0.11 | 5.02, 5.03 | Practice assuming Delta. Apply MP at home with a conditional proved on a temporary track. |
-| 0.13, 0.14 | 5.04, 5.05 | Keep Echo and its first application together. |
-| 0.12, 0.B3 | 5.10, 5.B2 | Teach how to turn a Bond input into two successive assumptions and back. |
-| 0.B1, 0.B2 | 5.B6, 5.B3 | Use `B → B` as an MP input. Derive two results under one assumption. |
-
-## Optional story ideas
-
-- **1.03.** A lab could request the missing cause of a failed reaction.
-- **5.01.** The lab has both conditionals but lacks Rho. The player can assume it to test the chain.
-- **6.11–7.03.** Reciprocal transfer records from two labs could supply the conditionals for the first Symmetry.
-- **7.08.** Matching track IDs in the Berkeley notebook could explain Fuller’s interest.
+| [Intro](../src/nucleus/story/en/intro.md), [0.01](../src/nucleus/story/en/0.01.md) | Opening, 0.01 | Keep the letter and camera sequence, Fuller’s welcome, `synth_opened` and `rho_placed`. Finish on the first drag. |
+| [0.02](../src/nucleus/story/en/0.02.md) | 0.02 | Keep Voss’s greeting, the calculation joke, the run and BOOM introduction. Preserve the optional `rho2` inspection. Avoid requiring that encounter later. |
+| [0.03](../src/nucleus/story/en/0.03.md) | 0.03 | At `sample_ready`, flag `introduce-delta` for its claim about Rho’s origin. Start at `look-at-target`. Keep `pair_loaded` and `bonds_ready`. Review `discovery` so self-collision remains possible. |
+| [0.04](../src/nucleus/story/en/0.04.md), [0.05](../src/nucleus/story/en/0.05.md) | 1.01, 2.02 | Flag `first-bond`. Keep `break-it` at entry. Use the rearrangement goal and hints for silent 2.02. |
+| [0.06](../src/nucleus/story/en/0.06.md), [0.07](../src/nucleus/story/en/0.07.md) | 0.04, 1.02 | Use the nucleus and satellite distinction in the Guide with the actual orientation. Omit the return-downstairs premise. Keep `berkeley-rhyme` at 1.02 entry and `compare` on Pion inspection. |
+| [0.08](../src/nucleus/story/en/0.08.md) | 2.01 | Keep the lunch exchange at entry. Flag the comparative opening of `quest`. |
+| [0.09](../src/nucleus/story/en/0.09.md), [0.10](../src/nucleus/story/en/0.10.md) | 5.01, 5.02 | Move the dare, cloud reveal and `wormhole_selected` to 5.01. Use the relay walkthrough from 0.10. Omit `try-one` at first contact. Reserve `sidebar` and the Delta and Bond prompts for 5.02. Flag `home-nucleus` for recap and limit `side-experiment-rule` to CD. |
+| [0.11](../src/nucleus/story/en/0.11.md) | 5.03 | Keep the missing nucleus, working backward exchange and conditional `virtual_sigma` cue. |
+| [0.12](../src/nucleus/story/en/0.12.md) | 5.06, 5.10 | Move `run-deeper` and `find-out` to the outer track of 5.06, then `branch-in-branch` to `nested_opened`. Keep Sigma guidance for 5.10. |
+| [0.13](../src/nucleus/story/en/0.13.md), [0.14](../src/nucleus/story/en/0.14.md) | 5.04, 5.05 | Preserve Fuller’s `law` on return and the black-hole exchange at `boom_ready`. Flag `empty-lab`, `nothing-to-gamma` and `generalize` for inventory and result recaps. Keep inspection and injection cues. Update the discovery reference to 5.05 in a future copy pass. |
+| [0.B1](../src/nucleus/story/en/0.B1.md), [0.B2](../src/nucleus/story/en/0.B2.md), [0.B3](../src/nucleus/story/en/0.B3.md) | 5.B6, 5.B3, 5.B2 | Reuse the goals and matching walkthroughs. No story prerequisites. |
 
 ## Curriculum sources
 
-Chapters 1–4 use premises on a single track. Chapters 5–7 introduce temporary assumptions and discharge. The table identifies the source exercises and the changes to their order.
+These are adaptations of teaching sequences and exercises. The proof rules are classical propositional logic. The chamber, instruments and story are fiction.
 
-| Source | Published sequence or exercise | Adaptation |
-| --- | --- | --- |
-| [Parsons, Logic 2010, Ch. 1, pp. 11–22](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=11) | Direct proofs with MP, MT and DN precede CD and ID. The first ID example uses `A, ¬B ⊢ ¬(A → B)`. | 1.02–05 and 6.04 follow that order. Move conjunction and disjunction ahead of CD from [Parsons’s Chapter 2](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=12). |
-| [Matthew Van Cleave, §2.11](https://human.libretexts.org/Bookshelves/Philosophy/Logic_and_Reasoning/Introduction_to_Logic_and_Critical_Thinking_2e_%28van_Cleave%29/02%3A_Formal_Methods_of_Evaluating_Arguments/2.11%3A_Proofs_and_the_Eight_Valid_Forms_of_Inference) | The first proof uses `R ∨ S` as one premise for MP, followed by MT. | 1.08 uses plain Rho. 4.04 repeats the proof with the Superposition intact, reusing Rho to keep three roots. |
-| [Teller, Vol. I, §§5-1–5-2](https://tellerprimer.ucdavis.edu/sites/g/files/dgvnsk14476/files/media/documents/1ch5.pdf#page=1) | MP, disjunctive syllogism, the two-transfer relay and Addition precede subderivations. | Teach DS in 1.06 and Addition in 1.07. 4.06 and 5.01 use the same relay. |
-| [Language, Proof and Logic, pp. vii–viii](https://home.fau.edu/wmcgove1/web/Courses/LPLtext.pdf#page=8) | Chapters 6–8 teach conjunction and disjunction proof rules before the main conditional unit. | Chapters 2–4 use this connective order. The earlier MP and MT puzzles use supplied Resonances. |
-| [Tao, QED exercises 1–12](https://raw.githubusercontent.com/teorth/QED/master/docs/js/main.js) | 2.1–2.2 reverse and regroup, 3.1 introduces Addition and 9.1 returns to disjunction. 12.7–8 cover Peirce and Resolution. | Early DS and MT follow Parsons and Teller. Resolution waits until 8.12. |
-| [forall x, §§17.4–7](https://forallx.openlogicproject.org/html/Ch17.html) and [§§19.1–5](https://forallx.openlogicproject.org/html/Ch19.html) | Conditional and biconditional proofs use subproofs. General disjunction elimination requires a common conclusion in both cases. Disjunctive syllogism and MT are additional rules. | Use two separate CD returns for a Symmetry. Teach direct disjunction elimination before the two-route proof. |
-
-## Additional references
-
-- QED exercise IDs for the later reactions: 8.4(a–c) for conditional forms, 8.5(a–b) for absorption, 9.3(a–d) for distribution, 9.4(a–b) for disjunction transfer, 10.1 for substitution, 12.4–6 for implication, De Morgan and MT, and 12.7–8 for Peirce and Resolution. [Exercise definitions](https://raw.githubusercontent.com/teorth/QED/master/docs/js/main.js)
-- [Parsons, Ch. 1, §12](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=41) supplies the theorem substitution model. [Chapter 2](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=45) lists further stars. In Parsons combining two conditionals is CB. His [Chapter 4 BD technique](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%204%20Aug%202013.pdf#page=15) chains equivalences.
+| Source | Teaching choice in Spacetime |
+| --- | --- |
+| [Parsons, Logic 2010, Ch. 1 §§4–7](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=11) | Direct rules before conditional and indirect derivation. 6.04 follows the first ID example. 1.03 uses a negated consequent to exclude the antecedent. |
+| [Parsons, Ch. 2 §§4–5](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=12) and [Ch. 4 §5](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%204%20Aug%202013.pdf#page=15) | Teach Separation in Chapter 1. Introduce Addition and disjunctive syllogism in Chapter 3. Use the two-conditional construction of T24 for Mutual exchange. Distinguish CB from BD. |
+| [Van Cleave, §2.11](https://human.libretexts.org/Bookshelves/Philosophy/Logic_and_Reasoning/Introduction_to_Logic_and_Critical_Thinking_2e_%28van_Cleave%29/02%3A_Formal_Methods_of_Evaluating_Arguments/2.11%3A_Proofs_and_the_Eight_Valid_Forms_of_Inference) | The worked proof uses a disjunction as the whole input to MP, then MT. 1.08 simplifies the input. 4.04 restores it and reuses Rho to fit three roots. |
+| [Teller, Vol. I, §§5-1–5-2](https://tellerprimer.ucdavis.edu/sites/g/files/dgvnsk14476/files/media/documents/1ch5.pdf#page=1) and [Language, Proof and Logic, Chs. 6–8](https://home.fau.edu/wmcgove1/web/Courses/LPLtext.pdf#page=8) | Teach a direct relay and Addition before subderivations. Give conjunction and disjunction dedicated practice before the main conditional unit. 4.06 supplies the input that 5.01 asks the player to assume. |
+| [Tao, QED 1.2–3.1](https://github.com/teorth/QED/blob/master/docs/js/main.js#L162-L167) and [3.1 lesson](https://github.com/teorth/QED/blob/master/docs/index.html#L228-L246) | 2.07 reuses one premise twice. 3.01b adds on both sides. 3.02 is a new exercise to make inclusive OR visible. |
+| [forall x, §§17.4–7](https://forallx.openlogicproject.org/html/Ch17.html) and [Ch. 19](https://forallx.openlogicproject.org/html/Ch19.html) | Conditional introduction closes a subproof. General disjunction elimination establishes the same conclusion in both cases. DS and MT are additional rules here. |
+| [Tao, QED 9.1(a)](https://github.com/teorth/QED/blob/master/docs/index.html#L538-L557) | 8.03 reverses a disjunction by cases. The game packages each subproof as a conditional and uses Common return to combine them. |
+| [Tao, QED 8.4–10.1](https://github.com/teorth/QED/blob/master/docs/js/main.js#L180-L208) and [12.4–8](https://github.com/teorth/QED/blob/master/docs/js/main.js#L226-L238) | 5.B2, 5.10 and 9.06 cover the three conditional forms. 9.04–05 apply them to material implication. 8.R1 pairs distribution and factoring. 8.13 extends Resolution with MP. 9.08 is the Peirce exercise. |
+| [Parsons, Ch. 1 §12](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=41) and [Ch. 2 theorem list](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=45) | Stars use uniform substitution. T36, T41, T46, T65 and T66 anchor 6.11, 7.05, 9.03, 8.10 and 8.07. |
+| [Pfenning, §2.1](https://www.cs.cmu.edu/~fp/papers/cade88.pdf#page=2) | 9.10 limits the player to the three Tarski–Bernays axiom schemes, substitution and MP. |
