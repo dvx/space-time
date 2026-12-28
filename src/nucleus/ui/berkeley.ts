@@ -1,5 +1,5 @@
 import { sound } from '@audio/playback'
-import { approachMs, approachTime, kepler, welcomeMs, type KeplerView } from '@render/kepler'
+import { approachMs, approachTime, beamMs, kepler, welcomeMs, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
@@ -9,7 +9,7 @@ import './berkeley.css'
 
 // The reader advances the letter. Only the flight has a fixed duration.
 const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
-const idleGain = { offer: 0.22, beam: 0.44, planet: 0.66 }
+const engineGain = { offer: 0.38, beam: 0.44, planet: 0.66, flight: 0.38 }
 
 // Cue against the recording in milliseconds, before the camera's time remap.
 const calls = [
@@ -21,6 +21,7 @@ const calls = [
   [14800, 17100, 'tower-id'],
   [17300, 18400, 'tower-codes'],
   [18600, 20400, 'tower-bay'],
+  [beamMs, welcomeMs + 880, 'chime'],
   [welcomeMs + 880, welcomeMs + 5750, 'ja-welcome'],
   [welcomeMs + 6300, welcomeMs + 8100, 'ja-stay'],
   [welcomeMs + 8650, welcomeMs + 11950, 'en-welcome'],
@@ -93,7 +94,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     const key = cue[2]
     subtitles.dataset.speaker = key.split('-')[0]
     line.lang = key.startsWith('ja-') ? 'ja' : 'en'
-    line.textContent = storyText('intro', key)
+    line.textContent = key === 'chime' ? '♪ ♫ ♪' : storyText('intro', key)
     signal ??= transmission(subtitles)
     signal.tune()
   }
@@ -112,6 +113,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   let view: KeplerView | undefined
   let takeoff: number | undefined
   let engine: ReturnType<typeof sound>
+  let approach: ReturnType<typeof sound>
   let closing = false
   let loaded = false
   let prepared = false
@@ -130,7 +132,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     scene.dataset.shot = shot
     view = shot === 'offer' || shot === 'beam' || shot === 'planet' ? shot : undefined
     if (view) {
-      engine?.fadeTo?.(idleGain[view], 1.2)
+      engine?.fadeTo?.(engineGain[view], 1.2)
       invalidate()
     } else {
       engine?.stop()
@@ -185,14 +187,15 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     if (view === 'flight' && loaded && !closing && takeoff == null) {
       scene.dataset.shot = view
       takeoff = now
-      engine?.stop()
-      engine = sound('kepler-approach')
+      engine?.fadeTo?.(engineGain.flight, 1.2)
+      approach = sound('kepler-approach')
     }
     const audioMs = takeoff == null ? 0 : Math.max(0, now - takeoff)
     const flightMs = approachTime(audioMs)
     // Uncover the canvas on the frame that draws the lab, including on Skip.
     if (closing || flightMs >= approachMs.end) {
       engine?.stop()
+      approach?.stop()
       signal?.dispose()
       orbit.dispose()
       scene.close()
@@ -206,8 +209,8 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
       prepared = true
     }
     if (!view) return 'page'
-    // Start on the first visible space frame and keep the loop in phase across pages.
-    if (!engine && view !== 'flight') engine = sound('carry-low', idleGain[view], 30560 / 48000, 1.2)
+    // Start with the first visible space frame, even if the reader advanced while loading.
+    if (!engine) engine = sound('cockpit-ambient', engineGain[view], 1, 1.2)
     const glare = orbit.draw(renderer, w, h, now, view, flightMs, audioMs)
     if (view === 'flight') {
       smudges.style.opacity = glare.toFixed(3)

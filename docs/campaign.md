@@ -1,248 +1,440 @@
 # Spacetime · Propositional campaign
 
-**Proposed progression.** [Unlocks by experiment](unlocks.md) · [Playable experiments](../src/nucleus/campaign/chapter-0.txt) · [Mapping from the live build](#live-to-planned-ids)
+**Proposed teaching order.** [Chapters](#required-route) · [Sources](#curriculum-sources) · [Unlocks by experiment](unlocks.md#unlock-order) · [Live IDs](#live-to-planned-ids)
 
-## The dependency chain
+## Stars and BOOM reactions
 
-| Chapter | Completion criteria | Used in |
+| | Star (theorem) | BOOM reaction (inference rule) |
 | --- | --- | --- |
-| 0 · Interface tutorial | Draft a particle, load one or two live samples and extract a specified product. | 1.01 runs the Bond made in 0.03. |
-| 1 · Direct derivation | Use conjunction introduction and elimination, modus ponens, modus tollens and double negation. Extract a direction from a supplied Twin. | 2.01 repeats 1.11 without Rho. 3.09 uses MT. 4.01–02 reuse Twin extraction. |
-| 2 · Conditional derivation (CD) | Discharge one or more assumptions by returning conditionals. Prove a theorem from empty and instantiate it. | ID uses the same track scope. 4.05 needs two independent CD returns. |
-| 3 · Indirect derivation (ID) | Choose the opposite of the target as an assumption, derive a contradiction and close the correct track. | 4.B1 uses ID inside CD. 5.04 applies ID to a fork. |
-| 4 · Biconditional derivation (BD) | Obtain both conditionals in the same scope and combine them into a Twin. | 5.07, 5.10 and 6.03 package two directions of an equivalence. |
-| 5 · Disjunction | Introduce a fork, eliminate an arm, apply De Morgan’s laws and derive a shared consequence by cases. | 6.01–02 use forks to prove material implication in both directions. |
-| 6 · Classical laws | Convert conditional forms, prove Peirce’s Law and derive Identity from three axiom schemes. | 6.10 uses the stars from 2.06, 2.11 and 6.09. |
-| 7 · Independent research | Prove the listed transformations and equivalences in either direction. | Optional experiments open individually when their prerequisites are met. |
+| How do I earn it? | Prove a designated formula from an empty inventory and close every assumption. | Complete the experiment that introduces a specific operation on supplied samples. |
+| How do I use it? | Run empty, open the Singularity, choose the law and fill its variables in the Synth. | Load the matching particle or pair. BOOM automatically offers the learned products. |
+| What do I extract? | A complete instance of the theorem on EXP-0. Each occurrence of a variable gets the same shape. | A consequence of the loaded samples, with their dependencies. Ordinary products stay on the current track. |
+| Example | Exchange gives `(A ∧ B) → (B ∧ A)`. | Run `A ∧ B` solo and extract `B ∧ A` directly. |
 
-## Reading the plan
+**Exchange.** The star gives a conditional. To reverse a Bond with it, fill both slots and apply MP. Once the solo shortcut is unlocked, running a Bond alone also offers the reverse order.
 
-- `A, A → B ⊢ B` lists supplied samples to the left and the target on EXP-0 to the right. A bare `⊢` indicates an empty inventory. A Synth draft supplies a shape. Only an extracted sample can serve as a premise.
-- IDs give the teaching order. Accept any verified solution. The tables describe one intended route and the unlock it introduces.
-- BOOM offers matching learned reactions automatically. An empty run in the Singularity instantiates a complete law. See [stars and shortcuts](unlocks.md#stars-and-shortcuts) for the separate unlocks.
-- The current examples use up to three distinct roots in a run. Repeated positions are allowed. The [late BOOM examples](unlocks.md#late-boom-examples) compare this with counting total occurrences.
-## 0 · Interface tutorial
+## Required route
 
-| ID | Task | Operation |
+Select a chapter below to see its required experiments in play order, followed by optional practice and then the hardest challenges. Only required experiments advance the story.
+
+**The first Singularity visit is experiment 21** on the required route. The player earns Echo symmetry on experiment 20 and uses it immediately. The expanded drafting lesson needs a new timing estimate from playtesting.
+
+| Chapter | Exit requirement | Required | Optional | Challenging |
+| --- | --- | ---: | ---: | ---: |
+| [0 · Tutorial](#0--tutorial) | Build all four bond types, add a shell, run solo and extract a collision product. | 3 | 4 | 0 |
+| [1 · Inference rules](#1--inference-rules) | Apply MP, MT and disjunctive syllogism (DS). Combine MP and MT without prompts. | 5 | 4 | 2 |
+| [2 · Conjunction](#2--conjunction) | Separate and reverse a Bond. Build the complete input for MP. | 3 | 4 | 4 |
+| [3 · Disjunction](#3--disjunction) | Use Addition on either side, eliminate one arm and combine the two survivors. | 3 | 3 | 2 |
+| [4 · Implication](#4--implication) | Identify the input and output of a conditional. Match compound inputs and follow a two-device relay in both directions. | 4 | 4 | 2 |
+| [5 · Conditional derivation](#5--conditional-derivation) | Assume a missing input, discharge by CD, return through two levels and instantiate a star. | 6 | 10 | 6 |
+| [6 · Indirect derivation](#6--indirect-derivation) | Discharge a contradiction by ID with both shell orientations. Use ID inside CD. | 6 | 6 | 6 |
+| [7 · Biconditional derivation](#7--biconditional-derivation) | Extract a direction, prove the missing route and assemble a Symmetry from two sibling proofs. | 6 | 4 | 4 |
+| [8 · Proof by cases and equivalences](#8--proof-by-cases-and-equivalences) | Derive a shared result by cases, package it and prove De Morgan I in both directions. | 6 | 5 | 9 |
+| [9 · Classical implication](#9--classical-implication) | Convert material implication both ways and derive Peirce’s Law. | 6 | 4 | 3 |
+| **Total** | **Main completion at 9.09** | **48** | **48** | **38** |
+
+Each experiment starts fresh. Play the required experiments from top to bottom, even when their numbers skip or go backward.
+
+| Section | Opens | Completion effect |
 | --- | --- | --- |
-| 0.01 | Draft `A` in the Synth. | Inspect Rho and place it on the bench. |
-| 0.02 | `A ⊢ A` | Load live Rho, inspect BOOM and choose Recirculation over Rho-2. |
-| 0.03 | `A, B ⊢ A ∧ B` | Collide two samples. Choose the Bond with the right order. |
+| Required experiments | The tutorial opens immediately. | Finish all required experiments to open the next chapter. |
+| Optional experiments | After completing the chapter and any prerequisites. | Practice a specific rule or earn a side reward. A skipped puzzle stays available in its own chapter. |
+| Challenging experiments | From Chapter 1 onward, after completing the chapter and any prerequisites. | Earn additional laws or solve proofs with restricted tools. |
 
-Use the extracted Bond as the input in 1.01.
+**Hints.** Hide loading instructions at checkpoints. Offer practice if the player stalls. Accept any verified solution within the listed tool limits.
 
-## 1 · Direct derivation
+**Unlock timing.** Enable each rule during its lesson. Award a star when the proof closes. Once earned, a BOOM shortcut appears on every matching run. [Unlock schedule](unlocks.md#unlock-order)
 
-All experiments use the home track. The player derives the target from supplied samples without opening an assumption. MP, MT and double negation (DN) are available before the first conditional proof. Chapter 1 supplies the inverted samples and a single Twin. Shell drafting starts in 3.01 and Twin construction starts in 4.03.
+**Notation.** In `A, A → B ⊢ B`, the left side lists live premises. The right side is the target on EXP-0. A bare `⊢` starts with an empty inventory. A Synth draft can fill a slot but cannot count as evidence. Use three distinct roots per experiment as a working limit. Repeated occurrences are allowed.
 
-### Bonds and separation
+### Side experiment prerequisites
 
-| ID | Samples ⊢ target | Operation |
+The required route awards nine stars. Side experiments award six. Frege’s theorem is a proposed research reward. [Star list](unlocks.md#stars-and-shortcuts)
+
+| Experiment | Requires |
+| --- | --- |
+| 5.13 | Hypothetical syllogism (5.12) |
+| 5.B5 | Resonant capture (5.B4) |
+| 6.10 | Contraposition (6.09) |
+| 6.14 | Excluded middle (6.13) |
+| 7.R1 | Bond substitution (7.06) |
+| 8.13, 8.B2 | Resolution (8.12) |
+| 8.B4 | De Morgan II on a negated Bond (8.09) |
+| 8.10 | Both directions of De Morgan II (8.08 and 8.09) |
+| 8.B5 | Contraction (8.B1) and disjunction transfer (8.11) |
+| 8.R2 | Distribution (8.R1) and Excluded middle (6.13) |
+| 9.10 | Simplification (5.06), Hypothetical syllogism (5.12) and Peirce’s Law (9.09) |
+
+## 0 · Tutorial
+
+### Required experiments
+
+| ID | Task | What the player does |
 | --- | --- | --- |
-| 1.01 | `A ∧ B ⊢ B` | Run the Bond from 0.03 solo. Extract Delta by Separation. |
-| 1.02 | `A, C ⊢ C ∧ A` | Choose the requested order with a different pair. |
-| 1.03 | `A ∧ B ⊢ B ∧ A` | Separate the sample twice and recombine in reverse order. Repeat in 2.08 and 4.07. |
-| 1.04 | `(A ∧ B) ∧ C ⊢ B` | Extract the inner Bond, then Delta. |
-| 1.05 | `(A ∧ B) ∧ C ⊢ A ∧ (B ∧ C)` | Reuse 1.04. Build the new inner Bond before the final collision. |
-| 1.06 | Draft `A → B` | Unlock Resonance drafting. Identify the nucleus and satellite of Pion. |
+| 0.01 | Try all four connectors and Invert | Place Rho (`A`) and Delta (`B`) on the drafting table. Change the connector to match each preview below. Finish by placing a shell around the whole Symmetry. |
+| 0.02 | `A ⊢ A` | Load Rho alone, run the chamber and extract Rho. |
+| 0.03 | `A, B ⊢ A ∧ B` | Collide Rho and Delta. Choose `A ∧ B` from the two Bond orders. |
 
-### Modus ponens and modus tollens
+**0.01 · Drafting table**
 
-Keep Pion in the same position for 1.07–1.10. Introduce both rules on loose samples before requiring Separation. Supply Delta-1 directly in 1.08. The first shell the player handles is a live input.
-
-| ID | Samples ⊢ target | Operation |
+| Shape | Preview | What to look for |
 | --- | --- | --- |
-| 1.07 · Modus ponens (MP) | `A → B, A ⊢ B` | Match the nucleus. Transfer releases the satellite. |
-| 1.08 · Modus tollens (MT) | `A → B, ¬B ⊢ ¬A` | Match the inversion of the satellite. Backscatter returns the inverted nucleus. |
-| 1.09 · Hidden nucleus | `A → B, A ∧ C ⊢ B` | Separate Rho from the Bond, then use MP. |
-| 1.10 · Hidden input | `A → B, ¬B ∧ C ⊢ ¬A` | Separate Delta-1 from the Bond, then use MT. |
+| Bond | `A ∧ B` | Rho on the left, Delta on the right. |
+| Superposition | `A ∨ B` | Rho and Delta occupy separate arms. |
+| Resonance | `A → B` | Rho is the input and Delta is the output. Swap them to see the direction change, then swap back. |
+| Symmetry | `A ↔ B` | One Resonance goes from Rho to Delta. The other goes from Delta to Rho. |
+| Inverted Symmetry | `¬(A ↔ B)` | Invert the whole Symmetry so the shell encloses both endpoints. |
 
-**Direction check.** Pion with plain Delta gives the two Bond orders. To obtain Rho from Delta by MP, the player needs `B → A`. The supplied Twin in 1.17 provides that direction.
+All four connectors and Invert are available in the Synth from the start. **Save draft** checks the shape in assembly exercises. In a proof, a saved draft can fill a slot. Only samples with proof behind them can enter the chamber. The tutorial teaches the chamber controls through Recirculation and Bond formation. The first inference lesson is Separation in Chapter 1.
 
-### Chains and compound inputs
+### Optional experiments
 
-| ID | Samples ⊢ target | Operation |
+Show the target beside the drafting table. The player can inspect it and must build it from loose parts. **Save draft** checks the connector at every level, the order of the parts and the position of every shell. All four exercises take place entirely in the Synth.
+
+| ID | Example target | What the player practices |
 | --- | --- | --- |
-| 1.11 · Forward relay | `A → B, B → C, A ⊢ C` | MP twice. Produce Delta, then Sigma. Reuse the two Resonances in 2.01. |
-| 1.12 · Backward relay | `A → B, B → C, ¬C ⊢ ¬A` | MT twice. Start with the second Resonance to get Delta-1. |
-| 1.13 · Compound nucleus | `A, B, (A ∧ B) → C ⊢ C` | Build the entire Bond and use it as the nucleus in MP. |
-| 1.14 · Compound satellite | `A → (B ∧ C), ¬(B ∧ C) ⊢ ¬A` | MT matches one inversion around the complete Bond. Compare with the shell on one part in 1.10. |
-| 1.15 · Remove two shells | `¬¬(A → B), A ⊢ B` | Double negation elimination restores Pion. Repeat 1.07. |
-| 1.16 · Add two shells | `A → ¬B, B ⊢ ¬A` | The satellite is `¬B`. MT requires `¬¬B`. Run Delta solo, select the doubly inverted product and collide. |
-| 1.17 · Supplied Twin | `A ↔ B, B ⊢ A` | Run the Twin solo, choose `B → A` and use MP. Both directions are available. Twin formation remains locked until 4.03. |
+| 0.04 | `B → A` | Match the connector and the order of the two particles. Here Delta is the input and Rho is the output. |
+| 0.05 | `A ∨ ¬(B ∧ C)` | Build `B ∧ C`, wrap the whole Bond in a shell and place it on the right arm of a Superposition. |
+| 0.06 | `(A ∨ B) → (B ∧ ¬A)` | Build a Superposition and a Bond using the same two particles. Invert only the Rho inside the Bond. Use the Superposition as the input and the Bond as the output. |
+| 0.07 | `(A → ¬(B ∨ C)) ↔ (¬A ∧ (C → B))` | Build each half of the Symmetry separately. The left shell covers a Superposition. The right shell covers just Rho. Check the order of the inner conditional before joining the halves. |
 
-**Rule grouping.** MP, MT and DN all operate on the current inventory. CD introduces scope and discharge. Single-shell drafting starts in 3.01. Twin formation requires both conditionals in the same scope in 4.03. Fork drafting and disjunctive syllogism enter together in 5.01–02.
+**Random targets.** Pick a fresh target when the player selects **Try another**. Keep it fixed during edits and retries. Shuffle the three particle names consistently across the target. In 0.04 choose any of the four connectors. In 0.05–0.07 vary the inner connectors, swap the sides and move the shell between a single particle and an entire group. Keep the number of parts and nesting depth fixed for each difficulty. Avoid repeating the previous target.
 
-**Optional 1.B1.** `A ⊢ A ∧ A` uses one live sample on both tracks. Repeat the input hint in 4.05 if skipped.
+## 1 · Inference rules
 
-## 2 · Conditional derivation
+### Required experiments
 
-**Branch rule.** Open a child track with temporary `X`. It inherits the parent inventory. Produce `Y` on the child and extract `X → Y` through the wormhole to the immediate parent. Recirculation leaves `Y` on the child.
-
-**First run.** Restore the two Resonances from 1.11 and remove Rho. At home the player can no longer reach Sigma by the original two transfers. The new target is the Resonance `A → C`. Opening with Rho supplies exactly the missing input. The returned device records that dependency.
-
-| ID | Samples ⊢ target | Operation or unlock |
+| ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 2.01 | `A → B, B → C ⊢ A → C` | First empty run. Shape the cloud as Rho. Run the two transfers from 1.11 on EXP-1. Run Sigma solo and extract `A → C` to EXP-0. |
-| 2.02 | `A ⊢ B → (A ∧ B)` | Choose the opener from the target. Borrow Delta and repeat 0.03. Return the Bond by CD. |
-| 2.03 | `A, (B → (A ∧ B)) → C ⊢ C` | Repeat 2.02. Use the returned Resonance as the complete nucleus for MP on EXP-0. |
-| 2.04 | `⊢ A → A` | Assume Rho. Run it solo and extract through the wormhole. Earn **Echo symmetry**. |
-| 2.05 | `⊢ (A ∧ B) → (A ∧ B)` | Introduce the Singularity. A single draft of the first Bond fills both occurrences. |
-| 2.06 | `⊢ A → (B → A)` | Assume Rho, then Delta. Return the inherited Rho through both levels. Earn **Spectator effect** (Simplification). |
-| 2.07 | `C ⊢ A → C` | Instantiate Spectator with Sigma and Rho. Use MP with Sigma. A single CD branch also works. |
-| 2.08 | `⊢ (A ∧ B) → (B ∧ A)` | Replay 1.03 in a branch. Earn **Exchange**. |
-| 2.09 | `B ∧ C, (C ∧ B) → A ⊢ A` | Discover the solo reversal next to the two Separation products. Use it immediately. |
-| 2.09a | `(A ∧ B) → C ⊢ A → (B → C)` | Assume Rho and Delta. Repeat 1.13 and discharge twice. Optional 2.B3 asks for the inverse. |
-| 2.10 | `A → B ⊢ (B → C) → (A → C)` | Remove the second Resonance from 2.01. Assume it, then replay 2.01 on that track. |
-| 2.11 | `⊢ (A → B) → ((B → C) → (A → C))` | Assume both Resonances, then Rho. Repeat 1.11 and return three times. Earn **Hypothetical syllogism**. |
-| 2.12 | `B → C, C → A ⊢ B → A` | Fill the three slots of the chain law. Fire the complete law with each supplied transfer in order. |
+| 1.01 | `A ∧ B ⊢ B` | **Separation.** Run `A ∧ B` solo and extract `B`. |
+| 1.02 | `A → B, A ⊢ B` | **Modus ponens (MP).** Collide `A` with `A → B` to extract `B`. |
+| 1.03 | `A → B, ¬B ⊢ ¬A` | **Modus tollens (MT).** Collide `¬B` with `A → B` to extract `¬A`. |
+| 1.06 | `A ∨ B, ¬A ⊢ B` | **Disjunctive syllogism (DS).** Collide `A ∨ B` with `¬A` to extract Delta. |
+| 1.08 | `A, A → (B → C), ¬C ⊢ ¬B` | Apply MP with `A` to get `B → C`. Apply MT with `¬C` to get `¬B`. |
 
-**Preparation for 2.11.** The nested proof in 2.09a requires two temporary inputs. The relay in 2.11 requires three.
+### Optional experiments
 
-**Optional 2.B1–B2.** Earn Resonant capture with `⊢ A → ((A → B) → B)`. Assume Rho, then Pion. Apply MP and return twice. In `B ⊢ (B → C) → C`, fill the law with Delta and Sigma and apply MP once.
-
-## 3 · Indirect derivation
-
-**Prerequisites.** MP, MT and double negation are available from Chapter 1. Chapter 2 introduced assumptions and CD. Chapter 3 adds single-shell drafting and a second way to discharge an assumption.
-
-For target `¬X`, assume `X` and derive a contradiction (negation introduction). For an unnegated target `X`, assume `¬X` and derive a contradiction (classical ID). Any exact pair `Y` and `¬Y` on the current track suffices. Annihilation closes one track.
-
-| ID | Samples ⊢ target | Operation or unlock |
+| ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 3.01 | Draft `¬A`, `¬(A → B)` and `A → ¬B` | Unlock single-shell editing. Distinguish an inverted Resonance from a Resonance with an inverted satellite. Reuse the latter from 1.16. |
-| 3.02 | `A, ¬B, A → B ⊢ B ∧ ¬B` | Apply MP and bind the opposite pair on EXP-0. The same inputs also support MT. Inspect both results. |
-| 3.03 | `A, ¬B ⊢ (A → B) → (B ∧ ¬B)` | Remove Pion from 3.02. Assume it, repeat the Bond construction and return by CD. |
-| 3.04 | `A, ¬B ⊢ ¬(A → B)` | Same samples and opener as 3.03. Collide Delta and Delta-1 to close by Annihilation. The return is an inverted Pion. |
-| 3.05 | `A → B, A → ¬B ⊢ ¬A` | Assume Rho. Apply MP to both Resonances. The same Delta pair now returns Rho-1. |
-| 3.06 | `¬A → B, ¬A → ¬B ⊢ A` | Invert both nuclei. Open with Rho-1. Repeat 3.05 to get Rho by classical ID. |
-| 3.07a | `¬A → A ⊢ A` | Assume Rho-1. MP produces Rho. Collide it with the assumption to discharge by ID. |
-| 3.07b | `⊢ (¬A → A) → A` | Assume the Resonance from 3.07a. Repeat that proof, then close the outer track by CD. Earn **Clavius’s Law**. |
-| 3.08 | `(C ∧ A) → B, (C ∧ A) → ¬B ⊢ C → ¬A` | Borrow Sigma, then Rho. Build their Bond. Annihilation sends Rho-1 to EXP-1. A solo return sends the Resonance to EXP-0. |
-| 3.09 | `⊢ (A → B) → (¬B → ¬A)` | Assume Pion, then Delta-1. Apply MT from 1.08 and return twice by CD. Earn **Contraposition**. An alternative proof opens a third track with Rho and uses MP and ID. |
-| 3.10 | `B → C ⊢ ¬C → ¬B` | Discover the solo Reverse transfer product on a new Resonance. |
-| 3.11 | `⊢ ¬(A ∧ ¬A)` | Borrow the entire Bond. Separate twice and annihilate. Earn **Noncontradiction**. |
-| 3.12 | `¬((A ∧ B) ∧ ¬(A ∧ B)) → C ⊢ C` | Instantiate Noncontradiction with the entire Bond and apply MP. |
+| 1.04 | `¬¬A ⊢ A` | Run `¬¬A` solo. Remove both shells in one step by **double negation (DN)**. |
+| 1.05 | `A → ¬B, B ⊢ ¬A` | Run Delta solo to extract `¬¬B`. Collide it with `A → ¬B` by MT. |
+| 1.07 | `A ⊢ A ∨ B` | **Addition.** Run Rho solo, keep it on the left and draft Delta on the right. |
+| 1.B2 | `¬¬(A ∨ B), ¬A, B → ¬C ⊢ ¬C` | Remove both shells to get `A ∨ B`. Use DS with `¬A`, then MP with `B → ¬C`. |
 
-### The three runs to compare
+### Challenging experiments
 
-| Run | Branch opener | Collision | Returned to EXP-0 |
-| --- | --- | --- | --- |
-| 3.04 | `A → B` | `B` with `¬B` | `¬(A → B)` |
-| 3.05 | `A` | `B` with `¬B` | `¬A` |
-Keep the opener and destination visible during extraction. In 3.03 the opposite pair forms a Bond. Enable Annihilation in 3.04. From that point a direct clash on a branch closes it. In 3.08 check the intermediate target on EXP-1 before returning to EXP-0.
-
-**Optional 3.B1.** `⊢ ¬((A ∧ B) ∧ ¬(A ∧ B))`. Disable the Noncontradiction star for this proof. Separate only the outer Bond, then collide the two intact samples.
-
-## 4 · Biconditional derivation
-
-**Scope.** A Twin combines `A → B` and `B → A`. Each direction may be supplied, derived at home or returned from a separate branch. Both must be available on the same track when the player collides them.
-
-| ID | Samples ⊢ target | Operation |
+| ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 4.01 | `A ↔ B, A ⊢ B` | Repeat 1.17 in the forward direction. Extract Pion and use MP. |
-| 4.02 | `A ↔ B ⊢ (A → B) ∧ (B → A)` | Extract each direction separately and bind both. Use the two direction records as the starting samples for 4.03. |
-| 4.03 | `A → B, B → A ⊢ A ↔ B` | Collide the records. Compare a Twin with both orders of an ordinary Bond. Unlock Twin drafting. |
-| 4.04 | `A → B, B → C, C → A ⊢ A ↔ B` | Derive `B → A` by CD using the 2.01 relay, or instantiate Hypothetical syllogism and use MP twice. Combine the two conditionals. |
-| 4.05 | `⊢ A ↔ (A ∧ A)` | Assume Rho, load it twice and return `A → (A ∧ A)`. Open a second track at home with the Bond. Separate and return `(A ∧ A) → A`. Collide the two returns. |
-| 4.06 | `A ∧ B, A ↔ C ⊢ C ∧ B` | Substitute Sigma for Rho in the first position. Separation, MP and recombination also work. |
-| 4.07 | `⊢ (A ∧ B) ↔ (B ∧ A)` | Instantiate Exchange twice with reversed slots or derive both directions manually. Earn **Mutual exchange**. |
-| 4.08 | `(((C ∧ A) ∧ A) ↔ (A ∧ (C ∧ A))) → D ⊢ D` | Instantiate Mutual exchange with `C ∧ A` and `A`. Fire the supplied Resonance with the complete Twin. |
+| 1.B1 | `A → B, B → ¬C, C ⊢ ¬A` | Add two shells to `C`. Apply MT with `¬¬C` to get `¬B`, then MT with `¬B` to get `¬A`. |
+| 1.B3 | `A, A → (B → C), ¬C ⊢ ¬B ∧ (A ∨ C)` | Use MP to get `B → C` and MT to get `¬B`. Run Rho solo and draft Sigma on the right by Addition. Bind `¬B` to `A ∨ C`. |
 
-**Twin controls.** Reuse solo extraction from 1.17. Show both ends at equal size and alternate direction during inspection. Keep the first completed direction visible at home during the second proof. Add Twin drafting after 4.03.
+## 2 · Conjunction
 
-**4.B1 · ID inside CD.** `A → B, (B ∧ ¬A) → C, (B ∧ ¬A) → ¬C ⊢ A ↔ B`. Assume Delta, then Rho-1. Use both transfers with the new Bond. The Sigma pair closes the inner branch. CD returns Omega. Combine it with Pion at home.
+### Required experiments
 
-## 5 · Disjunction
-
-A Bond supplies both parts. A fork needs additional evidence to eliminate one arm. Chapters 1 and 3 supply inversion and ID. Chapter 4 supplies the two-direction proof used in 5.07 and 5.10.
-
-| ID | Samples ⊢ target | Dependency and discovery |
+| ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 5.01 | `A ⊢ A ∨ B` | Addition. Run Rho solo. Draft Delta in the open fork arm. Unlock fork drafting. |
-| 5.02 | `A ∨ B, ¬A ⊢ B` | Collide the fork with Rho-1. Disjunctive syllogism releases Delta. |
-| 5.03 | `A ∨ B, B ∨ C, ¬B ⊢ A ∧ C` | Hit opposite sides of the forks with Delta-1. Bind the survivors. |
-| 5.04 | `¬(A ∨ B) ⊢ ¬A` | Open with Rho, draft the missing Delta arm, collide at the outer shell. |
-| 5.05 | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` | Repeat 5.04 for Delta and join the results. Discover the first outward-to-inward De Morgan move. |
-| 5.06 | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` | Open with the fork. Separate the inverted samples, release Delta with Rho-1 and annihilate. Earn the reverse. |
-| 5.07 | `⊢ ¬(A ∨ B) ↔ (¬A ∧ ¬B)` | Repeat 4.05 with the directions from 5.05 and 5.06. Earn **De Morgan I**. Revisit 5.04 with the solo move. |
-| 5.08 | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` | Borrow the Bond. Separate both. Double Rho to eliminate the Rho-1 arm and collide Delta-1 with Delta. |
-| 5.09 | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` | Deny the target fork. De Morgan I yields `¬¬A ∧ ¬¬B`. Strip the shells, build the Bond, and clash with the supplied inversion. |
-| 5.10 | `⊢ ¬(A ∧ B) ↔ (¬A ∨ ¬B)` | Assemble the new directions. Earn **De Morgan II**. |
-| 5.11–12 | `⊢ A ∨ ¬A` then `(B ∨ ¬B) → C ⊢ C` | Deny the fork. De Morgan I gives `¬A ∧ ¬¬A`. Separate and clash. Fit Delta in **Excluded middle**. |
-| 5.13 | `A ∨ B, A → C ⊢ C ∨ B` | Redirect one arm. A manual route denies the target and uses De Morgan I, Backscatter and Selective release. Earn the fork transfer. |
-| 5.14 | `A ∨ B, ¬A ∨ C ⊢ C ∨ B` | Deny the target. Separate the inversions. Eliminate Delta and Sigma to recover opposite Rhos. Annihilate. Earn Resolution. |
-| 5.15a | `B ∨ B ⊢ B` | Assume `¬B`. Use disjunctive syllogism to derive `B`. Collide the pair. Earn fork contraction. |
-| 5.15b | `A ∨ B, A → C, B → C ⊢ C` | Redirect the left arm to get `C ∨ B`, then the right to get `C ∨ C`. Contract the fork. |
-| 5.16 | `⊢ ((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | Borrow the Bond of routes, separate it and open with the fork. Replay 5.15b, then return twice. Earn **Common return**. |
-| 5.17 | `A → C, B → C ⊢ (A ∨ B) → C` | Bind the routes, instantiate the complete law and transfer. |
+| 2.01 | `A ∧ C, A → B ⊢ B` | Extract Rho from the Bond. Apply MP with `A → B` to get Delta. |
+| 2.02 | `A ∧ B ⊢ B ∧ A` | Extract Rho and Delta separately. Load Delta first and Rho second to form `B ∧ A`. |
+| 2.05 | `A, B, (A ∧ B) → C ⊢ C` | Bind Rho and Delta in that order. Collide the whole Bond with `(A ∧ B) → C` by MP. |
 
-**ID solution for 5.15b.** Assume `¬C`. Apply MT to `A → C` to get `¬A`. Use disjunctive syllogism to recover `B`, then MP to derive `C`. Annihilate `C` and `¬C` to discharge the assumption.
+### Optional experiments
 
-**De Morgan reactions.** Swap the outer connective. Move a visible outer shell to both arms or move both arm shells to the outside. Apply the rule once to the complete input. The expansion `A ∧ B ⊢ ¬(¬A ∨ ¬B)` remains a research exercise.
-
-## 6 · Classical laws
-
-6.02 uses a fork to derive a conditional. The same conversion in 6.07 supplies the premise for Peirce’s deduction in 6.08. See [QED 12.7](https://teorth.github.io/QED/).
-
-| ID | Samples ⊢ target | Operation |
+| ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 6.01 | `A → B ⊢ ¬A ∨ B` | Deny the fork. Use De Morgan I, Separation, Double inversion and Transfer to recover both Deltas for Annihilation. |
-| 6.02 | `¬A ∨ B ⊢ A → B` | Assume Rho, add two shells, release Delta. Earn the return direction. |
-| 6.03 | `⊢ (A → B) ↔ (¬A ∨ B)` | Package both routes as **Material implication**. |
-| 6.04 | `A → (B → C) ⊢ (A ∧ B) → C` | Borrow the Bond. Separate and fire twice. Discover Importation. |
-| 6.05 | `(A ∧ B) → C ⊢ A → (B → C)` | Replay the Chapter 2 nested puzzle. Discover Exportation. |
-| 6.06 | `A → (B → C) ⊢ B → (A → C)` | Same input as 6.04. Reverse the opening order. Discover Permutation. |
-| 6.07 | `¬A ⊢ A → B` | Apply Addition to get `¬A ∨ B`. Apply 6.02. This supplies the input for 6.08. |
-| 6.08 | `(A → B) → A ⊢ A` | Assume `¬A`. Repeat 6.07, apply MP to get Rho, then annihilate. Earn Peirce’s solo deduction. |
-| 6.09 | `⊢ ((A → B) → A) → A` | Assume the device from 6.08. Extract Rho solo and return by CD. Earn **Peirce’s Law**. |
-| 6.10 | `⊢ A → A` | Reconstruct 2.04 from the three specified stars and MP. |
+| 2.06 | `A, B ⊢ (B ∧ A) ∧ B` | Collide Rho and Delta. Extract `B ∧ A`, then bind it to Delta on the right. |
+| 2.03 | `(A ∧ B) ∧ C ⊢ B` | Extract `A ∧ B` from the outer Bond. Run that Bond solo and extract Delta. |
+| 2.04 | `(A ∧ B) ∧ C ⊢ A ∧ (B ∧ C)` | Separate both Bonds. Bind `B` to `C`, then bind `A` to `B ∧ C`. |
+| 2.B1 | `A ∧ (B ∧ C) ⊢ (B ∧ A) ∧ (A ∧ C)` | Separate `A` and `B ∧ C`, then extract `B` and `C`. Form `B ∧ A` and `A ∧ C` and bind them in that order. |
 
-### 6.10 · Derive Identity from three axioms
+### Challenging experiments
 
-The Tarski–Bernays system derives all classical implication-only theorems by uniform substitution and modus ponens. Filling star slots performs substitution. Transfer performs modus ponens. Restrict this optional experiment to the three stars below and Transfer.
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 2.B4 | `A, B ⊢ (A ∧ B) ∧ (B ∧ A)` | Extract `A ∧ B` and `B ∧ A` on separate runs. Bind them in that order. |
+| 2.B5 | `A, B ⊢ (A ∧ (B ∧ A)) ∧ B` | Build `B ∧ A`. Bind Rho to its left, then bind Delta to the right of the result. |
+| 2.B2 | `(A ∧ B) ∧ C ⊢ C ∧ ((B ∧ C) ∧ A)` | Extract all three parts. Build `B ∧ C`, bind it to Rho, then put Sigma on the left of the resulting Bond. |
+| 2.B3 | `A ∧ (B ∧ C) ⊢ (B ∧ A) ∧ (C ∧ (A ∧ B))` | Extract all three parts. Build `B ∧ A` and `A ∧ B`. Put Sigma to the left of `A ∧ B`, then bind the two results. |
 
-1. **2.06 · Simplification.** Fill the two slots with `A` and `A → B`. Extract `A → ((A → B) → A)`.
-2. **6.09 · Peirce’s Law.** Fill it with `A` and `B`. Extract `((A → B) → A) → A`. Use this as the second premise of Hypothetical syllogism.
-3. **2.11 · Hypothetical syllogism.** Fill the slots with `A`, `(A → B) → A`, and `A`. Apply the resulting law to the first two samples in order to obtain `A → A`.
+## 3 · Disjunction
 
-## 7 · Independent research
+### Required experiments
 
-Each optional experiment lists its prerequisite and first target. For a proposed equivalence, solve both directions before proving the full Twin from empty.
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 3.02 | `B ⊢ A ∨ B` | Unlock both orders of Addition. Run Delta solo, keep it on the right and draft Rho on the left. Only Delta needs proof. |
+| 3.03 | `A ∨ B, ¬B ⊢ A` | Collide `¬B` with `A ∨ B` to eliminate the right arm and extract Rho. |
+| 3.04 | `A ∨ B, B ∨ C, ¬B ⊢ A ∧ C` | Apply DS with `¬B` to each Superposition. Bind the surviving `A` and `C` in that order. |
 
-| Bench | Opens after | First experiment | Where it leads |
-| --- | --- | --- | --- |
-| Association | 1.05 and CD | `(A ∧ B) ∧ C ⊢ A ∧ (B ∧ C)` | Recover the old regrouping as a solo move. Try forks after 5.03. |
-| Substitution | 4.06 | `A → B, A ↔ C ⊢ C → B` | Replace the satellite next. Try both positions on a self-transfer. Chain two Twins. |
-| Agreement | 4.07 | `A → B ⊢ (A ∧ B) ↔ A` | Repeat with `(A ∨ B) ↔ B` when forks open. Prove the full forms of Parsons T72 and T73. |
-| Distribution | 5.16 | `A ∧ (B ∨ C) ⊢ (A ∧ B) ∨ (A ∧ C)` | Route each choice through the same Rho. Factor the result. Then try the dual. |
-| Absorption | 2.01 | `A → B ⊢ A → (A ∧ B)` | Repeat in the other order. A later Resonance can carry its nucleus home alongside a complete satellite. |
-| Frege’s Axiom | 2.11 | `A → (B → C), A → B ⊢ A → C` | Rho fires both devices. Remove them one at a time. Final star: `⊢ (A → (B → C)) → ((A → B) → (A → C))`. |
-| Splitting into cases | Excluded middle and Distribution | `A ⊢ (A ∧ B) ∨ (A ∧ ¬B)` | Choose the case particle in the Singularity. Bring the reverse direction home for the full equivalence. |
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 3.01 | `A ⊢ A ∨ B` and `A ⊢ B ∨ A` | Run Rho solo twice. Use Addition with Delta drafted on the right, then on the left. |
+| 3.05 | `A ∨ B, ¬A, B → C ⊢ C` | Apply DS with `¬A` to get Delta. Use Delta with `B → C` to get Sigma. |
+| 3.B1 | `A ∨ (B ∨ C), ¬A ∧ ¬B ⊢ C` | Separate `¬A` and `¬B`. Eliminate `A` to get `B ∨ C`, then eliminate `B` to get `C`. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 3.B2 | `A ∨ B, ¬A ∨ C, ¬C ⊢ B` | Use `¬C` to extract `¬A` from the second Superposition. Use `¬A` to extract `B` from the first. |
+| 3.B3 | `A ∨ B, B → C, ¬C ⊢ (A ∨ C) ∧ ¬B` | Apply MT with `¬C` to get `¬B`. DS gives `A`. Add `C` on the right and bind `A ∨ C` to `¬B`. |
+
+## 4 · Implication
+
+### Required experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 4.01 | `A → B, B → A, A ⊢ B` | Choose the conditional whose input matches Rho. Collide `A` with `A → B` and extract Delta by MP. |
+| 4.04 | `A ∨ B, (A ∨ B) → (A → C), ¬C ⊢ ¬A` | Use the whole Superposition as the input to MP to get `A → C`. Apply MT with `¬C` to get `¬A`. |
+| 4.05 | `A → B, B → C, ¬C ⊢ ¬A` | Apply MT to `B → C` with `¬C`. Use the resulting `¬B` with `A → B` to get `¬A`. |
+| 4.06 | `A → B, B → C, A ⊢ C` | Apply MP to `A → B` with Rho. Use the resulting Delta with `B → C` to get Sigma. |
+
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 4.02 | `A → (B ∧ C), ¬(B ∧ C) ⊢ ¬A` | Apply MT to `A → (B ∧ C)` with `¬(B ∧ C)`. The shell covers the entire output. |
+| 4.03 | `A → B, (A → B) → C ⊢ C` | Collide the two Resonances. The entire `A → B` matches the input of `(A → B) → C`, so MP gives Sigma. |
+| 4.05a | `A → ¬B, B → C, B ⊢ ¬A ∧ C` | Add two shells to `B` and use MT to get `¬A`. Use plain `B` with `B → C` to get `C`. Bind the results. |
+| 4.B1 | `A, B, (A ∧ B) → (B → C) ⊢ C` | Bind `A` and `B`. Apply MP with the Bond to get `B → C`, then with `B` to get `C`. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 4.B2 | `(A → B) → C, A → B, C → ¬B ⊢ ¬A` | Apply MP with `A → B` to get `C`. Apply MP again to get `¬B`, then MT with `A → B` to get `¬A`. |
+| 4.B3 | `(A ∧ B) → C, A → B, A ⊢ C ∧ (B ∧ A)` | Apply MP to get `B`. Form both Bond orders. Use `A ∧ B` to get `C`, then bind `C` to `B ∧ A`. |
+
+## 5 · Conditional derivation
+
+**Conditional derivation (CD).** Assume `X` on a temporary track. Derive `Y` there, run it solo and return `X → Y` through the wormhole. Each return closes one track.
+
+### Required experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 5.01 | `A → B, B → C ⊢ A → C` | Open the white cloud and assume Rho. Apply MP to get Delta, then Sigma. Run Sigma solo and use the central wormhole to return `A → C` to EXP-0. |
+| 5.04 | `⊢ A → A` | Assume Rho. Run it solo and return it through the wormhole to prove `A → A`. Earn **Echo symmetry**, the first star. |
+| 5.05 | `⊢ (A ∧ B) → (A ∧ B)` | Enter the Singularity for the first time. Select **Echo symmetry** and fill its single slot with `A ∧ B`. Extract the complete conditional. |
+| 5.03 | `A, (B → (A ∧ B)) → C ⊢ C` | Assume Delta and bind it to the inherited Rho in the order `A ∧ B`. Return `B → (A ∧ B)` by CD. Collide that conditional with the remaining Resonance to extract Sigma. |
+| 5.06 | `⊢ A → (B → A)` | Assume Rho, then Delta. Run Rho solo on the inner track to return `B → A`. Return that conditional to EXP-0 to earn **Simplification** (T2). |
+| 5.08 | `⊢ (A ∧ B) → (B ∧ A)` | Assume `A ∧ B`. Separate the two parts, bind them in reverse order and close by CD. Earn **Exchange**. |
+
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 5.02 | `A ⊢ B → (A ∧ B)` | Assume Delta. Bind Rho and Delta, then close by CD to return `B → (A ∧ B)`. |
+| 5.07 | `C ⊢ A → C` | Fill **Simplification** with `C` and `A`. Apply MP to `C → (A → C)` with `C`. |
+| 5.09 | `B ∧ C, (C ∧ B) → A ⊢ A` | Enable solo Bond reversal. Run `B ∧ C` solo and extract `C ∧ B`. Apply MP to obtain `A`. |
+| 5.10 | `(A ∧ B) → C ⊢ A → (B → C)` | Assume Rho and then Delta. Form `A ∧ B` and apply MP. Return `B → C`, then `A → (B → C)`. |
+| 5.11 | `A → B ⊢ (B → C) → (A → C)` | Assume `B → C`, then assume Rho. Apply MP twice to get Sigma. Return `A → C` to the outer track, then close by CD. |
+| 5.B1 | `A → B, B → C ⊢ A → (B ∧ C)` | Assume `A`. Use MP to get `B`, then `C`. Bind `B` and `C` before closing by CD. |
+| 5.B2 | `A → (B → C) ⊢ (A ∧ B) → C` | Assume `A ∧ B` and separate it. Apply MP with `A` to get `B → C`, then with `B` to get `C`. Close by CD. |
+| 5.B3 | `A → B, A → C ⊢ A → (B ∧ C)` | Assume `A`. Apply MP to each conditional, bind `B` to `C` and close by CD. |
+| 5.B6 | `(B → B) → C ⊢ C` | Fill **Echo symmetry** with `B` to get `B → B`. Use the complete conditional as the input to MP. |
+| 5.R1 | `⊢ ((A ∧ B) ∧ C) → (A ∧ (B ∧ C))` | Assume `(A ∧ B) ∧ C`. Separate the parts and build `B ∧ C`, then `A ∧ (B ∧ C)`. Close by CD. Prove the converse by building `A ∧ B` first. Each proof unlocks one direction of Association. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 5.12 | `⊢ (A → B) → ((B → C) → (A → C))` | Assume `A → B`, then `B → C`, then `A`. Apply MP twice to obtain `C`. Close all three assumptions by CD. Earn **Hypothetical syllogism**. |
+| 5.13 | `B → C, C → A ⊢ B → A` | Fill **Hypothetical syllogism** with `B`, `C`, `A` in that order. Apply MP with `B → C`, then with `C → A`. |
+| 5.B4 | `⊢ A → ((A → B) → B)` | Assume `A`, then `A → B`. Apply MP to obtain `B`. Close both tracks by CD. Earn **Resonant capture**. |
+| 5.B5 | `B ⊢ (B → C) → C` | Fill **Resonant capture** with `B` and `C` to get `B → ((B → C) → C)`. Apply MP with `B`. |
+| 5.R2 | `A → B ⊢ A → (A ∧ B)` | Assume `A` and derive `B` by MP. Bind `A` to `B` and close by CD. Prove `A → (B ∧ A)` separately to unlock the other order of Absorption. |
+| 5.R3 | `A → (B → C), A → B ⊢ A → C` | Assume `A`. Derive `B → C` and `B` by MP, then use MP again to obtain `C`. Close by CD. For the **Frege** research star, start empty and assume both conditionals before assuming `A`. Close all three tracks. |
+
+## 6 · Indirect derivation
+
+**Indirect derivation (ID).** To prove `¬X`, assume `X`. To prove a positive `X`, assume `¬X`. Collide any pair `Y` and `¬Y` on that track. The assumption determines which result returns to the parent.
+
+### Required experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 6.01 | `A, B → ¬A ⊢ ¬B ∧ A` | Run `A` solo to get `¬¬A`. Apply MT with `B → ¬A` to get `¬B`. Remove both shells from `¬¬A` by DN and bind `¬B` to `A`. |
+| 6.04 | `A, ¬B ⊢ ¬(A → B)` | Assume `A → B`. Apply MP with `A` to get `B`. Collide `B` with `¬B` and choose **Annihilation**. The track closes and returns `¬(A → B)`. |
+| 6.05 | `A → B, A → ¬B ⊢ ¬A` | Assume `A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `¬A`. |
+| 6.06 | `¬A → B, ¬A → ¬B ⊢ A` | Assume `¬A`. Apply MP to both conditionals. Collide `B` with `¬B` to return `A`. |
+| 6.08 | `(C ∧ A) → B, (C ∧ A) → ¬B ⊢ C → ¬A` | Assume `C`, then `A`. Form `C ∧ A` and apply MP to both conditionals. Collide `B` with `¬B` to return `¬A` to the outer track. Close by CD to get `C → ¬A`. |
+| 6.11 | `⊢ ¬(A ∧ ¬A)` | Assume `A ∧ ¬A`. Separate the parts and collide them to close by ID. Earn **Noncontradiction**. |
+
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 6.02 | `A, ¬B, A → B ⊢ B ∧ ¬B` | Apply MP to obtain `B`. Collide it with `¬B` and extract the Bond `B ∧ ¬B` on EXP-0. |
+| 6.03 | `A, ¬B ⊢ (A → B) → (B ∧ ¬B)` | Assume `A → B`. Apply MP with `A` to get `B`. Bind `B` to `¬B`. Run the Bond solo and close by CD to return `(A → B) → (B ∧ ¬B)`. |
+| 6.07a | `¬A → A ⊢ A` | Assume `¬A`. Use MP to obtain `A` and collide it with the assumption to return `A`. |
+| 6.10 | `B → C ⊢ ¬C → ¬B` | Fill **Contraposition** with `B` and `C`. Apply MP with `B → C` to obtain `¬C → ¬B`. Unlock the solo shortcut. |
+| 6.12 | `¬((A ∧ B) ∧ ¬(A ∧ B)) → C ⊢ C` | Fill **Noncontradiction** with `A ∧ B`. Use the entire result as the input to MP. |
+| 6.14 | `(B ∨ ¬B) → C ⊢ C` | Fill **Excluded middle** with `B` to get `B ∨ ¬B`. Apply MP to obtain `C`. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 6.07b | `⊢ (¬A → A) → A` | Assume `¬A → A`, then `¬A`. Apply MP to obtain `A` and collide it with the inner assumption. ID returns `A`. Close by CD to earn **Clavius’s Law**. |
+| 6.09 | `⊢ (A → B) → (¬B → ¬A)` | Assume `A → B`, then `¬B`. Use MT to obtain `¬A`. Close both tracks by CD. Earn **Contraposition**. |
+| 6.13 | `⊢ A ∨ ¬A` | Assume `¬(A ∨ ¬A)`. On an inner track assume `A`, add `¬A` on the right and collide the Superposition with the outer assumption. This returns `¬A`. Add `A` on the left and collide the Superposition with the outer assumption to earn **Excluded middle**. |
+| 6.B1 | `⊢ ¬((A ∧ B) ∧ ¬(A ∧ B))` | Disable the Noncontradiction star. Assume the outer Bond. Extract `A ∧ B` and `¬(A ∧ B)` and collide them to close by ID. |
+| 6.B2 | `(A ∧ B) → C, (A ∧ B) → ¬C ⊢ ¬(B ∧ A)` | Assume `B ∧ A`. Separate and rebind to get `A ∧ B`. Use MP to obtain `C` and `¬C`. Collide them to discharge the assumption. |
+| 6.B3 | `¬(B ∧ C) → (B ∧ C) ⊢ C ∧ B` | Assume `¬(B ∧ C)`. Apply MP to get `B ∧ C` and collide it with the assumption. Separate the returned Bond and bind the parts in reverse order. |
+
+## 7 · Biconditional derivation
+
+**Biconditional derivation (BD).** Prove `A → B` and `B → A` on separate tracks. Keep the first result visible while proving the second. Collide both results at home to form a Symmetry. Use the existing solo picker to extract either direction.
+
+### Required experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 7.01 | `A ↔ B, A ⊢ B` | Run the Symmetry solo. Inspect both directions, extract `A → B` and use MP with Rho to get Delta. |
+| 7.03 | `A → B, B → A ⊢ A ↔ B` | Collide the two Resonances and extract the Symmetry. Its endpoints must match in reverse order. Unlock Symmetry formation. |
+| 7.04 | `A → B, B → C, C → A ⊢ A ↔ B` | Assume `B`. Use MP with `B → C` and then `C → A`. Close by CD to get `B → A`. Collide it with `A → B`. |
+| 7.05 | `⊢ A ↔ (A ∧ A)` | Assume `A`, bind it to itself and return `A → (A ∧ A)`. Separately assume `A ∧ A`, extract `A` and return `(A ∧ A) → A`. Combine the conditionals. |
+| 7.07 | `⊢ (A ∧ B) ↔ (B ∧ A)` | Fill **Exchange** with `A`, `B` and again with `B`, `A`. Collide the two reversed conditionals to earn **Mutual exchange**. |
+| 7.08 | `(((C ∧ A) ∧ A) ↔ (A ∧ (C ∧ A))) → B ⊢ B` | Fill **Mutual exchange** with `C ∧ A` and `A`. Apply MP with the entire Symmetry to extract `B`. |
+
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 7.02a | `A ↔ B, B ⊢ A` | Run the Symmetry solo. Extract `B → A` and apply MP with `B`. |
+| 7.02b | `A ↔ B ⊢ (A → B) ∧ (B → A)` | Run the Symmetry solo twice. Extract one direction each time. Bind `A → B` on the left to `B → A` on the right. |
+| 7.06 | `A ∧ B, A ↔ C ⊢ C ∧ B` | Separate the Bond. Extract `A → C` from the Symmetry. Use MP with `A` and bind the resulting `C` to `B`. Unlock substitution on the left of a Bond. |
+| 7.R1 | `A → B, A ↔ C ⊢ C → B` | Assume `C`. Extract `C → A` from the Symmetry. Use MP to get `A`, then `B`. Close by CD to unlock substitution in a conditional’s input. For output substitution prove `A → C` from `A → B` and `B ↔ C`. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 7.B1 | `A → B, (B ∧ ¬A) → C, (B ∧ ¬A) → ¬C ⊢ A ↔ B` | Assume `B`, then `¬A`. Bind the assumptions and apply MP to both conditionals to get `C` and `¬C`. Close by ID to get `A`, then by CD to get `B → A`. Combine with `A → B`. |
+| 7.B2 | `⊢ (A ∧ (B ∧ C)) ↔ ((C ∧ B) ∧ A)` | Assume `A ∧ (B ∧ C)`. Extract all three parts and build `C ∧ B` first. Close by CD. Prove the reverse by building `B ∧ C` first. Combine both conditionals. |
+| 7.B3 | `A ↔ B, B ↔ C ⊢ (A → C) ∧ (C → A)` | Extract both directions of each Symmetry. Assume `A` and derive `C` through `B`. Separately assume `C` and derive `A` through `B`. Bind the two CD results in order. |
+| 7.R2 | `A → B ⊢ (A ∧ B) ↔ A` | Assume `A ∧ B` and extract `A`. Close by CD. Separately assume `A`, derive `B` by MP and bind them. Close by CD and combine both directions. |
+
+## 8 · Proof by cases and equivalences
+
+For proof by cases, prove that both arms lead to the same conclusion. **Resolution** takes two Superpositions that contain opposite arms, removes that pair and joins the remaining arms.
+
+### Required experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 8.01 | `A ∨ B, A → C, B → C ⊢ C` | Assume `¬C`. Apply MT to `A → C` to get `¬A`. DS gives `B` and MP gives `C`. Collide `C` with `¬C` to return `C` by ID. |
+| 8.02 | `⊢ ((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | Assume the Bond and separate the two Resonances. Assume `A ∨ B`, then `¬C`. MT gives `¬A`, DS gives `B` and MP gives `C`. Close by ID, then CD twice. Earn **Common return**. |
+| 8.03 | `A → C, B → C ⊢ (A ∨ B) → C` | Bind `A → C` and `B → C`. Fill **Common return** with `A`, `B`, `C`. Apply MP with the Bond to get `(A ∨ B) → C`. |
+| 8.05 | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` | Assume `A`, add `B` on the right and collide the Superposition with `¬(A ∨ B)` to return `¬A`. On a separate track assume `B` and add `A` on the left to derive `¬B` by ID. Bind the results. Unlock De Morgan I on a negated Superposition. |
+| 8.06 | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` | Assume `A ∨ B`. Separate `¬A` and `¬B`. Use DS with `¬A` to get `B`, then collide it with `¬B`. Unlock De Morgan I on a Bond of negations. |
+| 8.07 | `⊢ ¬(A ∨ B) ↔ (¬A ∧ ¬B)` | Assume `¬(A ∨ B)` and extract `¬A ∧ ¬B` solo. Close by CD. On a separate track assume `¬A ∧ ¬B` and extract `¬(A ∨ B)` solo. Close by CD and combine both conditionals to earn **De Morgan I**. |
+
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 8.04 | `¬(A ∨ B) ⊢ ¬A` | Assume `A` and add `B` on the right. Collide `A ∨ B` with `¬(A ∨ B)` to return `¬A`. |
+| 8.08 | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` | Assume `A ∧ B` and separate it. Add two shells to `A`. Use DS with `¬¬A` to get `¬B` and collide it with `B`. Unlock De Morgan II on a Superposition of negations. |
+| 8.11 | `A ∨ B, A → C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Apply De Morgan I and separate `¬C` and `¬B`. Use MT to get `¬A`, then DS to get `B`. Collide it with `¬B` to unlock disjunction transfer. |
+| 8.13 | `A ∨ B, ¬A ∨ C, ¬C ⊢ B` | Resolve the two Superpositions on `A` and `¬A` to get `C ∨ B`. Use DS with `¬C` to extract `B`. |
+| 8.B4 | `¬(B ∧ C), ¬¬B ⊢ ¬C` | Run `¬(B ∧ C)` solo to get `¬B ∨ ¬C`. Apply DS with `¬¬B` to extract `¬C`. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 8.09 | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` | Assume `¬(¬A ∨ ¬B)`. De Morgan I gives `¬¬A ∧ ¬¬B`. Separate and remove both double negations. Bind `A` to `B` and collide the Bond with `¬(A ∧ B)`. Unlock De Morgan II on a negated Bond. |
+| 8.10 | `⊢ ¬(A ∧ B) ↔ (¬A ∨ ¬B)` | Assume `¬(A ∧ B)` and convert it to `¬A ∨ ¬B`. Close by CD. Assume `¬A ∨ ¬B` on a separate track and convert it to `¬(A ∧ B)`. Close by CD and combine both conditionals to earn **De Morgan II**. |
+| 8.12 | `A ∨ B, ¬A ∨ C ⊢ C ∨ B` | Assume `¬(C ∨ B)`. Use De Morgan I and separate `¬C` and `¬B`. DS with `¬B` gives `A`. DS with `¬C` gives `¬A`. Collide the pair to unlock **Resolution**. |
+| 8.B1 | `B ∨ B ⊢ B` | Assume `¬B`. Use DS to eliminate one copy of `B` and collide the other with `¬B`. Unlock **Contraction**. |
+| 8.B2 | `A ∨ B, ¬A ∨ C, ¬B ∨ C ⊢ C` | Resolve on `A` to get `C ∨ B`, then on `B` to get `C ∨ C`. Assume `¬C`, extract `C` by DS and close by ID. Contraction also yields `C` directly. |
+| 8.B3 | `A → C, ¬A → C ⊢ C` | Assume `¬C`. Apply MT to both conditionals to derive `¬A` and `¬¬A`. Collide them to return `C`. Alternatively, use **Excluded middle** to get `A ∨ ¬A` and apply **Common return** to the two conditionals and the Superposition. |
+| 8.B5 | `A ∨ B, A → C, B → C ⊢ C` | Direct rules only. Apply disjunction transfer with `A → C` to get `C ∨ B`, then with `B → C` to get `C ∨ C`. Contract to `C`. |
+| 8.R1 | `A ∧ (B ∨ C) ⊢ (A ∧ B) ∨ (A ∧ C)` | Separate `A` and `B ∨ C`. Assume `B`, form `A ∧ B` and add `A ∧ C` on the right. Close by CD. Assume `C`, form `A ∧ C` and add `A ∧ B` on the left. Close by CD. Use **Common return** with both conditionals and `B ∨ C`. Unlock Distribution. |
+| 8.R2 | `A ⊢ (A ∧ B) ∨ (A ∧ ¬B)` | Fill **Excluded middle** with `B`. Bind `A` to `B ∨ ¬B` and distribute. To prove the converse, assume each Bond separately, extract `A` and close by CD. Use **Common return** to derive `A` from the Superposition. |
+
+## 9 · Classical implication
+
+Material implication converts `¬A ∨ B` into `A → B`. This lets the player build the input to `(A → B) → A` while assuming `¬A`.
+
+### Required experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 9.01 | `A → B ⊢ ¬A ∨ B` | Assume `¬(¬A ∨ B)`. De Morgan I gives `¬¬A ∧ ¬B`. Separate the Bond and remove both shells from `¬¬A`. MP gives `B`. Collide it with `¬B` to unlock conversion from a conditional to a Superposition. |
+| 9.02 | `¬A ∨ B ⊢ A → B` | Assume `A`. Run it solo to get `¬¬A`. Use DS to eliminate `¬A` and extract `B`. Close by CD to unlock conversion from a Superposition to a conditional. |
+| 9.03 | `⊢ (A → B) ↔ (¬A ∨ B)` | Assume `A → B` and convert it to `¬A ∨ B`. Close by CD. Separately assume `¬A ∨ B`, convert it to `A → B` and close by CD. Combine both directions to earn **Material implication**. |
+| 9.07 | `¬A ⊢ A → B` | Use Addition on `¬A` to form `¬A ∨ B`. Run the Superposition solo and extract `A → B` by Material implication. |
+| 9.08 | `(A → B) → A ⊢ A` | Assume `¬A`. Form `¬A ∨ B` by Addition and convert it to `A → B`. Apply MP to get Rho and collide it with the assumption. Earn the solo form of Peirce’s deduction. |
+| 9.09 | `⊢ ((A → B) → A) → A` | Assume `(A → B) → A`. Run it solo to extract Rho by Peirce’s deduction, then close by CD. Earn **Peirce’s Law**. |
+
+### Optional experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 9.04 | `A → (B → C) ⊢ (A ∧ B) → C` | Assume `A ∧ B` and separate it. Use MP with `A` to get `B → C` and with `B` to get `C`. Close by CD to earn Importation. |
+| 9.05 | `(A ∧ B) → C ⊢ A → (B → C)` | Assume `A`, then `B`. Bind them and use MP to get `C`. Return `B → C`, then `A → (B → C)`. Earn Exportation. |
+| 9.06 | `A → (B → C) ⊢ B → (A → C)` | Assume `B`, then `A`. Apply MP with `A` to get `B → C`, then with `B` to get `C`. Return `A → C`, then `B → (A → C)`. Earn Permutation. |
+| 9.B1 | `(A → B) → C ⊢ (¬A ∨ B) → C` | Assume `¬A ∨ B`. Fill **Material implication** with `A` and `B`. Extract `(¬A ∨ B) → (A → B)` from the Symmetry. Use MP twice to get `C` and close by CD. |
+
+### Challenging experiments
+
+| ID | Samples ⊢ target or task | Solution and unlock |
+| --- | --- | --- |
+| 9.10 | `⊢ A → A` | Use only Simplification, Hypothetical syllogism, Peirce’s Law and MP. Set the middle slot of Hypothetical syllogism to `(A → B) → A` and both endpoints to `A`. |
+| 9.B2 | `(A → B) → C, ¬C ⊢ A ∧ ¬B` | MT gives `¬(A → B)`. Assume `¬A`, add `B` on the right and convert the Superposition to `A → B`. Close by ID to get `A`. Next assume `B`, then `A`. Return `A → B` by CD and close by ID to get `¬B`. Bind the results. |
+| 9.B3 | `⊢ ((A → B) → A) → A` | Disable the Peirce and Material implication stars and shortcuts. Assume `(A → B) → A`, then `¬A`, then `A`. Form `¬A ∨ B` from `¬A`. Double-negate `A` and apply DS to get `B`. Return `A → B`, apply MP and collide `A` with `¬A`. Close by CD. |
+
+### 9.10 · Identity from three axioms
+
+In the [Tarski–Bernays system](https://www.cs.cmu.edu/~fp/papers/cade88.pdf#page=2), the three axiom schemes below suffice for classical implication with uniform substitution and MP. Filling a star performs substitution. Transfer performs MP. 9.10 allows these three stars and MP only.
+
+1. **5.06 · Simplification.** Fill with `A` and `A → B`. Extract `A → ((A → B) → A)`.
+2. **9.09 · Peirce’s Law.** Use `A` and `B`. Extract `((A → B) → A) → A`.
+3. **5.12 · Hypothetical syllogism.** Let `X` stand for `(A → B) → A`. Extract `(A → X) → ((X → A) → (A → A))`. MP with the first result gives `(X → A) → (A → A)`. MP with the second gives `A → A`.
 
 ## Live to planned IDs
 
-The current build uses 0.01–0.14. These planning IDs supersede the old chapter split in the dialogue notes. A file named for a live experiment still belongs to that experiment.
+The [playable chapter](../src/nucleus/campaign/chapter-0.txt) uses the IDs on the left. The right column specifies the proposed teaching order. A change to a lesson’s position can also change which controls and hints it needs.
 
-| Live today | Proposed home | Reason |
+| Playable | Proposed | Reuse |
 | --- | --- | --- |
-| 0.01–03 | 0.01–03 | Keep the interface tutorial intact. |
-| 0.04, 0.05 | 1.01, 1.03 | Insert an independent collision between Separation and reversal. |
-| 0.06–07 | 1.06–07 | Pion drafting and the first MP. |
-| 0.08 | 1.09 | Insert MT at 1.08 before the two Separation problems. |
-| 0.10 | 2.01 | Repeat the relay from 1.11 for the first cloud and wormhole. |
-| 0.09, 0.11 | 2.02, 2.03 | Keep the virtual Delta collision and the application of its return consecutive. |
-| 0.13, 0.14 | 2.04, 2.05 | Echo and its first application remain consecutive. |
-| 0.12, 0.B3 | 2.09a, 2.B3 | Repeat 1.13 on nested tracks. Revisit both directions at 6.04–05. |
-| 0.B1, 0.B2 | Optional after Echo and the relay | Use Echo as a nucleus. Reuse a single opener to get two satellites. |
+| 0.01–03 | 0.01–03 | Expand the Synth lesson to cover all four connectors and Invert. Keep the solo run and collision. |
+| 0.04, 0.05 | 1.01, 2.02 | Use Separation first as a rule, then as part of Bond reversal. |
+| 0.06, 0.07 | 0.01, 1.02 | Teach the shape of a Resonance in the Synth and MP in the chamber. |
+| 0.08 | 2.01 | Extract the input from a Bond before applying MP. |
+| 0.10 | 5.01 | Assume Rho to prove the conditional by CD. |
+| 0.09, 0.11 | 5.02, 5.03 | Practice assuming Delta. Apply MP at home with a conditional proved on a temporary track. |
+| 0.13, 0.14 | 5.04, 5.05 | Keep Echo and its first application together. |
+| 0.12, 0.B3 | 5.10, 5.B2 | Teach how to turn a Bond input into two successive assumptions and back. |
+| 0.B1, 0.B2 | 5.B6, 5.B3 | Use `B → B` as an MP input. Derive two results under one assumption. |
 
 ## Optional story ideas
 
-- **1.08.** The first supplied Rho-1 follows the Rho-2 observation in 0.02.
-- **3.12–4.03.** The interlock holds two labs’ transfer records with opposite inputs. Use them in 4.03.
-- **4.08.** Matching track numbers in the Berkeley lab book could explain Fuller’s interest in the player.
-## References for puzzle design
+- **1.03.** A lab could request the missing cause of a failed reaction.
+- **5.01.** The lab has both conditionals but lacks Rho. The player can assume it to test the chain.
+- **6.11–7.03.** Reciprocal transfer records from two labs could supply the conditionals for the first Symmetry.
+- **7.08.** Matching track IDs in the Berkeley notebook could explain Fuller’s interest.
 
-- [Tao’s QED exercise table](https://github.com/teorth/QED/blob/master/docs/js/main.js#L161-L238) gives the exact samples and products for regrouping, absorption, distribution, substitution, Peirce and Resolution.
-- [Parsons on reusing theorems, §12](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=41) supplies the star model. [Chapter 2](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=45) gives the later laws. Combining reciprocal conditionals is CB in Parsons. His [Chapter 4 BD technique](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%204%20Aug%202013.pdf#page=15) chains equivalences.
-- [forall x, Chapters 17](https://forallx.openlogicproject.org/html/Ch17.html), [18](https://forallx.openlogicproject.org/html/Ch18.html) and [19](https://forallx.openlogicproject.org/html/Ch19.html) inform the two directions of each connective, working backward from the target and the four visible-shell De Morgan moves.
-- [Frank Pfenning, §2.1](https://www.cs.cmu.edu/~fp/papers/cade88.pdf#page=2) gives the three implication axioms and their inference rules. [Clavius
+## Curriculum sources
+
+Chapters 1–4 use premises on a single track. Chapters 5–7 introduce temporary assumptions and discharge. The table identifies the source exercises and the changes to their order.
+
+| Source | Published sequence or exercise | Adaptation |
+| --- | --- | --- |
+| [Parsons, Logic 2010, Ch. 1, pp. 11–22](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=11) | Direct proofs with MP, MT and DN precede CD and ID. The first ID example uses `A, ¬B ⊢ ¬(A → B)`. | 1.02–05 and 6.04 follow that order. Move conjunction and disjunction ahead of CD from [Parsons’s Chapter 2](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=12). |
+| [Matthew Van Cleave, §2.11](https://human.libretexts.org/Bookshelves/Philosophy/Logic_and_Reasoning/Introduction_to_Logic_and_Critical_Thinking_2e_%28van_Cleave%29/02%3A_Formal_Methods_of_Evaluating_Arguments/2.11%3A_Proofs_and_the_Eight_Valid_Forms_of_Inference) | The first proof uses `R ∨ S` as one premise for MP, followed by MT. | 1.08 uses plain Rho. 4.04 repeats the proof with the Superposition intact, reusing Rho to keep three roots. |
+| [Teller, Vol. I, §§5-1–5-2](https://tellerprimer.ucdavis.edu/sites/g/files/dgvnsk14476/files/media/documents/1ch5.pdf#page=1) | MP, disjunctive syllogism, the two-transfer relay and Addition precede subderivations. | Teach DS in 1.06 and Addition in 3.02. 4.06 and 5.01 use the same relay. |
+| [Language, Proof and Logic, pp. vii–viii](https://home.fau.edu/wmcgove1/web/Courses/LPLtext.pdf#page=8) | Chapters 6–8 teach conjunction and disjunction proof rules before the main conditional unit. | Chapters 2–4 use this connective order. The earlier MP and MT puzzles use supplied Resonances. |
+| [Tao, QED exercises 1–12](https://raw.githubusercontent.com/teorth/QED/master/docs/js/main.js) | 2.1–2.2 reverse and regroup, 3.1 introduces Addition and 9.1 returns to disjunction. 12.7–8 cover Peirce and Resolution. | Early DS and MT follow Parsons and Teller. Resolution waits until 8.12. |
+| [forall x, §§17.4–7](https://forallx.openlogicproject.org/html/Ch17.html) and [§§19.1–5](https://forallx.openlogicproject.org/html/Ch19.html) | Conditional and biconditional proofs use subproofs. General disjunction elimination requires a common conclusion in both cases. Disjunctive syllogism and MT are additional rules. | Use two separate CD returns for a Symmetry. Teach direct disjunction elimination before the two-route proof. |
+
+## Additional references
+
+- QED exercise IDs for the later reactions: 8.4(a–c) for conditional forms, 8.5(a–b) for absorption, 9.3(a–d) for distribution, 9.4(a–b) for disjunction transfer, 10.1 for substitution, 12.4–6 for implication, De Morgan and MT, and 12.7–8 for Peirce and Resolution. [Exercise definitions](https://raw.githubusercontent.com/teorth/QED/master/docs/js/main.js)
+- [Parsons, Ch. 1, §12](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/Logic-Text-Sep10-Chapter-1.pdf#page=41) supplies the theorem substitution model. [Chapter 2](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=45) lists further stars. In Parsons combining two conditionals is CB. His [Chapter 4 BD technique](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%204%20Aug%202013.pdf#page=15) chains equivalences.

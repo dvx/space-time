@@ -12,7 +12,7 @@ Complete **0.13 · Echo symmetry** to unlock its star in the Singularity and ope
 
 To [edit or translate the story](docs/story.md), start with the [letter](src/nucleus/story/en/intro.md), [The Synth](src/nucleus/story/en/0.01.md), [First light](src/nucleus/story/en/0.02.md) or the [shared Ink triggers](src/nucleus/story/triggers.ink).
 
-The [campaign plan](docs/campaign.md) ends the interface tutorial at 0.03, pairs modus ponens and modus tollens in Chapter 1 and introduces conditional proof in Chapter 2. [BOOM and the Singularity](docs/unlocks.md) maps each discovery to its first use. The playable build above uses the original numbering.
+The [campaign plan](docs/campaign.md) introduces direct inference in Chapter 1, conjunction, disjunction and implication in Chapters 2–4, then conditional proof in Chapter 5. The [unlock reference](docs/unlocks.md) lists the proposed BOOM reactions and Singularity stars. The playable chapter uses the original IDs.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 

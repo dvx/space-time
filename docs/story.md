@@ -15,7 +15,7 @@
 
 ### Campaign numbering
 
-Use live IDs for script edits. In the [proposed order](campaign.md#live-to-planned-ids), the first empty run uses the relay from live 0.10 at planned 2.01. The complete virtual Delta run from live 0.09 moves to 2.02. Its application from live 0.11 follows at 2.03. The dialogue notebook uses earlier IDs.
+Use live IDs for script edits. In the [proposal](campaign.md#live-to-planned-ids), the relay from live 0.10 opens CD at 5.01. The virtual Delta experiment from live 0.09 moves intact to 5.02. Its application in live 0.11 follows at 5.03. The old dialogue notes use earlier IDs.
 
 ## Change one instruction
 

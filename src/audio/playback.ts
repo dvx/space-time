@@ -1,6 +1,7 @@
 // Effect credits are in assets/audio/lab/sources.txt. Music is credited in the Guide.
 const clips: Record<string, number> = {
   'carry-low': 0.08,
+  'cockpit-ambient': 0.22,
   'enter-low': 0.17,
   'leave-low': 0.156,
   'cloud-in': 0.145,
@@ -201,7 +202,7 @@ export function sound(
   if (muted || !volume) return
   // The edge sweeps can reverse while the underlying field keeps humming.
   const orbit = id === 'orbit-hum'
-  const loop = id === 'carry-low' || orbit
+  const loop = id === 'carry-low' || id === 'cockpit-ambient' || orbit
   const channel =
     id === 'enter-low' || id === 'leave-low'
       ? 'edge'

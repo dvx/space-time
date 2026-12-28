@@ -21,18 +21,27 @@ export type KeplerView = keyof typeof stops
 // Motion cues on the original welcome and engine timeline, in milliseconds.
 export const approachMs = { enter: 650, pass: 3900, burn: 12460, fade: 13850, end: 15250 }
 
-// Start of the original welcome mix following the radio exchange and chime.
-export const welcomeMs = 23950
+// The chime starts as the hull clears the electrified rail. The Japanese
+// announcement starts 880 ms into the welcome recording.
+export const beamMs = 23520
+export const welcomeMs = beamMs + 5150
 
 // Ease down to a low pass over the glass. Only the launch effects switch
 // to the original engine clock at ignition. The camera keeps gliding.
 const cruise = approachMs.burn - approachMs.enter
-const cruiseRate = cruise / (cruise + welcomeMs)
+const originalBeamMs = 27520
+const originalWelcomeMs = 26500
+const cruiseRate = cruise / (cruise + originalWelcomeMs)
 const slowdown = 0.3
 export function approachTime(audioMs: number) {
   if (audioMs <= approachMs.enter) return audioMs
   if (audioMs >= welcomeMs + approachMs.burn) return audioMs - welcomeMs
-  const progress = (audioMs - approachMs.enter) / (cruise + welcomeMs)
+  // Retime the approach and mirror pass separately, matching speed at the rail.
+  const inbound = T.MathUtils.smoothstep(audioMs, approachMs.enter, beamMs)
+  const skim = T.MathUtils.smoothstep(audioMs, beamMs, welcomeMs + approachMs.burn)
+  const railShift = originalBeamMs - beamMs
+  const glideMs = audioMs + railShift * inbound - (railShift + welcomeMs - originalWelcomeMs) * skim
+  const progress = (glideMs - approachMs.enter) / (cruise + originalWelcomeMs)
   const glide = progress + slowdown * progress * (1 - progress)
   return approachMs.enter + cruise * glide
 }
