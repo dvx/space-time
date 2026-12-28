@@ -63,12 +63,9 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
     inside = group(root)
   root.name = 'Nucleus ' + key
   const shape = layout(key),
-    radius = shape.r
+    radius = shape.frame
   const cloud = wildcardPath === undefined ? null : spirit(tex.aura)
-  const fit =
-    shape.op === '=' && shape.levels === 1
-      ? 0.27
-      : [0.138, 0.202, 0.315, 0.366][Math.min(shape.levels, 3)]
+  const fit = [0.138, 0.305, 0.36, 0.395][Math.min(shape.levels, 3)]
   const variants: { shut: T.Group; open: T.Group; scale: number; depth: number }[] = [],
     regions: ParticleRegion[] = []
   const anchors = new Map<string, { offset: T.Group; x: number; y: number; r: number }[]>()
@@ -97,11 +94,11 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
   }
   function shell(parent: T.Group, n: Shape, path: string) {
     const g = group(parent)
-    field.stream(g, n.r, n.op === '~', true)
+    field.stream(g, n.r, n.op === '~' ? 'inversion' : 'bond', n.frame)
     regions.push({ g, r: n.r, key: n.key, path, shell: n.op === '~', cluster: parent })
   }
   function orbit(g: T.Group, n: Shape, path: string, cluster: T.Group) {
-    field.stream(g, n.orbit!)
+    field.stream(g, n.orbit!, 'orbit', n.frame)
     regions.push({ g, r: n.orbit!, key: n.key, orbit: true, path, cluster })
   }
   function child(g: T.Group, n: Shape, x: number, y = 0, depth: number, path: string, r: number) {
@@ -120,7 +117,7 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
     const shut = group(pivot),
       open = group(pivot)
     const core = Math.min(n.size * 0.51, 0.094)
-    if (n.op === '~') field.stream(shut, core + 0.022, true, true)
+    if (n.op === '~') field.stream(shut, core + 0.022, 'inversion')
     field.energy(shut, 0, 0, core, n.op === '~' ? 0xffb739 : 0xaedbff)
     regions.push({ g: shut, r: core + 0.022, key: n.key, path })
     variants.push({ shut, open, scale, depth })
@@ -152,7 +149,7 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
         break
       case '=': {
         const loops = group(g)
-        field.symmetry(loops, n.r)
+        field.stream(loops, n.r, 'symmetry', n.frame)
         regions.push({ g: loops, r: n.r, key: n.key, orbit: true, path, cluster: g })
         break
       }
@@ -164,8 +161,8 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
         regions.push({ g, r: n.r, key: n.key, path })
         return
     }
-    child(g, n.left!, n.ax!, n.ay, depth + 1, path + '0', n.r)
-    child(g, n.right!, n.bx!, n.by, depth + 1, path + '1', n.r)
+    child(g, n.left!, n.ax!, n.ay, depth + 1, path + '0', n.frame)
+    child(g, n.right!, n.bx!, n.by, depth + 1, path + '1', n.frame)
   }
   render(inside, shape, 0)
   root.traverse((m) => m.layers.set(1))
@@ -284,6 +281,7 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
     root,
     cloud,
     radius,
+    compound: shape.levels > 0,
     fit,
     offset,
     pickPart,

@@ -1,7 +1,8 @@
 import { storyText } from '../story'
 import { theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
-import { previewReactions, symmetryPreview } from './symmetry-preview'
+import { preview, symmetryReactions } from './preview'
+import { parse } from '@logic/formula'
 
 interface Pattern {
   name: string
@@ -21,7 +22,7 @@ function discovery(id: string, key = 'discovery') {
 
 // Use the samples from the experiment in each diagram.
 export const reactions: Record<string, Pattern> = {
-  ...(symmetryPreview && previewReactions),
+  ...(preview?.id === 'symmetry' && symmetryReactions),
   '0.02': {
     ...discovery('0.02'),
     rule: 'r',
@@ -115,7 +116,14 @@ export const examples: Record<string, string[][]> = {
   ],
 }
 
-if (symmetryPreview) {
+if (preview?.id === 'symmetry') {
   examples['7.01'] = [reactions['7.01'].pattern, reactions['0.07'].pattern]
   examples['7.03'] = [reactions['7.03'].pattern]
+}
+if (preview?.id === 'complex') {
+  for (const { id, previewTitle, goal, givens } of preview.chapter.required) {
+    const pattern = givens ? [parse(givens[0]), '→', parse(goal)] : [parse(goal)]
+    examples[id] = [pattern]
+    reactions[id] = { name: previewTitle!, pattern, discovery: '', use: '' }
+  }
 }

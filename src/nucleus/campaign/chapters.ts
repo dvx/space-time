@@ -1,5 +1,5 @@
 import type { Chapter } from './levels'
-import { previewChapter, symmetryPreview } from './symmetry-preview'
+import { preview } from './preview'
 
 // The playable experiments keep their passage IDs. Chapter membership and the
 // route come from these lists, never from a numeric sort of the IDs.
@@ -71,4 +71,4 @@ const laws: Chapter = {
   challenges: [{ id: '0.B1', givens: ['(B->B)->C'], goal: 'C', control: 'missing' }],
 }
 
-export const chapters: Chapter[] = symmetryPreview ? [previewChapter()] : [first, bonds, branches, laws]
+export const chapters: Chapter[] = preview ? [preview.chapter] : [first, bonds, branches, laws]

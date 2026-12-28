@@ -43,7 +43,13 @@ The browser stores progress and drafts locally. Use the same browser profile, ho
 
 In development, [open the Synth with a Symmetry](http://localhost:5173/?view=synth&preview=symmetry) or [play 7.01 and 7.03 in the chamber](http://localhost:5173/?view=chamber&preview=symmetry). Both previews share a separate save. The drawer includes a simple pair, an inverted pair and two compound examples.
 
-Right-click the crossover and choose **Swap ends** to reverse the pair. Drop **Invert** on the crossover to wrap both loops or on one particle to wrap just that end. Use **Reset** to start from scratch.
+Right-click a pair and choose **Swap** to reverse it. The option appears only when the two parts differ. Drop **Invert** on the crossover to wrap both loops or on one particle to wrap just that end. Use **Reset** to start from scratch.
+
+### Complex particle preview
+
+[Open 5.R1 in the Synth](http://localhost:5173/?view=synth&preview=complex) to inspect a Bond of two Resonances with twelve particles inside. The **Saved** drawer includes eight examples. Append an experiment ID to open another one directly, as in [8.R1](http://localhost:5173/?view=synth&preview=complex&particle=8.R1). For 7.08 the large particle is the given sample.
+
+[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites, story and later shortcuts. If the chamber starts empty, press **Run** to open a track.
 
 ### Controls
 

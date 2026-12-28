@@ -14,21 +14,21 @@ export const orbitTint = new T.Color(0x86c5fa)
 export const shellGold = 0xffab28
 export const orbitHighlight = orbitTint.clone().lerp(white, 0.43)
 
-// A single current passes in front of the waist on the way across, then
-// behind it on the way back. Sample by arc length to keep the speed steady.
-const loop = new T.CatmullRomCurve3(
+// All rims use the same grains. Only their path and the shell's meaning
+// change. Keep the extra depth near the crossover so both lobes look equal.
+const figureEight = new T.CatmullRomCurve3(
   Array.from({ length: 80 }, (_, i) => {
     const a = (tau * i) / 80
     return new T.Vector3(
       Math.sin(a) * (1 - 0.29 * Math.cos(a) ** 2),
       symmetry.height * Math.sin(2 * a),
-      symmetry.depth * Math.cos(a),
+      symmetry.depth * Math.cos(a) ** 7,
     )
   }),
   true,
 )
-const currentTint = new T.Color(0x69ebea)
-const currentLight = new T.Color(0xd1fff9)
+const circle = new T.EllipseCurve(0, 0, 1, 1)
+type Field = 'orbit' | 'bond' | 'inversion' | 'symmetry'
 
 export function mist(
   parent: T.Object3D,
@@ -76,18 +76,17 @@ export function plasma(tex: Textures) {
   const light: { e: ReturnType<typeof emission>; a: T.Sprite; b: T.Sprite; p: number }[] = []
   const dust: { dots: T.Points<T.BufferGeometry, T.PointsMaterial>; radius: number }[] = []
   const clouds: { g: T.Object3D; speed: number; p: number; tilt: number }[] = []
-  const currents: ((t: number) => void)[] = []
   function cloud(
     g: T.Object3D,
     n: number,
     radius: number,
-    make: (fraction: number) => [number, number, number, T.Color, number],
+    make: (fraction: number, index: number) => [number, number, number, T.Color, number],
   ) {
     const geo = new T.BufferGeometry(),
       xyz = new Float32Array(3 * n),
       rgba = new Float32Array(4 * n)
     for (let i = 0; i < n; i++) {
-      const [x, y, z, c, a] = make(i / n)
+      const [x, y, z, c, a] = make(i / n, i)
       xyz.set([x, y, z], i * 3)
       rgba.set([c.r, c.g, c.b, a], i * 4)
     }
@@ -144,117 +143,60 @@ export function plasma(tex: Textures) {
     })
     clouds.push({ g: flicker, speed: -0.48, p: rand() * tau, tilt: 0.35 })
   }
-  // A diffuse, broken trail with luminous knots and off-plane scatter.
-  // No circle meshes or strokes: the motion of the points carries the orbit.
-  function stream(g: T.Object3D, r: number, negative = false, volume = false) {
-    const orbit = !negative && !volume
-    const tint = orbit ? orbitTint : new T.Color(negative ? shellGold : 0x5dbfff)
-    const pale = orbit ? orbitHighlight : tint.clone().lerp(white, negative ? 0.25 : 0.43)
-    const sign = negative ? -1 : 1
-    const density = volume ? 1100 : Math.ceil(1150 + 2450 * r)
-    const size = negative ? r * 0.061 : volume ? r * 0.077 : Math.min(0.019, 0.066 * r + 0.009)
-    for (let j = 0; j < 2; j++) {
-      const base = rand() * tau
-      // Concentrate the inner gold stream along a vibrating closed loop.
-      // The outer points keep their diffuse scatter and existing motion.
-      const strand = negative && j === 0
-      const layer = cloud(
-        g,
-        j ? (density * 0.42) | 0 : density,
-        strand ? r * 0.037 : size * (j ? 1.95 : 1),
-        (fraction) => {
-          const t = fraction * tau
-          const wave =
-            Math.sin(3 * t + base) + 0.45 * Math.sin(7 * t + base * 0.72) + 0.22 * Math.cos(13 * t)
-          const width = negative ? 0.071 : volume ? 0.165 : 0.062
-          const spread = noise() * (0.4 + rand() ** 3 * 2.7)
-          const dist = strand
-            ? r * (0.954 + 0.018 * wave + 0.012 * spread)
-            : r * (1 + width * (spread + 0.24 * wave) - (negative ? 0.046 : volume ? 0.105 : 0))
-          const a =
-            0.39 +
-            0.27 * Math.sin(t * 3 + base * 0.8) +
-            0.19 * Math.cos(t * 5 + base) +
-            0.14 * Math.sin(11 * t)
-          const strength = (0.17 + rand() ** 2 * 0.9) * (0.31 + a)
-          return [
-            dist * Math.cos(t),
-            dist * Math.sin(t),
-            r * (strand ? 0.021 : width) * (noise() * 2 + wave),
-            rand() < 0.36 ? pale : tint,
-            strength * (j ? 0.26 : 0.75) * (strand ? 1.24 : negative ? 1.05 : volume ? 1.45 : 1),
-          ]
-        },
-      )
-      clouds.push({
-        g: layer,
-        speed: sign * (j ? 0.088 : 0.152) * (volume ? 2.23 : 1),
-        p: base,
-        tilt: volume ? 0.2 : 0.075,
-      })
-    }
-    if (volume) {
-      const haze = mist(g, tex.aura, tint, 4.7 * r, negative ? 0.06 : 0.09)
-      haze.scale.y *= 0.9
-      const haze2 = mist(g, tex.star, tint, 2.65 * r, negative ? 0.115 : 0.13)
-      haze2.material.rotation = rand() * tau
-      const mote = cloud(g, 485, r * 0.079, () => {
-        const t = rand() * tau,
-          d = r * Math.sqrt(rand()) * 1.03
-        return [
-          d * Math.cos(t),
-          d * Math.sin(t),
-          r * noise(),
-          tint,
-          rand() * (negative ? 0.16 : 0.28),
-        ]
-      })
-      clouds.push({ g: mote, speed: sign * 0.14, p: rand() * tau, tilt: 0.22 })
-    }
-  }
-  function figureEight(parent: T.Object3D, radius: number) {
-    const g = new T.Group()
-    parent.add(g)
-    g.scale.setScalar(radius)
+  // Relative morphs let each grain drift in place. The shape stays legible
+  // at every phase, even when the path isn't rotationally symmetric.
+  const rims: { weights: number[]; phase: number }[] = []
+  function stream(g: T.Object3D, r: number, kind: Field = 'orbit', frame = r) {
+    const inverted = kind === 'inversion'
+    const tint = inverted ? new T.Color(shellGold) : orbitTint
+    const pale = inverted ? tint.clone().lerp(white, 0.25) : orbitHighlight
+    const path = kind === 'symmetry' ? figureEight : circle
+    const unit = Math.min(frame * 0.66, r * 1.45)
+    const density = Math.round((1100 * r * path.getLength()) / (tau * unit))
     const point = new T.Vector3()
-    const phase = rand() * tau
-    // Strands and the much looser outer dust use the other orbits' plasma.
     for (const halo of [false, true]) {
-      cloud(g, halo ? 920 : 2140, halo ? 0.094 : 0.051, (u) => {
-        loop.getPointAt(u, point)
-        const grain = halo ? 0.073 : 0.013 + 0.043 * rand() ** 4
-        const wave = Math.sin(tau * 5 * u + phase) + 0.52 * Math.sin(tau * 13 * u)
+      const base = rand() * tau
+      const count = halo ? Math.round(density * 0.42) : density
+      const shifts = [new Float32Array(count * 3), new Float32Array(count * 3)]
+      const layer = cloud(g, count, unit * (halo ? 0.138 : 0.071), (u, index) => {
+        const a = u * tau
+        const p = path.getPointAt(u)
+        point.set(p.x, p.y, p instanceof T.Vector3 ? p.z : 0).multiplyScalar(r)
+        const spread = unit * (halo ? 0.125 : 0.035 + 0.095 * rand() ** 3)
+        const wave = Math.sin(3 * a + base) + 0.45 * Math.sin(7 * a + base * 0.72)
+        const strength = (0.17 + 0.9 * rand() ** 2) * (0.74 + 0.21 * wave)
+        const i = index * 3
+        for (const offset of shifts) {
+          offset[i] = noise() * spread
+          offset[i + 1] = noise() * spread
+          offset[i + 2] = noise() * spread
+        }
         return [
-          point.x + grain * noise(),
-          point.y + grain * noise() + wave * 0.007,
-          point.z + grain * noise() + wave * 0.012,
-          rand() < 0.3 ? currentLight : currentTint,
-          (0.6 + 0.2 * wave) * (0.25 + 0.75 * rand() ** 2) * (halo ? 0.25 : 0.91),
+          point.x + spread * noise(),
+          point.y + spread * noise(),
+          point.z + spread * (noise() + wave),
+          rand() < 0.36 ? pale : tint,
+          strength * (halo ? 0.27 : 0.95),
         ]
       })
+      layer.geometry.morphTargetsRelative = true
+      layer.geometry.morphAttributes.position = shifts.map((xyz) => new T.BufferAttribute(xyz, 3))
+      layer.updateMorphTargets()
+      rims.push({ weights: layer.morphTargetInfluences!, phase: base })
     }
-    const head = mist(g, tex.aura, currentLight, 0.18, 0.8)
-    const bloom = mist(g, tex.aura, currentTint, 0.51, 0.38)
-    const tail = cloud(g, 165, 0.063, (u) => {
-      const scatter = 0.013 + 0.045 * u
-      return [noise() * scatter, noise() * scatter, noise() * scatter, currentLight, 1 - u]
+
+    // Only a Bond encloses a cloud. Superposition has an open interior.
+    if (kind !== 'bond') return
+    const haze = mist(g, tex.aura, tint, 4.7 * r, 0.09)
+    haze.scale.y *= 0.9
+    const haze2 = mist(g, tex.star, tint, 2.65 * r, 0.13)
+    haze2.material.rotation = rand() * tau
+    const mote = cloud(g, 485, r * 0.079, () => {
+      const t = rand() * tau,
+        d = r * Math.sqrt(rand()) * 1.03
+      return [d * Math.cos(t), d * Math.sin(t), r * noise(), tint, rand() * 0.28]
     })
-    const positions = tail.geometry.getAttribute('position') as T.BufferAttribute
-    const offsets = positions.array.slice()
-    positions.setUsage(T.DynamicDrawUsage)
-    currents.push((t) => {
-      const progress = t / 4.8
-      g.rotation.set(0.12 * Math.sin(t * 0.65 + phase), 0.09 * Math.cos(t * 0.7), 0)
-      loop.getPointAt(progress % 1, head.position)
-      bloom.position.copy(head.position)
-      for (let i = 0; i < positions.count; i++) {
-        const u = i / positions.count
-        loop.getPointAt((progress + 1 - 0.105 * u) % 1, point)
-        const k = i * 3
-        positions.setXYZ(i, point.x + offsets[k], point.y + offsets[k + 1], point.z + offsets[k + 2])
-      }
-      positions.needsUpdate = true
-    })
+    clouds.push({ g: mote, speed: 0.14, p: rand() * tau, tilt: 0.22 })
   }
 
   function radiusInParent(g: T.Object3D, camera: T.Camera) {
@@ -267,7 +209,10 @@ export function plasma(tex: Textures) {
       : 0
   }
   function update(camera: T.Camera, t: number, pull?: { x: number; y: number } | null) {
-    for (const advance of currents) advance(t)
+    for (const { weights, phase } of rims) {
+      weights[0] = Math.sin(0.86 * t + phase)
+      weights[1] = Math.cos(0.64 * t + phase * 2)
+    }
     for (const { g, pos, delta, rate, seed } of drift) {
       const a = t * rate + seed
       g.position.set(
@@ -303,5 +248,5 @@ export function plasma(tex: Textures) {
       dots.visible = scale > 0.000001
     }
   }
-  return { energy, stream, wander, symmetry: figureEight, update }
+  return { energy, stream, wander, update }
 }

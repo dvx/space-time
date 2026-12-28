@@ -1,11 +1,11 @@
 import { byId, levels, route, type Entry, type Level, type Tool } from './levels'
-import { previewDrafts, symmetryPreview } from './symmetry-preview'
+import { preview } from './preview'
 import type { Step } from '../scopes'
 import type { Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
 import type { TheoremId } from '@logic/theorems'
 
-const saveName = symmetryPreview ? 'spacetime.preview.symmetry' : 'spacetime.campaign.v1'
+const saveName = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v1'
 
 export interface Progress {
   runs: number
@@ -40,7 +40,7 @@ function load(): Campaign {
   } catch {
     // Storage may be unavailable.
   }
-  if (symmetryPreview) return { states: {}, best: {}, models: previewDrafts() }
+  if (preview) return { states: {}, best: {}, models: [...preview.drafts] }
   return { states: {}, best: {} }
 }
 
@@ -54,6 +54,7 @@ export function currentMain() {
 }
 
 export function missing(entry: Entry) {
+  if (preview?.id === 'complex') return []
   return entry.requires.filter((id) => !completed(id))
 }
 

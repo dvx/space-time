@@ -27,7 +27,7 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
   const shell = new T.Group()
   const orbitals = [new T.Group(), new T.Group()]
   face.add(shell, ...orbitals)
-  field.stream(shell, 1, false, true)
+  field.stream(shell, 1, 'bond')
   const trackRadius = 0.32
   for (const orbit of orbitals) {
     field.stream(orbit, trackRadius)

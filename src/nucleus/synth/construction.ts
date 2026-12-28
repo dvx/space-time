@@ -325,16 +325,17 @@ export function construction({
     return error ? { error } : { f, target, path, join, piece, edit: !piece }
   }
   function swapEnds(path: string): SynthProposal | null {
-    if (!draft || !links.includes('=')) return null
+    if (!draft) return null
     const target = formulaAt(draft.f, path)
+    const join = link(target)
+    if (!join || !links.includes(join)) return null
     const body = target.replace(/~+$/, '')
-    if (!body.endsWith('=')) return null
     const [left, right] = parts(body)
     if (left === right) return null
-    // Move each complete endpoint, keeping the outer shells around both loops.
+    // Keep the connector and any enclosing shells around the reordered pair.
     const value = right + left + target.slice(body.length - 1)
     const f = replaceAt(draft.f, path, value)
-    return { f, target, path, join: '=', edit: true, swap: true }
+    return { f, target, path, join, edit: true, swap: true }
   }
   function propose(p: SynthProposal | null) {
     if (proposed?.f !== p?.f || proposed?.stationary !== p?.stationary) {
@@ -383,6 +384,9 @@ export function construction({
     const reveal = T.MathUtils.smoothstep(progress, 0.6, 0.93)
     const edit = frame?.draw(eye, w, h, size, z, t, signal.empty, reveal)
     const s = edit?.radius ?? size
+    // Reserve enough space for any connector. Changing form only moves the
+    // endpoints, even when one of them is itself a compound.
+    const radiusFor = (item: PlacedModel) => (!edit && item.model.compound ? s * 1.39 : s)
     center.x = edit?.x ?? w / 2
     center.y = edit?.y ?? h * 0.391
     fieldRadius = s * (material?.fork ? 1.18 : 1.48)
@@ -401,7 +405,7 @@ export function construction({
           h,
           center.x,
           center.y,
-          s * reveal * (1 - 0.15 * (1 - u) ** 3),
+          radiusFor(draft) * reveal * (1 - 0.15 * (1 - u) ** 3),
           z,
           t,
         )
@@ -422,7 +426,8 @@ export function construction({
     if (preview && proposed) {
       settlePair(preview, now, still)
       const u = still || proposed.join ? 1 : T.MathUtils.clamp((now - preview.start) / 130, 0, 1)
-      placeModel(preview, eye, w, h, center.x, center.y, s * (1 - 0.08 * (1 - u) ** 2), z, t)
+      const r = radiusFor(preview) * (1 - 0.08 * (1 - u) ** 2)
+      placeModel(preview, eye, w, h, center.x, center.y, r, z, t)
       const p = proposed.path != null && preview.model.region(proposed.path)
       if (p) {
         // A new satellite can appear far from the drop point. Resolve

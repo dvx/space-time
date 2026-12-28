@@ -11,7 +11,7 @@ export interface PlacedModel extends Point {
   before: ReturnType<ParticleModel['positions']>
 }
 export function particleFit(key: string) {
-  return key.length === 1 ? 0.365 : 0.389
+  return key.length === 1 ? 0.365 : 0.425
 }
 
 export function createModelView(

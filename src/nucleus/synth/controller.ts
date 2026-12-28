@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { dropParticle, sound } from '@audio/playback'
-import { particleName } from '@game/particle-names'
 import { clamp } from '@ui/wheel'
 import { materialize, type Material } from '../boom/boom'
 import type { BoomEvent } from '../boom/event'
@@ -116,8 +115,7 @@ export function createSynthController(
     s.picking = anchor
     cue.hidden = true
     chooser.setAttribute('aria-label', piece ? 'Choose form' : 'Change form')
-    $('arrangePair').textContent = particleName(target) + (piece ? ' + ' + particleName(piece) : '')
-    const rows: HTMLButtonElement[] = []
+    const rows: HTMLElement[] = []
     function option(name: string, choice: SynthProposal | null, current = false) {
       if (!choice || choice.error) return
       const button = element('button', name)
@@ -136,9 +134,10 @@ export function createSynthController(
       }
       rows.push(button)
     }
+    if (selected) option('Swap', s.build.swapEnds(path))
+    if (rows.length) rows.push(element('hr'))
     for (const [op, name] of Object.entries(forms))
       option(name, s.build.form(path, op, piece), selected === op)
-    if (selected === '=') option('Swap ends', s.build.swapEnds(path))
     choices.replaceChildren(...rows)
     s.build.propose(anchor)
     chooser.hidden = false

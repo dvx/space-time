@@ -140,9 +140,13 @@ Finishing or skipping the credits clears the pending ending and returns the play
 
 ### Symmetry in the chamber
 
-A continuous luminous field traces a figure eight in 3D. One gently drifting particle sits inside each loop. Give the two endpoints equal prominence and keep each inside its own loop as energy passes through the crossover. On inspection, show the transfer in one direction and then the other. Keep letters and logic symbols out of the particle.
+A steady luminous field forms a figure eight in 3D. Each tall, rounded loop leaves room around one gently drifting particle. Give the two endpoints equal prominence. The outline stays in place even on inspection. Keep letters and logic symbols out of the particle.
+
+All four connectors share the same grain, glow and subtle drift along the rim. Only a Bond has a filled interior. Gold marks an inversion. Keep the particles the same size as the player changes a pair’s form. A lone particle gets a larger view.
 
 Keep the first endpoint on the left in the default view. Swapping endpoints changes the ordered target even though either direction can be extracted. A compound endpoint occupies one loop as a unit. Inverting the Symmetry wraps both loops in a single shell.
+
+Right-click any pair in the Synth to change its form. When the endpoints differ, **Swap** appears first, separated from the four form choices. Swapping a Resonance reverses the draft. It grants no proof of the reverse direction.
 
 Use the same form in the Synth, target preview, chamber and BOOM. Drafting opens in 0.01. Solo extraction opens in 7.01 and collision formation in 7.03. A Bond of two reversed Resonances remains a distinct product.
 

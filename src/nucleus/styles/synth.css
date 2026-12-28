@@ -73,8 +73,7 @@ body.training.finished :is(#buildActions, #trayLabels) {
 #builder :is(#chooseShape, #partName, #emptyField),
 #builder button,
 #builder #arrangeChoices button,
-#builder #formCue,
-#builder #arrangePair {
+#builder #formCue {
   font: 700 calc(16 * var(--ui))/1.2 var(--condensed);
   letter-spacing: 0.035em;
 }
@@ -464,7 +463,7 @@ body.building:not(.training) #tray[data-panning] {
   position: absolute;
   top: 39.1vh;
   translate: 0 -50%;
-  left: calc(50% + min(17vh, 13vw) + 16px);
+  left: calc(50% + min(21vh, 15.7vw) + 22px);
   text-align: left;
   white-space: nowrap;
   text-shadow:
@@ -493,10 +492,10 @@ body.building:not(.training) #tray[data-panning] {
   background: #080f13f7;
   border-left: 1px solid var(--synth);
 }
-#arrangePair {
-  color: #96aeaa;
-  font-size: calc(13 * var(--ui));
-  padding: 1px calc(26 * var(--ui)) calc(5 * var(--ui)) calc(13 * var(--ui));
+#arrangeChoices hr {
+  margin: calc(4 * var(--ui)) calc(12 * var(--ui));
+  border: 0;
+  border-top: 1px solid #a1d7d340;
 }
 #builder #arrangeChoices button {
   display: block;

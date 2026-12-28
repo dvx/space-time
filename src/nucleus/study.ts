@@ -21,7 +21,7 @@ import {
   prepareLevel,
   resumeEntry,
 } from './campaign/campaign'
-import { symmetryPreview } from './campaign/symmetry-preview'
+import { preview } from './campaign/preview'
 import { pendingDiscovery } from './campaign/discoveries'
 import { isExperiment, levels } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
@@ -299,8 +299,9 @@ function openTool() {
     $('title').textContent = s.level.title
     document.title = 'Spacetime · ' + s.level.title
     synth.openEditor()
-    if (symmetryPreview) {
-      s.build?.set('AB=', false)
+    if (preview) {
+      s.build?.set(preview.initial, false)
+      if (preview.id === 'complex') s.build?.setSaved(campaign.models ?? [], preview.initial)
       synth.refreshBuilder()
     }
   } else {
