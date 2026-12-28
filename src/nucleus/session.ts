@@ -147,7 +147,6 @@ export function createSession(hooks: SessionHooks) {
     index: 0,
     proof: undefined as unknown as Experiment,
     inventory: new Map() as Collection,
-    stagedByTrack: new Map<number, string[]>(),
 
     scene: undefined as unknown as T.Scene,
     camera: undefined as unknown as T.PerspectiveCamera,
@@ -212,7 +211,7 @@ export function createSession(hooks: SessionHooks) {
       return !!(session.look && session.look.goal > 0 && session.look.z > 0.6)
     },
     capacity() {
-      return session.level.control === 'beam' ? 1 : 2
+      return session.level.lesson?.capacity ?? 2
     },
     canAdd() {
       return (

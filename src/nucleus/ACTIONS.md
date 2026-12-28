@@ -58,7 +58,7 @@ Returning to BOOM keeps the draft automatically. Ask **Discard draft?** only whe
 
 ## Singularity
 
-Completing **0.13** opens **0.14**. In **0.14**, players can use **Echo symmetry** during the lesson and earn it by completing the experiment. On replay, **0.13** has two solutions by design. Players can still open **EXP-1** and return through the wormhole, or use **Echo symmetry** in the Singularity to extract `A -> A` directly on **EXP-0**.
+Completing **0.13** earns **Echo symmetry** and opens **0.14**. In **0.14**, players can choose the white cloud or the Singularity. Finishing either way unlocks the Singularity for earlier experiments. On replay, **0.13** has two solutions by design. Players can open **EXP-1** and return through the wormhole, or use **Echo symmetry** in the Singularity to extract `A -> A` directly on **EXP-0**.
 
 Keep Discoveries read-only. When an unlocked law is available on an empty run, show the **Singularity** where the beam meets BOOM’s outer ring. Click the sphere to unfold the tesseract and dim BOOM. Click it again to refold the tesseract and return to BOOM.
 

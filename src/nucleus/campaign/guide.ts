@@ -1,7 +1,6 @@
 import { particleName } from '@game/particle-names'
 import type { Formula } from '@logic/formula'
 import type { Level } from './levels'
-import { canViewLaws } from './campaign'
 import { examples } from './chapter'
 import { $, element } from '../ui/dom'
 import { storyMarkup, storyText } from '../story'
@@ -35,7 +34,7 @@ interface Guide extends ReturnType<typeof illustrations> {
 }
 
 export function renderGuide({ body, level, capacity, build, solved, diagram }: Guide) {
-  if (level.control === 'build-rho') {
+  if (level.lesson?.firstPart) {
     const key = solved ? 'lesson-complete' : build ? 'place-rho' : 'open-synth'
     body.append(storyMarkup(storyText(level.id, key)))
     return
@@ -73,6 +72,6 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     section('virtual-tracks')
     section('return')
   }
-  if (canViewLaws(level)) section('singularity')
+  if (level.laws.size) section('singularity')
   if (!build) synthSections()
 }

@@ -9,14 +9,7 @@ import {
   type ProofNode,
   type Rule,
 } from '../logic/inference'
-import {
-  application,
-  composition,
-  spectatorEffect,
-  theorems,
-  theoremShape,
-  type TheoremId,
-} from '../logic/theorems'
+import { composition, theorems, theoremShape, type TheoremId } from '../logic/theorems'
 import { verify } from '../logic/verification'
 
 export interface Particle extends ProofNode {
@@ -26,8 +19,10 @@ export interface Particle extends ProofNode {
 
 export interface LabLevel {
   givens: Formula[]
-  virtuals?: boolean
-  unlock?: string
+  virtuals: boolean
+  rules: ReadonlySet<Rule>
+  laws: ReadonlySet<TheoremId>
+  previewDoubleNegation: boolean
 }
 
 export interface ReactionFrame {
@@ -39,6 +34,8 @@ export interface ReactionFrame {
 export interface ReactionResult {
   rule: Rule | ''
   products: Particle[]
+  /** A detector reading with no proof and no extractable product. */
+  preview?: Formula
   reason?: string
   limit?: boolean
   annihilated?: boolean
@@ -77,27 +74,33 @@ function miss(reason: string): ReactionResult {
   return { rule: '', products: [], reason }
 }
 
-function soloProducts(sample: Particle): Particle[] {
+type RuleEnabled = (rule: Rule) => boolean
+
+function soloProducts(sample: Particle, enabled: RuleEnabled): Particle[] {
   const f = sample.f
   const choices: Particle[] = []
-  if (top(f) === '&') {
+  if (enabled('s') && top(f) === '&') {
     for (const side of parts(f)) choices.push(particle(derive(side, 's', [sample])))
   }
-  if (f.endsWith('~~')) choices.push(particle(derive(f.slice(0, -2), 'dn', [sample])))
-  if (fits(f + '~~')) choices.push(particle(derive(f + '~~', 'dn', [sample])))
-  choices.push(particle(derive(f, 'r', [sample])))
+  if (enabled('dn')) {
+    if (f.endsWith('~~')) choices.push(particle(derive(f.slice(0, -2), 'dn', [sample])))
+    if (fits(f + '~~')) choices.push(particle(derive(f + '~~', 'dn', [sample])))
+  }
+  if (enabled('r')) choices.push(particle(derive(f, 'r', [sample])))
   return choices
 }
 
 function collisionProducts(
   device: Particle,
   shot: Particle,
+  enabled: RuleEnabled,
   allowComposition: boolean,
 ): Particle[] {
   const choices: Particle[] = []
   const inputs = [device, shot]
   const rules: BinaryRule[] = ['mtp', 'mp', 'mt', 'adj']
   for (const rule of rules) {
+    if (!enabled(rule)) continue
     for (const f of binaryConclusions(rule, device.f, shot.f)) {
       choices.push(particle(derive(f, rule, inputs)))
     }
@@ -115,8 +118,9 @@ function collisionProducts(
 
 type Sample = Particle | null | undefined
 
-export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
+export function makeLab(level: LabLevel) {
   const { givens } = level
+  const enabled: RuleEnabled = (rule) => level.rules.has(rule)
   const starting = givens.map((f) => particle(derive(f, 'pr')))
 
   function valid(sample: Sample): sample is Particle {
@@ -150,9 +154,8 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
     return valid(result) ? result : null
   }
 
-  function available(id: string): boolean {
-    // The lesson lets players use its law before they earn it for other levels.
-    return !!level.virtuals && (level.unlock === id || unlocks.has(id))
+  function available(id: TheoremId): boolean {
+    return level.virtuals && level.laws.has(id)
   }
 
   function theorem(id: TheoremId, models: readonly Formula[]): Particle | null {
@@ -164,17 +167,9 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
     }
     const goal = theoremShape(id, models)
     if (!fits(goal)) return null
-    // Even on a nested track the theorem must stand without any premises.
+    // A theorem must stand without any premises.
     const proof = template.build(models[0], models[1], models[2])
     return verify(proof, [], goal) ? particle(proof, id) : null
-  }
-
-  // Old saves extracted only the consequent, so only that result had to fit.
-  function legacyLaw(id: 't2' | 't3', input: Sample, shape: Formula): Particle | null {
-    if (!available(id) || !valid(input) || !isFormula(shape) || !fits(shape)) return null
-    const proof = id === 't2' ? spectatorEffect(input.f, shape) : application(input.f, shape)
-    const result = particle(modusPonens(proof, input), id)
-    return valid(result) ? result : null
   }
 
   function react(
@@ -184,7 +179,17 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
     frame?: ReactionFrame,
   ): ReactionResult {
     if (!valid(first)) return miss('Select a particle from your collection.')
-    if (mode === 'solo' && !second) return finish(soloProducts(first))
+    if (mode === 'solo' && !second) {
+      const result = finish(soloProducts(first, enabled))
+      if (
+        level.previewDoubleNegation &&
+        first.f === level.givens[0] &&
+        !enabled('dn') &&
+        fits(first.f + '~~')
+      )
+        result.preview = first.f + '~~'
+      return result
+    }
     if (mode !== 'collision' || !valid(second))
       return miss('Use the middle track alone or both outer tracks together.')
     if (frame?.kind === 'id' && clash(first.f, second.f)) {
@@ -192,15 +197,15 @@ export function makeLab(level: LabLevel, unlocks: ReadonlySet<string>) {
       const result = derive(frame.target, 'id', [first, second], f, track)
       return { ...finish([particle(result)]), annihilated: true }
     }
-    const compose = available('t4')
+    const compose = enabled('mp') && available('t4')
     const products = [
-      ...collisionProducts(first, second, compose),
-      ...collisionProducts(second, first, compose),
+      ...collisionProducts(first, second, enabled, compose),
+      ...collisionProducts(second, first, enabled, compose),
     ]
     // Both input orders give independent steps. List unlocked laws last.
     const rank = (p: Particle) => (p.law ? 2 : p.rule === 'adj' ? 1 : 0)
     return finish(products.sort((a, b) => rank(a) - rank(b)))
   }
 
-  return { starting, assume, close, superpose, theorem, legacyLaw, available, react, fits }
+  return { starting, assume, close, superpose, theorem, available, react, fits }
 }

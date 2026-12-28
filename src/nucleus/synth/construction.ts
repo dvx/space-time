@@ -1,4 +1,3 @@
-import { matter } from './matter'
 import { materialField } from './material-field'
 // The active model uses the same geometry and camera as particle inspection.
 // The drawer is a separate 2D drafting surface.
@@ -70,25 +69,25 @@ export function construction({
   const frame = material && materialField(scene, fx, material)
   const center = { x: 0, y: 0 }
   let bedRadius = 0
-  const training = level.workshop
-  const firstPart = level.control === 'build-rho' ? level.goal : undefined
+  const { lesson, workshop: training } = level
+  const firstPart = training ? lesson?.firstPart : undefined
+  const saveRequired = training && lesson?.completion === 'save'
   // Keep the full drawer visible while guiding the player to a specific particle.
   const onlyPart =
-    level.control === 'empty-chamber' && material && !material.fork
-      ? 'B'
-      : level.control === 'singularity' && purpose === 'shape'
-        ? 'AB&'
+    purpose === 'shape'
+      ? lesson?.shape
+      : purpose === 'materialize' && !material?.fork
+        ? lesson?.assumption
         : undefined
   const initial = training ? level.seed || '' : ''
   let fieldRadius = 0
-  const lesson = matter[level.control]
   const drawer = carousel(training)
   const strip = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   let lastStrip = -Infinity
   let stripLayout: ConsoleLayout | undefined
   let stripItems: typeof drawer.visible | undefined
   const links = lesson?.forms ?? level.forms
-  const allowInvert = lesson ? !!lesson.invert : level.invert
+  const allowInvert = lesson?.invert ?? level.invert
   const history: { full: string; address: string }[] = []
   let full = '',
     address = '',
@@ -177,7 +176,7 @@ export function construction({
     if (allowInvert) blocks.add('~')
     sections.push({ kind: 'parts', label: '', parts: [...blocks] })
     if (models.length) sections.push({ kind: 'saved', label: 'Saved', parts: models })
-    if (level.control !== 'synth' && target && !(training && full === target)) {
+    if (level.control !== 'synth' && target) {
       sections.push({
         kind: 'target',
         label: 'Target',
@@ -212,10 +211,7 @@ export function construction({
     error = f ? problem(f) : ''
     if (error) return false
     if (save && (f !== full || address !== path)) history.push({ full, address })
-    // Only a build lesson is solved by matching the draft itself.
-    const targetChanged = training && (full === level.goal) !== (f === level.goal)
     full = f
-    if (targetChanged) setSaved(templates)
     view(path)
     return true
   }
@@ -468,6 +464,7 @@ export function construction({
     now: number,
     still: boolean,
     held: SynthItem | undefined,
+    complete: boolean,
     progress = 1,
     opening = true,
   ) {
@@ -479,7 +476,6 @@ export function construction({
     signal.valid = !!proposed && !proposed.error
     signal.invalid = !!proposed?.error
     // The completion controls take the place of the guided lesson's parts.
-    const complete = training && full === level.goal
     const visible = complete ? undefined : drawer.visible
     if (
       drawer.turning ||
@@ -510,6 +506,7 @@ export function construction({
   }
   return {
     firstPart,
+    saveRequired,
     onlyPart,
     draw,
     render,

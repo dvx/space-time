@@ -31,7 +31,7 @@ Edit the sentence, keeping `## place-rho` in place. The words after `##` identif
 
 ### Particle notation in the story
 
-Write particle formulas inside backticks using standard logic notation—the same syntax used in [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt). [notation.ts](../src/nucleus/story/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines:
+Write particle formulas inside backticks using the same logic notation as the premises and targets in [chapters.ts](../src/nucleus/campaign/chapters.ts). [notation.ts](../src/nucleus/story/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines.
 
 | Structure | Write in Markdown | Renders as |
 | --- | --- | --- |
@@ -113,7 +113,7 @@ For contextual hints, the game picks passages directly from the lesson Markdown.
 
 ### Alternate universes
 
-Use the [live experiment IDs](../src/nucleus/campaign/chapter-0.txt) when editing the current script. The [next campaign](campaign.md) assigns new numbers. Check the [Ink triggers](../src/nucleus/story/triggers.ink) for the exact timing of each passage.
+Use the [live experiment IDs](../src/nucleus/campaign/chapters.ts) when editing the current script. The [next campaign](campaign.md) assigns new numbers. Check the [Ink triggers](../src/nucleus/story/triggers.ink) for the exact timing of each passage.
 
 - **0.09** opens EXP-1 with Delta, forms a Bond there and returns a Resonance to EXP-0. Switching tracks only changes the view. Extraction through the wormhole moves the result up one track.
 - **0.10** chains two transfers on the branch. **0.11** needs the returned Resonance as a nucleus at home. **0.12** requires two nested returns.

@@ -2,17 +2,19 @@
 
 Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
 
-**Chapter 0 · First experiments** is the only playable chapter. Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Space advances the dialogue and Esc skips the exchange. The Guide offers hints and walkthroughs. Open it during either of the first two lessons to reread the letter.
+The [playable campaign](src/nucleus/campaign/chapters.ts) groups 14 required experiments and three optional ones into four chapters. Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Space advances the dialogue and Esc skips the exchange. The Guide offers hints and walkthroughs. Open it during either of the first two lessons to reread the letter.
 
 The first lesson ends when you drag Rho onto the workbench in the Synth. Choose **Replay** to try again or **Next** to start **0.02 · First light**. Voss introduces a live sample of Rho. Run it through the accelerator and recover it in the **Branching Outcome Observation Matrix (BOOM)**.
 
 **0.09 · The empty chamber** introduces empty runs, the uncollapsed white cloud, branching tracks (`EXP-0`, `EXP-1`, `EXP-1-1`, …), and wormhole returns. **0.12 · A layer deeper** introduces nested branches.
 
-Complete **0.13 · Echo symmetry** to unlock its star in the Singularity and open **0.14 · The Singularity**. Finishing all fourteen main assignments unlocks three optional challenges: **0.B1 · The missing nucleus**, **0.B2 · Shared nucleus**, and **0.B3 · Unpacking the nucleus**.
+**0.B2 · Shared nucleus** opens for practice after 0.10. The challenges **0.B3 · Unpacking the nucleus** and **0.B1 · The missing nucleus** open after 0.12 and 0.14 respectively. Completing **0.13 · Echo symmetry** earns the star for **0.14 · The Singularity**.
+
+**Continue** resumes the last unfinished experiment. Open **Experiments** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts.
 
 To [edit or translate the story](docs/story.md), start with the [letter](src/nucleus/story/en/intro.md), [The Synth](src/nucleus/story/en/0.01.md), [First light](src/nucleus/story/en/0.02.md) or the [shared Ink triggers](src/nucleus/story/triggers.ink).
 
-The [campaign plan](docs/campaign.md) introduces direct inference in Chapter 1, conjunction, disjunction and implication in Chapters 2–4, then conditional proof in Chapter 5. The [unlock reference](docs/unlocks.md) lists the proposed BOOM reactions and Singularity stars. The playable chapter uses the original IDs.
+The [campaign plan](docs/campaign.md) introduces direct inference in Chapter 1, conjunction, disjunction and implication in Chapters 2–4, then conditional proof in Chapter 5. The [unlock reference](docs/unlocks.md) lists the proposed BOOM reactions and Singularity stars. The playable experiments still use their original IDs.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 

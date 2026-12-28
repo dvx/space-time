@@ -51,10 +51,11 @@ export const fromLibrary = (f: Formula, atoms: string) =>
   atoms === 'ABCDE' ? f : f.replace(/[ABCDE]/g, (k) => 'PQTSR'['ABCDE'.indexOf(k)])
 export const savedModels = () => (campaign.models ??= [])
 const modelSaved = (f: Formula) => savedModels().includes(libraryKey(f))
-export function rememberModel(f: Formula) {
+export function rememberModel(f: Formula, withLesson: boolean) {
   if (modelSaved(f)) return true
   savedModels().unshift(libraryKey(f))
-  if (persist()) return true
+  // Workshop completion persists the model and the solved state together.
+  if (withLesson || persist()) return true
   savedModels().shift()
   return false
 }
@@ -104,7 +105,7 @@ export function renderEditorControls({
   const f = build.key(),
     training = level.workshop
   const editing = !!build.material
-  const saved = !!f && modelSaved(f)
+  const saved = !training && !!f && modelSaved(f)
   const complete = training && state.solved
   const titles: Record<EditorPurpose, string> = {
     materialize: 'Cloud in the BOOM',
@@ -118,7 +119,7 @@ export function renderEditorControls({
     ? storyText(level.id, 'drop-target')
     : storyText('common', 'drag-start')
   $('builder').classList.toggle('firstDraft', !!build.firstPart)
-  $('buildActions').hidden = !!build.firstPart
+  $('buildActions').hidden = !!build.firstPart && !build.saveRequired
   $('wholeModel').hidden = !build.address
   $('wholeModel').textContent = build.address ? 'Whole particle · ' + particleName(f) : ''
   $('chooseShape').textContent = modelPrompt(build, materialized)
@@ -129,7 +130,7 @@ export function renderEditorControls({
   const saveFace = save.querySelector<HTMLElement>('.btnFace')!
   const saveLabel = saveFace.querySelector('span')!
   const saveJp = saveFace.querySelector('b')!
-  save.hidden = training
+  save.hidden = training && !build.saveRequired
   if (editing) {
     const inject = build.purpose === 'shape'
     const ready = !!f && materialized
@@ -139,13 +140,13 @@ export function renderEditorControls({
     saveJp.textContent = inject ? '適用' : '確定'
   } else {
     save.removeAttribute('data-hazard')
-    save.disabled = !f || saved
+    save.disabled = build.saveRequired ? complete || f !== level.goal : !f || saved
     saveLabel.textContent = saved ? 'Saved' : 'Save draft'
     saveJp.textContent = '保存'
   }
   if (save.disabled) saveFace.style.removeProperty('translate')
   $('builder').classList.toggle('pointing', complete)
-  if (training && !build.firstPart) {
+  if (training && !build.firstPart && !build.saveRequired) {
     if (build.address && !complete) dismiss()
     else workshopTip(f)
   }

@@ -123,14 +123,14 @@ export function createHud(s: Session, cancelDrag: () => void) {
 
   function teach(event: LessonEvent, again = false) {
     if (s.state.solved || s.build || s.play) return
-    if (s.level.control === 'build-rho') return dialogue('entry')
+    if (s.level.lesson?.firstPart) return dialogue('entry')
     explainExperiment(guidance(), event, again)
   }
 
   const catalog = discoveries({
     modal,
     action,
-    selectLevel: (i) => s.hooks.selectLevel(i),
+    selectLevel: s.hooks.selectLevel,
     current: () => ({
       index: s.index,
       browsing: s.view !== 'chamber',
@@ -148,7 +148,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
       solved: s.state.solved,
       diagram: catalog.diagram,
     })
-    if (s.level.control === 'build-rho' || s.level.control === 'beam')
+    if (s.level.lesson?.firstPart || s.level.control === 'beam')
       action(storyText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide), 'neutral')
   }
 

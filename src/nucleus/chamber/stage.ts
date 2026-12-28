@@ -184,26 +184,38 @@ export function createChamberStage(s: Session, hud: Hud) {
     hud.teach(s.actors.length ? 'stage' : 'resume', true)
   }
 
+  // Keep each track's inputs with its proof, including when another track
+  // is in view. Inspection creates temporary actors that are never inputs.
+  function saveStage() {
+    const track = s.proof.current().id
+    const staged = (s.state.staged ??= {})
+    const ids = s.actors.filter((actor) => !actor.temp).map((actor) => actor.id)
+    if (ids.length) staged[track] = ids
+    else delete staged[track]
+    persist()
+  }
+
   function stageItem(key: string) {
     if (!s.canAdd() || !s.inventory.has(key) || s.play || s.reading || s.look)
       return s.hooks.controls()
     hud.dismiss()
     highlight(null)
     spawn(key, s.az)
+    saveStage()
     arrange(stagingCenter())
     hud.teach('stage', true)
   }
 
   function unstage(item: Actor) {
     remove(item)
+    saveStage()
     arrange(s.anchor)
     updateStagingHint()
   }
 
-  function restoreStage(pair?: string[]) {
+  function restoreStage() {
     const active = s.proof.current()
-    const keys = pair ?? s.stagedByTrack.get(active.id) ?? []
-    s.stagedByTrack.delete(active.id)
+    const keys = s.state.staged?.[active.id] ?? []
     for (const id of keys) if (s.inventory.has(id) && s.canAdd()) spawn(id, s.az)
     if (s.actors.length) arrange(launchCenter(trackAngle(active)))
   }
@@ -215,14 +227,9 @@ export function createChamberStage(s: Session, hud: Hud) {
     if (!next) return
     if (next.archived || s.state.solved || next === s.proof.current())
       return face(trackAngle(next))
-    const old = s.proof.current().id
     const step: Step = ['focus', id]
     const change = s.proof.apply(step, s.state.steps.length)
     if (!change) return
-    s.stagedByTrack.set(
-      old,
-      s.actors.map((a) => a.id),
-    )
     clearStage()
     s.transfer.clear()
     hud.dismiss()
@@ -327,6 +334,7 @@ export function createChamberStage(s: Session, hud: Hud) {
     updateStagingHint,
     stageItem,
     unstage,
+    saveStage,
     restoreStage,
     visit,
     trackPoint,

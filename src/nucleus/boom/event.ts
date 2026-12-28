@@ -3,7 +3,7 @@ import { sound } from '@audio/playback'
 import { identity as tag, wrap } from '@game/reactions'
 import { isEndpoint, makeDetector, type DetectorHit } from '@render/detector'
 import { pos, shot, spacing } from '@render/orbits'
-import { canViewLaws, persist } from '../campaign/campaign'
+import { persist } from '../campaign/campaign'
 import { rememberReaction } from '../campaign/discoveries'
 import { ease, type Point } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
@@ -74,7 +74,7 @@ export function createBoomEvent(
     const outcomes = readings(row, s.proof)
     const orbit = new T.Quaternion()
     const laws =
-      row.mode === 'empty' && canViewLaws(s.level)
+      row.mode === 'empty' && s.proof.theorems().length > 0
         ? lawView(s.proof, s.lab, s.fx, orbit, () => {
             hud.dismiss()
             hud.hideNotice()
@@ -211,7 +211,9 @@ export function createBoomEvent(
     }
     lens.leave()
     chamber()
-    if (s.hooks.record(outcome.step, { x: s.w / 2, y: s.h / 2 })) rememberReaction(outcome)
+    // The finishing extraction is recorded with the victory, after delivery.
+    if (s.hooks.record(outcome.step, { x: s.w / 2, y: s.h / 2 }) && !s.proof.complete())
+      rememberReaction(outcome)
   }
 
   function start() {
@@ -227,7 +229,7 @@ export function createBoomEvent(
     )
       return
     const method = s.experimentMode()
-    if (!method && (!s.level.virtuals || s.actors.length)) return
+    if (!method && (!s.proof.canRunEmpty() || s.actors.length)) return
     hud.hideNotice()
     s.transfer.clear()
     hud.dismiss()
@@ -236,6 +238,7 @@ export function createBoomEvent(
       s.hooks.drawProof()
     }
     s.state.runs++
+    if (s.state.staged) delete s.state.staged[s.proof.current().id]
     persist()
     s.turn = null
     chamberStage.highlight(null)
@@ -313,7 +316,8 @@ export function createBoomEvent(
     if (s.reading?.returning && (s.reading.returning.hold ?? 0) >= RETURN_HOLD) {
       const { outcome } = s.reading.returning
       chamber()
-      if (outcome.step && s.hooks.record(outcome.step)) rememberReaction(outcome)
+      if (outcome.step && s.hooks.record(outcome.step) && !s.proof.complete())
+        rememberReaction(outcome)
     }
   }
 

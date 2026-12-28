@@ -5,7 +5,8 @@ import type { Progress } from '../campaign/campaign'
 import type { Actor } from '../chamber/inspection'
 import type { makePalette } from './palette'
 import type { Experiment, Collection, Change } from '../scopes'
-import { isExperiment, nextLabel, type Level } from '../campaign/levels'
+import { isExperiment, type Level } from '../campaign/levels'
+import { nextLabel } from '../campaign/campaign'
 import { discoveryCount } from '../campaign/discoveries'
 import { $, bindMagneticPull, element } from './dom'
 import { storyText } from '../story'
@@ -77,7 +78,7 @@ export function renderControls(view: Controls) {
   const { level, state, reading, index, staged, build, drag, look, play, busy } = view
   const freeze = busy || build,
     inChamber = !build && !look && !reading && !play
-  const draftFirst = level.control === 'build-rho'
+  const draftFirst = !!level.lesson?.firstPart
   const experiment = isExperiment(level) && !view.standalone
   const done = state.solved
   document.body.classList.toggle('finished', done)
@@ -101,9 +102,7 @@ export function renderControls(view: Controls) {
   creator.setAttribute('aria-label', synthLabel)
   creator.setAttribute('aria-expanded', String(build))
   $('book').title = discoveryCount()
-  $('levels').title = view.standalone
-    ? 'Experiments'
-    : 'Chapter ' + level.chapter + ' · ' + level.title
+  $('levels').title = view.standalone ? 'Experiments' : level.chapterTitle + ' · ' + level.title
   $('menu').disabled = $('guide').disabled = busy || drag
   $('catalog').disabled = $('book').disabled = (freeze && !done) || drag
   $('levels').disabled = $('restart').disabled = busy || drag || look
@@ -114,15 +113,10 @@ export function renderControls(view: Controls) {
   run.inert = !!reading
   exit.inert = !reading
   exit.disabled = !reading || !!reading.returning || look || drag
-  const virtual = !staged.length && level.virtuals
-  run.disabled =
-    !experiment ||
-    done ||
-    !inChamber ||
-    drag ||
-    (!staged.length && !virtual)
+  const virtual = !staged.length && view.proof.canRunEmpty()
+  run.disabled = !experiment || done || !inChamber || drag || (!staged.length && !virtual)
   run.title = virtual
-    ? level.cloud
+    ? view.proof.cloud
       ? 'Run empty to open an experiment in the BOOM.'
       : 'Run empty to find the Singularity.'
     : 'Run experiment · Space'
@@ -132,7 +126,9 @@ export function renderControls(view: Controls) {
     : storyText('common', 'experiment-complete')
   const next = nextLabel(index)
   $('advance').setAttribute('aria-label', next)
-  $('advance').firstChild!.textContent = next === 'Experiments' ? next : 'Next'
+  $('advance').firstChild!.textContent =
+    next === 'Experiments' ? next : next === 'Return to campaign' ? 'Return' : 'Next'
+  $('advance').title = next
   $('clear').hidden = !inChamber || state.solved || !staged.length
   $('clear').disabled = busy || drag
   const empty = reading && !freeze && !reading.outcomes.length && !reading.laws
@@ -150,12 +146,7 @@ export function renderControls(view: Controls) {
     const id = b.dataset.key!
     const collapsed = !!b.closest('[inert]')
     b.disabled =
-      collapsed ||
-      draftFirst ||
-      busy ||
-      look ||
-      !!reading ||
-      (build && !!b.closest('#target'))
+      collapsed || draftFirst || busy || look || !!reading || (build && !!b.closest('#target'))
     const selected = reading ? reading.row.inputs.includes(id) : staged.some((o) => o.id === id)
     b.classList.toggle('chosen', !collapsed && selected && !b.closest('#target'))
   }

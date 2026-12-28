@@ -64,6 +64,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
   if (row.mode !== 'solo' || row.inputs.length !== 1) return results
   const base = frame.samples.get(a)
   if (!base) return results
+  if (row.preview) results.unshift({ key: row.preview })
 
   // Only the loaded sample can become a satellite in this run.
   const resonance = proof.resonance(a)

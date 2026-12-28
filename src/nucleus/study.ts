@@ -11,9 +11,18 @@ import { zeroPoint } from '@render/zero-point'
 import { clamp } from '@ui/wheel'
 
 import { createBoomEvent } from './boom/event'
-import { campaign, completeLevel, fresh, gate, persist, unlocks } from './campaign/campaign'
+import {
+  beginLevel,
+  campaign,
+  completeLevel,
+  fresh,
+  missing,
+  persist,
+  prepareLevel,
+  resumeEntry,
+} from './campaign/campaign'
 import { pendingDiscovery } from './campaign/discoveries'
-import { isExperiment, levels, mainCount } from './campaign/levels'
+import { isExperiment, levels } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
@@ -22,7 +31,7 @@ import { isNestedDelta } from './campaign/experiment-lessons'
 import { experimentId, makeTracks, trackColor } from './chamber/tracks'
 import { makeVictory } from './chamber/victory'
 import { createInput } from './input'
-import { experiment, type Change, type Step } from './scopes'
+import { experiment, type Change, type Collection, type Step } from './scopes'
 import { createSession, FLIGHT_DURATION, type GameView } from './session'
 import { createSynthController } from './synth/controller'
 import { transfers } from './synth/transfers'
@@ -143,18 +152,10 @@ function drawProof(change?: Change) {
 
 function record(step: Step, origin?: Point) {
   if (s.state.solved) return false
-  const previous = s.proof.current().id
   const change = s.proof.apply(step, s.state.steps.length)
   if (!change) return false
   if (!change.duplicate) s.state.steps.push(step)
-  if (change.opened || change.closed) {
-    if (change.opened && previous !== s.proof.current().id)
-      s.stagedByTrack.set(
-        previous,
-        s.actors.map((a) => a.id),
-      )
-    chamberStage.clearStage()
-  }
+  if (change.opened || change.closed) chamberStage.clearStage()
   hud.dismiss()
   const { shifting, slot } = drawProof(change)
   const complete = s.objectivesMet()
@@ -276,10 +277,11 @@ function finish(change?: Change) {
 
 // The menu tools need a chamber and a palette, but don't start a lesson.
 function openTool() {
-  s.index = campaign.index
+  s.index = resumeEntry()?.index ?? levels.length - 1
   s.state = fresh()
   s.level = {
-    ...levels[0],
+    ...prepareLevel(levels[0]),
+    lesson: undefined,
     title: 'Particle Synth',
     workshop: false,
     control: 'synth',
@@ -288,7 +290,7 @@ function openTool() {
     forms: '>&|',
     invert: true,
   }
-  s.lab = makeLab(s.level, unlocks)
+  s.lab = makeLab(s.level)
   s.proof = experiment(s.level, s.lab, s.inventory)
   measure()
   s.tracks.root.visible = false
@@ -306,11 +308,40 @@ function openTool() {
 }
 
 function selectLevel(i: number, restart = false) {
-  if (s.look || !levels[i] || s.busy() || gate(i) !== null) return
+  if (s.look || !levels[i] || s.busy() || missing(levels[i]).length) return
   synth.requestSynthExit(() => enterLevel(i, restart))
 }
 
+function browseExperiments() {
+  s.view = 'experiments'
+  history.replaceState(null, '', '?view=experiments')
+  openTool()
+}
+
 function enterLevel(i: number, restart: boolean) {
+  // Verify the whole attempt before replacing the active chamber or save.
+  const level = prepareLevel(levels[i])
+  const lab = makeLab(level)
+  const inventory: Collection = new Map()
+  const proof = experiment(level, lab, inventory)
+  const saved = !restart && campaign.states[level.id]
+  if (
+    saved &&
+    (!Array.isArray(saved.steps) || !saved.steps.every((step, at) => proof.apply(step, at)))
+  ) {
+    if (!s.proof) browseExperiments()
+    hud
+      .modal('Could not resume')
+      .append(
+        element(
+          'p',
+          'The saved proof could not be verified. Restart this experiment or choose another.',
+        ),
+      )
+    hud.action('Experiments', hud.showLevels, 'neutral')
+    hud.action('Restart level', () => selectLevel(i, true), 'danger')
+    return
+  }
   s.victory.clear()
   reticle.clear()
   if (s.view !== 'chamber') {
@@ -342,40 +373,29 @@ function enterLevel(i: number, restart: boolean) {
   s.wheel.clear()
   s.az = 0
   s.tracks.reset()
-  s.stagedByTrack.clear()
-  campaign.index = s.index = i
-  s.level = levels[i]
-  if (restart) campaign.states[s.level.id] = fresh()
-  s.state = campaign.states[s.level.id] ??= fresh()
+  s.index = i
+  s.level = level
+  s.lab = lab
+  s.inventory = inventory
+  s.proof = proof
+  s.state = beginLevel(levels[i], restart)
   document.body.classList.toggle('tips', !s.state.tipsOff)
   s.w = 0
   measure()
   if (s.level.virtuals) s.ignition ??= zeroPoint(s.renderer, s.camera, s.vessel.steelwork, s.fx)
-  s.lab = makeLab(s.level, unlocks)
   s.strip.replaceChildren()
-  s.proof = experiment(s.level, s.lab, s.inventory)
-  let applied = 0
-  for (const step of s.state.steps) {
-    if (!s.proof.apply(step, applied)) break
-    applied++
-  }
-  s.state.steps.length = applied
   s.az = chamberStage.trackAngle(s.proof.current())
   s.tracks.draw(s.proof, s.az, 0, true)
   s.state.solved = s.objectivesMet()
-  if (s.state.solved && campaign.best[s.level.id] == null) completeLevel(s.index)
+  if (s.state.solved) completeLevel(s.index)
+  else chamberStage.restoreStage()
   drawProof()
-  $('number').textContent =
-    i < mainCount ? 'Ch. ' + s.level.chapter + ' · ' + s.level.number : 'Bonus ' + (i + 1 - mainCount)
+  $('number').textContent = s.level.id
   $('title').textContent = s.level.title
   document.title = 'Spacetime · ' + s.level.title
   s.time(FLIGHT_DURATION, s.state.solved ? 4 : -1)
   controls()
-  if (restart && campaign.seen) {
-    for (const key of Object.keys(campaign.seen))
-      if (key.startsWith(s.level.id + '-')) delete campaign.seen[key]
-  }
-  const firstDraft = s.level.control === 'build-rho'
+  const firstDraft = !!s.level.lesson?.firstPart
   function beginAssignment() {
     const firstLight = firstDraft && (!campaign.chamberLit || restart)
     if (firstLight) campaign.chamberLit = true
@@ -470,11 +490,11 @@ function paint(now: number) {
   submitFrame(gl, now)
 }
 
-
 // Dialog, menu, and footer button bindings.
 $('close').onclick = () => s.dialog.close()
 s.dialog.onclose = () => {
-  if (s.view === 'experiments' || s.view === 'discoveries') location.replace('./')
+  if (!s.dialog.open && (s.view === 'experiments' || s.view === 'discoveries'))
+    location.replace('./')
 }
 s.dialog.onclick = (e) => {
   if (e.target === s.dialog) {
@@ -491,6 +511,7 @@ $('clear').onclick = () => {
   if ($('clear').hidden) return
   confirmDiscard('chamber', () => {
     chamberStage.clearStage()
+    chamberStage.saveStage()
     controls()
     chamberStage.updateStagingHint()
   })
@@ -583,9 +604,13 @@ async function boot() {
     )
       invalidate()
   })
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button')) b.disabled = false
-  if (s.view === 'chamber') selectLevel(gate(campaign.index) ?? campaign.index)
-  else openTool()
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button'))
+    b.disabled = false
+  if (s.view === 'chamber') {
+    const entry = resumeEntry()
+    if (entry) selectLevel(entry.index)
+    else browseExperiments()
+  } else openTool()
   new ResizeObserver(measure).observe(s.stage)
   s.loading.hidden = true
   if (location.hash === '#compare') lens.compare()

@@ -36,7 +36,7 @@ export function explainExperiment(context: Guidance, event: LessonEvent, again =
   const { level, actors, reading, look, tip, dialogue } = context
   if (reading) return explainReading(context, event)
   if (look) return
-  if (level.virtuals) return explainBranch(context, event)
+  if (context.proof.current().kind !== 'normal') return explainBranch(context, event)
   const loaded = actors.map((a) => a.key)
   const cue = (key: string) =>
     tip(key, storyText(level.id, key), again || event === 'move')
@@ -53,5 +53,7 @@ export function explainExperiment(context: Guidance, event: LessonEvent, again =
     case 'separation':
       if (!loaded.length || (loaded.length === 1 && loaded[0] === 'AB&')) return cue('separate')
       return cue('unload')
+    default:
+      if (level.virtuals) return explainBranch(context, event)
   }
 }

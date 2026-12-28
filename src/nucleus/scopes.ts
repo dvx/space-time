@@ -22,8 +22,6 @@ export type Step =
   | [RunMode, string, string | null, string]
   | ['add', string, Formula, 0 | 1]
   | ['theorem', TheoremId, readonly Formula[]]
-  // Pre-Tesseract saves recorded shortcut applications.
-  | ['t1' | 't2' | 't3', string | null, Formula]
 
 interface FrameInfo {
   id: number
@@ -121,9 +119,13 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return []
   }
 
+  function canOpenCloud() {
+    return !complete() && level.cloud && (current() === root || level.nested)
+  }
+
   function canAssume(f: Formula) {
     // Reserve space for at least a single-particle satellite.
-    return !complete() && level.cloud && isFormula(f) && lab.fits(f, true)
+    return canOpenCloud() && isFormula(f) && lab.fits(f, true)
   }
 
   function fork(mode: Condition, target: Formula, at: number): Change {
@@ -156,7 +158,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
 
   function open(kind: Method, at: number) {
     const suggestion = empty().find((entry) => entry.kind === kind)
-    if (!suggestion) return null
+    if (!suggestion || !canAssume(suggestion.f)) return null
     const { f, target } = suggestion
     const assumption = lab.assume(f, tracks.length)
     if (!assumption) return null
@@ -197,8 +199,17 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return canSuperpose(base) ? lab.superpose(base, model, side) : null
   }
 
+  function availableTheorems() {
+    if (complete() || current() !== root) return []
+    return theorems.filter(({ id }) => lab.available(id))
+  }
+
   function theorem(id: TheoremId, models: readonly Formula[]) {
-    return complete() ? null : lab.theorem(id, models)
+    return complete() || current() !== root ? null : lab.theorem(id, models)
+  }
+
+  function canRunEmpty() {
+    return canOpenCloud() || availableTheorems().length > 0
   }
 
   function react(method: RunMode, a: string, b?: string | null) {
@@ -293,8 +304,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       const product = row.products.find((p) => tag(p) === id)
       return row.annihilated ? discharge(product ?? null) : accept(product)
     }
-    if (op === 't1') return accept(theorem(op, [b]), root)
-    if (a && (op === 't2' || op === 't3')) return accept(lab.legacyLaw(op, inventory.get(a), b))
     return null
   }
   return {
@@ -303,9 +312,12 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     current,
     children: () => current().children.filter((track) => !track.archived),
     complete,
-    cloud: level.cloud,
+    get cloud() {
+      return canOpenCloud()
+    },
+    canRunEmpty,
     empty,
-    theorems: () => (complete() ? [] : theorems.filter(({ id }) => lab.available(id))),
+    theorems: availableTheorems,
     theorem,
     canSuperpose,
     canAssume,

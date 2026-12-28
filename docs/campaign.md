@@ -569,7 +569,7 @@ In the [Tarski–Bernays system](https://www.cs.cmu.edu/~fp/papers/cade88.pdf#pa
 
 ## Live to planned IDs
 
-Use the [playable chapter](../src/nucleus/campaign/chapter-0.txt), [English passages](../src/nucleus/story/en) and [Ink cues](../src/nucleus/story/triggers.ink) for reuse. This map supersedes earlier numbering in the [dialogue draft](dialogue-draft.md) and [story guide](story.md#campaign-numbering). Match by meaning and event. The same number can describe a different assignment. The notes below flag future copy review. All live wording stays in place pending approval.
+Use the [playable experiments](../src/nucleus/campaign/chapters.ts), [English passages](../src/nucleus/story/en) and [Ink cues](../src/nucleus/story/triggers.ink) for reuse. This map supersedes earlier numbering in the [dialogue draft](dialogue-draft.md) and [story guide](story.md#campaign-numbering). Match by meaning and event. The same number can describe a different assignment. The notes below flag future copy review. All live wording stays in place pending approval.
 
 | Live source | Planned use | Passage and trigger notes |
 | --- | --- | --- |
