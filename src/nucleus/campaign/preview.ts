@@ -3,6 +3,7 @@ import type { Assignment, Chapter, Tool } from './levels'
 
 const params = import.meta.env.DEV ? new URLSearchParams(location.search) : null
 export const unlockAll = params?.get('unlock') === 'all'
+export const previewExperiment = params?.get('experiment')
 
 // Diagram-only discoveries for the preview. The authored passages come later.
 export const symmetryReactions = {
@@ -85,15 +86,18 @@ function annihilation() {
   return { id: 'annihilation', open: true, chapter, drafts, initial: drafts[0] }
 }
 
+const puzzle = withTools(previewTools)
+const association = puzzle('5.R1', 'Association', '(((A&B)&C)->(A&(B&C))) & ((A&(B&C))->((A&B)&C))')
+const distribution = puzzle('8.R1', 'Distribution and factoring', '(A&(B|C)) <-> ((A&B)|(A&C))')
+
 // Use the planned premises and goals. Every experiment can be opened directly
 // and proved with the existing basic reactions and nested tracks, without stars.
 function complex() {
-  const puzzle = withTools(previewTools)
   const chapter: Chapter = {
     title: 'Complex particles',
     required: [
-      puzzle('5.R1', 'Association', '(((A&B)&C)->(A&(B&C))) & ((A&(B&C))->((A&B)&C))'),
-      puzzle('8.R1', 'Distribution and factoring', '(A&(B|C)) <-> ((A&B)|(A&C))'),
+      association,
+      distribution,
       puzzle('8.02', 'Common return', '((A->C)&(B->C)) -> ((A|B)->C)'),
       puzzle('7.B2', 'Reversing three particles', '(A&(B&C)) <-> ((C&B)&A)'),
       puzzle('8.07', 'De Morgan I', '~(A|B) <-> (~A&~B)'),
@@ -108,17 +112,61 @@ function complex() {
   return { id: 'complex', open: true, chapter, drafts, initial: drafts[index] ?? drafts[0] }
 }
 
+function shortcuts(includeShared = true) {
+  // Keep the mock runs out of the preview where players earn their tools.
+  const mocks = unlockAll
+    ? [
+        puzzle('M.01', 'Busy solo', 'D -> (A -> ((A & B) -> C))', ['(A & B) -> (A -> C)']),
+        puzzle('M.02', 'Busy collision', 'B | ~B', ['A | B', '~A | ~B']),
+        puzzle('M.03', 'Stacked inversions', 'A | ~A', ['A | ~~A', '~A | ~~~A']),
+        puzzle('M.04', 'Nested Bonds', 'A & (B & (C | D))', ['((A & B) & C) | ((A & B) & D)']),
+      ]
+    : []
+  const chapter: Chapter = {
+    title: 'Shortcuts',
+    required: [
+      puzzle('5.B2', 'Importation', '(A & B) -> C', ['A -> (B -> C)']),
+      ...mocks,
+      puzzle('5.09', 'Bond reversal', 'A', ['B & C', '(C & B) -> A']),
+      puzzle('5.10', 'Exportation', 'A -> (B -> C)', ['(A & B) -> C']),
+      ...(includeShared ? [association] : []),
+      puzzle('5.R2', 'Absorption', '(A -> (A & B)) & (A -> (B & A))', ['A -> B']),
+      puzzle('6.10', 'Contraposition', '~C -> ~B', ['B -> C']),
+      puzzle('7.06', 'Bond substitution', 'C & B', ['A & B', 'A <-> C']),
+      puzzle('7.R1', 'Resonance substitution', 'C <-> B', ['A <-> C', 'A -> B', 'B -> A']),
+      puzzle('8.05', 'De Morgan I', '~A & ~B', ['~(A | B)']),
+      puzzle('8.06', 'De Morgan I in reverse', '~(A | B)', ['~A & ~B']),
+      puzzle('8.08', 'De Morgan II', '~(A & B)', ['~A | ~B']),
+      puzzle('8.09', 'De Morgan II in reverse', '~A | ~B', ['~(A & B)']),
+      puzzle('8.11', 'Superposition transfer', 'C | B', ['A | B', 'A -> C']),
+      puzzle('8.12', 'Resolution', 'C | B', ['A | B', '~A | C']),
+      puzzle('8.13', 'Resolution in sequence', 'B & C', ['A | B', '~A | C', '(C | B) -> (B & C)']),
+      puzzle('8.B1', 'Contraction', 'B', ['B | B']),
+      puzzle('8.B2', 'Double resolution', 'C', ['A | B', '~A | C', '~B | C']),
+      ...(includeShared ? [distribution] : []),
+      puzzle('9.01', 'Material implication', '~A | B', ['A -> B']),
+      puzzle('9.02', 'Material implication in reverse', 'A -> B', ['~A | B']),
+      puzzle('9.06', 'Permutation', 'B -> (A -> C)', ['A -> (B -> C)']),
+      puzzle('9.08', 'Peirce’s deduction', 'A', ['(A -> B) -> A']),
+    ],
+  }
+  const drafts = [chapter.required[0], ...mocks].flatMap(({ givens = [] }) => givens.map(parse))
+  return { id: 'shortcuts', open: true, chapter, drafts, initial: drafts[0] }
+}
+
 function selectPreview() {
   const mode = params?.get('preview')
   if (mode === 'symmetry') return symmetry()
   if (mode === 'annihilation') return annihilation()
   if (mode === 'complex') return complex()
+  if (mode === 'shortcuts') return shortcuts()
   return null
 }
 
 export const preview = selectPreview()
+// The combined picker already has 5.R1 and 8.R1 under Complex particles.
 export const allPreviews = preview
   ? [preview]
   : unlockAll
-    ? [symmetry(), annihilation(), complex()]
+    ? [symmetry(), annihilation(), complex(), shortcuts(false)]
     : []

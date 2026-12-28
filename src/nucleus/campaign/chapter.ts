@@ -1,6 +1,7 @@
 import { storyText } from '../story'
 import { theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
+import { shortcutRewards } from '@logic/shortcuts'
 import { allPreviews, symmetryReactions, unlockAll } from './preview'
 import { parse } from '@logic/formula'
 
@@ -162,11 +163,42 @@ for (const preview of allPreviews) {
       ['A~~', '→', 'A'],
     ]
   }
-  if (preview.id === 'complex') {
+  if (preview.id === 'complex' || preview.id === 'shortcuts') {
+    // Show the individual steps when the earning puzzle has a compound target.
+    examples['5.R1'] = [['AB&C&', '↔', 'ABC&&']]
+    examples['8.R1'] = [['ABC|&', '↔', 'AB&AC&|']]
+    if (preview.id === 'shortcuts') {
+      examples['M.01'] = [['D'], ['AB&AC>>', '→', 'AAB&C>>'], ['DAAB&C>>>']]
+      examples['M.04'] = [
+        ['AB&C&AB&D&|', '→', 'AB&CD|&'],
+        ['AB&CD|&', '→', 'ABCD|&&'],
+      ]
+      examples['5.09'] = [
+        ['BC&', '→', 'CB&'],
+        ['CB&', '+', 'CB&A>', '→', 'A'],
+      ]
+      examples['5.R2'] = [
+        ['AB>', '→', 'AAB&>', 'or', 'ABA&>'],
+        ['AAB&>', '+', 'ABA&>', '→', 'AAB&>ABA&>&'],
+      ]
+      examples['7.R1'] = [
+        ['AC=', '+', 'AB>', '→', 'CB>'],
+        ['AC=', '+', 'BA>', '→', 'BC>'],
+        ['CB>', '+', 'BC>', '→', 'CB='],
+      ]
+      const resolve = ['AB|', '+', 'A~C|', '→', 'CB|']
+      examples['8.12'] = [[...resolve, 'or', 'BC|']]
+      examples['8.13'] = [resolve, ['CB|', '+', 'CB|BC&>', '→', 'BC&']]
+      examples['8.B2'] = [resolve, ['CB|', '+', 'B~C|', '→', 'CC|'], ['CC|', '→', 'C']]
+    }
     for (const { id, previewTitle, goal, givens } of preview.chapter.required) {
-      const pattern = givens ? [parse(givens[0]), '→', parse(goal)] : [parse(goal)]
-      examples[id] = [pattern]
-      reactions[id] = { name: previewTitle!, pattern, discovery: '', use: '' }
+      if (!examples[id]) {
+        const inputs = (givens ?? []).flatMap((f, i) => (i ? ['+', parse(f)] : [parse(f)]))
+        examples[id] = [inputs.length ? [...inputs, '→', parse(goal)] : [parse(goal)]]
+      }
+      // The mock runs and follow-up applications have no associated reward.
+      if (preview.id === 'shortcuts' && !shortcutRewards.has(id)) continue
+      reactions[id] = { name: previewTitle!, pattern: examples[id][0], discovery: '', use: '' }
     }
   }
 }

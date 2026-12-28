@@ -4,13 +4,14 @@ import {
   binaryConclusions,
   conditionalProof,
   derive,
-  modusPonens,
+  indirect,
   symmetryDirections,
   type BinaryRule,
   type ProofNode,
   type Rule,
 } from '../logic/inference'
-import { composition, theorems, theoremShape, type TheoremId } from '../logic/theorems'
+import { shortcutProofs } from '../logic/shortcuts'
+import { theorems, theoremShape, type TheoremId } from '../logic/theorems'
 import { verify } from '../logic/verification'
 
 export interface Particle extends ProofNode {
@@ -70,6 +71,16 @@ function miss(reason: string): ReactionResult {
 
 type RuleEnabled = (rule: Rule) => boolean
 
+function shortcutProducts(inputs: Particle[], enabled: RuleEnabled): Particle[] {
+  const choices: Particle[] = []
+  shortcutProofs(inputs, enabled, (rule, proof) => {
+    // Keep one step and its actual dependencies in the inventory. Verification
+    // expands the step into the full derivation from these same inputs.
+    choices.push(particle(derive(proof.f, rule, inputs)))
+  })
+  return choices
+}
+
 function soloProducts(sample: Particle, enabled: RuleEnabled): Particle[] {
   const f = sample.f
   const choices: Particle[] = []
@@ -85,15 +96,10 @@ function soloProducts(sample: Particle, enabled: RuleEnabled): Particle[] {
     if (fits(f + '~~')) choices.push(particle(derive(f + '~~', 'dn', [sample])))
   }
   if (enabled('r')) choices.push(particle(derive(f, 'r', [sample])))
-  return choices
+  return choices.concat(shortcutProducts([sample], enabled))
 }
 
-function collisionProducts(
-  device: Particle,
-  shot: Particle,
-  enabled: RuleEnabled,
-  allowComposition: boolean,
-): Particle[] {
+function collisionProducts(device: Particle, shot: Particle, enabled: RuleEnabled): Particle[] {
   const choices: Particle[] = []
   const inputs = [device, shot]
   const rules: BinaryRule[] = ['mtp', 'mp', 'mt', 'cb', 'adj']
@@ -103,15 +109,7 @@ function collisionProducts(
       choices.push(particle(derive(f, rule, inputs)))
     }
   }
-  if (allowComposition && top(device.f) === '>' && top(shot.f) === '>') {
-    const [first, middle] = parts(device.f)
-    const [from, last] = parts(shot.f)
-    if (middle === from) {
-      const theorem = composition(first, middle, last)
-      choices.push(particle(modusPonens(modusPonens(theorem, device), shot), 't4'))
-    }
-  }
-  return choices
+  return choices.concat(shortcutProducts(inputs, enabled))
 }
 
 type Sample = Particle | null | undefined
@@ -122,16 +120,27 @@ export function makeLab(level: LabLevel) {
   const starting = givens.map((f) => particle(derive(f, 'pr')))
 
   function valid(sample: Sample): sample is Particle {
-    return !!sample && fits(sample.f) && verify(sample, givens, sample.f, { open: sample.deps })
+    return (
+      !!sample &&
+      fits(sample.f) &&
+      verify(sample, givens, sample.f, {
+        open: sample.deps,
+        unlocks: level.rules,
+      })
+    )
   }
 
   function finish(products: Particle[]): ReactionResult {
     if (!products.length) return miss('Inspect the particles to compare their inversions.')
-    const choices = products.filter(valid)
+    const unique = new Map<string, Particle>()
+    for (const sample of products) {
+      const key = identity(sample)
+      if (!unique.has(key) && valid(sample)) unique.set(key, sample)
+    }
+    const choices = [...unique.values()]
     if (!choices.length)
       return { ...miss('This particle is too large. Try a smaller one.'), limit: true }
-    const unique = new Map(choices.map((sample) => [identity(sample), sample]))
-    return { rule: choices[0].rule, products: [...unique.values()] }
+    return { rule: choices[0].rule, products: choices }
   }
 
   function assume(f: Formula, track: number): Particle | null {
@@ -190,18 +199,15 @@ export function makeLab(level: LabLevel) {
     }
     if (mode !== 'collision' || !valid(second))
       return miss('Use the middle track alone or both outer tracks together.')
-    const compose = enabled('mp') && available('t4')
     const products = [
-      ...collisionProducts(first, second, enabled, compose),
-      ...collisionProducts(second, first, enabled, compose),
+      ...collisionProducts(first, second, enabled),
+      ...collisionProducts(second, first, enabled),
     ]
-    // Both input orders give independent steps. List unlocked laws last.
-    const rank = (p: Particle) => (p.law ? 2 : p.rule === 'adj' ? 1 : 0)
-    products.sort((a, b) => rank(a) - rank(b))
+    products.sort((a, b) => Number(a.rule === 'adj') - Number(b.rule === 'adj'))
     // Only the central return discharges the assumption. Both Bonds stay local.
     if (enabled('id') && activeAssumption?.rule === 'ass' && clash(first.f, second.f)) {
       const { f, track } = activeAssumption
-      products.unshift(particle(derive(f + '~', 'id', [first, second], f, track)))
+      products.unshift(particle(indirect(f, first, second, track)))
     }
     return finish(products)
   }

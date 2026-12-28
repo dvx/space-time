@@ -3,6 +3,7 @@ import { allPreviews, preview, previewTools, unlockAll } from './preview'
 import type { Step } from '../scopes'
 import type { Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
+import { shortcutRewards } from '@logic/shortcuts'
 import { theorems, type TheoremId } from '@logic/theorems'
 
 // Unrestricted runs can include steps that a normal save cannot replay.
@@ -19,7 +20,17 @@ export interface Progress {
   dialogue?: string[]
   tipsOff?: boolean
 }
-export const fresh = (): Progress => ({ runs: 0, steps: [], solved: false })
+export function fresh(entry?: Entry): Progress {
+  const state: Progress = { runs: 0, steps: [], solved: false }
+  // The mock runs open ready to launch. Replay the branch through the same
+  // proof engine as an assumption made in the chamber.
+  if (entry?.control === 'preview' && entry.id.startsWith('M.')) {
+    const branch = entry.id === 'M.01'
+    if (branch) state.steps.push(['assume', 'D'])
+    state.staged = { [branch ? 1 : 0]: entry.givens }
+  }
+  return state
+}
 
 interface Campaign {
   selected?: string
@@ -105,6 +116,7 @@ export function prepareLevel(entry: Entry): Level {
   if (unlockAll) {
     // A single preview chapter may omit lessons for otherwise playable tools.
     previewTools.forEach(enable)
+    for (const rule of shortcutRewards.values()) enable(rule)
     singularity = true
     for (const { id } of theorems) laws.add(id)
   }
@@ -131,11 +143,10 @@ export function prepareLevel(entry: Entry): Level {
   }
 }
 
-export function beginLevel(entry: Entry, restart: boolean) {
+export function beginLevel(entry: Entry, state: Progress, restart: boolean) {
   campaign.selected = entry.id
   if (campaign.pendingChapter === entry.id) delete campaign.pendingChapter
-  if (restart) campaign.states[entry.id] = fresh()
-  const state = (campaign.states[entry.id] ??= fresh())
+  campaign.states[entry.id] = state
   if (restart && campaign.seen) {
     for (const key of Object.keys(campaign.seen))
       if (key.startsWith(entry.id + '-')) delete campaign.seen[key]

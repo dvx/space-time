@@ -173,9 +173,11 @@ The free Synth supports Symmetry drafts. The [development preview](../README.md#
 
 The [Annihilation preview](../README.md#annihilation-preview) opens 6.02–6.06. Opposite particles produce both Bond orders on every track. Inside an assumption, the center offers Annihilation as a third outcome. Extracting it dissolves the tracks and sends the negation of the opening assumption to the parent. The [unrestricted picker](../README.md#unrestricted-play) brings all playable chapters together in a separate development save.
 
+The [shortcut preview](../README.md#shortcut-preview) includes all 20 [reward experiments](../src/logic/shortcuts.ts) plus 8.13 and 8.B2. Each verified completion unlocks its listed products. The four De Morgan conversions and two Material implication conversions are earned separately. Use `&unlock=all` for four preloaded mock runs. In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
+
 Proving `A → A` in 0.13 earns Echo. On an empty home run in 0.14, the player can use the Singularity or the white cloud. [Completing 0.14](../src/nucleus/campaign/campaign.ts) makes the sphere available in other experiments. The planned 5.05 introduces permanent access on its first empty run.
 
-The [theorem builders](../src/logic/theorems.ts) cover T1–T4. The live reaction code includes a T4 collision when the law is available. The planned campaign uses the complete T4 star and MP. [Track handling](../src/nucleus/scopes.ts) determines where a product goes. [Verification](../src/logic/verification.ts) checks its proof dependencies.
+The [theorem builders](../src/logic/theorems.ts) cover T1–T4. To use Hypothetical syllogism, instantiate the complete T4 star and apply MP twice. [Track handling](../src/nucleus/scopes.ts) determines where a product goes. [Verification](../src/logic/verification.ts) expands each earned shortcut into a derivation from its loaded inputs and checks the proof and its dependencies.
 
 ## Future research
 

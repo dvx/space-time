@@ -1,5 +1,6 @@
 import { parse, type Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
+import { shortcutRewards } from '@logic/shortcuts'
 import type { TheoremId } from '@logic/theorems'
 import { storyText } from '../story'
 import { chapters } from './chapters'
@@ -85,8 +86,10 @@ for (const [chapter, group] of chapters.entries()) {
     const goal = parse(spec.goal)
     const requires = new Set(spec.requires)
     if (after) requires.add(after)
+    const reward = shortcutRewards.get(spec.id)
     const entry: Entry = {
       ...spec,
+      awards: reward ? [...(spec.awards ?? []), reward] : spec.awards,
       kind,
       index: levels.length,
       chapter,

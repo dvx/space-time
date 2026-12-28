@@ -1,9 +1,22 @@
 import { parts, top, type Formula } from './formula'
+import type { Shortcut } from './shortcuts'
 
 /** Rule identifiers are stored in saved derivations. */
 export type BinaryRule = 'mp' | 'mt' | 'mtp' | 'adj' | 'cb'
 export type Rule =
-  BinaryRule | 'pr' | 'ass' | 'r' | 'dn' | 's' | 'add' | 'dm' | 'cp' | 'cd' | 'id' | 'be'
+  | BinaryRule
+  | Shortcut
+  | 'pr'
+  | 'ass'
+  | 'r'
+  | 'dn'
+  | 's'
+  | 'add'
+  | 'dm'
+  | 'cases'
+  | 'cd'
+  | 'id'
+  | 'be'
 
 // Distinct tracks may suppose the same formula. Local theorem proofs use no track.
 export interface Dependency {
@@ -54,6 +67,29 @@ export function conditionalProof(
 
 export function modusPonens(conditional: ProofNode, antecedent: ProofNode): ProofNode {
   return derive(parts(conditional.f)[1], 'mp', [conditional, antecedent])
+}
+
+export function join(left: ProofNode, right: ProofNode): ProofNode {
+  return derive(left.f + right.f + '&', 'adj', [left, right])
+}
+
+export function split(bond: ProofNode): [ProofNode, ProofNode] {
+  const [a, b] = parts(bond.f)
+  return [derive(a, 's', [bond]), derive(b, 's', [bond])]
+}
+
+export function indirect(
+  assumption: Formula,
+  a: ProofNode,
+  b: ProofNode,
+  track?: number,
+): ProofNode {
+  return derive(assumption + '~', 'id', [a, b], assumption, track)
+}
+
+/** Both conditionals must lead from their respective arms to the same conclusion. */
+export function byCases(disjunction: ProofNode, left: ProofNode, right: ProofNode): ProofNode {
+  return derive(parts(left.f)[1], 'cases', [disjunction, left, right])
 }
 
 /** Only the two endpoints of the outer Symmetry participate in extraction. */

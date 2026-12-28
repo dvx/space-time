@@ -14,7 +14,7 @@ The first lesson ends when you drag Rho onto the workbench in the Synth. Choose 
 
 To [edit or translate the story](docs/story.md), start with the [letter](src/nucleus/story/en/intro.md), [The Synth](src/nucleus/story/en/0.01.md), [First light](src/nucleus/story/en/0.02.md) or the [shared Ink triggers](src/nucleus/story/triggers.ink).
 
-The [campaign plan](docs/campaign.md) introduces direct inference in Chapter 1, conjunction, disjunction and implication in Chapters 2–4, then conditional proof in Chapter 5. The [unlock reference](docs/unlocks.md) lists the proposed BOOM reactions and Singularity stars. The playable experiments still use their original IDs.
+The [campaign plan](docs/campaign.md) introduces direct inference in Chapter 1, conjunction, disjunction and implication in Chapters 2–4, then conditional proof in Chapter 5. The [unlock reference](docs/unlocks.md) lists the BOOM reactions and planned Singularity stars. The live route still uses its original IDs.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 
@@ -43,6 +43,19 @@ The browser stores progress and drafts locally. Use the same browser profile, ho
 
 In development, [open all playable experiments](http://localhost:5173/?unlock=all) with `?unlock=all`. The picker combines the live route and the preview chapters. All implemented reactions and the four Singularity stars are available. Completions, drafts and scores use a separate save. Remove the flag to return to normal progression.
 
+### Shortcut preview
+
+[Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 20 planned reward experiments. The picker also includes 8.13 and 8.B2 for practicing Resolution. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [5.09](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=5.09) by separating the Bond, rebuilding it in reverse order and colliding it with the Resonance. Replay and run the original Bond solo.
+
+[Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try four extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run, then click a branch and use **←** and **→** to cycle through results at the same zoom.
+
+| Mock | What to look for |
+| --- | --- |
+| [M.01 · Busy solo](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.01) | Nine finished products, two editable forks and a central wormhole on EXP-1. |
+| [M.02 · Busy collision](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.02) | Two opposite pairs yield four Superpositions and both Bonds. |
+| [M.03 · Stacked inversions](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.03) | Three opposite pairs yield six Superpositions and both Bonds. Inspect the shells to distinguish the results. |
+| [M.04 · Nested Bonds](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.04) | Factor out the shared Bond. Run the result solo to choose between regrouping and distributing it again. |
+
 ### Annihilation preview
 
 [Play 6.02–6.06](http://localhost:5173/?view=experiments&preview=annihilation) with the tools available in Chapter 6. Add `&unlock=all` to use all implemented tools in just these five experiments.
@@ -59,7 +72,7 @@ Right-click a pair and choose **Swap** to reverse it. The option appears only wh
 
 [Open 5.R1 in the Synth](http://localhost:5173/?view=synth&preview=complex) to inspect a Bond of two Resonances with twelve particles inside. The **Saved** drawer includes eight examples. Append an experiment ID to open another one directly, as in [8.R1](http://localhost:5173/?view=synth&preview=complex&particle=8.R1). For 7.08 the large particle is the given sample.
 
-[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites, story and later shortcuts. If the chamber starts empty, press **Run** to open a track.
+[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites and story. Completing 5.R1 or 8.R1 earns the corresponding shortcuts within this preview. If the chamber starts empty, press **Run** to open a track.
 
 ### Controls
 

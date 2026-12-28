@@ -1,6 +1,13 @@
 import { checkProof, RULES, type Formula as FitchFormula, type ProofLine } from 'fitch-js'
 import { isFormula, parts, toFitchFormula, type Formula } from './formula'
-import { assumptionKey, symmetryDirections, type Dependency } from './inference'
+import {
+  assumptionKey,
+  derive,
+  symmetryDirections,
+  type Dependency,
+  type ProofNode,
+} from './inference'
+import { isShortcut, shortcutProofs, type Shortcut } from './shortcuts'
 
 export { isFormula as formula } from './formula'
 
@@ -24,6 +31,7 @@ type Scope = {
   location: number[]
   assumptions: Map<string, number>
   compiled: Map<object, number>
+  inputs?: Map<object, number>
 }
 
 function requireProof(condition: unknown): asserts condition {
@@ -79,6 +87,7 @@ class FitchDerivation {
       location: [...parent.location, this.lines.length + 1],
       assumptions: new Map(parent.assumptions),
       compiled: new Map(),
+      inputs: parent.inputs,
     }
     const start = this.line(scope, assumption, RULES.HYPOTHESIS)
     // A previous result from this track has its own copy of the assumption.
@@ -107,18 +116,33 @@ class FitchDerivation {
     return [start, end]
   }
 
-  private contraposition(parent: Scope, source: Formula, target: Formula, input: number): number {
-    requireProof(source.endsWith('>') && target.endsWith('>'))
-    const [antecedent, consequent] = parts(source)
-    const [assumption, result] = parts(target)
-    const { scope, start } = this.branch(parent, assumption)
-    const negated =
-      assumption === consequent + '~'
-        ? start
-        : this.introduceDoubleNegation(scope, assumption, start)
-    const mt = this.line(scope, antecedent + '~', RULES.MT, [input, negated])
-    const end = result === antecedent + '~' ? mt : this.line(scope, result, RULES.DNE, [mt])
-    return this.line(parent, target, RULES.COND_INTRO, [], [start, end])
+  // Rebuild the exact earned step. Local subproofs cite the original input lines,
+  // even when a local assumption has the same shape as a loaded particle.
+  private shortcut(
+    scope: Scope,
+    rule: Shortcut,
+    target: Formula,
+    args: unknown[],
+    citations: number[],
+  ): number {
+    requireProof(!this.unlocks || this.unlocks.has(rule))
+    const inputs = new Map<object, number>()
+    const samples = args.map((arg, i) => {
+      requireProof(record(arg) && typeof arg.f === 'string')
+      const sample = derive(arg.f, 'pr')
+      inputs.set(sample, citations[i])
+      return sample
+    })
+    let proof: ProofNode | undefined
+    shortcutProofs(
+      samples,
+      (candidate) => candidate === rule,
+      (_, result) => {
+        if (result.f === target) proof = result
+      },
+    )
+    requireProof(proof)
+    return this.compile(proof, { ...scope, inputs, compiled: new Map() })
   }
 
   private discharge(
@@ -170,34 +194,33 @@ class FitchDerivation {
     }
 
     const citations = args.map((argument) => this.compile(argument, scope))
+    if (isShortcut(rule)) return this.shortcut(scope, rule, f, args, citations)
+    if (rule === 'dm' || rule === 'cases' || rule === 'be' || rule === 'cb')
+      requireProof(scope.inputs || !this.unlocks || this.unlocks.has(rule))
     if (rule === 'be') {
-      requireProof(!this.unlocks || this.unlocks.has(rule))
       requireProof(args.length === 1 && record(args[0]) && typeof args[0].f === 'string')
       requireProof(symmetryDirections(args[0].f).includes(f))
       const proof = this.direction(scope, f, citations[0], RULES.BICOND_ELIM)
       return this.line(scope, f, RULES.COND_INTRO, [], proof)
     }
-    if (rule === 'cb') {
-      requireProof(!this.unlocks || this.unlocks.has(rule))
-      requireProof(citations.length === 2)
-      const proofs = args.map((arg, i) => {
+    if (rule === 'cb' || rule === 'cases') {
+      const offset = rule === 'cases' ? 1 : 0
+      requireProof(citations.length === offset + 2)
+      const proofs = args.slice(offset).map((arg, i) => {
         requireProof(record(arg) && typeof arg.f === 'string')
-        return this.direction(scope, arg.f, citations[i], RULES.COND_ELIM)
+        return this.direction(scope, arg.f, citations[i + offset], RULES.COND_ELIM)
       })
-      return this.line(scope, f, RULES.BICOND_INTRO, [], ...proofs)
+      return rule === 'cases'
+        ? this.line(scope, f, RULES.DISJ_ELIM, [citations[0]], ...proofs)
+        : this.line(scope, f, RULES.BICOND_INTRO, [], ...proofs)
     }
-    if (rule === 'dn' || rule === 'cp') {
+    if (rule === 'dn') {
       requireProof(args.length === 1 && record(args[0]) && typeof args[0].f === 'string')
       const premise = args[0].f
-      if (rule === 'cp') {
-        requireProof(!this.unlocks || this.unlocks.has('mt'))
-        return this.contraposition(scope, premise, f, citations[0])
-      }
       if (f === premise + '~~') return this.introduceDoubleNegation(scope, premise, citations[0])
       return this.line(scope, f, RULES.DNE, citations)
     }
 
-    requireProof(rule !== 'dm' || !this.unlocks || this.unlocks.has('dm'))
     const fitchRule = directRules.get(rule)
     requireProof(fitchRule)
     return this.line(scope, f, fitchRule, citations)
@@ -205,7 +228,7 @@ class FitchDerivation {
 
   compile(node: unknown, scope = this.root): number {
     requireProof(record(node) && !this.visiting.has(node))
-    const cached = scope.compiled.get(node)
+    const cached = scope.compiled.get(node) ?? scope.inputs?.get(node)
     if (cached !== undefined) return cached
     this.visiting.add(node)
     const line = this.translate(node, scope)

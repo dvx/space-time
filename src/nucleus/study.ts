@@ -21,9 +21,9 @@ import {
   prepareLevel,
   resumeEntry,
 } from './campaign/campaign'
-import { preview } from './campaign/preview'
+import { preview, previewExperiment } from './campaign/preview'
 import { pendingDiscovery } from './campaign/discoveries'
-import { isExperiment, levels } from './campaign/levels'
+import { byId, isExperiment, levels } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
@@ -335,11 +335,8 @@ function enterLevel(i: number, restart: boolean) {
   const lab = makeLab(level)
   const inventory: Collection = new Map()
   const proof = experiment(level, lab, inventory)
-  const saved = !restart && campaign.states[level.id]
-  if (
-    saved &&
-    (!Array.isArray(saved.steps) || !saved.steps.every((step, at) => proof.apply(step, at)))
-  ) {
+  const state = (!restart && campaign.states[level.id]) || fresh(level)
+  if (!Array.isArray(state.steps) || !state.steps.every((step, at) => proof.apply(step, at))) {
     if (!s.proof) browseExperiments()
     hud
       .modal('Could not resume')
@@ -358,6 +355,12 @@ function enterLevel(i: number, restart: boolean) {
   if (s.view !== 'chamber') {
     switchView('chamber')
     $('rail').hidden = $('deck').hidden = false
+  }
+  if (previewExperiment) {
+    const url = new URL(location.href)
+    if (level.previewTitle) url.searchParams.set('experiment', level.id)
+    else url.searchParams.delete('experiment')
+    history.replaceState(null, '', url)
   }
   hud.markDiscovery()
   if (s.suspended) {
@@ -388,7 +391,7 @@ function enterLevel(i: number, restart: boolean) {
   s.lab = lab
   s.inventory = inventory
   s.proof = proof
-  s.state = beginLevel(levels[i], restart)
+  s.state = beginLevel(levels[i], state, restart)
   document.body.classList.toggle('tips', !s.state.tipsOff)
   s.w = 0
   measure()
@@ -617,8 +620,10 @@ async function boot() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button'))
     b.disabled = false
   if (s.view === 'chamber') {
-    const entry = resumeEntry()
-    if (entry) selectLevel(entry.index)
+    const requested = previewExperiment && byId.get(previewExperiment)
+    const direct = requested && requested.previewTitle && !missing(requested).length
+    const entry = direct ? requested : resumeEntry()
+    if (entry) selectLevel(entry.index, !!direct && campaign.states[entry.id]?.solved)
     else browseExperiments()
   } else openTool()
   new ResizeObserver(measure).observe(s.stage)
