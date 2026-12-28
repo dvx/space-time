@@ -115,11 +115,8 @@ export function makeDetector(
   const { readout, barrel } = buildChamberBands(plan.signal, tracks)
   bands.add(readout, barrel)
 
-  const markers = groups.flatMap((group) => (group.model ? [group.model] : []))
   const animated =
-    !!portal ||
-    markers.length > 0 ||
-    outgoing.some(({ key, parts, virtual }) => virtual || !key || parts?.includes(''))
+    !!portal || outgoing.some(({ key, parts, virtual }) => virtual || !key || parts?.includes(''))
   let settled: DetectorFrame | null = null
 
   function resolve(i: number | null) {
@@ -239,11 +236,6 @@ export function makeDetector(
   }
 
   function draw(renderer: T.WebGLRenderer, collapse = 0) {
-    for (const model of markers) {
-      if (!model.root.parent?.visible) continue
-      model.root.updateWorldMatrix(true, true)
-      model.animate(camera, performance.now() * 0.001)
-    }
     if (portal) portal.draw(renderer, scene, camera, 0, collapse)
     else renderer.render(scene, camera)
   }
