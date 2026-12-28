@@ -118,18 +118,16 @@ export function createSynthController(
     chooser.setAttribute('aria-label', piece ? 'Choose form' : 'Change form')
     $('arrangePair').textContent = particleName(target) + (piece ? ' + ' + particleName(piece) : '')
     const rows: HTMLButtonElement[] = []
-    for (const [op, name] of Object.entries(forms)) {
-      if (!s.build.links.includes(op)) continue
-      const choice = s.build.form(path, op, piece)
-      if (!choice || choice.error) continue
+    function option(name: string, choice: SynthProposal | null, current = false) {
+      if (!choice || choice.error) return
       const button = element('button', name)
       button.type = 'button'
-      if (selected === op) button.setAttribute('aria-current', 'true')
+      if (current) button.setAttribute('aria-current', 'true')
       // Only the real model is previewed. The selected occurrence never
       // follows the pointer into the popup or across another nucleus.
       const preview = () => {
         if (!s.build || s.picking !== anchor) return
-        s.build.propose(op === selected ? anchor : choice)
+        s.build.propose(current ? anchor : choice)
         s.hooks.invalidate()
       }
       button.onpointerenter = preview
@@ -138,6 +136,9 @@ export function createSynthController(
       }
       rows.push(button)
     }
+    for (const [op, name] of Object.entries(forms))
+      option(name, s.build.form(path, op, piece), selected === op)
+    if (selected === '=') option('Swap ends', s.build.swapEnds(path))
     choices.replaceChildren(...rows)
     s.build.propose(anchor)
     chooser.hidden = false

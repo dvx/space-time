@@ -9,6 +9,7 @@ const operators: Record<string, string> = {
   '&': OPERATORS.AND,
   '|': OPERATORS.OR,
   '>': OPERATORS.IMPLIES,
+  '=': OPERATORS.IFF,
 }
 
 function encode(node: FitchFormula): Formula {
@@ -28,12 +29,17 @@ function encode(node: FitchFormula): Formula {
   throw new Error('Expected a propositional formula with single-letter atoms.')
 }
 
-export function parse(source: string): Formula {
+export function parseFitch(source: string): FitchFormula {
   const notation = source
     .replace(/\s+/g, '')
+    .replace(/<->|<>/g, OPERATORS.IFF)
     .replace(/->/g, '>')
-    .replace(/[&|>~]/g, (op) => operators[op])
-  return encode(parseFormula(notation))
+    .replace(/[&|>~=]/g, (op) => operators[op])
+  return parseFormula(notation)
+}
+
+export function parse(source: string): Formula {
+  return encode(parseFitch(source))
 }
 
 /** Decode the game's postfix keys into the proof checker's formula representation. */

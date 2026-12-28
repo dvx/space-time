@@ -1,5 +1,6 @@
 import type { Textures } from './orbits'
 import * as T from 'three'
+import { symmetry } from './particle-layout'
 
 const tau = 2 * Math.PI
 export const glow = {
@@ -12,6 +13,22 @@ const white = new T.Color(0xffffff)
 export const orbitTint = new T.Color(0x86c5fa)
 export const shellGold = 0xffab28
 export const orbitHighlight = orbitTint.clone().lerp(white, 0.43)
+
+// A single current passes in front of the waist on the way across, then
+// behind it on the way back. Sample by arc length to keep the speed steady.
+const loop = new T.CatmullRomCurve3(
+  Array.from({ length: 80 }, (_, i) => {
+    const a = (tau * i) / 80
+    return new T.Vector3(
+      Math.sin(a) * (1 - 0.29 * Math.cos(a) ** 2),
+      symmetry.height * Math.sin(2 * a),
+      symmetry.depth * Math.cos(a),
+    )
+  }),
+  true,
+)
+const currentTint = new T.Color(0x69ebea)
+const currentLight = new T.Color(0xd1fff9)
 
 export function mist(
   parent: T.Object3D,
@@ -59,6 +76,7 @@ export function plasma(tex: Textures) {
   const light: { e: ReturnType<typeof emission>; a: T.Sprite; b: T.Sprite; p: number }[] = []
   const dust: { dots: T.Points<T.BufferGeometry, T.PointsMaterial>; radius: number }[] = []
   const clouds: { g: T.Object3D; speed: number; p: number; tilt: number }[] = []
+  const currents: ((t: number) => void)[] = []
   function cloud(
     g: T.Object3D,
     n: number,
@@ -194,6 +212,51 @@ export function plasma(tex: Textures) {
       clouds.push({ g: mote, speed: sign * 0.14, p: rand() * tau, tilt: 0.22 })
     }
   }
+  function figureEight(parent: T.Object3D, radius: number) {
+    const g = new T.Group()
+    parent.add(g)
+    g.scale.setScalar(radius)
+    const point = new T.Vector3()
+    const phase = rand() * tau
+    // Strands and the much looser outer dust use the other orbits' plasma.
+    for (const halo of [false, true]) {
+      cloud(g, halo ? 920 : 2140, halo ? 0.094 : 0.051, (u) => {
+        loop.getPointAt(u, point)
+        const grain = halo ? 0.073 : 0.013 + 0.043 * rand() ** 4
+        const wave = Math.sin(tau * 5 * u + phase) + 0.52 * Math.sin(tau * 13 * u)
+        return [
+          point.x + grain * noise(),
+          point.y + grain * noise() + wave * 0.007,
+          point.z + grain * noise() + wave * 0.012,
+          rand() < 0.3 ? currentLight : currentTint,
+          (0.6 + 0.2 * wave) * (0.25 + 0.75 * rand() ** 2) * (halo ? 0.25 : 0.91),
+        ]
+      })
+    }
+    const head = mist(g, tex.aura, currentLight, 0.18, 0.8)
+    const bloom = mist(g, tex.aura, currentTint, 0.51, 0.38)
+    const tail = cloud(g, 165, 0.063, (u) => {
+      const scatter = 0.013 + 0.045 * u
+      return [noise() * scatter, noise() * scatter, noise() * scatter, currentLight, 1 - u]
+    })
+    const positions = tail.geometry.getAttribute('position') as T.BufferAttribute
+    const offsets = positions.array.slice()
+    positions.setUsage(T.DynamicDrawUsage)
+    currents.push((t) => {
+      const progress = t / 4.8
+      g.rotation.set(0.12 * Math.sin(t * 0.65 + phase), 0.09 * Math.cos(t * 0.7), 0)
+      loop.getPointAt(progress % 1, head.position)
+      bloom.position.copy(head.position)
+      for (let i = 0; i < positions.count; i++) {
+        const u = i / positions.count
+        loop.getPointAt((progress + 1 - 0.105 * u) % 1, point)
+        const k = i * 3
+        positions.setXYZ(i, point.x + offsets[k], point.y + offsets[k + 1], point.z + offsets[k + 2])
+      }
+      positions.needsUpdate = true
+    })
+  }
+
   function radiusInParent(g: T.Object3D, camera: T.Camera) {
     const m = g.parent!.matrixWorld.elements,
       eye = camera.matrixWorldInverse.elements
@@ -204,6 +267,7 @@ export function plasma(tex: Textures) {
       : 0
   }
   function update(camera: T.Camera, t: number, pull?: { x: number; y: number } | null) {
+    for (const advance of currents) advance(t)
     for (const { g, pos, delta, rate, seed } of drift) {
       const a = t * rate + seed
       g.position.set(
@@ -239,5 +303,5 @@ export function plasma(tex: Textures) {
       dots.visible = scale > 0.000001
     }
   }
-  return { energy, stream, wander, update }
+  return { energy, stream, wander, symmetry: figureEight, update }
 }

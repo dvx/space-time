@@ -39,6 +39,14 @@ Open the address Vite prints. These links use the default development port.
 
 The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save.
 
+### Symmetry preview
+
+In development, [open the Synth with a Symmetry](http://localhost:5173/?view=synth&preview=symmetry) or [play 7.01 and 7.03 in the chamber](http://localhost:5173/?view=chamber&preview=symmetry). Both previews share a separate save. The drawer includes a simple pair, an inverted pair and two compound examples.
+
+Right-click the crossover and choose **Swap ends** to reverse the pair. Drop **Invert** on the crossover to wrap both loops or on one particle to wrap just that end. Use **Reset** to start from scratch.
+
+### Controls
+
 In the chamber, use the footer key to open and close the **Synth**. Drag between particles to spin the drawer, or use the left and right arrow keys or mouse wheel. Drag a particle or its name onto the workbench. **Save draft** keeps its shape across experiments. You can build with the target in the Synth. To run it, you need a sample in your collection.
 
 In BOOM, inspect a branch. The **Synth** key glows when you hover over an editable cloud or draft. Click the cloud or draft to open the editor. The other arm of a fork stays fixed. Press **Synth** to close the editor.

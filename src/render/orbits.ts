@@ -268,6 +268,7 @@ const colors: Record<string, number> = {
   '&': 0xa7d8ff,
   '|': 0xdabaff,
   '>': 0x7edaff,
+  '=': 0x8dffeb,
   '~': 0xffc052,
 }
 Object.assign(colors, { P: colors.A, Q: colors.B, R: colors.E, S: colors.D, T: colors.C })

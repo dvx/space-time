@@ -58,9 +58,12 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     return
   }
 
-  body.append(storyMarkup(level.quest))
-  section('hint', storyText(level.id, 'hint'))
-  const task = section('walkthrough', storyText(level.id, 'walkthrough'))
+  let task = body
+  if (!level.previewTitle) {
+    body.append(storyMarkup(level.quest))
+    section('hint', storyText(level.id, 'hint'))
+    task = section('walkthrough', storyText(level.id, 'walkthrough'))
+  }
   for (const keys of examples[level.id] ?? []) diagram(task, keys, true)
   if (build || level.workshop) synthSections()
   if (level.workshop) return

@@ -1,4 +1,4 @@
-import { layout, type Shape } from './particle-layout'
+import { layout, symmetry, type Shape } from './particle-layout'
 import type { assets } from './orbits'
 import * as T from 'three'
 import { plasma, shellGold } from './plasma'
@@ -20,7 +20,7 @@ export function particleTint(key: string) {
   const tint = new T.Color()
   let count = 0
   for (const symbol of key) {
-    if (symbol === '&' || symbol === '|' || symbol === '>') continue
+    if (symbol === '&' || symbol === '|' || symbol === '>' || symbol === '=') continue
     sum.add(tint.set(symbol === '~' ? shellGold : colors[symbol] ?? neutral))
     count++
   }
@@ -65,11 +65,14 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
   const shape = layout(key),
     radius = shape.r
   const cloud = wildcardPath === undefined ? null : spirit(tex.aura)
-  const fit = [0.138, 0.202, 0.315, 0.366][Math.min(shape.levels, 3)]
+  const fit =
+    shape.op === '=' && shape.levels === 1
+      ? 0.27
+      : [0.138, 0.202, 0.315, 0.366][Math.min(shape.levels, 3)]
   const variants: { shut: T.Group; open: T.Group; scale: number; depth: number }[] = [],
     regions: ParticleRegion[] = []
   const anchors = new Map<string, { offset: T.Group; x: number; y: number; r: number }[]>()
-  // Store offsets in the parent pair?s coordinate system.
+  // Store offsets in the parent pair's coordinate system.
   function positions(path: string): PairLayout | null {
     const pair = anchors.get(path)
     if (!pair) return null
@@ -147,6 +150,12 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
       case '|':
         orbit(group(g), n, path, g)
         break
+      case '=': {
+        const loops = group(g)
+        field.symmetry(loops, n.r)
+        regions.push({ g: loops, r: n.r, key: n.key, orbit: true, path, cluster: g })
+        break
+      }
       case '>':
         orbit(group(g, n.ax, n.ay), n, path, g)
         break
@@ -217,6 +226,14 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
       // Expand Synth drop targets.
       const reach = synth ? Math.max(26, radius + 12) : radius + 6
       if (distance > reach) continue
+      // Keep the crossover usable for wrapping or editing the whole pair.
+      // Empty space above and below the waist should dismiss inspection.
+      if (orbit && part.key.endsWith('=')) {
+        const u = Math.min(1, Math.abs(x - cx) / radius)
+        const height = 2 * symmetry.height * u * Math.sqrt(1 - u * u)
+        const margin = Math.max(synth ? 20 : 8, radius * 0.105)
+        if (Math.abs(y - cy) > height * radius + margin) continue
+      }
       // Prioritize thin shell edges on overlapping targets.
       const rim = orbit ? Math.min(4, radius * 0.05) : 0
       const edge = part.shell && Math.abs(distance - radius * 0.95) < Math.max(4, radius * 0.063)

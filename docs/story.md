@@ -39,7 +39,7 @@ Write particle formulas inside backticks using the same logic notation as the pr
 | Bond (`&`) | `` `A & B` `` | **Rho** + interlocking rings SVG + **Delta** |
 | Superposition (`\|`) | `` `A \| B` `` | **Rho** + open ring SVG + **Delta** |
 | Resonance (`->`) | `` `A -> B` `` | **Rho<sup>Delta</sup>** |
-| Equivalence (`<->`) | `` `A <-> B` `` | **Rho** + triple-bar SVG + **Delta** |
+| Symmetry (`<->`) | `` `A <-> B` `` | **Rho** + figure-eight SVG + **Delta** |
 | Inversion shells (`~`, `~~`) | `` `~A` ``, `` `~~A` `` | **<u>Rho</u>**, **<u><u>Rho</u></u>** (stacked gold underlines) |
 | Compound nucleus | `` `(A & B) -> C` `` | **(Rho ⚭ Delta)<sup>Sigma</sup>** (parentheses added automatically) |
 

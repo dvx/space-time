@@ -1,7 +1,8 @@
-import { parts, type Formula } from '@logic/formula'
+import type { Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
 import { campaign, persist, type Progress } from '../campaign/campaign'
 import type { construction, SynthItem, SynthProposal } from './construction'
+import { formulaAt } from './model-edit'
 import { $, element } from '../ui/dom'
 import type { Point } from '../chamber/inspection'
 import type { Level } from '../campaign/levels'
@@ -17,7 +18,12 @@ export type Builder = ReturnType<typeof construction> & {
   material?: Material
 }
 const toolNames: Record<string, string> = { '~': 'Invert' }
-export const forms: Record<string, string> = { '>': 'Resonance', '&': 'Bond', '|': 'Superposition' }
+export const forms: Record<string, string> = {
+  '>': 'Resonance',
+  '&': 'Bond',
+  '|': 'Superposition',
+  '=': 'Symmetry',
+}
 function formCue(
   build: Builder,
   picking: boolean,
@@ -212,13 +218,14 @@ export function renderPreview({
   else if (proposed?.shell && proposed.target) hint = 'Invert ' + particleName(proposed.target)
   else if (!dragging && item) {
     if (item.peel) hint = 'Drag the ring away to remove one inversion'
-    else if (!edit && item.path) {
-      const role = item.path.endsWith('1') ? 'Satellite' : 'Nucleus'
-      const parent = [...item.path.slice(0, -1)].reduce(
-        (key, index) => (index === 's' ? key.slice(0, -1) : parts(key)[Number(index)]),
-        build.active,
-      )
-      hint = (parent.endsWith('>') ? role + ' · ' : '') + particleName(item.f)
+    else if (item.path) {
+      const parent = formulaAt(build.active, item.path.slice(0, -1))
+      const right = item.path.endsWith('1')
+      if (parent.endsWith('=')) hint = (right ? 'Right' : 'Left') + ' · ' + particleName(item.f)
+      else if (!edit) {
+        const role = right ? 'Satellite' : 'Nucleus'
+        hint = (parent.endsWith('>') ? role + ' · ' : '') + particleName(item.f)
+      }
     }
   }
   if (!dragging && build.help && !item) hint = build.help

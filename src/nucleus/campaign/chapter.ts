@@ -1,6 +1,7 @@
 import { storyText } from '../story'
 import { theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
+import { previewReactions, symmetryPreview } from './symmetry-preview'
 
 interface Pattern {
   name: string
@@ -20,6 +21,7 @@ function discovery(id: string, key = 'discovery') {
 
 // Use the samples from the experiment in each diagram.
 export const reactions: Record<string, Pattern> = {
+  ...(symmetryPreview && previewReactions),
   '0.02': {
     ...discovery('0.02'),
     rule: 'r',
@@ -111,4 +113,9 @@ export const examples: Record<string, string[][]> = {
     ['BC>', '+', 'B', '→', 'C'],
     ['AB&C>'],
   ],
+}
+
+if (symmetryPreview) {
+  examples['7.01'] = [reactions['7.01'].pattern, reactions['0.07'].pattern]
+  examples['7.03'] = [reactions['7.03'].pattern]
 }

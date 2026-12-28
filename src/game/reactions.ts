@@ -5,6 +5,7 @@ import {
   conditionalProof,
   derive,
   modusPonens,
+  symmetryDirections,
   type BinaryRule,
   type ProofNode,
   type Rule,
@@ -82,6 +83,10 @@ function soloProducts(sample: Particle, enabled: RuleEnabled): Particle[] {
   if (enabled('s') && top(f) === '&') {
     for (const side of parts(f)) choices.push(particle(derive(side, 's', [sample])))
   }
+  if (enabled('be')) {
+    for (const direction of symmetryDirections(f))
+      choices.push(particle(derive(direction, 'be', [sample])))
+  }
   if (enabled('dn')) {
     if (f.endsWith('~~')) choices.push(particle(derive(f.slice(0, -2), 'dn', [sample])))
     if (fits(f + '~~')) choices.push(particle(derive(f + '~~', 'dn', [sample])))
@@ -98,7 +103,7 @@ function collisionProducts(
 ): Particle[] {
   const choices: Particle[] = []
   const inputs = [device, shot]
-  const rules: BinaryRule[] = ['mtp', 'mp', 'mt', 'adj']
+  const rules: BinaryRule[] = ['mtp', 'mp', 'mt', 'cb', 'adj']
   for (const rule of rules) {
     if (!enabled(rule)) continue
     for (const f of binaryConclusions(rule, device.f, shot.f)) {

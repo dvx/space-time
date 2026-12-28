@@ -4,6 +4,9 @@ const arm = (Math.PI * 64) / 180,
   dx = Math.cos(arm),
   dy = Math.sin(arm)
 
+// Dimensions relative to the outer radius. Both lobes fit the larger endpoint.
+export const symmetry = { center: 0.575, core: 0.304, height: 0.45, depth: 0.16 }
+
 export interface Shape {
   key: string
   op: string
@@ -37,6 +40,11 @@ export function layout(key: string, depth = 0): Shape {
   const levels = 1 + Math.max(left.levels, right.levels)
   const size = levels === 1 ? 0.175 : levels === 2 ? 0.226 : 0.25
   const shape = { key, op, left, right, levels, size }
+  if (op === '=') {
+    const r = Math.max(a, b) / symmetry.core
+    const x = symmetry.center * r
+    return { ...shape, r, ax: -x, bx: x }
+  }
   if (op === '&') {
     const r = a + b + 0.036
     return { ...shape, r, ax: -b - 0.008, bx: a + 0.008 }

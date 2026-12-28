@@ -4,7 +4,7 @@ import { materialField } from './material-field'
 import * as T from 'three'
 import { particleTint, type ParticleModel, type ParticleRegion } from '@render/nucleus'
 import { formula } from '@logic/verification'
-import { constituents, weight } from '@logic/formula'
+import { constituents, parts, weight } from '@logic/formula'
 import { pos } from '@render/orbits'
 import { workbench, insideField, type ConsoleLayout, type WorkbenchTextures } from './workbench'
 import { carousel, type TraySection } from './carousel'
@@ -42,6 +42,7 @@ export interface SynthProposal {
   stationary?: boolean
   shell?: boolean
   edit?: boolean
+  swap?: boolean
   removed?: SelectedPart
   error?: string
 }
@@ -318,10 +319,22 @@ export function construction({
     const target = formulaAt(draft.f, path)
     if (!piece && !link(target)) return null
     // Editing replaces only this operator, inside its inversion shells.
-    const value = piece ? target + piece + join : target.replace(/[>&|](?=~*$)/, join)
+    const value = piece ? target + piece + join : target.replace(/[^~](?=~*$)/, join)
     const f = replaceAt(draft.f, path, value)
     const error = problem(replaceAt(full, address, f))
     return error ? { error } : { f, target, path, join, piece, edit: !piece }
+  }
+  function swapEnds(path: string): SynthProposal | null {
+    if (!draft || !links.includes('=')) return null
+    const target = formulaAt(draft.f, path)
+    const body = target.replace(/~+$/, '')
+    if (!body.endsWith('=')) return null
+    const [left, right] = parts(body)
+    if (left === right) return null
+    // Move each complete endpoint, keeping the outer shells around both loops.
+    const value = right + left + target.slice(body.length - 1)
+    const f = replaceAt(draft.f, path, value)
+    return { f, target, path, join: '=', edit: true, swap: true }
   }
   function propose(p: SynthProposal | null) {
     if (proposed?.f !== p?.f || proposed?.stationary !== p?.stationary) {
@@ -330,6 +343,7 @@ export function construction({
         p?.edit || (p?.join && proposed?.join && p.path === proposed.path)
           ? (from?.model.positions(p?.path ?? '') ?? null)
           : null
+      if (before && !!p?.swap !== !!proposed?.swap) before.points.reverse()
       cancelPreview()
       if (draft && p?.removed?.whole) draft.model.root.visible = false
       if (p?.f && !p.stationary && p.f !== draft?.f) {
@@ -537,9 +551,9 @@ export function construction({
     get active() {
       return draft?.f || ''
     },
-    links,
     link,
     form,
+    swapEnds,
     pairAt,
     up() {
       view(parent(address))

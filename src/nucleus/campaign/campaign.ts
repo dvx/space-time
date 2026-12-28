@@ -1,10 +1,11 @@
 import { byId, levels, route, type Entry, type Level, type Tool } from './levels'
+import { previewDrafts, symmetryPreview } from './symmetry-preview'
 import type { Step } from '../scopes'
 import type { Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
 import type { TheoremId } from '@logic/theorems'
 
-const saveName = 'spacetime.campaign.v1'
+const saveName = symmetryPreview ? 'spacetime.preview.symmetry' : 'spacetime.campaign.v1'
 
 export interface Progress {
   runs: number
@@ -39,6 +40,7 @@ function load(): Campaign {
   } catch {
     // Storage may be unavailable.
   }
+  if (symmetryPreview) return { states: {}, best: {}, models: previewDrafts() }
   return { states: {}, best: {} }
 }
 
@@ -112,7 +114,7 @@ export function prepareLevel(entry: Entry): Level {
     superposition: rules.has('add'),
     annihilation: rules.has('id'),
     previewDoubleNegation: !!lesson?.previewDoubleNegation && !rules.has('dn'),
-    forms: '>&|',
+    forms: '>&|=',
     invert: true,
   }
 }

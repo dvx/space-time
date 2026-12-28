@@ -125,6 +125,9 @@ export function outcomeLabel(o: Outcome) {
   if (o.method === 'cd') return name(o.key) + ' · Resonance'
   if (!o.key) return o.parts?.map((f) => (f ? name(f) : '未確定')).join(' + ') ?? '未確定'
   if (o.edit && !o.edit.fork) return name(o.key) + ' · New track'
+  if (o.node?.rule === 'be') return name(o.key) + ' · ' + parts(o.key).map(name).join(' to ')
+  if (o.key.endsWith('='))
+    return name(o.key) + ' · Symmetry · ' + parts(o.key).map(name).join(' and ')
   if (o.key.endsWith('&') || o.key.endsWith('|'))
     return name(o.key) + ' · ' + parts(o.key).map(name).join(' + ')
   return name(o.key)

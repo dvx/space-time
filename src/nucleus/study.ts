@@ -21,6 +21,7 @@ import {
   prepareLevel,
   resumeEntry,
 } from './campaign/campaign'
+import { symmetryPreview } from './campaign/symmetry-preview'
 import { pendingDiscovery } from './campaign/discoveries'
 import { isExperiment, levels } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
@@ -287,8 +288,6 @@ function openTool() {
     control: 'synth',
     givens: [],
     seed: undefined,
-    forms: '>&|',
-    invert: true,
   }
   s.lab = makeLab(s.level)
   s.proof = experiment(s.level, s.lab, s.inventory)
@@ -300,6 +299,10 @@ function openTool() {
     $('title').textContent = s.level.title
     document.title = 'Spacetime · ' + s.level.title
     synth.openEditor()
+    if (symmetryPreview) {
+      s.build?.set('AB=', false)
+      synth.refreshBuilder()
+    }
   } else {
     $('rail').hidden = $('deck').hidden = true
     if (s.view === 'experiments') hud.showLevels()
@@ -312,9 +315,16 @@ function selectLevel(i: number, restart = false) {
   synth.requestSynthExit(() => enterLevel(i, restart))
 }
 
+function switchView(view: GameView) {
+  s.view = view
+  const url = new URL(location.href)
+  url.searchParams.set('view', view)
+  url.hash = ''
+  history.replaceState(null, '', url)
+}
+
 function browseExperiments() {
-  s.view = 'experiments'
-  history.replaceState(null, '', '?view=experiments')
+  switchView('experiments')
   openTool()
 }
 
@@ -345,8 +355,7 @@ function enterLevel(i: number, restart: boolean) {
   s.victory.clear()
   reticle.clear()
   if (s.view !== 'chamber') {
-    s.view = 'chamber'
-    history.replaceState(null, '', '?view=chamber')
+    switchView('chamber')
     $('rail').hidden = $('deck').hidden = false
   }
   hud.markDiscovery()

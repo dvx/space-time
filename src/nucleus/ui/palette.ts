@@ -25,7 +25,7 @@ function iconLabel(key: string): string {
   if (key.endsWith('~~')) return iconLabel(key.slice(0, -2)) + ' with two shells'
   if (key.endsWith('~')) return iconLabel(left) + ' with one shell'
   if (key.endsWith('>')) return iconLabel(right) + ' orbiting ' + iconLabel(left)
-  const form = key.endsWith('&') ? 'Bond' : 'Superposition'
+  const form = key.endsWith('=') ? 'Symmetry' : key.endsWith('&') ? 'Bond' : 'Superposition'
   return form + ' of ' + iconLabel(left) + ' and ' + iconLabel(right)
 }
 

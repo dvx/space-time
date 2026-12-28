@@ -21,6 +21,7 @@ interface Lesson {
 
 export interface Assignment {
   id: string
+  previewTitle?: string
   givens?: string[]
   goal: string
   control: string
@@ -92,8 +93,8 @@ for (const [chapter, group] of chapters.entries()) {
       chapter,
       chapterTitle: group.title,
       requires: [...requires],
-      title: storyText(spec.id, 'title'),
-      quest: storyText(spec.id, 'quest'),
+      title: spec.previewTitle ?? storyText(spec.id, 'title'),
+      quest: spec.previewTitle ? '' : storyText(spec.id, 'quest'),
       seed: spec.seed && parse(spec.seed),
       givens,
       goal,

@@ -31,14 +31,14 @@ const catalogue: Record<string, string> = {
   'BD~>': 'Nova',
 }
 
-const endings: Record<string, string> = { '&': 'ium', '|': 'ite', '>': 'on' }
+const endings: Record<string, string> = { '&': 'ium', '|': 'ite', '>': 'on', '=': 'ino' }
 const starts = 'B Br C D Dr F Fl G H K L M N P Pl Pr Qu R S Sh T Tr V X Z'.split(' ')
 const vowels = 'a e i o u ai au ei'.split(' ')
 const tails = 'l ll m n nn p r s t tr v x z nd nt rs'.split(' ')
 const reserved = new Set([...Object.values(species), ...Object.values(catalogue)])
 
 // For player-built compounds, choose a short stem from the entire expression.
-// The outer bond supplies the ending. Even a published name is only a label,
+// The outer connector supplies the ending. Even a published name is only a label,
 // so matching particles and storing discoveries must always use the formula.
 function compound(body: string) {
   let seed = 2166136261

@@ -1,8 +1,9 @@
 import { parts, top, type Formula } from './formula'
 
 /** Rule identifiers are stored in saved derivations. */
+export type BinaryRule = 'mp' | 'mt' | 'mtp' | 'adj' | 'cb'
 export type Rule =
-  'pr' | 'ass' | 'r' | 'dn' | 's' | 'add' | 'adj' | 'mp' | 'mt' | 'mtp' | 'dm' | 'cp' | 'cd' | 'id'
+  BinaryRule | 'pr' | 'ass' | 'r' | 'dn' | 's' | 'add' | 'dm' | 'cp' | 'cd' | 'id' | 'be'
 
 // Distinct tracks may suppose the same formula. Local theorem proofs use no track.
 export interface Dependency {
@@ -55,7 +56,13 @@ export function modusPonens(conditional: ProofNode, antecedent: ProofNode): Proo
   return derive(parts(conditional.f)[1], 'mp', [conditional, antecedent])
 }
 
-export type BinaryRule = 'mp' | 'mt' | 'mtp' | 'adj'
+/** Only the two endpoints of the outer Symmetry participate in extraction. */
+export function symmetryDirections(f: Formula): Formula[] {
+  if (top(f) !== '=') return []
+  const [left, right] = parts(f)
+  const forward = left + right + '>'
+  return left === right ? [forward] : [forward, right + left + '>']
+}
 
 /** Conclusions for one ordering of the two samples. */
 export function binaryConclusions(
@@ -74,6 +81,8 @@ export function binaryConclusions(
   }
   if (top(compound) !== '>') return []
   const [antecedent, consequent] = parts(compound)
+  if (rule === 'cb')
+    return operand === consequent + antecedent + '>' ? [antecedent + consequent + '='] : []
   if (rule === 'mp') return antecedent === operand ? [consequent] : []
   return operand === consequent + '~' ? [antecedent + '~'] : []
 }

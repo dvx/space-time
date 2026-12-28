@@ -15,6 +15,7 @@ import {
   TRACK_STEPS,
 } from './detector-shell'
 import { nucleus, tint, type assets } from './orbits'
+import { makeModel, type ParticleModel } from './nucleus'
 import { spirit } from './spirit'
 
 export interface DetectorHit {
@@ -58,6 +59,7 @@ export interface EventGroup {
   result: Emitter
   splitAt?: number
   marker?: T.Group
+  model?: ParticleModel
 }
 
 const white = new T.Color(0xffffff)
@@ -259,9 +261,10 @@ export function buildTrackSystem({
     const hit = { product: index }
     const g: EventGroup = { result: emitter(key, virtual) }
     if (fork) {
+      const symmetry = positive(key).endsWith('=')
       const stem = register(
         bridge(start, vertex, between(-0.03, 0.03), between(-0.055, 0.055)),
-        top(key) === '~' ? 0xffca5c : 0xb0e9ff,
+        top(key) === '~' ? 0xffca5c : symmetry ? tint('=') : 0xb0e9ff,
         0.82,
         'stem',
         splitAt,
@@ -269,10 +272,30 @@ export function buildTrackSystem({
         hit,
       )
       const mark = new T.Group()
-      mark.add(addSprite(event, fx.aura, stem.c), addSprite(event, fx.glint, 0xd9f7ff))
-      mark.children[0].scale.setScalar(2.35)
-      mark.children[1].scale.set(3.4, 1.9, 1)
-      if (top(key) === '~') addHalo(mark, fx.aura, focal)
+      if (symmetry) {
+        // Both ordered Symmetries and both Bonds can share this event.
+        // Show the actual two loops at the fork, in the target's orientation.
+        const model = makeModel(key, fx)
+        model.open(1)
+        model.root.scale.setScalar(1 / model.radius)
+        // Dim the tracks directly behind the cores, especially on hover.
+        const shade = addSprite(mark, fx.aura, 0x000000)
+        shade.material.blending = T.NormalBlending
+        shade.scale.setScalar(5.6)
+        shade.renderOrder = 1
+        model.root.traverse((node) => {
+          node.layers.set(0)
+          node.renderOrder = 2
+        })
+        mark.add(model.root)
+        g.model = model
+        stem.reach = 26
+      } else {
+        mark.add(addSprite(event, fx.aura, stem.c), addSprite(event, fx.glint, 0xd9f7ff))
+        mark.children[0].scale.setScalar(2.35)
+        mark.children[1].scale.set(3.4, 1.9, 1)
+        if (top(key) === '~') addHalo(mark, fx.aura, focal)
+      }
       mark.position.copy(vertex)
       event.add(mark)
       g.marker = mark
@@ -364,7 +387,8 @@ export function buildTrackSystem({
       if (g.marker && g.splitAt != null) {
         g.marker.visible = !g.result.visible && t > g.splitAt - 0.018
         const size = hover?.product === i ? 0.054 : 0.037
-        g.marker.scale.setScalar(size * smooth((t - g.splitAt + 0.018) / 0.07))
+        const reveal = smooth((t - g.splitAt + 0.018) / 0.07)
+        g.marker.scale.setScalar(size * reveal * (g.model ? 1.6 : 1))
         g.marker.quaternion.copy(camera.quaternion)
         g.result.quaternion.copy(camera.quaternion)
       }

@@ -2,13 +2,13 @@
 // quests, hints, walkthroughs, dialogue and UI all display particles the same way.
 //   ⚭  Bond (conjunction)        — interlocking rings
 //   ○  Superposition (disjunction) — open ring
-//   ≡  Equivalence (IFF)         — triple bar
+//   ∞  Symmetry (IFF)          — continuous figure eight
 // Shells (inversion) use nested <u> tags styled as stacked gold underlines in base.css.
 // Resonances (conditional) use <sup> tags: Rho<sup>Delta</sup>.
 
-import { OPERATORS, parseFormula, type Formula as FitchFormula } from 'fitch-js'
+import { OPERATORS, type Formula as FitchFormula } from 'fitch-js'
 import { particleName } from '@game/particle-names'
-import { isFormula, toFitchFormula } from '@logic/formula'
+import { isFormula, parseFitch, toFitchFormula } from '@logic/formula'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -48,31 +48,27 @@ const GLYPHS: Record<string, GlyphSpec> = {
       svg.append(svgEl('circle', { cx: '7', cy: '7', r: '5' }))
     },
   },
-  '≡': {
+  '∞': {
     cls: 'p-sym p-iff',
-    label: 'Equivalence',
-    viewBox: '0 0 15 14',
+    label: 'Symmetry',
+    viewBox: '0 0 24 14',
     render(svg) {
       svg.append(
-        svgEl('path', { d: 'M1.5 3.5h12M1.5 7h12M1.5 10.5h12' }),
+        svgEl('path', {
+          d: 'M6 2 C10.5 2 13.5 12 18 12 C24 12 24 2 18 2 C13.5 2 10.5 12 6 12 C0 12 0 2 6 2Z',
+        }),
       )
     },
   },
 }
 
-const SYMBOL_RE = /([⚭○≡])/g
-
-const ASCII_OPS: Record<string, string> = {
-  '~': OPERATORS.NOT,
-  '&': OPERATORS.AND,
-  '|': OPERATORS.OR,
-  '>': OPERATORS.IMPLIES,
-}
+GLYPHS['≡'] = GLYPHS['∞']
+const SYMBOL_RE = /([⚭○∞≡])/
 
 const BINARY_GLYPHS: Partial<Record<string, keyof typeof GLYPHS>> = {
   [OPERATORS.AND]: '⚭',
   [OPERATORS.OR]: '○',
-  [OPERATORS.IFF]: '≡',
+  [OPERATORS.IFF]: '∞',
 }
 
 export function makeGlyph(symbol: keyof typeof GLYPHS): SVGSVGElement {
@@ -105,12 +101,7 @@ function parseParticleAst(source: string): FitchFormula | null {
   if (!trimmed) return null
   if (isFormula(trimmed)) return toFitchFormula(trimmed)
   try {
-    const normalized = String(trimmed)
-      .replace(/\s+/g, '')
-      .replace(/<->|<>/g, OPERATORS.IFF)
-      .replace(/->/g, OPERATORS.IMPLIES)
-      .replace(/[&|>~]/g, (op: string) => ASCII_OPS[op])
-    const ast = parseFormula(normalized)
+    const ast = parseFitch(trimmed)
     return validateAst(ast) ? ast : null
   } catch {
     return null
@@ -204,7 +195,7 @@ export function hydrateNotation(root: DocumentFragment): DocumentFragment {
   const targets: Text[] = []
   let node: Node | null
   while ((node = walker.nextNode())) {
-    if (node.nodeValue && /[⚭○≡]/.test(node.nodeValue)) targets.push(node as Text)
+    if (node.nodeValue && SYMBOL_RE.test(node.nodeValue)) targets.push(node as Text)
   }
   for (const text of targets) {
     const parts = text.nodeValue!.split(SYMBOL_RE)

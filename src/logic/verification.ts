@@ -1,6 +1,6 @@
 import { checkProof, RULES, type Formula as FitchFormula, type ProofLine } from 'fitch-js'
 import { isFormula, parts, toFitchFormula, type Formula } from './formula'
-import { assumptionKey, type Dependency } from './inference'
+import { assumptionKey, symmetryDirections, type Dependency } from './inference'
 
 export { isFormula as formula } from './formula'
 
@@ -58,7 +58,7 @@ class FitchDerivation {
     f: Formula | FitchFormula,
     rule: string,
     citations: number[] = [],
-    range?: [number, number],
+    ...ranges: [number, number][]
   ): number {
     const lineNum = this.lines.length + 1
     this.lines.push({
@@ -66,7 +66,7 @@ class FitchDerivation {
       formula: typeof f === 'string' ? this.decode(f) : f,
       rule,
       citations,
-      subproofs: range ? [{ start: range[0], end: range[1] }] : [],
+      subproofs: ranges.map(([start, end]) => ({ start, end })),
       depth: scope.location.length,
       location: scope.location,
       issues: [],
@@ -90,6 +90,21 @@ class FitchDerivation {
     const { scope, start } = this.branch(parent, f + '~')
     const end = this.line(scope, contradiction, RULES.CONTRA_INTRO, [input, start])
     return this.line(parent, f + '~~', RULES.NEG_INTRO, [], [start, end])
+  }
+
+  // Fitch derives a direction by assuming its input, then using either
+  // the Symmetry itself (extraction) or a supplied Resonance (formation).
+  private direction(
+    parent: Scope,
+    conditional: Formula,
+    input: number,
+    elimination: typeof RULES.BICOND_ELIM | typeof RULES.COND_ELIM,
+  ): [number, number] {
+    requireProof(conditional.endsWith('>'))
+    const [from, to] = parts(conditional)
+    const { scope, start } = this.branch(parent, from)
+    const end = this.line(scope, to, elimination, [input, start])
+    return [start, end]
   }
 
   private contraposition(parent: Scope, source: Formula, target: Formula, input: number): number {
@@ -155,6 +170,22 @@ class FitchDerivation {
     }
 
     const citations = args.map((argument) => this.compile(argument, scope))
+    if (rule === 'be') {
+      requireProof(!this.unlocks || this.unlocks.has(rule))
+      requireProof(args.length === 1 && record(args[0]) && typeof args[0].f === 'string')
+      requireProof(symmetryDirections(args[0].f).includes(f))
+      const proof = this.direction(scope, f, citations[0], RULES.BICOND_ELIM)
+      return this.line(scope, f, RULES.COND_INTRO, [], proof)
+    }
+    if (rule === 'cb') {
+      requireProof(!this.unlocks || this.unlocks.has(rule))
+      requireProof(citations.length === 2)
+      const proofs = args.map((arg, i) => {
+        requireProof(record(arg) && typeof arg.f === 'string')
+        return this.direction(scope, arg.f, citations[i], RULES.COND_ELIM)
+      })
+      return this.line(scope, f, RULES.BICOND_INTRO, [], ...proofs)
+    }
     if (rule === 'dn' || rule === 'cp') {
       requireProof(args.length === 1 && record(args[0]) && typeof args[0].f === 'string')
       const premise = args[0].f
