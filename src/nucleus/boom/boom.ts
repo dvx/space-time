@@ -1,5 +1,6 @@
 import { identity, type Particle } from '@game/reactions'
 import { particleName as name } from '@game/particle-names'
+import { reactionNames } from '../campaign/chapter'
 import { experimentId, trackColor } from '../chamber/tracks'
 import { parts, type Formula } from '@logic/formula'
 import type { Experiment, Run, Step } from '../scopes'
@@ -30,7 +31,7 @@ export interface Outcome {
   node?: Particle
   step?: Step
   edit?: Material
-  method?: 'cd' | 'id'
+  method?: 'cd' | 'id' | 'dn' | 'ass' | 'add'
 }
 
 // Readings are drafts. Only Extract sends a replayable step to the proof.
@@ -44,7 +45,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
       method: kind,
       virtual: true,
     }))
-    return [...suggested, { key: '', edit: { model: '' } }]
+    return [...suggested, { key: '', method: 'ass', edit: { model: '' } }]
   }
   const [a, b] = row.inputs
   const frame = proof.current()
@@ -63,7 +64,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
   if (row.mode !== 'solo' || row.inputs.length !== 1) return results
   const base = frame.samples.get(a)
   if (!base) return results
-  if (row.preview) results.unshift({ key: row.preview })
+  if (row.preview) results.unshift({ key: row.preview, method: 'dn' })
 
   // Only the loaded sample can become a satellite in this run.
   const resonance = proof.resonance(a)
@@ -80,6 +81,7 @@ export function readings(row: EventRow, proof: Experiment): Outcome[] {
   for (const side of [1, 0] as const)
     results.push({
       key: '',
+      method: 'add',
       parts: side ? [base.f, ''] : ['', base.f],
       edit: { model: '', fork: { base, side } },
     })
@@ -97,6 +99,7 @@ export function materialize(
     return row.mode === 'empty' && proof.canAssume(model)
       ? {
           key: model,
+          method: 'ass',
           virtual: true,
           parts: [model],
           step: ['assume', model],
@@ -117,19 +120,14 @@ export function materialize(
   }
 }
 
-export function outcomeLabel(o: Outcome) {
-  if (o.node?.rule === 'id' || o.method === 'id') return name(o.key) + ' · Annihilation'
-  if (o.destination) return name(o.key)
-  if (o.node?.rule === 'r') return name(o.key) + ' · Recirculation'
-  if (o.method === 'cd') return name(o.key) + ' · Resonance'
-  if (!o.key) return o.parts?.map((f) => (f ? name(f) : '未確定')).join(' + ') ?? '未確定'
-  if (o.edit && !o.edit.fork) return name(o.key) + ' · New track'
-  if (o.node?.rule === 'be') return name(o.key) + ' · ' + parts(o.key).map(name).join(' to ')
-  if (o.key.endsWith('='))
-    return name(o.key) + ' · Symmetry · ' + parts(o.key).map(name).join(' and ')
-  if (o.key.endsWith('&') || o.key.endsWith('|'))
-    return name(o.key) + ' · ' + parts(o.key).map(name).join(' + ')
-  return name(o.key)
+export function resultLabel(law: string, key: Formula, arms?: Formula[]) {
+  const output = key ? name(key) : (arms ?? ['']).map((f) => (f ? name(f) : '未確定')).join(' + ')
+  return `${law}: ${output}`
+}
+
+export function outcomeLabel({ node, method, key, parts }: Outcome) {
+  const rule = node?.rule ?? method
+  return resultLabel((rule && reactionNames.get(rule)) ?? 'Reaction', key, parts)
 }
 
 // The placeholder only enters the particle layout, never the inference engine.

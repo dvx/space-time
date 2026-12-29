@@ -83,7 +83,6 @@ export function renderControls(view: Controls) {
   const done = state.solved
   document.body.classList.toggle('finished', done)
   document.body.classList.toggle('examining', look || !!reading)
-  $('back').hidden = !look
   $('homeLink').hidden = look || (build && !level.workshop)
   $('hint').disabled = busy || drag
   $('chamber').inert = draftFirst && inChamber
@@ -108,12 +107,18 @@ export function renderControls(view: Controls) {
   $('catalog').disabled = $('book').disabled = (freeze && !done) || drag
   $('levels').disabled = $('restart').disabled = busy || drag || look
   $('restart').hidden = view.standalone
-  // Keep both faces mounted. Leave the BOOM works as soon as the detector opens.
+  // The same Esc button backs out of a particle before leaving the detector.
   const exit = $('exit')
-  $('ignition').hidden = !experiment || build || done
-  run.inert = !!reading
-  exit.inert = !reading
-  exit.disabled = !reading || !!reading.returning || look || drag
+  $('ignition').hidden = build || (!look && (!experiment || done))
+  run.inert = look || !!reading
+  exit.inert = !run.inert
+  exit.disabled = exit.inert || !!reading?.returning || drag
+  const exitLabel = look ? 'Zoom Out' : 'Leave the BOOM'
+  if (exit.ariaLabel !== exitLabel) {
+    exit.ariaLabel = exitLabel
+    exit.querySelector('span')!.firstChild!.textContent = exitLabel
+    exit.querySelector('b')!.textContent = look ? '縮小' : '退出'
+  }
   const virtual = !staged.length && view.proof.canRunEmpty()
   run.disabled = !experiment || done || !inChamber || drag || (!staged.length && !virtual)
   run.title = virtual

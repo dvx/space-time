@@ -170,3 +170,9 @@ export const allPreviews = preview
   : unlockAll
     ? [symmetry(), annihilation(), complex(), shortcuts(false)]
     : []
+
+// A single preview with unlock=all can use shortcuts earned in other chapters.
+export const reactionLessons =
+  unlockAll && preview && preview.id !== 'shortcuts'
+    ? shortcuts().chapter.required
+    : allPreviews.flatMap(({ chapter }) => chapter.required)

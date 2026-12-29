@@ -13,7 +13,6 @@ export function createResultNav(step: (direction: -1 | 1) => void) {
     const button = element('button', null, 'pickArrow')
     button.type = 'button'
     button.dataset.intent = 'neutral'
-    button.dataset.reticle = ''
     button.setAttribute('aria-label', direction === -1 ? 'Previous result' : 'Next result')
     button.setAttribute('aria-keyshortcuts', direction === -1 ? 'ArrowLeft' : 'ArrowRight')
     button.onclick = () => step(direction)

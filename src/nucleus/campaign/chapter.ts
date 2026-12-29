@@ -2,7 +2,7 @@ import { storyText } from '../story'
 import { theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
 import { shortcutRewards } from '@logic/shortcuts'
-import { allPreviews, symmetryReactions, unlockAll } from './preview'
+import { allPreviews, reactionLessons, symmetryReactions, unlockAll } from './preview'
 import { parse } from '@logic/formula'
 
 interface Pattern {
@@ -86,6 +86,28 @@ if (unlockAll) {
       use: '',
     }
   }
+}
+
+// Detector labels follow the rule that produced a sample, including shortcuts
+// that yield the same particle shape as an ordinary reaction.
+export const reactionNames = new Map<Rule, string>([
+  ['r', reactions['0.02'].name],
+  ['adj', reactions['0.03'].name],
+  ['s', reactions['0.04'].name],
+  ['cd', reactions['0.06'].name],
+  ['mp', reactions['0.07'].name],
+  ['dn', laws.dn.name],
+  ['be', symmetryReactions['7.01'].name],
+  ['cb', symmetryReactions['7.03'].name],
+  ['mt', 'Modus tollens'],
+  ['mtp', 'Disjunctive syllogism'],
+  ['ass', 'New track'],
+  ['id', 'Annihilation'],
+  ['add', 'Addition'],
+])
+for (const { id, previewTitle } of reactionLessons) {
+  const rule = shortcutRewards.get(id)
+  if (rule && previewTitle) reactionNames.set(rule, previewTitle)
 }
 
 export const examples: Record<string, string[][]> = {

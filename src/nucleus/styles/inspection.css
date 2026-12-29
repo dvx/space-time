@@ -88,10 +88,10 @@
   top: 11.5%;
   left: 50%;
   translate: -50% -50%;
-  border: 0;
-  grid-template-columns: 60fr 304fr 178fr 60fr;
-  width: calc(602 * var(--ui));
-  text-shadow: 0 1px 4px #000;
+  display: grid;
+  grid-template-columns: 48fr 222fr 136fr 48fr;
+  width: calc(454 * var(--ui));
+  text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
 body:has(#resultNav:not([hidden])) #lesson {
@@ -99,45 +99,44 @@ body:has(#resultNav:not([hidden])) #lesson {
 }
 #resultNav .eu-sync-ro {
   gap: var(--ui);
-  padding: 0 calc(22 * var(--ui));
+  padding: 0 calc(14 * var(--ui));
   white-space: nowrap;
+  opacity: 0.82;
 }
 #resultNav .eu-sync-ro-k {
-  height: calc(14 * var(--ui));
-  font-size: calc(14 * var(--ui));
+  font-size: calc(12 * var(--ui));
   color: var(--amber);
 }
 #resultNav .eu-sync-ro-k i {
-  font-size: calc(12 * var(--ui));
+  font-size: calc(10 * var(--ui));
 }
 #resultNav .eu-sync-ro-v {
-  height: calc(34 * var(--ui));
-  gap: calc(8 * var(--ui));
+  height: calc(24 * var(--ui));
+  gap: calc(6 * var(--ui));
 }
 #resultNav .eu-sync-ro-sub {
-  font-size: calc(12 * var(--ui));
-  letter-spacing: 0.065em;
+  font-size: calc(10 * var(--ui));
+  letter-spacing: 0.04em;
 }
 #resultNav #particleName {
-  font: 700 calc(28 * var(--ui))/calc(34 * var(--ui)) var(--condensed);
+  font: 700 calc(20 * var(--ui))/calc(24 * var(--ui)) var(--condensed);
   letter-spacing: 0.01em;
   color: var(--neutral);
 }
 #resultNav #particleName [data-mask]::after {
-  font-size: calc(20 * var(--ui));
+  font-size: calc(15 * var(--ui));
 }
 #resultNav .eu-sync-ro-v b {
-  font: calc(30 * var(--ui))/calc(34 * var(--ui)) var(--mono);
+  font: calc(22 * var(--ui))/calc(24 * var(--ui)) var(--mono);
   min-width: 2ch;
 }
 #resultNav .eu-sync-ro-v small {
-  font: calc(23 * var(--ui))/1 var(--mono);
+  font: calc(17 * var(--ui))/1 var(--mono);
 }
 .pickArrow {
   pointer-events: auto;
   color: var(--action);
-  opacity: 0.65;
-  filter: drop-shadow(0 1px 3px #000);
+  opacity: 0.55;
   transition: opacity 0.18s ease-out;
 }
 .pickArrow:last-child {
@@ -147,8 +146,8 @@ body:has(#resultNav:not([hidden])) #lesson {
   content: '';
   display: block;
   margin: auto;
-  width: calc(15 * var(--ui));
-  height: calc(15 * var(--ui));
+  width: calc(11 * var(--ui));
+  height: calc(11 * var(--ui));
   border: solid currentColor;
   border-width: 0 0 calc(2 * var(--ui)) calc(2 * var(--ui));
   rotate: 45deg;
@@ -159,9 +158,6 @@ body:has(#resultNav:not([hidden])) #lesson {
 .pickArrow:disabled,
 .movingBench #resultNav {
   visibility: hidden;
-}
-.pickArrow:active::before {
-  translate: calc(-3 * var(--ui)) 0;
 }
 
 #resultActions {

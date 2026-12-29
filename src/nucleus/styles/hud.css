@@ -32,33 +32,6 @@
   color: var(--action);
   opacity: 0.76;
 }
-#rail #back {
-  display: flex;
-  gap: calc(9 * var(--ui));
-  width: auto;
-  padding-right: calc(12 * var(--ui));
-  font: 700 calc(17 * var(--ui))/1 var(--condensed);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  opacity: 1;
-}
-#rail #back::before {
-  content: '';
-  width: calc(19 * var(--ui));
-  height: calc(16 * var(--ui));
-  background: currentColor;
-  clip-path: polygon(
-    0 50%,
-    42% 0,
-    50% 10%,
-    22% 44%,
-    100% 44%,
-    100% 56%,
-    22% 56%,
-    50% 90%,
-    42% 100%
-  );
-}
 #rail nav svg {
   width: calc(20 * var(--ui));
   height: calc(20 * var(--ui));

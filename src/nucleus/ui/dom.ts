@@ -16,7 +16,6 @@ type Control<Id extends string> = Id extends 'chamber' | 'pursuit'
         : HTMLElement
 
 type ButtonId =
-  | 'back'
   | 'hint'
   | 'catalog'
   | 'advance'

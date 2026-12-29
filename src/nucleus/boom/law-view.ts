@@ -13,7 +13,7 @@ import { experimentId } from '../chamber/tracks'
 import { lawParticle } from './law-particle'
 import { reticle } from '../ui/reticle'
 import type { Experiment } from '../scopes'
-import type { Outcome } from './boom'
+import { resultLabel, type Outcome } from './boom'
 import { makeTesseract } from './tesseract'
 import { emission } from '@render/plasma'
 
@@ -60,7 +60,8 @@ export function lawView(
     return unfolding && id ? (stars.find((star) => star.id === id) ?? null) : null
   }
   function label(index: number) {
-    return laws[available[index].id].name
+    const { id, models } = available[index]
+    return resultLabel(laws[id].name, models.every(Boolean) ? theoremShape(id, models) : '')
   }
   function target(hit: DetectorHit | null) {
     if (!space || !hit) return null

@@ -521,7 +521,6 @@ s.dialog.onclick = (e) => {
       s.dialog.close()
   }
 }
-$('back').onclick = () => lens.depth(0)
 $('advance').onclick = hud.nextLevel
 $('retry').onclick = () => selectLevel(s.index, true)
 $('run').onclick = () => boomEvent.start()
@@ -535,6 +534,7 @@ $('clear').onclick = () => {
   })
 }
 $('exit').onclick = () => {
+  if (s.look) return lens.depth(0)
   boomEvent.chamber()
   chamberStage.updateStagingHint()
 }
