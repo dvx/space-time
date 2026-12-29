@@ -56,7 +56,7 @@ The 13 entries below cover the basic operations that can label an outcome. IDs r
 | 3.01a · `add` | Addition, disjunction introduction | **Superposition influx** | Approved | Fill the cloud on either side of a known sample. Extract the whole fork. |
 | 3.03a · `mtp` | Disjunctive syllogism, DS | **Superposition collapse** | Approved | Match one arm with its inversion to release the other. |
 | 5.01 · `ass` | Assumption | **New track** | Current | Shape the white cloud. Extract the virtual particle to open a branch. Nesting opens in 5.06. |
-| 5.01 · `cd` | Conditional derivation, conditional introduction | **Tunneling** | Draft | The wormhole sends a Resonance up one track to the parent universe. The opening virtual particle becomes its nucleus and the loaded sample becomes its satellite. |
+| 5.01 · `cd` | Conditional derivation, conditional introduction | **Resonant Tunneling** | Approved | The wormhole sends a Resonance up one track to the parent universe. The opening virtual particle becomes its nucleus and the loaded sample becomes its satellite. |
 | 6.04 · `id` | Indirect derivation, negation introduction | **Annihilation** | Current | An opposite pair opens a central return on a branch. It adds one shell to the opening particle, even if that particle already has shells. |
 | 7.01 · `be` | Biconditional elimination | **Symmetry Separation** | Approved | Take either Resonance from the two loops. |
 | 7.03 · `cb` | Biconditional introduction, CB | **Symmetry Superposition** | Approved | Collide two reversed Resonances to form a two-loop Symmetry. The ordinary Bonds remain available. |
