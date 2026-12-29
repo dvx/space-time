@@ -3,8 +3,14 @@ import { materialField, synthRadius } from './material-field'
 // The drawer is a separate 2D drafting surface.
 import * as T from 'three'
 import { particleTint, type ParticleModel, type ParticleRegion } from '@render/nucleus'
-import { formula } from '@logic/verification'
-import { constituents, parts, weight } from '@logic/formula'
+import {
+  constituents,
+  isFormula,
+  particleLimit,
+  particleLimits,
+  parts,
+  playableAtoms,
+} from '@logic/formula'
 import { pos } from '@render/orbits'
 import { workbench, insideField, type ConsoleLayout, type WorkbenchTextures } from './workbench'
 import { carousel, type TraySection } from './carousel'
@@ -14,7 +20,10 @@ import type { FieldInput } from './field'
 import type { Level } from '../campaign/levels'
 import type { makePalette } from '../ui/palette'
 import { createModelView, placeModel, type Point, type PlacedModel } from './model-view'
-import { formulaAt, replaceAt } from './model-edit'
+import { forms, formulaAt, replaceAt } from './model-edit'
+
+// All connectors have the same cost. Check the size before opening the menu.
+const [sampleConnector] = Object.keys(forms)
 
 interface SelectedPart {
   fromModel: true
@@ -47,8 +56,8 @@ export interface SynthProposal {
   error?: string
 }
 interface ConstructionOptions {
-  level: Level
-  proof: Experiment
+  level?: Level
+  proof?: Experiment
   palette: ReturnType<typeof makePalette>
   fx: WorkbenchTextures
   purpose?: import('./synth-panel').EditorPurpose
@@ -70,25 +79,15 @@ export function construction({
   const frame = material && materialField(scene, fx, material)
   const center = { x: 0, y: 0 }
   let bedRadius = 0
-  const { lesson, workshop: training } = level
-  const firstPart = training ? lesson?.firstPart : undefined
-  const saveRequired = training && lesson?.completion === 'save'
-  // Keep the full drawer visible while guiding the player to a specific particle.
-  const onlyPart =
-    purpose === 'shape'
-      ? lesson?.shape
-      : purpose === 'materialize' && !material?.fork
-        ? lesson?.assumption
-        : undefined
-  const initial = training ? level.seed || '' : ''
+  const training = !!level?.workshop
+  const placement = level?.workshop === 'place'
+  const saveRequired = level?.workshop === 'save'
   let fieldRadius = 0
   const drawer = carousel(training)
   const strip = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   let lastStrip = -Infinity
   let stripLayout: ConsoleLayout | undefined
   let stripItems: typeof drawer.visible | undefined
-  const links = lesson?.forms ?? level.forms
-  const allowInvert = lesson?.invert ?? level.invert
   const history: { full: string; address: string }[] = []
   let full = '',
     address = '',
@@ -113,20 +112,20 @@ export function construction({
   const key = () => full
   function problem(f: string) {
     if (typeof f !== 'string' || !f) return 'Start with a particle.'
-    if (f.length > 180 || weight(f) > 48) return 'This particle is too large. Use a smaller part.'
-    if (/~{13}/.test(f)) return 'The Synth can hold 12 inversions around a particle.'
-    return formula(f) ? '' : 'This particle is incomplete.'
+    const limit = particleLimit(f)
+    if (limit === 'size') return 'This particle is too large. Use a smaller part.'
+    if (limit === 'inversions') return 'The Synth can hold ' + particleLimits.inversions + ' inversions around a particle.'
+    return isFormula(f) ? '' : 'This particle is incomplete.'
   }
   function setSaved(models: string[], reveal?: string) {
-    if (firstPart) {
-      drawer.set([{ kind: 'parts', label: '', parts: [firstPart] }])
+    if (placement && level) {
+      drawer.set([{ kind: 'parts', label: '', parts: [level.goal] }])
       return
     }
     const sections: TraySection[] = []
     const activeParts = new Set<string>()
-    const extraAtoms = new Set(lesson?.shelf ?? level.atoms)
-    const current = proof.current()
-    const target = level.goal
+    const extraAtoms = new Set<string>(playableAtoms)
+    const target = level?.goal
     // Whole formulas keep their provenance. Their proper subformulas are
     // also available as loose parts, without becoming premises.
     function addParts(f: string) {
@@ -136,7 +135,8 @@ export function construction({
         extraAtoms.delete(part)
       }
     }
-    if (!training) {
+    if (proof && !training) {
+      const current = proof.current()
       for (const frame of proof.frames) {
         const samples = new Set<string>()
         const virtual = new Set<string>()
@@ -159,9 +159,11 @@ export function construction({
             virtual,
           })
       }
+    }
+    if (!training) {
       models = models.filter((f) => !problem(f))
       for (const f of models) addParts(f)
-      if (level.control !== 'synth' && target) {
+      if (target) {
         addParts(target)
         if (target.length === 1) {
           activeParts.add(target)
@@ -174,10 +176,10 @@ export function construction({
       ...[...activeParts].filter((p) => p.length > 1),
       ...extraAtoms,
     ])
-    if (allowInvert) blocks.add('~')
+    blocks.add('~')
     sections.push({ kind: 'parts', label: '', parts: [...blocks] })
     if (models.length) sections.push({ kind: 'saved', label: 'Saved', parts: models })
-    if (level.control !== 'synth' && target) {
+    if (target) {
       sections.push({
         kind: 'target',
         label: 'Target',
@@ -217,7 +219,7 @@ export function construction({
     return true
   }
   function reset(save = false) {
-    set(initial, save)
+    set('', save)
     drawer.reset()
   }
   function inField(x: number, y: number) {
@@ -259,7 +261,7 @@ export function construction({
       return null
     const path = item.editPath
     const target = formulaAt(draft.f, path)
-    if (!link(target) || links.length <= 1) return null
+    if (!link(target)) return null
     return { path, target, part: draft.model.region(path) }
   }
   function accept(p: SynthProposal | null) {
@@ -303,11 +305,7 @@ export function construction({
       const error = problem(replaceAt(full, address, f))
       return error ? { error } : { f, target, path, shell: true }
     }
-    // No persistent "next" mode. An unchosen attachment just identifies
-    // the two operands. Preview and commit use that exact occurrence.
-    if (!links) return { error: 'Start with just Rho.' }
-    if (links.length === 1) return form(path, links, piece)
-    const check = form(path, links[0], piece)
+    const check = form(path, sampleConnector, piece)
     return check?.error ? check : { path, target: dest.f, piece, stationary: true }
   }
   function link(key = draft?.f): string {
@@ -315,7 +313,7 @@ export function construction({
     return body && body.length > 1 ? body.charAt(body.length - 1) : ''
   }
   function form(path: string, join: string, piece?: string): SynthProposal | null {
-    if (!links.includes(join) || !draft) return null
+    if (!draft) return null
     const target = formulaAt(draft.f, path)
     if (!piece && !link(target)) return null
     // Editing replaces only this operator, inside its inversion shells.
@@ -328,7 +326,7 @@ export function construction({
     if (!draft) return null
     const target = formulaAt(draft.f, path)
     const join = link(target)
-    if (!join || !links.includes(join)) return null
+    if (!join) return null
     const body = target.replace(/~+$/, '')
     const [left, right] = parts(body)
     if (left === right) return null
@@ -502,7 +500,7 @@ export function construction({
       layout !== stripLayout ||
       (visible && now - lastStrip >= 1000 / 30)
     ) {
-      palette.drawTray(renderer, strip, visible ?? [], layout, now, onlyPart)
+      palette.drawTray(renderer, strip, visible ?? [], layout, now)
       stripItems = visible
       stripLayout = layout
       lastStrip = now
@@ -524,9 +522,8 @@ export function construction({
     )
   }
   return {
-    firstPart,
+    placement,
     saveRequired,
-    onlyPart,
     draw,
     render,
     bounds,
@@ -540,7 +537,7 @@ export function construction({
     accept,
     cancelPreview,
     get changed() {
-      return full !== initial || !!address
+      return !!full || !!address
     },
     // Compare the entire draft, even when zoomed into a part. The drawer
     // includes every reusable formula, independent of page or proof track ID.

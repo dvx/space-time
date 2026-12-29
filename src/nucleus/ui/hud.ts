@@ -1,17 +1,18 @@
 import { sound } from '@audio/playback'
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { identity as tag } from '@game/reactions'
-import type { Formula } from '@logic/formula'
 import { campaign, persist } from '../campaign/progress'
 import { discoveries } from './discoveries'
 import { renderGuide } from './guide'
-import { explainExperiment, explainWorkshop, isNestedDelta, type LessonEvent } from './lessons'
+import { createLessons } from './lessons'
+import { intro } from '../story/intro/sequence'
+import { preview } from '../campaign/levels'
 import type { Point } from '../chamber/inspection'
 import { trackColor } from '../chamber/tracks'
 import type { Change } from '../scopes'
 import { DETECTOR_MARGIN, type Session } from '../session'
 import { storyMarkup, storyText } from '../story'
-import { scene as dialogueScene, speak, type Beat } from './dialogue'
+import { scene as dialogueScene, speak } from './dialogue'
 import { $, element, type DialogAction } from './dom'
 
 export function createHud(s: Session, cancelDrag: () => void) {
@@ -105,6 +106,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function tip(id: string, body: string | string[], again = false) {
+    if (!s.level) return false
     id = s.level.id + '-' + id
     if (campaign.seen?.[id] && !again) return false
     callout.dataset.hint = id
@@ -112,12 +114,12 @@ export function createHud(s: Session, cancelDrag: () => void) {
     const message = callout.querySelector('div')!
     message.replaceChildren(...[body].flat().map(storyMarkup))
     callout.hidden = false
-    showHint((s.level.workshop || !s.state.solved) && !s.state.tipsOff)
+    showHint((!!s.level.workshop || !s.state.solved) && !s.state.tipsOff)
     return true
   }
 
-  function dialogue(beat: Beat, onDone?: () => void, values?: Record<string, string>) {
-    if (s.view !== 'chamber' || s.level.control === 'preview') return onDone?.()
+  function dialogue(beat: string, onDone?: () => void, values?: Record<string, string>) {
+    if (!s.level || preview) return onDone?.()
     const scene = dialogueScene(s.level.id, beat, values)
     if (scene?.prompt) tip(beat, scene.prompt, true)
     if (!scene?.lines.length || s.state.dialogue?.includes(beat)) return onDone?.()
@@ -126,26 +128,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
     speak(scene.lines, onDone)
   }
 
-  const guidance = () => ({
-    level: s.level,
-    tip,
-    dialogue,
-    inventory: s.inventory,
-    actors: s.actors,
-    reading: s.reading,
-    look: s.look,
-    proof: s.proof,
-  })
-
-  function workshopTip(f: Formula) {
-    if (s.build) explainWorkshop(guidance(), f)
-  }
-
-  function teach(event: LessonEvent, again = false) {
-    if (s.state.solved || s.build || s.play) return
-    if (s.level.lesson?.firstPart) return dialogue('entry')
-    explainExperiment(guidance(), event, again)
-  }
+  const { teach, previewReading } = createLessons(s, tip, dialogue)
 
   const catalog = discoveries({
     modal,
@@ -161,14 +144,14 @@ export function createHud(s: Session, cancelDrag: () => void) {
 
   function showGuide() {
     renderGuide({
-      body: modal(s.level.title),
+      body: modal(s.level?.title ?? 'Particle Synth'),
       level: s.level,
       capacity: s.capacity(),
       build: !!s.build,
       solved: s.state.solved,
       diagram: catalog.diagram,
     })
-    if (s.level.lesson?.firstPart || s.level.control === 'beam')
+    if (intro.letter.some((id) => id === s.level?.id))
       action(storyText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide), 'neutral')
   }
 
@@ -202,16 +185,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
       slot?.style.removeProperty('visibility')
       if (change.closed) sound('contact', 0.14, 1.2)
       if (s.objectivesMet()) s.hooks.finish(change)
-      else if (change.closed) {
-        if (
-          s.level.control === 'nested' &&
-          isNestedDelta(change.closed, s.proof.tracks) &&
-          change.closed.parent === s.proof.current().id &&
-          node.f === 'BC>'
-        )
-          dialogue('nested_return', () => teach('move'))
-        else teach('move')
-      }
+      else if (change.closed) teach('move', change)
       s.hooks.controls()
     }
 
@@ -259,9 +233,8 @@ export function createHud(s: Session, cancelDrag: () => void) {
     modal,
     action,
     dismiss,
-    tip,
     dialogue,
-    workshopTip,
+    previewReading,
     teach,
     showGuide,
     showLevels: catalog.showLevels,

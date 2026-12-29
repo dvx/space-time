@@ -66,10 +66,9 @@ export function makePalette(
   // derived from the light. Empty space between motes stays transparent on
   // the chamber, on the drafting grid and in diagrams.
   const source = { value: null as T.Texture | null }
-  const dim = { value: 0 }
   const preview = new FullScreenQuad(
     new T.ShaderMaterial({
-      uniforms: { source, dim },
+      uniforms: { source },
       blending: T.NoBlending,
       depthTest: false,
       depthWrite: false,
@@ -81,13 +80,10 @@ export function makePalette(
         }`,
       fragmentShader: `
         uniform sampler2D source;
-        uniform float dim;
         varying vec2 coord;
         void main() {
           float edge = 1. - smoothstep(0.78, 1., length(2. * coord - 1.));
           vec3 light = texture2D(source, coord).rgb * edge;
-          float luma = dot(light, vec3(0.299, 0.587, 0.114));
-          light = mix(light, vec3(luma) * 0.22, dim);
           gl_FragColor = vec4(light, max(max(light.r, light.g), light.b));
         }`,
     }),
@@ -107,7 +103,7 @@ export function makePalette(
     return { item, clouds, fit, dust, frame: image(), updated: -Infinity, gpu: null as T.WebGLRenderer | null }
   }
 
-  function render(id: string, t: number, gpu: T.WebGLRenderer, muted = false) {
+  function render(id: string, t: number, gpu: T.WebGLRenderer) {
     const virtual = id.startsWith('?')
     let view = models.get(id)
     if (!view) {
@@ -138,7 +134,6 @@ export function makePalette(
       view.gpu = gpu
     }
     source.value = frame.texture
-    dim.value = muted ? 1 : 0
     preview.render(gpu)
   }
 
@@ -151,7 +146,6 @@ export function makePalette(
     items: TrayItem[],
     layout: ConsoleLayout,
     now: number,
-    onlyPart?: string,
   ) {
     const { width, bleed, drawer, center, top, unit } = layout
     const span = width + 2 * bleed
@@ -178,7 +172,7 @@ export function makePalette(
       strip.scissor.copy(strip.viewport)
       if (x >= strip.width || x + d <= 0) continue
       gpu.setRenderTarget(strip)
-      render(id, now * 0.001, gpu, !!onlyPart && f !== onlyPart)
+      render(id, now * 0.001, gpu)
     }
     gpu.setRenderTarget(previous)
   }

@@ -2,7 +2,6 @@ body:has(.dialogue[open]) #hint {
   visibility: hidden;
 }
 body:not(.tips) #lesson,
-body.comparing #lesson,
 body:has(.dialogue[open]) #lesson {
   display: none;
 }

@@ -1,219 +1,157 @@
+import { parse } from '@logic/formula'
+import type { EventRow, Outcome } from '../boom/boom'
+import { basicRules, preview } from '../campaign/levels'
+import { campaign } from '../campaign/progress'
+import { nextExperimentId, type Change } from '../scopes'
+import type { Session } from '../session'
 import { storyText } from '../story'
-import type { Formula } from '@logic/formula'
-import type { DetectorHit } from '@render/detector'
-import type { Beat } from './dialogue'
-import type { Level } from '../campaign/levels'
-import { experimentId } from '../chamber/tracks'
-import type { Outcome, EventRow, Material } from '../boom/boom'
-import { nextExperimentId, type Frame, type Collection, type Experiment } from '../scopes'
+import ink from '../story/guidance.ink'
 
-export type LessonEvent =
-  'enter' | 'resume' | 'inspect' | 'result' | 'stage' | 'boom' | 'move' | 'focus'
+type Event =
+  | 'enter'
+  | 'stage'
+  | 'move'
+  | 'complete'
+  | 'ready'
+  | 'reading'
+  | 'hover'
+  | 'inspect'
+  | 'draft'
+  | 'editor'
 type Tip = (id: string, body: string | string[], again?: boolean) => boolean
-interface Guidance {
-  level: Level
-  tip: Tip
-  dialogue: (beat: Beat) => void
-  inventory: Collection
-  actors: { key: string }[]
-  reading: {
-    row: EventRow
-    outcomes: Outcome[]
-    hit: DetectorHit | null
-    selection?: { outcome: Outcome }
-    laws?: { active: boolean } | null
-  } | null
-  look: { item: { key: string }; source: string } | null
-  proof: Experiment
-}
+type Scene = (beat: string, done?: () => void, values?: Record<string, string>) => void
 
-export function explainWorkshop({ level, tip }: Guidance, f: Formula) {
-  const key = f === level.goal ? 'bench-done' : f === level.seed ? 'bench-start' : 'bench-reset'
-  tip('bench', storyText(level.id, key), true)
-}
+// Ink chooses cues from a read-only view of the chamber. No lesson can
+// publish a particle, change a proof step or award a discovery.
+export function createLessons(s: Session, tip: Tip, dialogue: Scene) {
+  ink.BindExternalFunction(
+    'holds',
+    (key: string) => [...s.inventory.values()].some((p) => p.f === key),
+    true,
+  )
+  ink.BindExternalFunction(
+    'offers',
+    (key: string) => !!s.reading?.outcomes.some((o) => o.key === key),
+    true,
+  )
+  ink.BindExternalFunction(
+    'child',
+    (key: string) => s.proof.children().find((f) => f.assumption.f === key)?.code ?? '',
+    true,
+  )
 
-export function explainExperiment(context: Guidance, event: LessonEvent, again = false) {
-  const { level, actors, reading, look, tip, dialogue } = context
-  if (reading) return explainReading(context, event)
-  if (look) return
-  if (context.proof.current().kind !== 'normal') return explainBranch(context, event)
-  const loaded = actors.map((a) => a.key)
-  const cue = (key: string) => tip(key, storyText(level.id, key), again || event === 'move')
-
-  switch (level.control) {
-    case 'beam':
-      if (!loaded.length) return dialogue('sample_ready')
-      return dialogue(loaded[0] === 'A' ? 'sample_loaded' : 'wrong_sample')
-    case 'combine':
-      if (!loaded.length) return dialogue('sample_ready')
-      if (loaded.some((f) => f !== 'A' && f !== 'B') || loaded[0] === loaded[1])
-        return dialogue('wrong_sample')
-      return dialogue(loaded.length === 1 ? 'sample_loaded' : 'pair_loaded')
-    case 'separation':
-      if (!loaded.length || (loaded.length === 1 && loaded[0] === 'AB&')) return cue('separate')
-      return cue('unload')
-    default:
-      if (level.virtuals) return explainBranch(context, event)
+  function path(event: Event | 'preview') {
+    if (!s.level || preview) return
+    const knot = 'guide_' + s.level.id.replace('.', '_')
+    if (ink.KnotContainerWithName(knot)?.namedContent.has(event)) return knot + '.' + event
   }
-}
 
-export function isNestedDelta(frame: Frame, tracks: Frame[]) {
-  if (frame.kind !== 'cd' || frame.depth !== 2 || frame.assumption.f !== 'B') return false
-  const outer = tracks[frame.parent]
-  return outer.kind === 'cd' && outer.assumption.f === 'A'
-}
-
-export function materialHint(
-  { id, control }: Level,
-  { model }: Material,
-  shape = false,
-): string | null {
-  if (!shape && (control === 'empty-chamber' || control === 'bring-home'))
-    return storyText(id, !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
-  if (shape && control === 'singularity') {
-    if (!model) return storyText(id, 'shape-empty')
-    if (model === 'AB&') return storyText(id, 'shape-bond')
-    return storyText(id, 'shape-mismatch')
+  // A preview has no node or step, so it can only be inspected.
+  function previewReading(row: EventRow, outcomes: Outcome[]) {
+    const hook = path('preview')
+    if (!hook || !s.level || row.mode !== 'solo') return
+    ink.variablesState.$('input', s.inventory.get(row.inputs[0])?.f ?? '')
+    ink.ChoosePathString(hook)
+    while (ink.canContinue) {
+      const formula = ink.Continue()?.trim()
+      if (!formula) continue
+      const method = basicRules.find((rule) => rule === ink.currentTags?.[0])
+      if (!method) throw new Error('Missing preview rule in ' + hook)
+      if (!s.level.rules.has(method)) outcomes.unshift({ key: parse(formula), method })
+    }
   }
-  return null
-}
 
-function explainReading({ proof, reading, level, tip, dialogue }: Guidance, event: LessonEvent) {
-  if (!reading || (event !== 'boom' && event !== 'result')) return
-  const { row, selection, outcomes } = reading
-  const result = selection?.outcome
-  const say = (key: string, values?: Record<string, string>) =>
-    tip('reading', storyText(level.id, key, values), true)
-  const frame = proof.current()
+  function cue(event: Event, change?: Change) {
+    const hook = path(event)
+    if (!hook || !s.level) return
+    const { goal, id } = s.level
+    const { proof, reading, build } = s
+    // A return describes the branch that closed, even after focus moved to its parent.
+    const frame = event === 'move' && change?.closed ? change.closed : proof.current()
+    const next = nextExperimentId(frame)
+    const result = reading?.selection?.outcome
+    const orbit = reading?.outcomes.find((o) => o.step?.[0] === 'return' && o.key === goal)
+    const facts = {
+      goal,
+      depth: frame.depth,
+      assumed: frame.assumption?.f ?? '',
+      parent_assumption:
+        frame.parent === null ? '' : (proof.tracks[frame.parent].assumption?.f ?? ''),
+      opened: !!change?.opened,
+      returned: !!change?.closed,
+      produced: change?.node?.f ?? '',
+      virtual: !!change?.node?.deps.length,
+      moved: !!change,
+      first: s.actors[0]?.key ?? '',
+      second: s.actors[1]?.key ?? '',
+      mode: reading?.row.mode ?? '',
+      input: reading ? (frame.samples.get(reading.row.inputs[0])?.f ?? '') : '',
+      inspected: result?.key ?? s.look?.item.key ?? '',
+      selected: !!result,
+      hovered_goal:
+        reading?.hit?.product != null && reading.outcomes[reading.hit.product]?.key === goal,
+      can_return: !!orbit,
+      returning_goal: !!orbit && orbit === result,
+      editable: !!result?.edit,
+      ready_to_extract: !!result?.step,
+      in_singularity: !!reading?.laws?.active,
+      draft_key: build?.key() ?? '',
+      editor_kind: build?.purpose ?? '',
+      home: proof.tracks[0].code,
+      track: frame.depth ? frame.code : next,
+    }
+    for (const [key, value] of Object.entries(facts)) ink.variablesState.$(key, value)
+    ink.ChoosePathString(hook)
+    const prompts: string[] = []
+    let beat: string | undefined
+    while (ink.canContinue) {
+      const key = ink.Continue()?.trim()
+      if (!key) continue
+      const tag = ink.currentTags?.[0]
+      if (tag === 'scene') beat = key
+      else if (tag !== 'once' || !campaign.seen?.[s.level.id + '-' + key]) prompts.push(key)
+    }
+    const values = {
+      track: String(ink.variablesState.$('track')),
+      outer: frame.depth ? frame.code : next,
+      inner: next,
+      destination: orbit?.destination ?? '',
+    }
+    if (prompts.length)
+      tip(
+        prompts[0],
+        prompts.map((key) => storyText(id, key, values)),
+        true,
+      )
+    return beat && { beat, values }
+  }
 
-  switch (level.control) {
-    case 'beam': {
-      if (!outcomes.some((o) => o.key === 'A')) return say('boom-no-rho')
-      if (result) {
-        if (result.key === 'A') return say('boom-rho-selected')
-        return say(result.key === 'A~~' ? 'boom-rho-two-selected' : 'boom-other-selected')
-      }
-      const intro = storyText(level.id, 'boom-intro')
-      const inspect = storyText(level.id, 'boom-inspect')
-      if (!tip('boom', [intro, inspect])) return say('boom-inspect')
+  function teach(event: Event, change?: Change, done?: () => void): void {
+    const { level, state } = s
+    if (!level || preview) return done?.()
+    if (event === 'complete') {
+      const ending = cue(event, change)
+      if (ending) return dialogue(ending.beat, done, ending.values)
+      if (change?.closed) return dialogue('track_return', done, { track: change.closed.code })
+      if (state.steps.at(-1)?.[0] === 'theorem') return dialogue('theorem_complete', done)
+      return done?.()
+    }
+    if (state.solved || s.play) return
+    if (event === 'editor') {
+      if (level.kind === 'required' && !level.workshop && s.capacity() > 1)
+        tip('edit-free', storyText('common', 'edit-free'))
       return
     }
-    case 'combine': {
-      if (!outcomes.some((o) => o.key === level.goal)) return say('boom-no-bond')
-      if (result)
-        return say(result.key === level.goal ? 'boom-bond-selected' : 'boom-other-selected')
-      const index = reading.hit?.product
-      const onTarget = index != null && outcomes[index].key === level.goal
-      return dialogue(onTarget ? 'target_hovered' : 'bonds_ready')
+    if (event === 'draft' && s.build?.material?.fork) return
+    if (event === 'move' || event === 'ready') {
+      const transition = cue(event, change)
+      const resume = () => teach(event === 'move' ? 'stage' : 'reading', change)
+      if (transition) return dialogue(transition.beat, resume, transition.values)
+      return resume()
     }
-    case 'separation':
-      if (!outcomes.some((o) => o.key === level.goal)) return say('boom-no-delta')
-      if (!result) return say('boom-find-delta')
-      return say(result.key === level.goal ? 'boom-delta-selected' : 'boom-other-selected')
-    case 'transfer':
-      if (row.mode === 'solo' && frame.samples.get(row.inputs[0])?.f === 'AB>')
-        return say('boom-pion-alone')
-      return
-    case 'echo':
-      if (frame.kind === 'cd' && result?.key === 'A' && outcomes.some((o) => o.key === level.goal))
-        return say('boom-recirculation-selected')
-      return
-    case 'singularity':
-      if (frame.kind !== 'normal' || row.mode !== 'empty') return
-      if (!reading.laws?.active) return say('boom-find-singularity')
-      if (!result) return say('singularity-open')
-      if (!result.step) return say('singularity-star-selected')
-      if (result.key === level.goal) return say('singularity-bond-ready')
-      return say('singularity-mismatch')
-    case 'empty-chamber':
-      if (reading.laws?.active) return
-      break
-    default:
-      return
+    const scene = cue(event === 'enter' ? 'stage' : event, change)
+    if (scene) dialogue(scene.beat, undefined, scene.values)
+    else if (event === 'enter') dialogue('entry')
   }
-
-  if (frame.kind === 'normal') {
-    if (row.mode !== 'empty') return say('boom-loaded-run')
-    if (!result) return say('boom-find-cloud')
-    if (!result.edit) return say('boom-other-selected')
-    if (!result.key) return say('boom-cloud-selected')
-    if (result.key === 'B') {
-      dialogue('virtual_delta')
-      return say('boom-delta-selected', { track: nextExperimentId(frame) })
-    }
-    return say('boom-wrong-draft')
-  }
-  if (frame.parent !== 0 || frame.assumption.f !== 'B') return
-  const orbit = outcomes.find((o) => o.step?.[0] === 'return' && o.key === level.goal)
-  if (orbit) {
-    const destination = orbit.destination ?? ''
-    if (!result) dialogue('wormhole_ready')
-    if (result === orbit) dialogue('wormhole_selected')
-    if (result === orbit) return say('return-selected', { destination })
-    if (result) return say('return-other-selected', { destination })
-    return say('return-available')
-  }
-  if (outcomes.some((o) => o.key === 'AB&')) {
-    if (result?.key === 'AB&') return say('boom-bond-selected')
-    return say('boom-find-bond')
-  }
-  return say('boom-no-bond')
-}
-
-function explainBranch(
-  { level, actors, proof, inventory, tip, dialogue }: Guidance,
-  event: LessonEvent,
-) {
-  const frame = proof.current()
-  const rootCode = experimentId(proof.tracks[0])
-  const say = (body: string) => tip('track-' + frame.id, body, true)
-  const originalTrack = () =>
-    say(storyText(level.id, 'return-to-original-track', { track: rootCode }))
-  const loaded = actors.map((a) => a.key)
-
-  if (level.control === 'singularity') {
-    if (frame.kind === 'normal' && !loaded.length) return say(storyText(level.id, 'track-empty'))
-    return
-  }
-
-  if (level.control === 'nested') {
-    if (frame.kind === 'normal') {
-      const first = frame.children.find((child) => !child.archived && child.assumption.f === 'A')
-      if (first) return
-      if (!loaded.length)
-        return say(storyText(level.id, 'track-empty', { outer: nextExperimentId(frame) }))
-    }
-    if (frame.kind === 'cd' && frame.parent === 0 && frame.assumption.f === 'A') {
-      const outer = experimentId(frame)
-      const hasReturn = [...inventory.values()].some((p) => p.f === 'BC>')
-      if (hasReturn) return say(storyText(level.id, 'track-return-outer', { outer }))
-      const inner = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
-      if (!inner && !loaded.length)
-        return say(
-          storyText(level.id, 'track-open-inner', { outer, inner: nextExperimentId(frame) }),
-        )
-    }
-    return
-  }
-
-  if (level.control !== 'empty-chamber') return
-
-  if (frame.kind === 'normal') {
-    const track = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
-    if (track) return say(storyText(level.id, 'track-resume-delta', { track: experimentId(track) }))
-    if (loaded.length) return say(storyText(level.id, 'track-unload'))
-    return say(storyText(level.id, 'track-empty'))
-  }
-
-  if (frame.parent !== 0 || frame.assumption.f !== 'B') return originalTrack()
-  if ([...inventory.values()].some((p) => p.f === 'AB&')) {
-    dialogue('bond_ready')
-    if (loaded.length === 1 && loaded[0] === 'AB&')
-      return say(storyText(level.id, 'track-bond-loaded'))
-    return say(storyText(level.id, 'track-bond-available'))
-  }
-  if (loaded.includes('A') && loaded.includes('B'))
-    return say(storyText(level.id, 'track-pair-loaded'))
-  if (event === 'move' && !loaded.length) return say(storyText(level.id, 'track-enter'))
-  return say(storyText(level.id, 'track-load-pair'))
+  return { teach, previewReading }
 }

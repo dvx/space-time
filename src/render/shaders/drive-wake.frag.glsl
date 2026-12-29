@@ -5,7 +5,6 @@ uniform float nearPlane;
 varying vec2 ribbon;
 varying float clipZ;
 varying float eyeDepth;
-varying float distanceBack;
 
 void main() {
   // Restore the projected depth for occlusion, saturating at the near plane.
@@ -24,11 +23,9 @@ void main() {
     + vec3(0.008, 0.3, 1.0) * bloom
     + vec3(0.012, 0.026, 0.57) * haze;
   float tail = 1.0 - smoothstep(0.18, 1.0, age);
-  // Keep the hot reflection under the nozzles and let it dissipate on
-  // the glass before it can reappear on a separate bank of panels.
-  float brightness = reflected ? 0.24 * (1.0 - smoothstep(0.0, 64.0, distanceBack)) : 1.0;
+  // The glass catches the full wake, with a dimmer core than the direct streaks.
+  float brightness = reflected ? 0.3 : 1.0;
   float gain = brightness * charge * tail * (0.74 + 0.54 * thrust);
-  // The direct streaks run past the frame. Keep the glass pass short.
   float falloff = reflected ? smoothstep(1.25 * nearPlane, 2.5 * nearPlane, eyeDepth)
                             : smoothstep(0.18 * nearPlane, 0.65 * nearPlane, eyeDepth);
   gl_FragColor = vec4(color, gain * falloff);

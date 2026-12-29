@@ -8,7 +8,7 @@
 
 import { OPERATORS, type Formula as FitchFormula } from 'fitch-js'
 import { particleName } from '@game/particle-names'
-import { isFormula, parseFitch, toFitchFormula } from '@logic/formula'
+import { isFormula, parse, toFitchFormula } from '@logic/formula'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -83,26 +83,13 @@ export function makeGlyph(symbol: keyof typeof GLYPHS): SVGSVGElement {
   return svg
 }
 
-function validateAst(node: FitchFormula): boolean {
-  if (node.type === 'atomic')
-    return !!(node.predicate && /^[A-EP-T]$/.test(node.predicate) && !node.terms?.length)
-  if (node.type === 'compound' && node.operator && node.right) {
-    if (node.operator === OPERATORS.NOT) return validateAst(node.right)
-    if (node.left && (node.operator === OPERATORS.IMPLIES || node.operator in BINARY_GLYPHS))
-      return validateAst(node.left) && validateAst(node.right)
-  }
-  return false
-}
-
 /** Parse either an infix logic expression (`A & B`, `B -> (A & B)`, `A <-> B`, `~~A`)
  *  or an internal postfix Formula key (`AB&`, `BAB&>`, `A~~`) via fitch-js. */
 function parseParticleAst(source: string): FitchFormula | null {
   const trimmed = source.trim()
   if (!trimmed) return null
-  if (isFormula(trimmed)) return toFitchFormula(trimmed)
   try {
-    const ast = parseFitch(trimmed)
-    return validateAst(ast) ? ast : null
+    return toFitchFormula(isFormula(trimmed) ? trimmed : parse(trimmed))
   } catch {
     return null
   }

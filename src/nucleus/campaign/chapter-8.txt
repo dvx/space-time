@@ -3,7 +3,7 @@
 # Required
 8.01 ; A | B, A -> C, B -> C ; C
 8.02 ;  ; ((A -> C) & (B -> C)) -> ((A | B) -> C) ; star=commonReturn
-8.03 ; A | B ; B | A
+8.03 ; A | B ; B | A ; shortcut=reverseSuperposition
 8.05 ; ~(A | B) ; ~A & ~B ; shortcut=deMorgan1Out
 8.06 ; ~A & ~B ; ~(A | B) ; shortcut=deMorgan1In
 8.07 ;  ; ~(A | B) <-> (~A & ~B) ; star=t66
@@ -22,6 +22,6 @@
 8.B1 ; B | B ; B ; shortcut=contraction
 8.B2 ; A | B, ~A | C, ~B | C ; C ; requires=8.12
 8.B3 ; A -> C, ~A -> C ; C
-8.B5 ; A | B, A -> C, B -> C ; C ; requires=8.B1, 8.11
+8.B5 ; A | B, A -> C, B -> C ; C ; requires=8.B1, 8.11 ; exclude=cd,id,stars
 8.R1 ;  ; (A & (B | C)) <-> ((A & B) | (A & C)) ; shortcut=distribution
 8.R2 ; A ; (A & B) | (A & ~B) ; requires=8.R1, 6.13

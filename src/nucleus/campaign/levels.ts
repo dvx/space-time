@@ -5,21 +5,13 @@ import { dsvFormat } from 'd3-dsv'
 import { theorems, type TheoremId } from '@logic/theorems'
 import { hasStoryText, lawName, storyText } from '../story'
 import { selectPreview } from '../dev/preview'
-import { restrictionText } from './restrictions'
+import { readLimit, restrictionText, type Limit } from './restrictions'
 
 export type Kind = 'required' | 'practice' | 'challenge'
 export type Tool = Rule | 'nested' | 'singularity'
 
-interface Lesson {
-  capacity?: 1 | 2
-  previewDoubleNegation?: boolean
-  firstPart?: Formula
-  assumption?: Formula
-  shape?: Formula
-  completion?: 'place' | 'save'
-  shelf?: string
-  forms?: string
-  invert?: boolean
+export function taughtRule(tool?: Tool) {
+  return tool === 'nested' || tool === 'singularity' ? undefined : tool
 }
 
 export interface Assignment {
@@ -27,11 +19,11 @@ export interface Assignment {
   after?: string
   givens?: string[]
   goal: string
-  control?: string
-  seed?: string
-  lesson?: Lesson
+  workshop?: 'place' | 'save'
+  capacity?: 1 | 2
+  limit?: Limit
   requires?: string[]
-  teaches?: Tool[]
+  teaches?: Tool
   shortcut?: Shortcut
   unlock?: TheoremId
 }
@@ -54,8 +46,6 @@ export interface Entry extends Assignment {
   requires: string[]
   givens: Formula[]
   goal: Formula
-  workshop: boolean
-  atoms: string
 }
 
 // An assignment is static. The chamber receives a snapshot of what the
@@ -63,17 +53,14 @@ export interface Entry extends Assignment {
 export interface Level extends Entry {
   rules: ReadonlySet<Rule>
   laws: ReadonlySet<TheoremId>
-  previewDoubleNegation: boolean
   superposition: boolean
   virtuals: boolean
   cloud: boolean
   nested: boolean
-  forms: string
-  invert: boolean
 }
 
-export function isExperiment(level: Entry) {
-  return !level.workshop
+export function isExperiment(level: Level | undefined) {
+  return !!level && !level.workshop
 }
 
 const files = import.meta.glob<string>('./chapter-*.txt', {
@@ -83,7 +70,7 @@ const files = import.meta.glob<string>('./chapter-*.txt', {
 })
 const rows = dsvFormat(';')
 const list = (s: string) => s.split(',').map((item) => item.trim())
-export const basicTools: Tool[] = [
+export const basicRules: Rule[] = [
   'r',
   'dn',
   'adj',
@@ -93,26 +80,12 @@ export const basicTools: Tool[] = [
   'mp',
   'mt',
   'cd',
-  'nested',
   'id',
   'be',
   'cb',
 ]
+export const basicTools: Tool[] = [...basicRules, 'nested']
 const tools: Tool[] = [...basicTools, 'singularity']
-const controls = new Set([
-  'build-rho',
-  'draft',
-  'beam',
-  'combine',
-  'separation',
-  'transfer',
-  'hidden',
-  'echo',
-  'singularity',
-  'bring-home',
-  'empty-chamber',
-  'nested',
-])
 
 // Preserve IDs as strings and the author's row order within each section.
 function readChapter(prefix: string, title: string, text: string): Chapter {
@@ -148,7 +121,7 @@ function readChapter(prefix: string, title: string, text: string): Chapter {
         case 'teaches': {
           const tool = tools.find((tool) => tool === value)
           if (!tool) throw invalid()
-          spec.teaches = [tool]
+          spec.teaches = tool
           break
         }
         case 'star':
@@ -159,12 +132,18 @@ function readChapter(prefix: string, title: string, text: string): Chapter {
           if (!isShortcut(value)) throw invalid()
           spec.shortcut = value
           break
-        case 'control':
-          if (!controls.has(value)) throw invalid()
-          spec.control = value
-          if (value === 'build-rho') spec.lesson = { firstPart: 'A', completion: 'place' }
-          if (value === 'draft') spec.lesson = { completion: 'save' }
-          if (value === 'beam') spec.lesson = { capacity: 1, previewDoubleNegation: true }
+        case 'workshop':
+          if (value !== 'place' && value !== 'save') throw invalid()
+          spec.workshop = value
+          break
+        case 'capacity':
+          if (value !== '1' && value !== '2') throw invalid()
+          spec.capacity = value === '1' ? 1 : 2
+          break
+        case 'only':
+        case 'exclude':
+          if (section !== 'challenges' || spec.limit) throw invalid()
+          spec.limit = readLimit(key, list(value), basicRules)
           break
         default:
           throw invalid()
@@ -190,14 +169,17 @@ export const byId = new Map<string, Entry>()
 export const route: Entry[] = []
 export const activeChapters = preview ? [preview.chapter] : chapters
 
-function experimentTitle(spec: Assignment) {
+function experimentTitle(spec: Assignment, kind: Kind) {
+  const chapter = 'chapter-' + spec.id.split('.')[0]
   const reward = spec.unlock ?? spec.shortcut
-  if (reward) return lawName(reward)
+  // Main story titles stay independent of any discovery earned along the way.
+  if (reward && (preview || kind !== 'required')) return lawName(reward)
   if (hasStoryText(spec.id, 'title')) return storyText(spec.id, 'title')
-  const lesson = spec.teaches?.[0]
-  if (lesson && lesson !== 'nested' && lesson !== 'singularity') return lawName(lesson)
+  if (hasStoryText(chapter, spec.id)) return storyText(chapter, spec.id)
+  const rule = reward ?? taughtRule(spec.teaches)
+  if (rule) return lawName(rule)
   if (preview && hasStoryText('preview', spec.id)) return storyText('preview', spec.id)
-  return storyText('chapter-' + spec.id.split('.')[0], spec.id)
+  throw new Error('Missing experiment title for ' + spec.id)
 }
 
 for (const [chapter, group] of activeChapters.entries()) {
@@ -222,15 +204,12 @@ for (const [chapter, group] of activeChapters.entries()) {
       index: levels.length,
       chapter,
       chapterTitle: group.title,
-      restriction: restrictionText(spec.id),
+      restriction: restrictionText(spec.id, spec.limit),
       requires: [...requires],
-      title: experimentTitle(spec),
+      title: experimentTitle(spec, kind),
       quest: !preview && hasStoryText(spec.id, 'quest') ? storyText(spec.id, 'quest') : '',
-      seed: spec.seed && parse(spec.seed),
       givens,
       goal,
-      atoms: /[A-E]/.test(goal + givens.join('')) ? 'ABCDE' : 'PQRST',
-      workshop: !!spec.lesson?.completion,
     }
     levels.push(entry)
     byId.set(entry.id, entry)

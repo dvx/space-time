@@ -11,7 +11,6 @@ const colors: Record<string, number> = {
   D: 0x9444ff,
   E: 0x19ffac,
 }
-Object.assign(colors, { P: colors.A, Q: colors.B, R: colors.E, S: colors.D, T: colors.C })
 const neutral = 0xaedbff
 
 // Each atom and gold shell contributes once, including repeated parts.

@@ -9,13 +9,13 @@ const params = import.meta.env.DEV ? new URLSearchParams(location.search) : null
 export const unlockAll = params?.get('unlock') === 'all'
 export const previewExperiment = params?.get('experiment')
 
-// Busy solo opens on a branch. Replay its assumption through the proof
-// engine before staging the samples, including when the player restarts.
+// Start mock runs by replaying any assumptions through the normal proof engine.
+const mockBranches: Record<string, string[]> = { 'M.01': ['D'] }
 export function preloadMock(entry: Entry, state: Progress) {
   if (!entry.id.startsWith('M.')) return
-  const branch = entry.id === 'M.01'
-  if (branch) state.steps.push(['assume', 'D'])
-  state.staged = { [branch ? 1 : 0]: entry.givens }
+  const assumptions = mockBranches[entry.id] ?? []
+  for (const key of assumptions) state.steps.push(['assume', key])
+  state.staged = { [assumptions.length]: entry.givens }
 }
 
 interface Preview {
@@ -25,6 +25,7 @@ interface Preview {
   tools: Tool[]
   drafts: string[]
   initial: string
+  revealInitial?: boolean
 }
 
 // A preview selects experiments from the campaign, with its own route and
@@ -41,27 +42,33 @@ export function selectPreview(
       .flatMap((c) => [...c.required, ...(c.practice ?? []), ...(c.challenges ?? [])])
       .map((spec) => [spec.id, spec]),
   )
-  function pick(key: string, keepRequirements = false): Assignment {
-    const spec = assignments.get(key)
-    if (!spec) throw new Error('Unknown preview experiment ' + key)
-    const { id, givens, goal, unlock, teaches, shortcut } = spec
+  // The preview defines its own main route. Side experiments keep prerequisites
+  // that the player can actually complete in this selection.
+  function route(
+    title: string,
+    required: string[],
+    practice: string[] = [],
+    challenges: string[] = [],
+  ): Chapter {
+    const selected = new Set([...required, ...practice, ...challenges])
+    function pick(key: string): Assignment {
+      const spec = assignments.get(key)
+      if (!spec) throw new Error('Unknown preview experiment ' + key)
+      const requires = required.includes(key)
+        ? undefined
+        : spec.requires?.filter((id) => selected.has(id))
+      return { ...spec, after: undefined, requires }
+    }
     return {
-      id,
-      givens,
-      goal,
-      unlock,
-      teaches,
-      shortcut,
-      control: 'preview',
-      requires: keepRequirements ? spec.requires : undefined,
+      title,
+      required: required.map(pick),
+      practice: practice.map(pick),
+      challenges: challenges.map(pick),
     }
   }
 
   if (id === 'symmetry') {
-    const chapter: Chapter = {
-      title: storyText('preview', id),
-      required: [pick('7.01'), pick('7.03')],
-    }
+    const chapter = route(storyText('preview', id), ['7.01', '7.03'])
     const drafts = [
       'A <-> B',
       '~(A <-> B)',
@@ -79,11 +86,7 @@ export function selectPreview(
   }
 
   if (id === 'annihilation') {
-    const chapter: Chapter = {
-      title: lawName('id'),
-      required: [pick('6.04'), pick('6.05'), pick('6.06')],
-      practice: [pick('6.02'), pick('6.03')],
-    }
+    const chapter = route(lawName('id'), ['6.04', '6.05', '6.06'], ['6.02', '6.03'])
     const drafts = ['A -> B', '~A'].map(parse)
     return {
       id,
@@ -96,19 +99,16 @@ export function selectPreview(
   }
 
   if (id === 'complex') {
-    const chapter: Chapter = {
-      title: storyText('preview', id),
-      required: [
-        pick('5.R1'),
-        pick('8.R1'),
-        pick('8.02'),
-        pick('7.B2'),
-        pick('8.07'),
-        pick('6.B1'),
-        pick('9.09'),
-        pick('7.08'),
-      ],
-    }
+    const chapter = route(storyText('preview', id), [
+      '5.R1',
+      '8.R1',
+      '8.02',
+      '7.B2',
+      '8.07',
+      '6.B1',
+      '9.09',
+      '7.08',
+    ])
     const drafts = chapter.required.map(({ givens, goal }) => parse(givens?.[0] ?? goal))
     const index = chapter.required.findIndex((spec) => spec.id === params?.get('particle'))
     return {
@@ -117,6 +117,7 @@ export function selectPreview(
       chapter,
       tools: basicTools,
       drafts,
+      revealInitial: true,
       initial: drafts[index] ?? drafts[0],
     }
   }
@@ -124,50 +125,21 @@ export function selectPreview(
   if (id === 'shortcuts') {
     const title = storyText('preview', id)
     const mocks = unlockAll ? readChapter('M', title, mockData).required : []
-    const chapter: Chapter = {
-      title,
-      required: [
-        pick('5.B2'),
-        ...mocks,
-        ...[...assignments.values()]
-          .filter((a) => a.shortcut && a.id !== '5.B2')
-          .map((a) => pick(a.id)),
-        pick('8.13'),
-        pick('8.B2'),
-      ],
-    }
+    for (const mock of mocks) assignments.set(mock.id, mock)
+    const lineup = new Set(['5.B2', ...mocks.map((mock) => mock.id)])
+    for (const spec of assignments.values()) if (spec.shortcut) lineup.add(spec.id)
+    const chapter = route(title, [...lineup, '8.13', '8.B2'])
     const drafts = [chapter.required[0], ...mocks].flatMap(({ givens = [] }) => givens.map(parse))
     return { id, open: true, chapter, tools: basicTools, drafts, initial: drafts[0] }
   }
 
   if (id === 'stars') {
-    const chapter: Chapter = {
-      title: storyText('preview', id),
-      required: [
-        pick('5.04'),
-        pick('5.05'),
-        pick('5.06'),
-        pick('5.08'),
-        pick('6.11'),
-        pick('7.07'),
-        pick('8.02'),
-        pick('8.07'),
-        pick('9.03'),
-        pick('9.09'),
-      ],
-      challenges: [
-        pick('5.12'),
-        pick('5.B4'),
-        pick('6.07b'),
-        pick('6.09'),
-        pick('6.13'),
-        pick('8.10'),
-        pick('6.B1'),
-        pick('8.B5'),
-        pick('9.10', true),
-        pick('9.B3'),
-      ],
-    }
+    const chapter = route(
+      storyText('preview', id),
+      ['5.04', '5.05', '5.06', '5.08', '6.11', '7.07', '8.02', '8.07', '9.03', '9.09'],
+      [],
+      ['5.12', '5.B4', '6.07b', '6.09', '6.13', '8.10', '6.B1', '8.B5', '9.10', '9.B3'],
+    )
     const drafts = ['A & B', 'A -> B', '(A -> B) -> A', 'A | B', 'C & A'].map(parse)
     return {
       id,

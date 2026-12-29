@@ -567,7 +567,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const extraRows = 10
   const pitch = 0.009
   const rowGap = 0.0008
-  const panelTilt = T.MathUtils.degToRad(-1.5)
+  // Keep the step between rows shallow so the reflected ship stays in frame.
+  const panelTilt = T.MathUtils.degToRad(-0.5)
   const slope = Math.sin(panelTilt)
   const panelDepth = 0.00012
   // Leave a wider slot between pairs of rows so the starfield breaks
@@ -940,18 +941,14 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         float depth = texture2D(mirrorDepth, uv).r;
         vec4 hit = mirrorInverse * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
         float nearField = depth == 1.0 ? 1.0 : 1.0 - smoothstep(0.5, 2.0, -hit.z / hit.w);
-        // Match the clear depth texel exactly so filtering cannot pull the
-        // planet's bright limb into the exhaust on the adjacent sky pixel.
-        if (depth == 1.0) {
-          vec2 resolution = vec2(textureSize(mirrorImage, 0));
-          uv = (floor(uv * resolution) + 0.5) / resolution;
-        }
         vec4 reflection = texture2D(mirrorImage, uv);
-        // Additive exhaust over clear depth scatters at the glass edges.
-        // Keep the hull and the reflected horizon crisp.
-        if (depth == 1.0) {
+        if (depth == 1.0 && bounds > 0.0) {
+          // Filter the thin streaks, but keep empty sky texels dark so the
+          // planet's limb can't bleed into the brighter exhaust pass.
+          ivec2 texel = ivec2(uv * vec2(textureSize(mirrorImage, 0)));
+          if (texelFetch(mirrorImage, texel, 0).a == 0.0) reflection = vec4(0.0);
           vec2 margin = min(panelUv, 1.0 - panelUv);
-          reflection *= smoothstep(0.0, 0.22, margin.x) * smoothstep(0.0, 0.055, margin.y);
+          reflection *= smoothstep(0.0, 0.055, margin.x) * smoothstep(0.0, 0.055, margin.y);
         }
         // Schlick Fresnel for cover glass, muted to keep the dark cells legible.
         float incidence = clamp(dot(nonPerturbedNormal, eye), 0.0, 1.0);
@@ -1456,7 +1453,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const berth = T.MathUtils.degToRad(96)
   const destination = new T.Vector3(Math.cos(berth), 0, Math.sin(berth))
     .multiplyScalar(radius * ringScale)
-  const passHeight = 0.0035
+  const passHeight = 0.0024
   const farSpan = new T.Vector3(-3.9, passHeight, -14.48)
   // Center a column of the deepest bank under the ship at ignition.
   const orbitRate = 0.0024
@@ -1982,16 +1979,18 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const mirrorNormal = new T.Vector3()
   const mirrorAxis = new T.Vector3(0, 0, 1)
   function reflectPanels(renderer: T.WebGLRenderer, flightMs: number) {
-    // Share one tilted plane tangent to the bank under the ship. Project
-    // each glass face into it so the reflection breaks at the row seams.
+    // Anchor the mirror to the glass under the camera as the ship pulls away.
+    // Project each glass face into it so the reflection breaks at the row seams.
     mirrorGain.value = T.MathUtils.smootherstep(flightMs, 0, approachMs.enter)
     if (!mirrorGain.value) return
-    mirror.position.copy(ship.visible ? localShip : localEye).setZ(0)
+    mirror.position.copy(localEye).setZ(0)
     mirrorNormal.copy(mirror.position).normalize().multiplyScalar(-slope)
       .setZ(-Math.cos(panelTilt)).transformDirection(track.matrixWorld)
     track.localToWorld(mirror.position).addScaledVector(mirrorNormal, panelDepth * ringScale / 2)
     mirror.quaternion.setFromUnitVectors(mirrorAxis, mirrorNormal)
     mirror.updateMatrixWorld()
+    const view = camera.view!
+    const height = view.height
     const skyColor = scene.background
     const alpha = renderer.getClearAlpha()
     renderer.getClearColor(savedClear)
@@ -2004,11 +2003,17 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       // The atmospheric limb extends past the ground. Give it the planet's
       // depth in the mirror so it never picks up the drive's bright tint.
       rim.depthWrite = true
+      // The tilted rows can reflect rays below the chase camera's bottom edge.
+      // Extend only the mirror view so the trails reach the foreground glass.
+      view.height = height * 1.3
+      camera.updateProjectionMatrix()
       mirror.onBeforeRender(renderer, scene, camera, mirror.geometry, mirror.material as T.ShaderMaterial, ship)
       mirrorProjection.multiplyMatrices(mirror.camera.projectionMatrix, mirror.camera.matrixWorldInverse)
       // Reflector replaces the near plane with the tilted glass plane.
       mirrorInverse.copy(mirror.camera.projectionMatrix).invert()
     } finally {
+      view.height = height
+      camera.updateProjectionMatrix()
       rim.depthWrite = airDepth
       renderer.shadowMap.enabled = shadows
       renderer.setClearColor(savedClear, alpha)

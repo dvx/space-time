@@ -1,8 +1,8 @@
 # ID ; samples ; target ; optional key=value settings
 
 # Required
-2.01 ; A & C, A -> B ; B ; control=hidden
-2.02 ; A & B ; B & A
+2.01 ; A & C, A -> B ; B
+2.02 ; A & B ; B & A ; shortcut=reverseBond
 2.07 ; A ; A & A
 2.05 ; A, B, (A & B) -> C ; C
 
@@ -10,6 +10,7 @@
 2.06 ; A, B ; (B & A) & B ; after=2.02
 2.03 ; (A & B) & C ; B ; after=2.01
 2.04 ; (A & B) & C ; A & (B & C) ; after=2.01
+2.04b ; A & (B & C) ; (A & B) & C ; after=2.01 ; requires=2.04 ; shortcut=association
 2.B1 ; A & (B & C) ; (B & A) & (A & C) ; after=2.02
 
 # Challenges

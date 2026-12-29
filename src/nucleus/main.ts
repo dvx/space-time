@@ -46,10 +46,7 @@ mixer.onclick = (event) => {
     mixer.close()
 }
 
-const view =
-  location.hash === '#compare'
-    ? 'chamber'
-    : (new URLSearchParams(location.search).get('view') ?? (unlockAll ? 'experiments' : null))
+const view = new URLSearchParams(location.search).get('view') ?? (unlockAll ? 'experiments' : null)
 if (view === 'chamber' || view === 'synth' || view === 'experiments' || view === 'discoveries') {
   document.body.append($('gameScreen').content)
   $('audioToggle').onclick = settings

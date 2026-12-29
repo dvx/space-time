@@ -1,4 +1,4 @@
-import { clash, isFormula, parts, top, weight, type Formula } from '../logic/formula'
+import { clash, fitsParticle, isFormula, parts, top, type Formula } from '../logic/formula'
 import {
   assume as assumption,
   binaryConclusions,
@@ -25,14 +25,11 @@ export interface LabLevel {
   virtuals: boolean
   rules: ReadonlySet<Rule>
   laws: ReadonlySet<TheoremId>
-  previewDoubleNegation: boolean
 }
 
 export interface ReactionResult {
   rule: Rule | ''
   products: Particle[]
-  /** A detector reading with no proof and no extractable product. */
-  preview?: Formula
   reason?: string
   limit?: boolean
 }
@@ -55,14 +52,6 @@ export function formulaOf(id: string): Formula {
 
 function particle(node: ProofNode): Particle {
   return { ...node, key: node.f }
-}
-
-function fits(formula: Formula, reservePair = false): boolean {
-  // An unresolved pair still needs room for a connective and one atom.
-  const spare = reservePair ? 1 : 0
-  return (
-    formula.length + 2 * spare <= 180 && weight(formula) + spare <= 48 && !/~{13}/.test(formula)
-  )
 }
 
 function miss(reason: string): ReactionResult {
@@ -93,7 +82,7 @@ function soloProducts(sample: Particle, enabled: RuleEnabled): Particle[] {
   }
   if (enabled('dn')) {
     if (f.endsWith('~~')) choices.push(particle(derive(f.slice(0, -2), 'dn', [sample])))
-    if (fits(f + '~~')) choices.push(particle(derive(f + '~~', 'dn', [sample])))
+    choices.push(particle(derive(f + '~~', 'dn', [sample])))
   }
   if (enabled('r')) choices.push(particle(derive(f, 'r', [sample])))
   return choices.concat(shortcutProducts([sample], enabled))
@@ -122,7 +111,7 @@ export function makeLab(level: LabLevel) {
   function valid(sample: Sample): sample is Particle {
     return (
       !!sample &&
-      fits(sample.f) &&
+      fitsParticle(sample.f) &&
       verify(sample, givens, sample.f, {
         open: sample.deps,
         unlocks: level.rules,
@@ -139,13 +128,14 @@ export function makeLab(level: LabLevel) {
       if (!unique.has(key) && valid(sample)) unique.set(key, sample)
     }
     const choices = [...unique.values()]
-    if (!choices.length)
+    if (choices.length) return { rule: choices[0].rule, products: choices }
+    if (products.every((sample) => !fitsParticle(sample.f)))
       return { ...miss('This particle is too large. Try a smaller one.'), limit: true }
-    return { rule: choices[0].rule, products: choices }
+    return miss('The reaction could not be verified.')
   }
 
   function assume(f: Formula, track: number): Particle | null {
-    return level.virtuals && isFormula(f) && fits(f) ? particle(assumption(f, track)) : null
+    return level.virtuals && isFormula(f) && fitsParticle(f) ? particle(assumption(f, track)) : null
   }
 
   function close(input: Sample, output: Sample): Particle | null {
@@ -171,10 +161,10 @@ export function makeLab(level: LabLevel) {
     if (!template || !available(id) || !Array.isArray(models)) return null
     if (models.length !== template.slots.length) return null
     for (const model of models) {
-      if (!isFormula(model) || /[UXYZ]/.test(model) || !fits(model)) return null
+      if (!isFormula(model) || !fitsParticle(model)) return null
     }
     const goal = theoremShape(id, models)
-    if (!fits(goal)) return null
+    if (!fitsParticle(goal)) return null
     // A star is one earned step. Snapshot the slots before the editor can
     // change them again. The verifier expands this step on every reuse.
     const sample = { ...particle(derive(goal, 'star')), law: id, models: models.slice() }
@@ -188,17 +178,7 @@ export function makeLab(level: LabLevel) {
     activeAssumption: Particle | null,
   ): ReactionResult {
     if (!valid(first)) return miss('Select a particle from your collection.')
-    if (mode === 'solo' && !second) {
-      const result = finish(soloProducts(first, enabled))
-      if (
-        level.previewDoubleNegation &&
-        first.f === level.givens[0] &&
-        !enabled('dn') &&
-        fits(first.f + '~~')
-      )
-        result.preview = first.f + '~~'
-      return result
-    }
+    if (mode === 'solo' && !second) return finish(soloProducts(first, enabled))
     if (mode !== 'collision' || !valid(second))
       return miss('Use the middle track alone or both outer tracks together.')
     const products = [
@@ -214,5 +194,5 @@ export function makeLab(level: LabLevel) {
     return finish(products)
   }
 
-  return { starting, assume, close, superpose, theorem, available, react, fits }
+  return { starting, assume, close, superpose, theorem, available, react, fits: fitsParticle }
 }

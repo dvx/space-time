@@ -3,10 +3,10 @@
 **Start with the experiment ID.** For 1.02, open [story/chapter-1](../src/nucleus/story/chapter-1/). Show proposed dialogue changes for approval before editing.
 
 1. Edit [en/1.02.md](../src/nucleus/story/chapter-1/en/1.02.md) for the words the player reads. Keep the passage heading when a line changes.
-2. Edit [triggers.ink](../src/nucleus/story/chapter-1/triggers.ink) if the speaker or timing changes. The [shared Ink file](../src/nucleus/story/triggers.ink) includes each chapter script once for all languages.
+2. Use [triggers.ink](../src/nucleus/story/chapter-1/triggers.ink) to change speakers and line order. Use [guidance.ink](../src/nucleus/story/chapter-1/guidance.ink) to change [when hints and scenes play](#contextual-guidance). All languages share the same Ink scripts.
 3. To change the starting samples, target or unlocks, edit [campaign/chapter-1.txt](../src/nucleus/campaign/chapter-1.txt). The [experiment format](campaign.md#editing-experiments) explains the row settings.
 
-The first heading of `en/titles.md` names the chapter. Additional experiment titles appear under their IDs. An authored lesson can supply its own title in `en/ID.md`. Star and shortcut experiments take their titles from the shared [law names](../src/nucleus/story/shared/en/laws.md).
+The first heading of `en/titles.md` names the chapter. Additional experiment titles appear under their IDs. An authored lesson can supply its own title in `en/ID.md`. Main story experiments keep their authored titles when they award a discovery. Side experiments with rewards, reward previews and Discoveries use the shared [law names](../src/nucleus/story/shared/en/laws.md).
 
 In the chapter scripts, look for `MOCKUP COPY` comments next to experiment IDs. These describe the planned scene for the writer and never play as dialogue.
 
@@ -122,14 +122,23 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 | `law_inspected` | The first time the player zooms into a law in 5.05. |
 | `law_injected` | The first time the player fills the law in 5.05. |
 
-For contextual hints, [lessons.ts](../src/nucleus/ui/lessons.ts) selects passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/story/chapter-0/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
+### Contextual guidance
+
+Put conditions for hints and scenes in the chapter’s `guidance.ink`. Include each new chapter file in [guidance.ink](../src/nucleus/story/guidance.ink). Name a knot after its experiment, replacing the dot with an underscore. For example, [guide_5_10](../src/nucleus/story/chapter-5/guidance.ink) checks the assumptions on two nested tracks.
+
+[lessons.ts](../src/nucleus/ui/lessons.ts) sends the current state to the matching stitch. Use `stage` for chamber prompts, `inspect` for particle inspection, `ready`, `hover` and `reading` for BOOM, `draft` for the Synth and `complete` for the ending. On a return, `move` describes the track that just closed. The following `stage` describes its parent. Omit stitches that need no guidance.
+
+- A plain line names a Markdown heading in the experiment. Add `# once` to show it once per playthrough. [0.02](../src/nucleus/story/chapter-0/guidance.ink) shows `boom-intro` once alongside `boom-inspect`.
+- Add `# scene` to play a stitch from the lesson’s `triggers.ink`. Keep the spoken text in Markdown.
+- Query inventory with `holds(key)`, visible outcomes with `offers(key)` and a child track’s code with `child(key)`. These use the internal formula keys, such as `AB&` for a Bond.
+- The optional `preview` stitch supplies an inspectable solo result while a reaction is locked. Give the formula in campaign notation and tag it with the rule ID. A preview cannot be extracted or recorded as a proof step.
 
 ### Alternate universes
 
 Check [Chapter 5’s experiment order](../src/nucleus/campaign/chapter-5.txt) and [Ink cues](../src/nucleus/story/chapter-5/triggers.ink) when editing the branch lessons.
 
 - **5.01** opens the first branch for a relay. In **5.02**, an optional experiment, the player opens EXP-1 with Delta, forms a Bond there and returns a Resonance to EXP-0. Switching tracks only changes the view. Extraction through the wormhole moves the result up one track.
-- **5.04** earns Echo symmetry and **5.05** introduces the Singularity. [guide.ts](../src/nucleus/ui/guide.ts) supplies the diagrams and [discoveries.ts](../src/nucleus/ui/discoveries.ts) displays them in Discoveries.
+- **5.04** earns Echo symmetry and **5.05** introduces the Singularity. [guide.json](../src/nucleus/story/shared/guide.json) holds the authored examples and walkthroughs. [guide.ts](../src/nucleus/ui/guide.ts) and [discoveries.ts](../src/nucleus/ui/discoveries.ts) display the diagrams.
 - **5.03** needs the returned Resonance as a nucleus at home. **5.06** opens nested branches. The existing Sigma prompts belong to **5.10**.
 
 Edit the [campaign rows](campaign.md#editing-experiments) to change when existing tools unlock. Adding a new kind of trigger or changing what a reaction produces requires game code.

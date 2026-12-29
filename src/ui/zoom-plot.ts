@@ -39,7 +39,6 @@ const svg = <K extends keyof SVGElementTagNameMap>(
 // The original glyphs keep the heading centered throughout the reveal.
 function nameDecoder(title: HTMLElement) {
   const mask = obfuscator(title)
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let lastStep = -1,
     lastCount = -1
   return (name: string, zoom: number) => {
@@ -58,7 +57,7 @@ function nameDecoder(title: HTMLElement) {
     lastStep = step
     lastCount = count
     mask.bitmap.fill(1).fill(0, 0, count)
-    const text = mask.render(reduced.matches ? '·' : '#:+?/X=*&')
+    const text = mask.render('#:+?/X=*&')
     title.setAttribute('aria-hidden', String(count < name.length))
     for (const [i, cell] of Array.from(title.children).entries()) {
       if (i < count) delete (cell as HTMLElement).dataset.mask

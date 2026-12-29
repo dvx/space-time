@@ -77,11 +77,6 @@ body.training.finished :is(#buildActions, #trayLabels) {
   font: 700 calc(16 * var(--ui))/1.2 var(--condensed);
   letter-spacing: 0.035em;
 }
-body.substituting .substitution .inputs .trayHit {
-  font: 700 calc(16 * var(--ui))/1.1 var(--condensed);
-  letter-spacing: 0.045em;
-  color: #efe7dd;
-}
 
 #builder button {
   padding: 7px 12px;
@@ -355,15 +350,6 @@ body.building:not(.training) #tray[data-panning] {
 }
 #builder.pointing .traySlot {
   filter: grayscale(0.65) opacity(0.38);
-}
-#builder .traySlot[data-locked] {
-  opacity: 0.32;
-  filter: grayscale(0.8);
-  pointer-events: none;
-}
-#builder .traySlot[data-locked] button {
-  pointer-events: none;
-  cursor: default;
 }
 
 /* Both pickers are built by makePalette.picker. Their containers only position them. */

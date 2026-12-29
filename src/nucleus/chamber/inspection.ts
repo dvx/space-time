@@ -27,7 +27,7 @@ export interface Actor extends Sample, Placement, Point {
 export interface Inspection {
   item: Sample | Actor
   model: ParticleModel
-  source: 'staged' | 'tile' | 'target' | 'compare' | 'result'
+  source: 'staged' | 'tile' | 'target' | 'result'
   resultCue?: 'law' | 'cloud' | 'wormhole' | 'particle'
   world: T.Scene
   eye: T.PerspectiveCamera
@@ -154,7 +154,7 @@ export function placeInspection(
   { w, h, unit, mouse, still, resolved, panel, extract, plot }: InspectionDisplay,
 ) {
   const { model, eye, source, z, goal, radius, pull, velocity, dt } = look
-  const inspecting = source !== 'compare' && goal > 0
+  const inspecting = goal > 0
   panel.hidden = !inspecting
   if (inspecting) {
     // Reserve the same space for the largest nucleus and its gutter in every view.

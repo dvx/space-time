@@ -2,44 +2,20 @@ import {
   campaign,
   completed,
   currentMain,
+  discovered,
+  discoveryEntries,
   missing,
-  nextLabel,
-  persist,
+  nextAction,
   resumeEntry,
 } from '../campaign/progress'
-import type { Outcome } from '../boom/boom'
 import { activeChapters, byId, levels, route, type Entry } from '../campaign/levels'
-import { illustrations, laws, reactions } from './guide'
+import { discoveryDetails, illustrations } from './guide'
 import type { makePalette } from './palette'
 import { $, element, type DialogAction } from './dom'
-import { storyMarkup } from '../story'
-
-const entries = levels
-  .flatMap((level, index) => {
-    const item = level.unlock ? laws[level.unlock] : reactions[level.id]
-    return item ? [{ level, index, item }] : []
-  })
-  .sort((a, b) => Number(!!a.level.unlock) - Number(!!b.level.unlock))
-const discovered = ({ level, item }: (typeof entries)[number]) =>
-  completed(level.id) || !!(item.rule && campaign.reactions?.[item.rule])
-
-// Record only an extracted reaction, even when the player found it in another
-// assignment. Stars remain tied to completing the experiment that earns them.
-export function rememberReaction({ node, theorem }: Outcome) {
-  if (!node || theorem) return
-  const entry = entries.find(({ item }) => item.rule === node.rule)
-  if (!entry || discovered(entry)) return
-  ;(campaign.reactions ??= {})[node.rule] = true
-  persist()
-}
+import { lawName, storyMarkup } from '../story'
 
 export const discoveryCount = () =>
-  entries.filter(discovered).length + ' of ' + entries.length + ' discoveries'
-
-export function pendingDiscovery(index: number) {
-  const entry = entries.find((entry) => entry.index === index)
-  if (entry && !discovered(entry)) return entry.level.unlock || entry.level.id
-}
+  discoveryEntries.filter(discovered).length + ' of ' + discoveryEntries.length + ' discoveries'
 
 interface Discoveries {
   current(): {
@@ -162,12 +138,10 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
     const body = modal('Discoveries')
     body.append(element('div', discoveryCount(), 'count'))
     let heading = ''
-    for (const entry of entries) {
-      const { level, index, item } = entry
-      const id = level.unlock
+    for (const entry of discoveryEntries) {
+      const { level, reward } = entry
       const found = discovered(entry)
-      const law = id && laws[id]
-      const group = law ? 'Laws' : 'Reactions'
+      const group = level.unlock ? 'Laws' : 'Reactions'
       if (group !== heading) {
         body.append(element('h3', group, 'act'))
         heading = group
@@ -177,21 +151,22 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
       if (found) row.dataset.complete = 'true'
       row.append(
         element('span', level.id),
-        element('span', item.name, 'levelName'),
+        element('span', lawName(reward), 'levelName'),
         element(
           'small',
           found ? 'View' : required.length ? 'Requires ' + required.join(', ') : 'Open experiment',
         ),
       )
       row.disabled = !found && (inspecting || required.length > 0)
-      row.onclick = () => (found ? showLaw(id || level.id) : selectLevel(index))
+      row.onclick = () => (found ? showLaw(level.id) : selectLevel(level.index))
       body.append(row)
     }
   }
   function showLaw(id: string, earned = false) {
     const { index, palette } = current()
-    const d = laws[id] || reactions[id]
-    const theorem = !!laws[id]
+    const entry = discoveryEntries.find(({ level }) => level.id === id)!
+    const d = discoveryDetails(entry)
+    const theorem = !!entry.level.unlock
     const body = modal(earned ? (theorem ? 'New law discovered' : 'New discovery') : 'Discoveries')
     const shape = d.pattern.find((key) => key.length > 1 && key !== 'or') ?? d.pattern[0]
     const banner = element('div', null, theorem ? 'lawBanner theorem' : 'lawBanner')
@@ -207,7 +182,7 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
     if (d.pattern.length > 1) diagram(panel, d.pattern, true)
     panel.append(storyMarkup(d.use))
     if (earned) {
-      action(nextLabel(index), nextLevel, !currentMain() ? 'neutral' : 'commit')
+      action(nextAction(index).label, nextLevel, !currentMain() ? 'neutral' : 'commit')
       return
     }
     const back = element('button', 'All discoveries')

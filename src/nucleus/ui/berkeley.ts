@@ -1,32 +1,15 @@
 import { fadeMusicForFlight, sound } from '@audio/playback'
-import { approachMs, approachTime, beamMs, kepler, welcomeMs, type KeplerView } from '@render/kepler'
+import { approachMs, approachTime, kepler, type KeplerView } from '@render/kepler'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
 import { storyMarkup, storyText } from '../story'
+import { intro } from '../story/intro/sequence'
 import { transmission } from './transmission'
 import './berkeley.css'
 
-// The reader advances the letter. Only the flight has a fixed duration.
-const pages = ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'] as const
+const { pages, calls } = intro
 const engineGain = { offer: 0.19, beam: 0.22, planet: 0.33, flight: 0.19 }
-
-// Cue against the recording in milliseconds, before the camera's time remap.
-const calls = [
-  [570, 7300, 'pilot-id'],
-  [7760, 9250, 'pilot-approach'],
-  [9250, 10750, 'pilot-clearance'],
-  [10750, 12580, 'pilot-codes'],
-  [12580, 13200, 'pilot-over'],
-  [14800, 17100, 'tower-id'],
-  [17300, 18400, 'tower-codes'],
-  [18600, 20400, 'tower-bay'],
-  [beamMs, welcomeMs + 880, 'chime'],
-  [welcomeMs + 880, welcomeMs + 5750, 'ja-welcome'],
-  [welcomeMs + 6300, welcomeMs + 8100, 'ja-stay'],
-  [welcomeMs + 8650, welcomeMs + 11950, 'en-welcome'],
-  [welcomeMs + 12250, welcomeMs + 13650, 'en-stay'],
-] as const
 
 export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
   const scene = element('dialog', null, 'berkeley')
@@ -144,8 +127,10 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     previous.hidden = page === 0
     article.replaceChildren(storyMarkup(storyText('intro', shot)))
     folio.textContent = `0${page + 1} / 0${pages.length}`
-    forward.querySelector('span')!.textContent =
-      storyText('intro', page === pages.length - 1 ? 'enter' : 'next')
+    forward.querySelector('span')!.textContent = storyText(
+      'intro',
+      page === pages.length - 1 ? 'enter' : 'next',
+    )
   }
   function step(delta: number) {
     if (page === 0 && delta < 0) return

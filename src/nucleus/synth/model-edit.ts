@@ -1,5 +1,12 @@
 import { parts } from '@logic/formula'
 
+export const forms: Record<string, string> = {
+  '>': 'Resonance',
+  '&': 'Bond',
+  '|': 'Superposition',
+  '=': 'Symmetry',
+}
+
 // Postfix strings are the only state saved. An address refers to a specific
 // occurrence, even when two identical particles are in the same model.
 export function formulaAt(f: string, path: string): string {

@@ -7,45 +7,17 @@ import { notationText } from '../story/notation'
 import story from '../story/triggers.ink'
 import './dialogue.css'
 
-// The player's first-person narration ends with the flight to Kepler.
 const profiles = {
-  Fuller: '/assets/portraits/fuller.png',
-  Voss: '/assets/portraits/voss.png',
+  Fuller: { portrait: '/assets/portraits/fuller.png', rate: 1.06 },
+  Voss: { portrait: '/assets/portraits/voss.png', rate: 0.91 },
 }
-
-export type Beat =
-  | 'entry'
-  | 'synth_opened'
-  | 'rho_placed'
-  | 'draft_done'
-  | 'sample_ready'
-  | 'sample_loaded'
-  | 'pair_loaded'
-  | 'wrong_sample'
-  | 'boom_ready'
-  | 'rho2'
-  | 'bonds_ready'
-  | 'target_hovered'
-  | 'pion'
-  | 'virtual_delta'
-  | 'track_opened'
-  | 'nested_opened'
-  | 'nested_sigma'
-  | 'nested_return'
-  | 'bond_ready'
-  | 'wormhole_ready'
-  | 'wormhole_selected'
-  | 'track_return'
-  | 'theorem_complete'
-  | 'shape_opened'
-  | 'virtual_sigma'
-  | 'singularity_entered'
-  | 'law_inspected'
-  | 'law_injected'
+function isSpeaker(tag?: string): tag is keyof typeof profiles {
+  return !!tag && Object.hasOwn(profiles, tag)
+}
 type Line = [speaker: keyof typeof profiles, text: string]
 
 // Ink determines the order and speaker. Each line names a localized passage.
-export function scene(id: string, beat: Beat, values?: Record<string, string>) {
+export function scene(id: string, beat: string, values?: Record<string, string>) {
   const knot = 'lesson_' + id.replace('.', '_')
   if (!story.KnotContainerWithName(knot)?.namedContent.has(beat)) return
   story.ChoosePathString(knot + '.' + beat)
@@ -59,7 +31,7 @@ export function scene(id: string, beat: Beat, values?: Record<string, string>) {
     if (speaker === 'AI') {
       if (prompt) throw new Error('Multiple AI prompts at ' + knot + '.' + beat)
       prompt = text
-    } else if (speaker === 'Fuller' || speaker === 'Voss') lines.push([speaker, text])
+    } else if (isSpeaker(speaker)) lines.push([speaker, text])
     else throw new Error('Unknown Ink speaker at ' + knot + '.' + beat)
   }
   return { lines, prompt }
@@ -78,7 +50,7 @@ function revealLine(
   const glyphs = [...body.querySelectorAll<Element>('[data-char], svg.p-sym')]
   let time = 0
   let spoken = 0
-  const baseRate = speaker === 'Fuller' ? 1.06 : 0.91
+  const baseRate = profiles[speaker].rate
   const timers: number[] = []
   const glyphDelay = new Map<Element, number>()
   const delays = glyphs.map((glyph) => {
@@ -195,7 +167,7 @@ export function speak(lines: Line[], onDone?: () => void): void {
   function show([speaker, text]: Line) {
     panel.classList.add('speaking')
     panel.dataset.speaker = speaker
-    portrait.src = profiles[speaker]
+    portrait.src = profiles[speaker].portrait
     speakerName.textContent = storyText('common', speaker)
     speech.replaceChildren(storyMarkup(text))
     speech.scrollTop = 0

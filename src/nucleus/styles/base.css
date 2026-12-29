@@ -98,10 +98,10 @@ button:disabled {
 body.building {
   --accent: var(--synth);
 }
-body:is(.substituting, .finished) {
+body.finished {
   --accent: var(--mint);
 }
-body:is([data-mode='cd'], [data-mode='id']):not(.finished):not(.building) {
+body[data-mode='cd']:not(.finished):not(.building) {
   --accent: var(--track-color);
 }
 button {
@@ -161,17 +161,6 @@ body.carrying #chamber {
   width: 0.55em;
   background: var(--stripes);
   pointer-events: none;
-}
-.annihilationIcon {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-right: 5px;
-  vertical-align: -3px;
-  background: currentColor;
-  mask: url('/assets/fx/spiky-eclipse.svg') center/contain no-repeat;
-  pointer-events: none;
-  flex: none;
 }
 @keyframes reveal {
   from {

@@ -181,7 +181,7 @@ export function createChamberStage(s: Session, hud: Hud) {
 
   function updateStagingHint() {
     hud.dismiss()
-    hud.teach(s.actors.length ? 'stage' : 'resume', true)
+    hud.teach('stage')
   }
 
   // Keep each track's inputs with its proof, including when another track
@@ -203,7 +203,7 @@ export function createChamberStage(s: Session, hud: Hud) {
     spawn(key, s.az)
     saveStage()
     arrange(stagingCenter())
-    hud.teach('stage', true)
+    hud.teach('stage')
   }
 
   function unstage(item: Actor) {
@@ -228,7 +228,7 @@ export function createChamberStage(s: Session, hud: Hud) {
     if (next.archived || s.state.solved || next === s.proof.current())
       return face(trackAngle(next))
     const step: Step = ['focus', id]
-    const change = s.proof.apply(step, s.state.steps.length)
+    const change = s.proof.apply(step)
     if (!change) return
     clearStage()
     s.transfer.clear()
@@ -239,13 +239,9 @@ export function createChamberStage(s: Session, hud: Hud) {
     s.hooks.drawProof(change)
     restoreStage()
     face(trackAngle(next))
-    if (s.proof.complete()) {
-      s.hooks.finish()
-      return
-    }
     s.hooks.controls()
     persist()
-    hud.teach('focus', true)
+    hud.teach('stage')
   }
 
   function trackPoint(at: Placement) {

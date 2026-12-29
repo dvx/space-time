@@ -178,6 +178,7 @@ export function carousel(training: boolean) {
   }
 
   return {
+    fixed: training,
     cursor: { x: -1000, y: -1000 },
     drag: { x: -1000, y: -1000 },
     set,

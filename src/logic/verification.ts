@@ -10,8 +10,6 @@ import {
 import { isShortcut, shortcutProofs, type Shortcut } from './shortcuts'
 import { theorems, type TheoremId } from './theorems'
 
-export { isFormula as formula } from './formula'
-
 export interface VerificationOptions {
   open?: Formula | readonly (Dependency | Formula)[] | null
   unlocks?: ReadonlySet<string> | null
@@ -194,7 +192,7 @@ class FitchDerivation {
       const { models } = node
       requireProof(template && this.laws?.has(template.id) && args.length === 0)
       requireProof(Array.isArray(models) && models.length === template.slots.length)
-      requireProof(models.every((model) => isFormula(model) && !/[UXYZ]/.test(model)))
+      requireProof(models.every(isFormula))
       const proof = template.build(models[0], models[1], models[2])
       requireProof(proof.f === f && !proof.deps.length)
       // Like a shortcut, expand only the registered proof. A star has no

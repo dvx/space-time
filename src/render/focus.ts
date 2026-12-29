@@ -55,21 +55,13 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
   const glitch = phaseMaterial(near.texture)
   const plane = new T.Mesh(square, glitch)
   plane.frustumCulled = false
-  const left = new T.Mesh(square, phaseMaterial(near.texture))
-  const right = new T.Mesh(square, phaseMaterial(near.texture))
-  left.frustumCulled = right.frustumCulled = false
-  left.material.uniforms.sideOffset.value = -0.5
-  right.material.uniforms.sideOffset.value = 0.5
-  left.material.uniforms.digital = { value: 0 }
-  right.material.uniforms.digital = { value: 1 }
-  signal.add(plane, left, right)
+  signal.add(plane)
   let previous: string | undefined
   return (
     z: number,
     world = room,
     camera = eye,
     virtual = false,
-    compare = false,
     lens?: (renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) => void,
     output: T.WebGLRenderTarget | null = null,
   ) => {
@@ -106,16 +98,14 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
     const distant = spacing > 0.04 ? soft.texture : far.texture
     camera.layers.set(1)
     if (virtual) {
-      // Isolate the actual 3D charge before applying the two signal passes.
+      // Isolate the actual 3D charge before applying the signal pass.
       near.setSize(size.x, size.y)
       renderer.setRenderTarget(near)
       world.background = null
       renderer.render(world, camera)
       renderer.setRenderTarget(output)
       signal.background = distant
-      left.visible = right.visible = compare
-      plane.visible = !compare
-      for (const m of [left, right, plane]) m.material.uniforms.resolution.value.copy(size)
+      glitch.uniforms.resolution.value.copy(size)
       renderer.render(signal, ortho)
     } else {
       world.background = distant

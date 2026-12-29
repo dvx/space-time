@@ -142,7 +142,7 @@ export function createSession(hooks: SessionHooks) {
     time: clock(),
 
     view: 'chamber' as GameView,
-    level: undefined as unknown as Level,
+    level: undefined as Level | undefined,
     lab: undefined as unknown as Lab,
     state: undefined as unknown as Progress,
     index: 0,
@@ -215,7 +215,7 @@ export function createSession(hooks: SessionHooks) {
       return !!(session.look && !session.panning && session.look.goal > 0 && session.look.z > 0.6)
     },
     capacity() {
-      return session.level.lesson?.capacity ?? 2
+      return session.level?.capacity ?? 2
     },
     canAdd() {
       return (
@@ -243,12 +243,13 @@ export function createSession(hooks: SessionHooks) {
       return session.actors.length === 2 ? 'collision' : null
     },
     objectivesMet() {
+      if (!session.level) return false
       return session.level.workshop
         ? session.state.model === session.level.goal
         : session.proof.complete()
     },
     inLesson() {
-      return session.level.workshop && !!session.build
+      return !!session.level?.workshop && !!session.build
     },
   }
 

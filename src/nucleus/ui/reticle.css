@@ -67,30 +67,18 @@ body:not(.carrying) [data-reticle]:not(:disabled):hover::after {
   --stroke: 2px;
   --wash: 6%;
 }
-[data-reticle='particle']::after,
-[data-reticle='substitution']::after {
+[data-reticle='particle']::after {
   inset: 0 auto auto 50%;
   width: var(--pick-size);
   height: var(--pick-size);
   translate: -50% 0;
 }
-[data-reticle='substitution']::after {
-  top: calc(50% - 12 * var(--ui));
-  translate: -50% -50%;
+.targetFrame::after {
+  animation: acquire 115ms ease-out;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .targetFrame::after {
-    animation: acquire 115ms ease-out;
-  }
-  @keyframes acquire {
-    from {
-      opacity: 0;
-      scale: 1.055;
-    }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-reticle]::after {
-    transition: none;
+@keyframes acquire {
+  from {
+    opacity: 0;
+    scale: 1.055;
   }
 }

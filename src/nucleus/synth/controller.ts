@@ -4,21 +4,18 @@ import { clamp } from '@ui/wheel'
 import { materialize, type Material } from '../boom/boom'
 import type { BoomEvent } from '../boom/event'
 import { campaign, persist } from '../campaign/progress'
-import { materialHint } from '../ui/lessons'
 import { setChamberCamera } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import type { Drag, Session } from '../session'
-import { storyText } from '../story'
 import { confirmDiscard } from '../ui/discard'
 import { $, bindMagneticPull, element } from '../ui/dom'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
 import { construction, type SynthItem, type SynthProposal } from './construction'
+import { forms } from './model-edit'
 import {
   explainModelPart,
-  forms,
-  fromLibrary,
   rememberModel,
   renderDrawer,
   renderEditorControls,
@@ -50,19 +47,18 @@ export function createSynthController(
   }
 
   function templates() {
-    return s.level.workshop ? [] : savedModels().map((f) => fromLibrary(f, s.level.atoms))
+    return s.level?.workshop ? [] : savedModels()
   }
 
   function draggablePart(p?: SynthItem | null) {
     if (!p || !s.build) return false
-    if (s.build.firstPart) return !s.build.key() && p.f === s.build.firstPart
-    if (s.build.onlyPart && !p.fromModel) return !s.build.key() && p.f === s.build.onlyPart
-    if (!p.fromModel) return !(s.level.workshop && p.f === s.level.goal)
+    if (s.build.placement) return !s.build.key() && p.f === s.level?.goal
+    if (!p.fromModel) return !(s.level?.workshop && p.f === s.level.goal)
     return p.whole || p.peel || !!p.path
   }
 
   function synthChanged() {
-    if (!s.build || s.level.workshop) return false
+    if (!s.build || s.level?.workshop) return false
     // A cloud owns its assignment even if the shape is already in the drawer.
     return s.build.material ? s.build.key() !== s.build.material.model : s.build.hasNewDraft
   }
@@ -268,7 +264,7 @@ export function createSynthController(
 
   function paintBuilder(now: number, instrument: Builder, progress = 1, opening = true) {
     setChamberCamera(s.camera, s.fill, s.az, null)
-    const complete = s.level.workshop && s.state.solved
+    const complete = s.inLesson() && s.state.solved
     instrument.draw(s.camera, s.layout, s.az, now, s.mouse, false, progress)
     const held = !complete && s.drag?.type === 'build' && s.drag.moved && draggablePart(s.drag.part)
       ? s.drag.part
@@ -315,7 +311,7 @@ export function createSynthController(
     if (!s.build) return
     s.hooks.measure()
     closeForms()
-    if (s.level.workshop && !s.state.solved) {
+    if (s.level?.workshop && !s.state.solved) {
       const key = s.build.key()
       if (key === s.level.goal && (!s.build.saveRequired || submit)) {
         if (s.build.address) s.build.focus('')
@@ -325,43 +321,31 @@ export function createSynthController(
         s.hooks.controls()
       } else {
         // Preserve unfinished work in both placement and save lessons.
-        const draft = key === (s.level.seed ?? '') ? undefined : key
+        const draft = key || undefined
         if (draft !== s.state.draft) {
           s.state.draft = draft
           persist()
         }
       }
     }
-    if (s.build.firstPart) {
-      if (s.state.solved || s.build.key()) hud.dismiss()
-      else hud.dialogue('synth_opened')
-    } else if (s.build.purpose === 'shape') {
-      const hint = materialHint(s.level, { model: s.build.key() }, true)
-      if (hint) hud.tip('shape', hint, true)
-      else hud.dismiss()
-    } else if (s.suspended && s.build.material) {
+    if (s.suspended && s.build.purpose === 'materialize' && s.build.material) {
       const { event, index } = s.suspended
       const key = s.build.key()
       const draft = key ? materialize(s.proof, event.row, s.build.material, key) : null
       s.suspended.preview = draft ?? event.outcomes[index]
-      const material = s.suspended.preview.edit
-      const hint =
-        material && !material.fork && s.proof.current().kind === 'normal' && (!key || draft)
-          ? materialHint(s.level, material)
-          : null
-      if (hint) hud.tip('materialize', hint, true)
-      else hud.dismiss()
+    }
+    const materialized = s.build.purpose === 'shape'
+      ? !!s.suspended?.event.laws?.fits(s.build.key())
+      : !!s.suspended?.preview?.step
+    if (s.build.material || s.build.placement) {
+      hud.dismiss()
+      if (!s.build.key() || materialized) hud.teach('draft')
     }
     renderEditorControls({
       build: s.build,
       level: s.level,
       state: s.state,
-      materialized:
-        s.build.purpose === 'shape'
-          ? !!s.suspended?.event.laws?.fits(s.build.key())
-          : !!s.suspended?.preview?.step,
-      dismiss: hud.dismiss,
-      workshopTip: hud.workshopTip,
+      materialized,
     })
     if (draftWarning()) window.addEventListener('beforeunload', warnOnUnload)
     else window.removeEventListener('beforeunload', warnOnUnload)
@@ -370,7 +354,6 @@ export function createSynthController(
 
   function closeEditor() {
     if (!s.build) return
-    if (s.build.firstPart) $('completion').hidden = true
     window.removeEventListener('beforeunload', warnOnUnload)
     closeForms()
     moveBench(false)
@@ -398,24 +381,15 @@ export function createSynthController(
   }
 
   function finishBuilder() {
-    if (!s.build || (s.build.firstPart && s.state.solved)) return
+    if (!s.build || (s.build.placement && s.state.solved)) return
     if (s.suspended) {
       const leave = () => resumeReading('discard')
       return synthChanged() ? confirmDiscard('synth', leave) : leave()
     }
-    if (s.level.workshop && !s.build.firstPart) {
-      if (s.state.solved) hud.nextLevel()
-      return
-    }
+    if (s.build.saveRequired) return
     requestExit(() => {
       closeEditor()
-      if (s.view === 'synth') return
-      if (!s.state.solved && s.objectivesMet()) {
-        s.hooks.finish()
-        s.hooks.controls()
-      } else {
-        hud.teach(s.actors.length ? 'stage' : 'resume', true)
-      }
+      hud.teach('stage')
     })
   }
 
@@ -431,7 +405,7 @@ export function createSynthController(
       !s.slide.opening &&
       s.slide.instrument.purpose === 'model' &&
       purpose === 'model' &&
-      !s.slide.instrument.firstPart &&
+      !s.slide.instrument.placement &&
       !s.slide.instrument.hasNewDraft
     ) {
       s.build = s.slide.instrument
@@ -450,26 +424,18 @@ export function createSynthController(
         { purpose, material, help: '' },
       )
       s.build.reset()
-      if (s.level.workshop && s.state.solved) s.build.set(s.state.model!, false)
-      else if (s.level.workshop && s.state.draft !== undefined) s.build.set(s.state.draft)
+      if (s.level?.workshop && s.state.solved) s.build.set(s.state.model!, false)
+      else if (s.level?.workshop && s.state.draft !== undefined) s.build.set(s.state.draft)
       else if (material?.model) s.build.set(material.model, false)
     }
     s.benchUI.hidden = false
     if (purpose !== 'lesson') moveBench(true)
     else drawSynthKey(1)
     document.body.classList.add('building')
-    document.body.classList.toggle('training', s.level.workshop)
+    document.body.classList.toggle('training', s.inLesson())
     s.hooks.controls()
     refreshBuilder()
-    if (
-      !material &&
-      !s.level.workshop &&
-      s.level.control !== 'beam' &&
-      s.level.kind === 'required' &&
-      s.inventory.size < 5
-    ) {
-      hud.tip('edit-free', storyText('common', 'edit-free'))
-    }
+    if (purpose === 'model' && !material) hud.teach('editor')
   }
 
   function editCloud() {
@@ -484,7 +450,6 @@ export function createSynthController(
   $('tray').onpointerdown = (e) => {
     if (
       !s.build ||
-      s.build.firstPart ||
       s.drag ||
       s.picking ||
       e.button !== 0 ||
@@ -516,7 +481,7 @@ export function createSynthController(
       return
     const { index, forget } = e.target.dataset
     if (forget) {
-      campaign.models = savedModels().filter((f) => fromLibrary(f, s.level.atoms) !== forget)
+      campaign.models = savedModels().filter((f) => f !== forget)
       persist()
       s.build.setSaved(templates())
       refreshBuilder()
@@ -536,7 +501,7 @@ export function createSynthController(
   saveButton.onclick = () => {
     if (!s.build) return
     if (s.suspended) return resumeReading('apply')
-    if (s.build.saveRequired && (s.state.solved || s.build.key() !== s.level.goal)) return
+    if (s.build.saveRequired && (s.state.solved || s.build.key() !== s.level?.goal)) return
     if (!saveDraft()) return
     if (!s.build.saveRequired) s.build.setSaved(templates(), s.build.key())
     refreshBuilder(s.build.saveRequired)

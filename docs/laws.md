@@ -6,7 +6,7 @@
 
 ## How to read this list
 
-**All 48 names are approved** across 13 basic reactions and track controls, 20 BOOM shortcuts and 15 Singularity stars. The status column records naming approval. The [live build notes](unlocks.md#what-ships-today) describe which experiments and rewards are playable.
+**All 49 names are approved** across 13 basic reactions and track controls, 21 BOOM shortcuts and 15 Singularity stars. The status column records naming approval. The [live build notes](unlocks.md#what-ships-today) describe which experiments and rewards are playable.
 
 The game reads [localized names](../src/nucleus/story/shared/en/laws.md) by rule or star key. BOOM, the Singularity, Discoveries and shortcut preview titles share these labels. Set the unlock separately in the [campaign row](campaign.md#editing-experiments).
 
@@ -71,12 +71,14 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 
 | Earned · key | Formal rule | In-universe name | Status | Input and product |
 | --- | --- | --- | --- | --- |
-| 5.09 · `reverseBond` | Commutativity of conjunction | **Bond reversal** | Approved | `A ∧ B ⊢ B ∧ A` |
+| 2.02 · `reverseBond` | Commutativity of conjunction | **Bond reversal** | Approved | `A ∧ B ⊢ B ∧ A` |
+| 2.04b · `association` | Association | **Bond shift** | Approved | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
 | 5.10 · `exportation` | Exportation | **Nuclear fission** | Approved | `(A ∧ B) → C ⊢ A → (B → C)` |
+| 5.14 · `permutation` | Permutation | **Nucleus exchange** | Approved | `A → (B → C) ⊢ B → (A → C)` |
 | 5.B2 · `importation` | Importation | **Nuclear fusion** | Approved | `A → (B → C) ⊢ (A ∧ B) → C` |
-| 5.R1 · `association` | Association | **Bond shift** | Approved | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
 | 5.R2 · `absorption` | Absorption | **Orbital echo** | Approved | `A → B ⊢ A → (A ∧ B)` or `A → (B ∧ A)` |
 | 6.10 · `contraposition` | Contraposition, transposition | **Polarity reversal** | Approved | `A → B ⊢ ¬B → ¬A` |
+| 8.03 · `reverseSuperposition` | Commutativity of disjunction | **Superposition reversal** | Approved | `A ∨ B ⊢ B ∨ A` |
 | 8.05 · `deMorgan1Out` | De Morgan I, outward | **De Morgan Fission I** | Approved | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` |
 | 8.06 · `deMorgan1In` | De Morgan I, inward | **De Morgan Fusion I** | Approved | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` |
 | 8.08 · `deMorgan2In` | De Morgan II, inward | **De Morgan Fusion II** | Approved | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` |
@@ -85,7 +87,6 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | 8.R1 · `distribution` | Distribution and factoring | **Shared binding** | Approved | `A ∧ (B ∨ C) ⇄ (A ∧ B) ∨ (A ∧ C)` |
 | 9.01 · `materialOut` | Material implication, outward | **Orbital decay** | Approved | `A → B ⊢ ¬A ∨ B` |
 | 9.02 · `materialIn` | Material implication, inward | **Orbital recovery** | Approved | `¬A ∨ B ⊢ A → B` |
-| 9.06 · `permutation` | Permutation | **Nucleus exchange** | Approved | `A → (B → C) ⊢ B → (A → C)` |
 | 9.08 · `peirce` | Peirce’s deduction | **Peirce’s Feedback** | Approved | `(A → B) → A ⊢ A` |
 
 **De Morgan’s two Symmetries.** In the First Symmetry (I), the single outer shell encloses a Superposition. In the Second Symmetry (II), it encloses a Bond. Fission splits one shell across both parts. Fusion gathers the two shells into one. Both operations change the connector.
@@ -140,7 +141,7 @@ All nine required stars and six challenge stars have [proof builders](../src/log
 | --- | --- | --- |
 | BOOM hover and zoom | The old reaction list copied `previewTitle` into `reactionNames`. It also supplied the three formal labels for `mt`, `mtp` and `add`. | Look up the reaction by rule key. Use that same name for [hover](../src/nucleus/boom/boom.ts) and the [zoom heading](../src/nucleus/ui/pick-arrows.ts). Keep the exact output underneath, including unresolved slots. |
 | Singularity | The old star list supplied the names for `t2` and `t4` to [law-view.ts](../src/nucleus/boom/law-view.ts). | Use the star’s own name before and after filling it. A completed star keeps its name even if the last internal step was a wormhole return. |
-| Experiment picker, footer, browser title, Guide, restart prompt | The preview supplied the level titles. | Give each experiment a physical title. Use the same [title lookup](../src/nucleus/campaign/levels.ts) in the campaign and [development previews](../src/nucleus/dev/preview.ts). Review 6.05–06, 6.B1, 8.07, 8.13, 8.B2 and 9.09 alongside the 20 reward experiments. Keep the formal chapter headings in the campaign plan off the map. |
+| Experiment picker, footer, browser title, Guide, restart prompt | The preview supplied the level titles. | Give each experiment a physical title. Use the same [title lookup](../src/nucleus/campaign/levels.ts) in the campaign and [development previews](../src/nucleus/dev/preview.ts). Review 6.05–06, 6.B1, 8.07, 8.13, 8.B2 and 9.09 alongside the 21 shortcut experiments. Keep the formal chapter headings in the campaign plan off the map. |
 | Discoveries and unlock notices | Discoveries also copied preview titles. | Use the same law name as the instrument in [Guide diagrams](../src/nucleus/ui/guide.ts) and [Discoveries](../src/nucleus/ui/discoveries.ts), independently of the experiment title. |
 | Recovery errors | [study.ts](../src/nucleus/study.ts) referred to a saved proof. | Describe the interrupted experiment and available action. |
 | Dialogue, hints, accessibility and translations | [Story guide](story.md#voice-and-terminology), [chapter scripts](../src/nucleus/story/) and [shared English passages](../src/nucleus/story/shared/en/) | Use the same names in every view and language. Write about the visible particle, track or instrument. Show dialogue changes for approval first. |

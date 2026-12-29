@@ -271,7 +271,6 @@ const colors: Record<string, number> = {
   '=': 0x8dffeb,
   '~': 0xffc052,
 }
-Object.assign(colors, { P: colors.A, Q: colors.B, R: colors.E, S: colors.D, T: colors.C })
 export function tint(key: string) {
   return colors[key.slice(-1)] ?? 0xe5edff
 }

@@ -1,8 +1,8 @@
 # ID ; samples ; target ; optional key=value settings
 
 # Required
-1.01 ; A & B ; B ; teaches=s ; control=separation
-1.02 ; A -> B, A ; B ; teaches=mp ; control=transfer
+1.01 ; A & B ; B ; teaches=s
+1.02 ; A -> B, A ; B ; teaches=mp
 1.03 ; A -> B, ~B ; ~A ; teaches=mt
 1.04 ; ~~A ; A ; teaches=dn
 1.08 ; A, A -> (B -> C), ~C ; ~B

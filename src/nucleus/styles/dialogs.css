@@ -370,9 +370,6 @@
 #dialog summary + p {
   margin-top: 0;
 }
-summary .annihilationIcon {
-  color: #ff8767;
-}
 
 /* Diagrams and reaction patterns */
 .example {

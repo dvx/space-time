@@ -2,7 +2,7 @@
 
 Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
 
-The [campaign](docs/campaign.md#required-route) has **134 experiments in ten chapters**. The 51 required experiments lead to 9.09. There are also 45 practice assignments and 38 challenges, including 9.10.
+The [campaign](docs/campaign.md#required-route) has **135 experiments in ten chapters**. The 51 required experiments lead to 9.09. There are also 46 practice assignments and 38 challenges, including 9.10.
 
 Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Press Space to advance dialogue or Esc to skip the exchange. Drag Rho onto the workbench to complete the lesson. Choose **Next** for **0.02 · First light** and recover Rho in the **Branching Outcome Observation Matrix (BOOM)**. Four optional Synth assignments (0.04–0.07) open after 0.01.
 
@@ -37,7 +37,7 @@ The browser stores progress and drafts locally. Use the same browser profile, ho
 
 ### Unrestricted play
 
-In development, [open all 134 campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.02 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.02). All reactions and all 15 stars are available, subject to the four challenge limits. This mode uses a separate save. Remove the flag to return to normal progression.
+In development, [open all 135 campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.02 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.02). All reactions and all 15 stars are available, subject to the four challenge limits. This mode uses a separate save. Remove the flag to return to normal progression.
 
 The five [development previews](src/nucleus/dev/preview.ts) below each select a subset of the same campaign data and keep their own saves. The five [mock runs](src/nucleus/dev/mocks.txt) appear only in the unrestricted shortcut preview.
 
@@ -51,7 +51,7 @@ The picker, Guide and target show the limits for [6.B1](http://localhost:5173/?v
 
 ### Shortcut preview
 
-[Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 20 reward experiments. The picker also includes 8.13 and 8.B2 for practicing Destructive interference. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [5.09](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=5.09) by separating the Bond, rebuilding it in reverse order and colliding it with the Resonance. Replay and run the original Bond solo.
+[Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 21 reward experiments. The picker also includes 8.13 and 8.B2 for practicing Destructive interference. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [2.02](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=2.02) by separating the Bond and rebuilding it in reverse order. Replay and run the original Bond solo.
 
 [Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try five extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run. Drag to rotate the detector. Click a branch, then use the mouse wheel or **←** and **→** to browse results at the same zoom. Click outside the particle to return.
 
@@ -79,7 +79,7 @@ Right-click a pair and choose **Swap** to reverse it. The option appears only wh
 
 [Open 5.R1 in the Synth](http://localhost:5173/?view=synth&preview=complex) to inspect a Bond of two Resonances with twelve particles inside. The **Saved** drawer includes eight examples. Append an experiment ID to open another one directly, as in [8.R1](http://localhost:5173/?view=synth&preview=complex&particle=8.R1). For 7.08 the large particle is the given sample.
 
-[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites and story. Completing 5.R1 or 8.R1 earns the corresponding shortcuts within this preview. If the chamber starts empty, press **Run** to open a track.
+[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites and story. 5.R1 gives practice with nested Bonds. Completing 8.R1 earns Shared binding within this preview. If the chamber starts empty, press **Run** to open a track.
 
 ### Controls
 

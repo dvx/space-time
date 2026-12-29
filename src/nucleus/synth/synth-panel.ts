@@ -2,7 +2,7 @@ import type { Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
 import { campaign, persist, type Progress } from '../campaign/progress'
 import type { construction, SynthItem, SynthProposal } from './construction'
-import { formulaAt } from './model-edit'
+import { forms, formulaAt } from './model-edit'
 import { $, element } from '../ui/dom'
 import type { Point } from '../chamber/inspection'
 import type { Level } from '../campaign/levels'
@@ -18,12 +18,7 @@ export type Builder = ReturnType<typeof construction> & {
   material?: Material
 }
 const toolNames: Record<string, string> = { '~': 'Invert' }
-export const forms: Record<string, string> = {
-  '>': 'Resonance',
-  '&': 'Bond',
-  '|': 'Superposition',
-  '=': 'Symmetry',
-}
+
 function formCue(
   build: Builder,
   picking: boolean,
@@ -52,20 +47,17 @@ function formCue(
   if (cue.lastElementChild!.textContent !== action) cue.lastElementChild!.textContent = action
   if (cue.hidden) cue.hidden = false
 }
-const libraryKey = (f: Formula) => f.replace(/[PQRST]/g, (k) => 'ABEDC'['PQRST'.indexOf(k)])
-export const fromLibrary = (f: Formula, atoms: string) =>
-  atoms === 'ABCDE' ? f : f.replace(/[ABCDE]/g, (k) => 'PQTSR'['ABCDE'.indexOf(k)])
 export const savedModels = () => (campaign.models ??= [])
-const modelSaved = (f: Formula) => savedModels().includes(libraryKey(f))
+const modelSaved = (f: Formula) => savedModels().includes(f)
 export function rememberModel(f: Formula, withLesson: boolean) {
   if (modelSaved(f)) return true
-  savedModels().unshift(libraryKey(f))
+  savedModels().unshift(f)
   // Workshop completion persists the model and the solved state together.
   if (withLesson || persist()) return true
   savedModels().shift()
   return false
 }
-export function explainModelPart(build: Builder, level: Level, p: SynthItem) {
+export function explainModelPart(build: Builder, level: Level | undefined, p: SynthItem) {
   const tool = !p.fromModel && p.tool
   const name = tool ? toolNames[p.f] : particleName(p.f)
   let text
@@ -75,17 +67,15 @@ export function explainModelPart(build: Builder, level: Level, p: SynthItem) {
       : 'Drag ' + name + (build.material ? ' onto the cloud.' : ' onto the workbench.')
   else if (p.f === '~')
     text = 'Drag Invert onto a particle. Pull a ring away to remove one inversion.'
-  else if (level.workshop && build.key() === level.goal) text = 'Your particle matches the target.'
+  else if (level?.workshop && build.key() === level.goal) text = 'Your particle matches the target.'
   else text = 'Drag ' + name + ' onto a particle and choose how they connect.'
   build.help = text
 }
 interface EditorControls {
   build: Builder
-  level: Level
+  level?: Level
   state: Progress
   materialized: boolean
-  dismiss(): void
-  workshopTip(f: Formula): void
 }
 function modelPrompt(build: Builder, materialized: boolean) {
   if (build.error) return build.error
@@ -104,32 +94,30 @@ export function renderEditorControls({
   level,
   state,
   materialized,
-  dismiss,
-  workshopTip,
 }: EditorControls) {
   build.help = ''
   const f = build.key(),
-    training = level.workshop
+    training = !!level?.workshop
   const editing = !!build.material
   const saved = !training && !!f && modelSaved(f)
   const complete = training && state.solved
   const titles: Record<EditorPurpose, string> = {
     materialize: 'Cloud in the BOOM',
     shape: 'Singularity',
-    lesson: level.chapterTitle,
+    lesson: level?.chapterTitle ?? '',
     model: 'Particle draft',
   }
   $('synthPurpose').textContent = titles[build.purpose]
   $('emptyField').hidden = editing || !!f
-  $('emptyField').textContent = build.firstPart
+  $('emptyField').textContent = level?.workshop === 'place'
     ? storyText(level.id, 'drop-target')
     : storyText('common', 'drag-start')
-  $('builder').classList.toggle('firstDraft', !!build.firstPart)
-  $('buildActions').hidden = !!build.firstPart && !build.saveRequired
+  $('builder').classList.toggle('firstDraft', build.placement)
+  $('buildActions').hidden = build.placement
   $('wholeModel').hidden = !build.address
   $('wholeModel').textContent = build.address ? 'Whole particle · ' + particleName(f) : ''
   $('chooseShape').textContent = modelPrompt(build, materialized)
-  $('editUndo').disabled = !!build.firstPart || complete || !build.canUndo
+  $('editUndo').disabled = build.placement || complete || !build.canUndo
   $('editClear').disabled = !complete && !build.changed
   $('editClear').title = training ? 'Reset this lesson' : 'Clear the workbench'
   const save = $('saveModel')
@@ -147,16 +135,12 @@ export function renderEditorControls({
     saveJp.textContent = inject ? '適用' : '確定'
   } else {
     save.removeAttribute('data-hazard')
-    save.disabled = build.saveRequired ? complete || f !== level.goal : !f || saved
+    save.disabled = level?.workshop === 'save' ? complete || f !== level.goal : !f || saved
     saveLabel.textContent = saved ? 'Saved' : 'Save draft'
     saveJp.textContent = '保存'
   }
   if (save.disabled) saveFace.style.removeProperty('translate')
   $('builder').classList.toggle('pointing', complete)
-  if (training && !build.firstPart && !build.saveRequired) {
-    if (build.address && !complete) dismiss()
-    else workshopTip(f)
-  }
 }
 
 interface Preview {
@@ -312,8 +296,8 @@ export function renderDrawer(
   const guides = $('trayGuides')
   const { drawer } = build
   const items = drawer.visible
-  const hideArrows = complete || build.purpose === 'lesson' || !!build.firstPart
-  const inactive = complete || drawer.turning || !!(build.firstPart && build.key())
+  const hideArrows = complete || drawer.fixed
+  const inactive = complete || drawer.turning || !!(build.placement && build.key())
   if (guides.hidden !== hideArrows) guides.hidden = hideArrows
   if (tray.inert !== inactive) tray.inert = inactive
   if (layout !== rulerLayout) {
@@ -361,25 +345,22 @@ export function renderDrawer(
       }),
       ...items.map((p, index) => {
         const { kind, label: heading, virtual } = p.section
-        const locked = !!build.onlyPart && p.f !== build.onlyPart
         const id = kind + '/' + heading + '/' + p.f
         const old = existing.get(id)
         if (old) {
           existing.delete(id)
           const button = old.querySelector('button')!
           button.dataset.index = String(index)
-          button.disabled = locked || (kind === 'target' && build.purpose === 'lesson')
-          old.toggleAttribute('data-locked', locked)
+          button.disabled = kind === 'target' && build.purpose === 'lesson'
           return old
         }
         const slot = element('div', null, 'traySlot')
         slot.dataset.id = id
         slot.dataset.section = kind
-        slot.toggleAttribute('data-locked', locked)
         const label = picker(p.f, virtual?.has(p.f), true)
         label.dataset.index = String(index)
         if (heading) label.setAttribute('aria-label', heading + ' · ' + label.textContent)
-        if (locked || (kind === 'target' && build.purpose === 'lesson')) label.disabled = true
+        if (kind === 'target' && build.purpose === 'lesson') label.disabled = true
         slot.append(label)
         if (kind === 'saved') {
           const name = particleName(p.f)

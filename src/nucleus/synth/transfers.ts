@@ -22,7 +22,6 @@ interface Snap {
 export function transfers(fx: WorkbenchTextures) {
   const world = new T.Scene()
   const sparks = transferSparks(world, fx)
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   const snaps: Snap[] = []
   const paths: {
     item: PlacedModel
@@ -44,13 +43,13 @@ export function transfers(fx: WorkbenchTextures) {
     if (!held) return
     const now = performance.now()
     const visible = size > 0
-    if (target && visible && !reduced.matches) {
+    if (target && visible) {
       if (!held.target) held.last = now
       if (!held.r) Object.assign(held, { x, y })
       held.target = target
     } else {
       held.target = undefined
-      if (held.r && visible && !reduced.matches) sparks.follow(held.trail, held, { x, y }, now)
+      if (held.r && visible) sparks.follow(held.trail, held, { x, y }, now)
       held.x = target?.x ?? x
       held.y = target?.y ?? y
     }
@@ -63,11 +62,11 @@ export function transfers(fx: WorkbenchTextures) {
     held = null
   }
   function poof() {
-    if (held?.r && !reduced.matches) sparks.poof(held.trail, held, held.r)
+    if (held?.r) sparks.poof(held.trail, held, held.r)
     release()
   }
   function snap(to: Point, onArrive?: () => void) {
-    if (!held?.r || reduced.matches) {
+    if (!held?.r) {
       release()
       onArrive?.()
       return
@@ -119,13 +118,12 @@ export function transfers(fx: WorkbenchTextures) {
       if (held.target) {
         const { target } = held
         const distance = Math.hypot(target.x - held.x, target.y - held.y)
-        const k =
-          distance < 0.5 || reduced.matches ? 1 : 1 - Math.exp(-Math.max(0, time - held.last) / 45)
+        const k = distance < 0.5 ? 1 : 1 - Math.exp(-Math.max(0, time - held.last) / 45)
         const next = {
           x: T.MathUtils.lerp(held.x, target.x, k),
           y: T.MathUtils.lerp(held.y, target.y, k),
         }
-        if (!reduced.matches) sparks.follow(held.trail, held, next, time)
+        sparks.follow(held.trail, held, next, time)
         Object.assign(held, next)
         held.last = time
         if (k === 1) held.target = undefined
@@ -133,11 +131,11 @@ export function transfers(fx: WorkbenchTextures) {
       placeModel(held, eye, w, h, held.x, held.y, held.r, 0.5, t)
     }
     for (const s of snaps) {
-      const u = reduced.matches ? 1 : T.MathUtils.clamp((time - s.start) / 130, 0, 1)
+      const u = T.MathUtils.clamp((time - s.start) / 130, 0, 1)
       const k = 1 - (1 - u) ** 3
       const x = T.MathUtils.lerp(s.from.x, s.to.x, k)
       const y = T.MathUtils.lerp(s.from.y, s.to.y, k)
-      if (!reduced.matches) sparks.follow(s.item.trail, s.item, { x, y }, time)
+      sparks.follow(s.item.trail, s.item, { x, y }, time)
       placeModel(s.item, eye, w, h, x, y, s.radius * (1 - 0.3 * k), 0.5, t)
     }
     for (let i = paths.length - 1; i >= 0; i--) {
@@ -179,7 +177,7 @@ export function transfers(fx: WorkbenchTextures) {
     eye.layers.mask = mask
     // Let the scene replace the held model on the frame after arrival.
     const active = glowing || !!held?.target || !!paths.length || !!snaps.length
-    while (snaps.length && (reduced.matches || time - snaps[0].start >= 130)) arrive(snaps.shift()!)
+    while (snaps.length && time - snaps[0].start >= 130) arrive(snaps.shift()!)
     return active
   }
   return {

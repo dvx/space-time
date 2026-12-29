@@ -9,7 +9,6 @@ import type { Textures } from '@render/orbits'
 import { lawName } from '../story'
 import { $ } from '../ui/dom'
 import type { Point } from '../chamber/inspection'
-import { experimentId } from '../chamber/tracks'
 import { lawParticle } from './law-particle'
 import { reticle } from '../ui/reticle'
 import type { Experiment } from '../scopes'
@@ -74,7 +73,6 @@ export function lawView(
     const outcome: Outcome = {
       key: theoremShape(id, models),
       theorem: id,
-      extractTo: proof.current().parent !== null ? experimentId(proof.tracks[0]) : undefined,
     }
     if (verified) {
       outcome.node = verified

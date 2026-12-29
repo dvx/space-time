@@ -4,7 +4,6 @@ uniform bool reflected;
 varying vec2 ribbon;
 varying float clipZ;
 varying float eyeDepth;
-varying float distanceBack;
 
 void main() {
   float age = uv.y * uv.y;
@@ -19,6 +18,5 @@ void main() {
   clipZ = gl_Position.z;
   if (!reflected) gl_Position.z = 0.0;
   eyeDepth = -view.z;
-  distanceBack = -position.z;
   ribbon = vec2(edge, age);
 }

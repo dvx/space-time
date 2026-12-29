@@ -18,18 +18,19 @@ import {
   fresh,
   missing,
   persist,
+  pendingDiscovery,
   prepareLevel,
+  rememberTool,
   resumeEntry,
 } from './campaign/progress'
 import { previewExperiment } from './dev/preview'
-import { pendingDiscovery } from './ui/discoveries'
 import { byId, isExperiment, levels, preview } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
 import { createChamberStage } from './chamber/stage'
-import { isNestedDelta } from './ui/lessons'
-import { experimentId, makeTracks, trackColor } from './chamber/tracks'
+import { intro } from './story/intro/sequence'
+import { makeTracks, trackColor } from './chamber/tracks'
 import { makeVictory } from './chamber/victory'
 import { createInput } from './input'
 import { experiment, type Change, type Collection, type Step } from './scopes'
@@ -122,13 +123,11 @@ input.install({ hud, chamberStage, lens, boomEvent, synth })
 
 // Committing and replaying experiments share the same proof engine.
 function drawProof(change?: Change) {
+  if (!s.level) throw new Error('Cannot draw a proof outside an experiment')
   const slot = renderInventory(
     {
       level: s.level,
-      state: s.state,
       proof: s.proof,
-      reading: s.reading,
-      inventory: s.inventory,
       palette: s.palette,
       bindTile: input.bindTile,
       visit: chamberStage.visit,
@@ -138,28 +137,29 @@ function drawProof(change?: Change) {
   s.hoveredTrack = undefined
   s.cues.rings(s.proof.tracks.length === 1 && !s.state.solved)
   const active = s.proof.current()
-  const kind = active.kind
+  const mode = active.assumption ? 'cd' : 'normal'
   const hue = trackColor(active)
   document.body.style.setProperty('--track-color', hue)
   const complete = s.state.solved && isExperiment(s.level)
   $('completion').hidden = !complete
-  const shifting = s.vessel.setMode(complete ? 'complete' : kind, s.az, false, hue)
+  const shifting = s.vessel.setMode(complete ? 'complete' : mode, s.az, false, hue)
   // Loading a level restores the lights without a track transition.
-  if (shifting && change) sound(kind === 'normal' || change.closed ? 'spin-down' : 'spin-up')
-  document.body.dataset.mode = kind
+  if (shifting && change) sound(!active.assumption || change.closed ? 'spin-down' : 'spin-up')
+  document.body.dataset.mode = mode
   invalidate()
   return { shifting, slot }
 }
 
 function record(step: Step, origin?: Point) {
   if (s.state.solved) return false
-  const change = s.proof.apply(step, s.state.steps.length)
+  const change = s.proof.apply(step)
   if (!change) return false
   if (!change.duplicate) s.state.steps.push(step)
   if (change.opened || change.closed) chamberStage.clearStage()
   hud.dismiss()
   const { shifting, slot } = drawProof(change)
   const complete = s.objectivesMet()
+  if (!complete && change.node) rememberTool(change.node.rule)
   if (change.closed && !complete) chamberStage.restoreStage()
   if (!change.closed && !complete) {
     if (!shifting && !change.opened) sound('extract')
@@ -173,22 +173,7 @@ function record(step: Step, origin?: Point) {
   if (s.proof.tracks.length > 1 && !change.duplicate)
     chamberStage.face(chamberStage.trackAngle(s.proof.current()))
   controls()
-  if (!change.closed && !complete) {
-    if (s.level.control === 'bring-home' && change.node?.f === 'C' && change.node.deps.length > 0)
-      hud.dialogue('virtual_sigma', () => hud.teach('move'))
-    else if (
-      s.level.control === 'empty-chamber' &&
-      change.opened?.kind === 'cd' &&
-      change.opened.depth === 1 &&
-      change.opened.assumption.f === 'B'
-    ) {
-      hud.dialogue('track_opened', () => hud.teach('move'), { track: experimentId(change.opened) })
-    } else if (s.level.control === 'nested' && isNestedDelta(s.proof.current(), s.proof.tracks)) {
-      if (change.opened) hud.dialogue('nested_opened', () => hud.teach('move'))
-      else if (change.node?.f === 'C') hud.dialogue('nested_sigma', () => hud.teach('move'))
-      else hud.teach('move')
-    } else hud.teach('move')
-  }
+  if (!change.closed && !complete) hud.teach('move', change)
   return true
 }
 
@@ -199,7 +184,6 @@ function controls() {
   renderControls({
     level: s.level,
     state: s.state,
-    proof: s.proof,
     reading: s.reading,
     index: s.index,
     staged,
@@ -209,11 +193,10 @@ function controls() {
     play: !!s.play,
     busy: s.busy(),
     runMode: s.runMode(),
-    standalone: s.view === 'synth',
   })
-  if (s.level.workshop) $('completion').hidden = !s.state.solved || s.victory.active
-  s.tracks.root.visible = s.level.virtuals && !s.look && !s.reading && !s.build
-  if (s.look || s.reading || s.level.workshop) s.cues.hide()
+  if (s.level?.workshop) $('completion').hidden = !s.state.solved || s.victory.active
+  s.tracks.root.visible = !!s.level?.virtuals && !s.look && !s.reading && !s.build
+  if (s.look || s.reading || !isExperiment(s.level)) s.cues.hide()
   else if (s.play) s.cues.launch()
   else s.cues.show(staged, staged.length ? s.anchor : null)
   measure()
@@ -230,6 +213,7 @@ function openLetter(done: () => void) {
 }
 
 function finish(change?: Change) {
+  if (!s.level) return
   const discovery = pendingDiscovery(s.index)
   completeLevel(s.index)
   chamberStage.clearStage()
@@ -248,19 +232,8 @@ function finish(change?: Change) {
   function done() {
     controls()
     hud.markDiscovery(discovery)
-    if (s.build?.firstPart) {
-      $('completion').hidden = true
-      hud.dialogue('rho_placed', showChoices)
-    } else if (s.level.workshop) {
-      $('completion').hidden = true
-      hud.dialogue('draft_done', showChoices)
-    } else if (change?.closed) {
-      $('completion').hidden = true
-      hud.dialogue('track_return', showChoices, { track: experimentId(change.closed) })
-    } else if (s.state.steps.at(-1)?.[0] === 'theorem') {
-      $('completion').hidden = true
-      hud.dialogue('theorem_complete', showChoices)
-    } else showChoices()
+    $('completion').hidden = true
+    hud.teach('complete', change, showChoices)
   }
 
   // Capture the displayed target before the solved state retires its tile.
@@ -281,28 +254,18 @@ function finish(change?: Change) {
 function openTool() {
   s.index = resumeEntry()?.index ?? levels.length - 1
   s.state = fresh()
-  s.level = {
-    ...prepareLevel(levels[0]),
-    lesson: undefined,
-    title: 'Particle Synth',
-    workshop: false,
-    control: 'synth',
-    givens: [],
-    seed: undefined,
-  }
-  s.lab = makeLab(s.level)
-  s.proof = experiment(s.level, s.lab, s.inventory)
+  s.level = undefined
   measure()
   s.tracks.root.visible = false
   s.vessel.power('standby')
   $('goal').hidden = true
   if (s.view === 'synth') {
-    $('title').textContent = s.level.title
-    document.title = 'Spacetime · ' + s.level.title
+    $('title').textContent = 'Particle Synth'
+    document.title = 'Spacetime · Particle Synth'
     synth.openEditor()
     if (preview) {
       s.build?.set(preview.initial, false)
-      if (preview.id === 'complex') s.build?.setSaved(campaign.models ?? [], preview.initial)
+      if (preview.revealInitial) s.build?.setSaved(campaign.models ?? [], preview.initial)
       synth.refreshBuilder()
     }
   } else {
@@ -337,7 +300,7 @@ function enterLevel(i: number, restart: boolean) {
   const inventory: Collection = new Map()
   const proof = experiment(level, lab, inventory)
   const state = (!restart && campaign.states[level.id]) || fresh(level)
-  if (!Array.isArray(state.steps) || !state.steps.every((step, at) => proof.apply(step, at))) {
+  if (!Array.isArray(state.steps) || !state.steps.every((step) => proof.apply(step))) {
     if (!s.proof) browseExperiments()
     hud.modal('Could not resume').append(element('p', 'Restart this experiment or choose another.'))
     hud.action('Experiments', hud.showLevels, 'neutral')
@@ -401,21 +364,19 @@ function enterLevel(i: number, restart: boolean) {
   document.title = 'Spacetime · ' + s.level.title
   s.time(FLIGHT_DURATION, s.state.solved ? 4 : -1)
   controls()
-  const firstDraft = !!s.level.lesson?.firstPart
+  const firstLight = level.id === intro.start && (!campaign.chamberLit || restart)
   function beginAssignment() {
-    const firstLight = firstDraft && (!campaign.chamberLit || restart)
-    if (firstLight) campaign.chamberLit = true
-    s.vessel.power(firstLight ? 'start' : firstDraft || isExperiment(s.level) ? 'on' : 'standby')
-    if (firstLight) sound('spin-up', 0.195)
-    persist()
-    if (s.level.workshop && (!firstDraft || s.state.solved)) synth.openEditor('lesson')
-    else if (!s.state.solved) hud.teach('enter', true)
-    if (!s.state.solved && !firstDraft && s.level.control !== 'beam') hud.dialogue('entry')
+    s.vessel.power(firstLight ? 'start' : level.workshop === 'save' ? 'standby' : 'on')
+    if (firstLight) {
+      campaign.chamberLit = true
+      sound('spin-up', 0.195)
+      persist()
+    }
+    if (level.workshop === 'save' || (level.workshop && state.solved)) synth.openEditor('lesson')
+    else hud.teach('enter')
     invalidate()
   }
-  // The first visit can also start in the experiment picker. Restarting 0.01
-  // replays the full introduction including the Berkeley letter.
-  if (firstDraft && (!campaign.chamberLit || restart)) openLetter(beginAssignment)
+  if (firstLight) openLetter(beginAssignment)
   else beginAssignment()
 }
 
@@ -490,8 +451,7 @@ function paint(now: number) {
   } else if (s.build && !s.slide) synth.paintBuilder(now, s.build)
   else chamberStage.drawChamber(elapsed)
   if (s.slide) synth.travel(now)
-  if (s.look?.source !== 'compare' && s.transfer.draw(s.renderer, s.camera, s.w, s.h, now))
-    invalidate()
+  if (s.transfer.draw(s.renderer, s.camera, s.w, s.h, now)) invalidate()
   if (s.victory.draw(s.renderer, s.camera, s.w, s.h, now)) invalidate()
   submitFrame(gl, now)
 }
@@ -529,13 +489,7 @@ $('exit').onclick = () => {
 }
 $('collect').onclick = boomEvent.collect
 $('gameMenu').querySelector('a')!.onclick = (event) => {
-  if (
-    !synth.draftWarning() ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.shiftKey ||
-    event.altKey
-  )
+  if (!synth.draftWarning() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
     return
   event.preventDefault()
   $('gameMenu').hidePopover()
@@ -552,6 +506,7 @@ $('gameMenu').addEventListener(
   true,
 )
 $('restart').onclick = () => {
+  if (!s.level) return
   if (s.level.workshop || !s.state.steps.length || s.state.solved) return selectLevel(s.index, true)
   hud
     .modal('Restart ' + s.level.title + '?')
@@ -622,10 +577,6 @@ async function boot() {
   } else openTool()
   new ResizeObserver(measure).observe(s.stage)
   s.loading.hidden = true
-  if (location.hash === '#compare') lens.compare()
-  window.addEventListener('hashchange', () => {
-    if (location.hash === '#compare') lens.compare()
-  })
 }
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button')) b.disabled = true

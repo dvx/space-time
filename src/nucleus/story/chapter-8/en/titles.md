@@ -4,10 +4,6 @@
 
 Shutdown signal
 
-## 8.03
-
-Reversed channels
-
 ## 8.04
 
 One silent post

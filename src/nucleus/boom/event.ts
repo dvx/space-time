@@ -3,8 +3,7 @@ import { sound } from '@audio/playback'
 import { identity as tag, wrap } from '@game/reactions'
 import { isEndpoint, makeDetector, type DetectorHit } from '@render/detector'
 import { pos, shot, spacing } from '@render/orbits'
-import { campaign, persist } from '../campaign/progress'
-import { rememberReaction } from '../ui/discoveries'
+import { persist, rememberEmptyRun } from '../campaign/progress'
 import { ease, type Point } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
@@ -51,8 +50,7 @@ export function createBoomEvent(
       else if (hit?.product != null) {
         label = laws ? laws.label(hit.product) : outcomeLabel(s.reading.outcomes[hit.product])
       } else if (isEndpoint(previous)) hud.hideNotice()
-      if (s.level.control === 'combine' && (previous?.product != null || hit?.product != null))
-        hud.teach('boom')
+      if (previous?.product !== hit?.product) hud.teach('hover')
       s.hooks.invalidate()
     }
     if (isEndpoint(hit)) hud.trackTooltip(label)
@@ -71,6 +69,7 @@ export function createBoomEvent(
     s.turn = null
     chamberStage.highlight(null)
     const outcomes = readings(row, s.proof)
+    hud.previewReading(row, outcomes)
     // Reserve room for the return label across this whole run, including nested tracks.
     const track = outcomes.find((o) => o.destination)?.destination ?? 'EXP-0'
     const extra = Math.max(0, track.length - 'EXP-0'.length)
@@ -82,7 +81,7 @@ export function createBoomEvent(
             hud.dismiss()
             hud.hideNotice()
             s.hooks.controls()
-            if (!s.reading?.running) hud.teach('boom', true)
+            if (!s.reading?.running) hud.teach('reading')
           })
         : null
     const det = makeDetector(s.fx, {
@@ -193,7 +192,7 @@ export function createBoomEvent(
     s.wheel.hold()
     s.time(FLIGHT_DURATION, s.state.solved ? 4 : -1)
     s.hooks.controls()
-    if (!returning) hud.teach('resume', true)
+    if (!returning) hud.teach('stage')
   }
 
   function resetEvent() {
@@ -221,24 +220,21 @@ export function createBoomEvent(
     lens.leave()
     chamber()
     // The finishing extraction is recorded with the victory, after delivery.
-    if (s.hooks.record(step, { x: s.w / 2, y: s.h / 2 }) && !s.proof.complete())
-      rememberReaction(outcome)
+    s.hooks.record(step, { x: s.w / 2, y: s.h / 2 })
   }
 
   function start() {
     const method = s.runMode()
-    if (!method) return
+    if (!method || !s.level) return
     hud.hideNotice()
     s.transfer.clear()
     hud.dismiss()
-    if (s.proof.apply(['reopen'], s.state.steps.length)) {
+    if (s.proof.apply(['reopen'])) {
       s.state.steps.push(['reopen'])
       s.hooks.drawProof()
     }
     s.state.runs++
-    // The first empty run teaches access even if the player chooses the cloud.
-    if (method === 'empty' && s.level.teaches?.includes('singularity') && s.proof.theorems().length)
-      (campaign.reactions ??= {}).singularity = true
+    if (method === 'empty' && s.proof.theorems().length) rememberEmptyRun(s.level)
     if (s.state.staged) delete s.state.staged[s.proof.current().id]
     persist()
     s.turn = null
@@ -320,8 +316,7 @@ export function createBoomEvent(
     if ((r.hold ?? 0) >= RETURN_HOLD) {
       const { outcome } = r
       chamber()
-      if (outcome.step && s.hooks.record(outcome.step) && !s.proof.complete())
-        rememberReaction(outcome)
+      if (outcome.step) s.hooks.record(outcome.step)
     }
   }
 
@@ -335,9 +330,7 @@ export function createBoomEvent(
       if (r.t === 1) {
         r.running = false
         s.hooks.controls()
-        if (r.row.mode === 'empty' || s.level.control === 'beam')
-          hud.dialogue('boom_ready', () => hud.teach('boom'))
-        else hud.teach('boom')
+        hud.teach('ready')
       } else s.hooks.request()
     }
     if (r.t >= 0.51) r.origin = null

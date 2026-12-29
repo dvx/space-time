@@ -12,7 +12,7 @@ Use the [campaign IDs](campaign.md#required-route). The 51 required experiments 
 | --- | --- |
 | From 0.01 | The Synth can draft a Bond, Superposition, Resonance, Symmetry or inversion. The first lesson ends on placing Rho. A saved shape can fill a slot. Its presence in the drawer never proves it. |
 | During a lesson | Enable the basic reaction or branch control being taught. It stays available after that lesson. Keep a choice of Bond orders from 0.03 and both Addition positions from 3.01a. |
-| After a proof | Grant stars and derived BOOM shortcuts once, when the target is verified on EXP-0. In 5.R1, 5.R2, 7.R1 and 8.R1 the one target earns both associated shortcuts together. Side rewards never gate story progress. |
+| After a proof | Grant stars and derived BOOM shortcuts once, when the target is verified on EXP-0. In 2.04b, 5.R2, 7.R1 and 8.R1 one reward covers both directions or positions. Side rewards never gate story progress. |
 | Replay | Keep all learned tools available, including the reward earned from that experiment. Apply only the [listed challenge limits](#restricted-challenges). Preserve discoveries and the best run count. Synth assignments stay in the Synth. |
 
 ### Winning a proof
@@ -22,10 +22,10 @@ Accept any verified derivation of the exact target on EXP-0 from the experiment�
 | Experiment | Examples of valid solutions |
 | --- | --- |
 | 5.05 | Instantiate Echo in the Singularity or assume the whole Bond and return it unchanged by CD. Both choices leave the Singularity available. |
-| 5.09 | Use Exchange or separate and rebuild the Bond in reverse order. Either route earns solo reversal after the final MP. On replay, solo reversal itself works. |
+| 5.09 | Reverse the Bond with the shortcut from 2.02, use Exchange or separate and rebuild the Bond in reverse order. Apply MP to finish. |
 | 6.04 | Use Annihilation or, if earned, Resonant capture from 5.B4 followed by MP and MT. |
 | 7.04 | Derive `B → A` on a temporary track or fill Hypothetical syllogism from 5.12 with `B`, `C`, `A` and apply MP twice. Collide the result with `A → B` to form the Symmetry. |
-| 8.03 | Combine two conditionals using Common return or assume `¬(B ∨ A)`, derive a contradiction and run the returned `¬¬(B ∨ A)` solo on EXP-0. |
+| 8.03 | Combine two conditionals using Common return or assume `¬(B ∨ A)`, derive a contradiction and run the returned `¬¬(B ∨ A)` solo on EXP-0. Either proof earns Superposition reversal. |
 
 ### Restricted challenges
 
@@ -38,7 +38,7 @@ Only these four optional challenges limit earned tools. Show the limits on the [
 | 9.10 | Only Simplification, Hypothetical syllogism, Peirce’s Law, their uniform instances and MP. | Derive identity [from three axiom schemes](campaign.md#910--identity-from-three-axioms). |
 | 9.B3 | Everything except the Material implication and Peirce stars, both Material implication conversions and Peirce’s deduction. | Prove Peirce’s Law without the direct solutions from Chapter 9. |
 
-[Replay of 2.02](campaign.md#replay-and-discovery) illustrates the difference between a basic operation, a star and a shortcut. A later reward can shorten an earlier experiment.
+[Replay of 2.02](campaign.md#replay-and-discovery) illustrates the difference between a basic operation, a star and a shortcut. The earned shortcut can shorten the replay immediately.
 
 ## Reactions
 
@@ -58,12 +58,14 @@ Apply each available rule once to the whole input. Show each distinct product on
 
 | Earned after | Solo shortcut | Input ⊢ product |
 | --- | --- | --- |
-| 5.09 | Bond reversal | `A ∧ B ⊢ B ∧ A` |
+| 2.02 | Bond reversal | `A ∧ B ⊢ B ∧ A` |
+| 2.04b | Association, both directions | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
 | 5.10 | Exportation | `(A ∧ B) → C ⊢ A → (B → C)` |
+| 5.14 | Permutation | `A → (B → C) ⊢ B → (A → C)` |
 | 5.B2 | Importation | `A → (B → C) ⊢ (A ∧ B) → C` |
-| 5.R1 | Association, both directions | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
 | 5.R2 | Absorption, both orders | `A → B ⊢ A → (A ∧ B)` or `A → (B ∧ A)` |
 | 6.10 | Contraposition | `A → B ⊢ ¬B → ¬A` |
+| 8.03 | Superposition reversal | `A ∨ B ⊢ B ∨ A` |
 | 8.05 | De Morgan I | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` |
 | 8.06 | De Morgan I | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` |
 | 8.08 | De Morgan II | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` |
@@ -72,7 +74,6 @@ Apply each available rule once to the whole input. Show each distinct product on
 | 8.R1 | Distribution and factoring | `A ∧ (B ∨ C) ⇄ (A ∧ B) ∨ (A ∧ C)` |
 | 9.01 | Material implication | `A → B ⊢ ¬A ∨ B` |
 | 9.02 | Material implication | `¬A ∨ B ⊢ A → B` |
-| 9.06 | Permutation | `A → (B → C) ⊢ B → (A → C)` |
 | 9.08 | Peirce’s deduction | `(A → B) → A ⊢ A` |
 
 The symbol `⇄` marks two solo products earned together. A Superposition alone never offers an arbitrary arm.
@@ -120,7 +121,7 @@ The required route awards nine stars. Challenges award six more. Each star gives
 | --- | --- | --- | --- |
 | 5.04 | Echo symmetry · T1 | `A → A` | In 5.05 fill the slot with `A ∧ B`. In 5.B6 use `B → B` as the input to MP. |
 | 5.06 | Simplification · T2 | `A → (B → A)` | In 5.07 apply MP with `C` to `C → (A → C)`. In 9.10 supply the first conditional. |
-| 5.08 | Exchange | `(A ∧ B) → (B ∧ A)` | In 5.09 reverse a Bond by MP to earn solo reversal. In 7.07 fill the slots in both orders and combine the results. |
+| 5.08 | Exchange | `(A ∧ B) → (B ∧ A)` | In 5.09 use MP to reverse a Bond as an alternative to the shortcut from 2.02. In 7.07 fill the slots in both orders and combine the results. |
 | 6.11 | Noncontradiction | `¬(A ∧ ¬A)` | In 6.12 fill the slot with `A ∧ B` and use the entire negation as the input to MP. |
 | 7.07 | Mutual exchange · T24 | `(A ∧ B) ↔ (B ∧ A)` | In 7.08 fill with `C ∧ A` and `A`. The complete Symmetry matches the input for MP. |
 | 8.02 | Common return | `((A → C) ∧ (B → C)) → ((A ∨ B) → C)` | In 8.03 bind both CD returns, fill the final slot with `B ∨ A` and apply MP twice. Use the same method with a compound conclusion in 8.R1. |
@@ -132,8 +133,8 @@ The required route awards nine stars. Challenges award six more. Each star gives
 | --- | --- | --- | --- |
 | 5.12 | Hypothetical syllogism · T4 | `(A → B) → ((B → C) → (A → C))` | In 5.13 instantiate once with `B`, `C`, `A` and apply MP twice. In 9.10 use a compound middle slot. |
 | 5.B4 | Resonant capture · T3 | `A → ((A → B) → B)` | In 5.B5 fill with `B`, `C` and apply MP with `B`. In 6.04, MP with `A` gives `(A → B) → B`. MT with `¬B` finishes. |
-| 6.07b | Clavius’s Law · T19 | `(¬A → A) → A` | In 6.B3 fill with `B ∧ C` and apply MP. Reverse the Bond by Separation and formation or with 5.09. |
-| 6.09 | Contraposition · T13 | `(A → B) → (¬B → ¬A)` | In 6.10 fill with `B`, `C` and apply MP to earn solo Contraposition. |
+| 6.07b | Clavius’s Law · T19 | `(¬A → A) → A` | In 6.B3 fill with `B ∧ C` and apply MP. Reverse the Bond by Separation and formation or with the shortcut from 2.02. |
+| 6.09 | Contraposition · T13 | `(A → B) → (¬B → ¬A)` | The MT proof in 6.10 is available after 6.06. If the star is earned first, fill it with `B`, `C` and apply MP to solve 6.10. |
 | 6.13 | Excluded middle | `A ∨ ¬A` | In 8.B3 supply the Superposition for Common return. In 8.R2 bind `B ∨ ¬B` to `A` and distribute. |
 | 8.10 | De Morgan II | `¬(A ∧ B) ↔ (¬A ∨ ¬B)` | If earned, fill with `B`, `C` in 8.B4, extract the forward direction and use MP. Only the solo conversion from 8.09 is required for access. |
 
@@ -147,6 +148,7 @@ Drag to rotate the detector in the BOOM overview. During inspection, use the whe
 | --- | --- | ---: |
 | Solo `A` | `A`, `¬¬A` | 2 |
 | Solo `A ∧ B` | `A ∧ B`, `¬¬(A ∧ B)`, `A`, `B`, `B ∧ A` | 5 |
+| Solo `A ∨ B` | `A ∨ B`, `¬¬(A ∨ B)`, `B ∨ A` | 3 |
 | Solo `¬A ∧ ¬B` | Original, double negation, `¬A`, `¬B`, reversed Bond and `¬(A ∨ B)` | 6 |
 | Solo `A ↔ B` | Original, double negation, `A → B` and `B → A` | 4 |
 | Collide `A` with itself | `A ∧ A` | 1 |
@@ -162,20 +164,20 @@ Run `A → (B → C)` solo. The counts assume the player earns the side rewards 
 | --- | --- | ---: |
 | 1.08 · First supplied nested Resonance | `A → (B → C)`, `¬¬(A → (B → C))` | 2 |
 | 5.B2 · Importation | `(A ∧ B) → C` | 3 |
-| 5.R2 · Absorption | `A → (A ∧ (B → C))` and `A → ((B → C) ∧ A)` | 5 |
-| 6.10 · Contraposition | `¬(B → C) → ¬A` | 6 |
-| 9.01 · Material implication | `¬A ∨ (B → C)` | 7 |
-| 9.06 · Permutation | `B → (A → C)` | 8 |
+| 5.14 · Permutation | `B → (A → C)` | 4 |
+| 5.R2 · Absorption | `A → (A ∧ (B → C))` and `A → ((B → C) ∧ A)` | 6 |
+| 6.10 · Contraposition | `¬(B → C) → ¬A` | 7 |
+| 9.01 · Material implication | `¬A ∨ (B → C)` | 8 |
 
 ## What ships today
 
-Phase 5A loads **134 experiments** from [ten chapter files](../src/nucleus/campaign/). Each [experiment row](campaign.md#editing-experiments) sets the samples, target and any prerequisites, lessons or rewards. The [chapter reader](../src/nucleus/campaign/levels.ts) preserves play order and [progress.ts](../src/nucleus/campaign/progress.ts) applies the player’s discoveries on each visit. The new route starts a fresh v2 save.
+Phase 5A loads **135 experiments** from [ten chapter files](../src/nucleus/campaign/). Each [experiment row](campaign.md#editing-experiments) sets the samples, target and any prerequisites, lessons or rewards. The [chapter reader](../src/nucleus/campaign/levels.ts) preserves play order and [progress.ts](../src/nucleus/campaign/progress.ts) applies the player’s discoveries on each visit. The new route starts a fresh v2 save.
 
 In 0.02, Rho with two inversions can be inspected in BOOM. Extraction opens in 1.04. In 5.04, proving `A → A` earns Echo symmetry. The first empty home run in 5.05 grants lasting access to the Singularity, even when the player chooses the white cloud. Nested tracks open in 5.06.
 
 The [lab](../src/game/reactions.ts) offers both Bond orders for opposite particles on every track. From 6.04, the center also offers Annihilation inside an assumption. Extracting it sends the negation of the opening assumption to the parent track. Symmetry drafts are available from the start. Solo extraction opens in 7.01 and collision formation in 7.03.
 
-The [unrestricted picker](../README.md#unrestricted-play) opens the same 134 experiments in a separate development save. The five [previews](../src/nucleus/dev/preview.ts) select smaller sets from the same rows. The [Singularity preview](../README.md#singularity-preview) groups all 15 star rewards and four restricted challenges. The [shortcut preview](../README.md#shortcut-preview) includes the 20 [shortcuts](../src/logic/shortcuts.ts) plus 8.13 and 8.B2.
+The [unrestricted picker](../README.md#unrestricted-play) opens the same 135 experiments in a separate development save. The five [previews](../src/nucleus/dev/preview.ts) select smaller sets from the same rows. The [Singularity preview](../README.md#singularity-preview) groups all 15 star rewards and four restricted challenges. The [shortcut preview](../README.md#shortcut-preview) includes the 21 [shortcuts](../src/logic/shortcuts.ts) plus 8.13 and 8.B2.
 
 Use `?preview=shortcuts&unlock=all` for five [preloaded mock runs](../src/nucleus/dev/mocks.txt). In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
 

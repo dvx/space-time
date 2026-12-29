@@ -81,7 +81,7 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
   const lightColor = new T.Color(0xff3525)
   const hotColor = new T.Color(0xffe3b8)
 
-  function respond(delta: number, reduced: boolean) {
+  function respond(delta: number) {
     const next = menu.querySelector<HTMLElement>(':scope > :hover')?.dataset.reaction ?? ''
     // Ignore gaps and keys crossed on the way to a different destination.
     if (pending !== next) {
@@ -99,7 +99,7 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
       previous = next
     }
     const follow = (amount: number, name: string) =>
-      reduced ? 0 : damp(amount, previous === name ? 1 : 0, 5.2, delta)
+      damp(amount, previous === name ? 1 : 0, 5.2, delta)
     drive = follow(drive, 'accelerate')
     split = follow(split, 'split')
     bind = follow(bind, 'combine')
@@ -117,9 +117,8 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
     anchor: T.Vector3,
     seconds: number,
     delta: number,
-    reduced: boolean,
   ) {
-    respond(delta, reduced)
+    respond(delta)
     beam.position.copy(anchor)
     beam.rotation.y = angle
     face.quaternion.copy(beam.quaternion).invert().multiply(camera.quaternion)

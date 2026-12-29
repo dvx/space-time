@@ -219,19 +219,8 @@ body:is(.building, .movingBench) #goal {
   color: var(--original);
   text-shadow: 0 1px 4px #000;
 }
-#eventTarget {
-  grid-column: 1/-1;
-  grid-row: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--track-color);
-  font: 700 calc(16 * var(--ui))/1 var(--condensed);
-  letter-spacing: 0.035em;
-  text-shadow: 0 1px 4px #000;
-}
 
-/* Notices, completion overlay and compare mode */
+/* Notices and completion overlay */
 #notice,
 #completion {
   position: absolute;
@@ -301,49 +290,6 @@ body.training #stage #completion {
     opacity: 1;
     transform: none;
   }
-}
-
-body.comparing #rack,
-body.comparing #deck,
-body.comparing #goal,
-body.comparing #compareClose {
-  display: none;
-}
-#compare {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-#compare button {
-  pointer-events: auto;
-  position: absolute;
-  top: 86%;
-  transform: translate(-50%, -50%);
-  background: #011321c9;
-  border: 1px solid #39788f;
-  color: var(--cyan);
-  font: 700 calc(17 * var(--ui))/1.15 var(--condensed);
-  padding: 10px 22px;
-}
-#compare #vcr {
-  left: 25%;
-}
-#compare #matrix {
-  left: 75%;
-  color: var(--green);
-  border-color: #3a977d;
-}
-#compare #compareClose {
-  top: 26px;
-  right: 12px;
-  transform: translateY(-50%);
-  font-size: 14px;
-  padding: 6px 12px;
-  border: none;
-  color: #c9d9e9;
-}
-#compare button:hover {
-  background: #17404a;
 }
 
 body.examining #rack,

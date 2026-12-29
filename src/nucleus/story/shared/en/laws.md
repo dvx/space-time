@@ -56,6 +56,10 @@ Symmetry Superposition
 
 Bond reversal
 
+## reverseSuperposition
+
+Superposition reversal
+
 ## exportation
 
 Nuclear fission

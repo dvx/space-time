@@ -109,12 +109,11 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
     camera.updateMatrixWorld()
 
     fill.position.copy(camera.position)
-    reactions.draw(camera, angle, anchor, seconds, delta, reduced.matches)
+    reactions.draw(camera, angle, anchor, seconds, delta)
     // A fixed depth keeps the focus pass's offscreen targets allocated.
     focus(0.31)
   }
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let frame = 0,
     elapsed = 0,
     previous = 0
@@ -123,7 +122,7 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
     elapsed += delta
     previous = now
     draw(elapsed, delta)
-    if (!reduced.matches) frame = requestAnimationFrame(animate)
+    frame = requestAnimationFrame(animate)
   }
   function pause() {
     cancelAnimationFrame(frame)
@@ -142,7 +141,6 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
   }
   const events = new AbortController()
   const { signal } = events
-  reduced.addEventListener('change', resume, { signal })
   document.addEventListener('visibilitychange', resume, { signal })
   window.addEventListener('resize', resume, { signal })
   window.addEventListener('pageshow', resume, { signal })

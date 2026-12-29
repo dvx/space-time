@@ -4,6 +4,7 @@ import {
   levels,
   preview,
   route,
+  taughtRule,
   type Entry,
   type Level,
   type Tool,
@@ -42,7 +43,7 @@ interface Campaign {
   pendingChapter?: string
   states: Record<string, Progress>
   best: Record<string, number>
-  reactions?: Record<string, boolean>
+  reactions?: Partial<Record<Tool, boolean>>
   seen?: Record<string, boolean>
   chamberLit?: boolean
   models?: Formula[]
@@ -65,6 +66,36 @@ function load(): Campaign {
 export const campaign = load()
 export const completed = (id: string) => campaign.best[id] != null
 
+// Only taught tools can be learned early. Shortcuts and stars are completion rewards.
+export function rememberTool(tool: Tool) {
+  if (campaign.reactions?.[tool]) return
+  if (!levels.some((level) => level.teaches === tool && !completed(level.id))) return
+  campaign.reactions ??= {}
+  campaign.reactions[tool] = true
+  persist()
+}
+
+export function rememberEmptyRun(level: Level) {
+  if (level.teaches === 'singularity') rememberTool(level.teaches)
+}
+
+export const discoveryEntries = levels
+  .flatMap((level) => {
+    const reward = level.unlock ?? level.shortcut ?? taughtRule(level.teaches)
+    return reward ? [{ level, reward }] : []
+  })
+  .sort((a, b) => Number(!!a.level.unlock) - Number(!!b.level.unlock))
+export type Discovery = (typeof discoveryEntries)[number]
+
+export function discovered({ level, reward }: Discovery) {
+  return completed(level.id) || (level.teaches === reward && !!campaign.reactions?.[reward])
+}
+
+export function pendingDiscovery(index: number) {
+  const entry = discoveryEntries.find(({ level }) => level.index === index)
+  if (entry && !discovered(entry)) return entry.level.id
+}
+
 // In the unrestricted picker, stay in the chosen chapter during a playthrough.
 export function currentMain() {
   const chapter = unlockAll && campaign.selected ? byId.get(campaign.selected)?.chapter : undefined
@@ -85,14 +116,15 @@ export function resumeEntry() {
   return currentMain()
 }
 
-export function nextLabel(index: number) {
+export function nextAction(index: number) {
   const next = currentMain()
-  if (!next) return 'Experiments'
+  if (!next) return { label: 'Experiments', short: 'Experiments' }
   const entry = levels[index]
   if (entry.kind !== 'required' || route.indexOf(entry) + 1 !== route.indexOf(next))
-    return 'Return to campaign'
-  if (campaign.pendingChapter === next.id) return 'Begin ' + next.chapterTitle
-  return entry.workshop ? 'Next' : 'Next experiment'
+    return { label: 'Return to campaign', short: 'Return' }
+  if (campaign.pendingChapter === next.id)
+    return { label: 'Begin ' + next.chapterTitle, short: 'Next' }
+  return { label: entry.workshop ? 'Next' : 'Next experiment', short: 'Next' }
 }
 
 // Rebuild availability on each visit. An extracted reaction can precede
@@ -110,9 +142,8 @@ export function prepareLevel(entry: Entry): Level {
   preview?.tools.forEach(enable)
   for (const source of levels) {
     const done = unlockAll || completed(source.id)
-    for (const tool of source.teaches ?? []) {
-      if (done || source.id === entry.id || campaign.reactions?.[tool]) enable(tool)
-    }
+    const tool = source.teaches
+    if (tool && (done || source.id === entry.id || campaign.reactions?.[tool])) enable(tool)
     if (!done) continue
     if (source.shortcut) enable(source.shortcut)
     if (source.unlock) laws.add(source.unlock)
@@ -126,26 +157,17 @@ export function prepareLevel(entry: Entry): Level {
   }
   if (!singularity || entry.workshop) laws.clear()
   // Challenge limits apply even on replay and with the development unlock.
-  restrictTools(entry.id, rules, laws)
+  restrictTools(entry.limit, rules, laws)
   const cloud = !entry.workshop && rules.has('cd')
-  const lesson = entry.lesson && { ...entry.lesson }
-  if (lesson && (unlockAll || completed(entry.id))) {
-    delete lesson.assumption
-    delete lesson.shape
-    delete lesson.capacity
-  }
   return {
     ...entry,
-    lesson,
+    capacity: unlockAll || completed(entry.id) ? undefined : entry.capacity,
     rules,
     laws,
     cloud,
     nested: cloud && nested,
     virtuals: cloud || laws.size > 0,
     superposition: rules.has('add'),
-    previewDoubleNegation: !!lesson?.previewDoubleNegation && !rules.has('dn'),
-    forms: '>&|=',
-    invert: true,
   }
 }
 

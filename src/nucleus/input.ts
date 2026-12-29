@@ -390,7 +390,7 @@ export function createInput(s: Session) {
         else if (s.build.address) {
           s.build.up()
           deps.synth.refreshBuilder()
-        } else if (!s.inLesson() || s.build.firstPart) deps.synth.finishBuilder()
+        } else deps.synth.finishBuilder()
       }
       if (!s.drag && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -401,6 +401,7 @@ export function createInput(s: Session) {
       }
       return
     }
+    if (!s.level) return
     if (e.key === 'Escape') {
       e.preventDefault()
       if (s.drag) cancelDrag()
@@ -465,7 +466,6 @@ export function createInput(s: Session) {
         if (part) return grab(e, { type: 'build', part })
         return
       }
-      if (s.look?.source === 'compare') return
       if (s.look)
         return grab(e, {
           type: 'look',

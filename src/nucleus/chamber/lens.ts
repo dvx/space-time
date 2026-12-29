@@ -4,7 +4,6 @@ import { particleName } from '@game/particle-names'
 import { wrap } from '@game/reactions'
 import { makeModel } from '@render/nucleus'
 import { opticalSlide, SlideChange } from '@render/optical-slide'
-import { chooseEffect } from '@render/phase'
 import { clamp } from '@ui/wheel'
 import type { Session, Reading } from '../session'
 import { storyText } from '../story'
@@ -54,8 +53,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
   }
 
   function aimPart() {
-    if (!s.look || s.reading || s.look.source === 'compare' || s.state.solved || !s.resolved())
-      return null
+    if (!s.look || s.reading || s.state.solved || !s.resolved()) return null
     const hit = s.look.model.pickPart(s.mouse.x, s.mouse.y, s.look.eye, s.w, s.h)
     if (!hit) return null
     // The first click on a complex nucleus selects all of it, including
@@ -83,7 +81,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
       reticle.point(cloud)
     } else if (over && over.path !== locked?.path) {
       reticle.point(inspectionBounds(look, over.path, s.w, s.h))
-    } else if (locked || look.source === 'compare') {
+    } else if (locked) {
       reticle.point(null)
     } else {
       reticle.point(inspectionBounds(look, '', s.w, s.h), 'inspect')
@@ -166,14 +164,11 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     const button = $('collect')
     button.disabled = !outcome?.step
     if (destination) inspection.approach = { from: 0, elapsed: 0 }
-    const targetTrack = destination ?? outcome?.extractTo
-    button.textContent = targetTrack
-      ? storyText('common', 'return-action', { destination: targetTrack })
+    button.textContent = destination
+      ? storyText('common', 'return-action', { destination })
       : storyText('common', 'extract-action')
     hud.dismiss()
-    hud.teach(s.reading ? 'result' : 'inspect', true)
-    if (s.level.control === 'beam' && s.reading && item.key === 'A~~') hud.dialogue('rho2')
-    if (s.level.control === 'transfer' && !s.reading && item.key === 'AB>') hud.dialogue('pion')
+    hud.teach(s.reading ? 'reading' : 'inspect')
     s.plot.pickChannels()
     s.canvas.style.cursor = 'zoom-in'
     s.hooks.controls()
@@ -206,20 +201,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     inspection.to = item.ball.position.clone()
   }
 
-  function compare() {
-    if (s.look || s.busy() || s.reading || !s.ready) return
-    s.dialog.close()
-    document.body.classList.add('comparing')
-    $('compare').hidden = false
-    const item = chamberStage.spawn('?QP>', s.az)
-    item.temp = true
-    item.ball.scale.setScalar(0.039)
-    const inspection = begin(item, 1, 'compare')
-    if (!inspection) return
-    inspection.z = 1
-    inspection.model.fit = 0.265
-  }
-
   function releaseInspection(look: Inspection, event: Reading | null) {
     const { model, item, radius } = look
     model.dispose()
@@ -237,11 +218,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (!s.look) return
     glowCloud(false)
     reticle.clear()
-    if (s.look.source === 'compare') {
-      document.body.classList.remove('comparing')
-      $('compare').hidden = true
-      if (location.hash === '#compare') history.replaceState(null, '', '?view=chamber')
-    }
     // The doors still need the original lens, its particle and the defocused detector.
     if (s.look !== s.suspended?.inspection) {
       releaseInspection(s.look, s.reading)
@@ -262,7 +238,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     s.canvas.style.cursor = 'grab'
     s.hooks.controls()
     if (!s.suspended && !s.reading?.returning)
-      hud.teach(s.reading ? 'boom' : s.actors.length ? 'stage' : 'resume', true)
+      hud.teach(s.reading ? 'reading' : 'stage')
   }
 
   function panTo(index: number, direction: -1 | 1, open: () => Inspection | undefined) {
@@ -291,12 +267,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     s.canvas.style.cursor = 'default'
     s.hooks.request()
   }
-
-  for (const id of ['vcr', 'matrix', 'compareClose'])
-    $(id).onclick = () => {
-      if (id !== 'compareClose') chooseEffect(id)
-      if (s.look?.source === 'compare') leave()
-    }
 
   function depth(level: number) {
     if (!s.look || s.play || s.slide) return
@@ -416,7 +386,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
   }
 
   function renderField(look: Inspection, output: T.WebGLRenderTarget | null) {
-    const isCompare = look.source === 'compare'
     const virtual =
       !!look.item.node?.deps.length ||
       (look.source === 'result' && !!s.reading?.selection?.outcome.virtual)
@@ -426,7 +395,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
         ((renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) =>
           event.det.lens!(renderer, scene, camera, zoom, event.returning?.progress ?? 0))
       : undefined
-    s.focus(look.z, look.world, look.eye, isCompare || virtual, isCompare, lens, output)
+    s.focus(look.z, look.world, look.eye, virtual, lens, output)
   }
 
   return {
@@ -438,7 +407,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     resultSound,
     begin,
     inspectTile,
-    compare,
     releaseInspection,
     leave,
     panTo,

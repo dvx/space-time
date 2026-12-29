@@ -122,6 +122,10 @@ export function soloShortcuts(
       break
     }
     case '|': {
+      if (enabled('reverseSuperposition')) {
+        const goal = right + left + '|'
+        offer('reverseSuperposition', bothCases(sample, (arm) => derive(goal, 'add', [arm])))
+      }
       if (enabled('deMorgan2In') && top(left) === '~' && top(right) === '~') {
         const goal = left.slice(0, -1) + right.slice(0, -1) + '&~'
         offer('deMorgan2In', derive(goal, 'dm', [sample]))

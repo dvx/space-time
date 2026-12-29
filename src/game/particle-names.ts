@@ -1,7 +1,5 @@
-import { parts } from '@logic/formula'
+import { parts, playableAtoms } from '@logic/formula'
 
-// The two sets of exercise letters use the same five particle species.
-const aliases: Record<string, string> = { P: 'A', Q: 'B', R: 'E', S: 'D', T: 'C' }
 const species: Record<string, string> = { A: 'Rho', B: 'Delta', C: 'Sigma', D: 'Tau', E: 'Lambda' }
 
 // Authored particle names, including those used in dialogue.
@@ -77,7 +75,7 @@ function pairs(left: string[], right: string[]) {
     for (const b of right) for (const op of Object.keys(endings)) keys.push(a + b + op)
   return keys
 }
-const atoms = Object.keys(species)
+const atoms = [...playableAtoms]
 const simple = pairs(atoms, atoms)
 const operands = [...simple, ...atoms.map((atom) => atom + '~')]
 for (const body of [...simple, ...pairs(atoms, operands), ...pairs(operands, atoms)]) {
@@ -105,9 +103,8 @@ function generatedName(body: string) {
 }
 
 export function particleName(key: string) {
-  const base = withoutShells(key)
-  const count = key.length - base.length
-  const body = base.replace(/[P-T]/g, (c) => aliases[c])
+  const body = withoutShells(key)
+  const count = key.length - body.length
   if (!body || /[UXYZ]/.test(body)) return '未確定'
   const name = species[body] ?? catalogue[body] ?? generatedName(body)
   return count ? name + '-' + count : name

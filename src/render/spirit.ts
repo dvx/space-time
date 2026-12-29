@@ -3,7 +3,6 @@ import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer
 import { glow, orbitHighlight, orbitTint } from './plasma'
 import { fragmentShader, simulationShader, vertexShader } from './spirit-material'
 
-const still = matchMedia('(prefers-reduced-motion: reduce)')
 const side = 128
 const fields = new WeakMap<T.WebGLRenderer, ReturnType<typeof simulation>>()
 
@@ -41,7 +40,7 @@ function simulation(renderer: T.WebGLRenderer) {
   let flip = 0
   function step() {
     if (!animated) return seed
-    if (frame !== renderer.info.render.frame && !still.matches) {
+    if (frame !== renderer.info.render.frame) {
       const now = performance.now()
       const dt = last ? Math.min((now - last) * 0.001, 0.05) : 1 / 60
       last = now

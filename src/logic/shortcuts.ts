@@ -11,6 +11,7 @@ export const shortcuts = [
   'contraposition',
   'bondSub',
   'conditionalSub',
+  'reverseSuperposition',
   'deMorgan1Out',
   'deMorgan1In',
   'deMorgan2In',

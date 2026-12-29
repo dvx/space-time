@@ -62,13 +62,7 @@ function restorePreferences() {
   try {
     volume = savedVolume('spacetime.volume', volume)
     musicVolume = savedVolume('spacetime.musicVolume', musicVolume)
-    const saved = localStorage.getItem('spacetime.muted')
-    muted = saved === 'true'
-    // Keep an explicit mute from the previous, tab-only setting.
-    if (saved === null && sessionStorage.getItem('spacetime.muted') === 'true') {
-      muted = true
-      localStorage.setItem('spacetime.muted', 'true')
-    }
+    muted = localStorage.getItem('spacetime.muted') === 'true'
   } catch {}
 }
 restorePreferences()

@@ -124,8 +124,8 @@ export function vesselLighting(
       rgb.needsUpdate = true
     }
   }
-  function setMode(kind: string, az = 0, still = false, track?: string) {
-    const alternate = kind === 'cd' || kind === 'id'
+  function setMode(kind: 'normal' | 'cd' | 'complete', az = 0, still = false, track?: string) {
+    const alternate = kind === 'cd'
     const next = alternate && track ? track : kind
     if (next === active) return false
     const animate = active !== undefined && !still

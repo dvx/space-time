@@ -1,22 +1,15 @@
 // The saved steps rebuild the whole tree. Only the selected path drives the lab.
-import { parts, isFormula, type Formula } from '@logic/formula'
+import { isFormula, type Formula } from '@logic/formula'
 import { theorems, type TheoremId } from '@logic/theorems'
 import { identity as tag, type Lab, type Particle } from '@game/reactions'
 import type { Level } from './campaign/levels'
 
 export type Collection = Map<string, Particle>
 export type RunMode = 'solo' | 'collision'
-type Method = 'id' | 'cd'
-export interface Suggestion {
-  kind: Method
-  f: Formula
-  target: Formula
-}
 
 export type Step =
   | ['focus', number]
   | ['reopen']
-  | ['mode', Method]
   | ['assume', Formula]
   | ['return', string]
   | [RunMode, string, string | null, string]
@@ -26,11 +19,8 @@ export type Step =
 interface FrameInfo {
   id: number
   code: string
-  parent: number | null
   children: Branch[]
   depth: number
-  target: Formula
-  result?: Particle
   returns: { node: Particle; end: number }[]
   samples: Collection
   archived: boolean
@@ -39,11 +29,8 @@ interface FrameInfo {
   head: number
   end: number | null
 }
-type Condition =
-  | { kind: 'id'; goal: null; assumption: Particle }
-  | { kind: 'cd'; goal: Formula; assumption: Particle; openEnded?: boolean }
-type Branch = FrameInfo & { at: number; parent: number } & Condition
-type Root = FrameInfo & { kind: 'normal'; goal: Formula; assumption: null; at?: never }
+type Branch = FrameInfo & { parent: number; assumption: Particle }
+type Root = FrameInfo & { parent: null; assumption: null; result?: Particle }
 export type Frame = Root | Branch
 
 export function nextExperimentId(parent: Frame) {
@@ -71,9 +58,6 @@ function subtree(top: Frame) {
 
 export function experiment(level: Level, lab: Lab, inventory: Collection) {
   const root: Root = {
-    kind: 'normal',
-    goal: level.goal,
-    target: level.goal,
     assumption: null,
     id: 0,
     code: 'EXP-0',
@@ -115,10 +99,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return { focused: true, node: null }
   }
 
-  function empty(): Suggestion[] {
-    return []
-  }
-
   function canOpenCloud() {
     return !complete() && level.cloud && (current() === root || level.nested)
   }
@@ -128,18 +108,16 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return canOpenCloud() && isFormula(f) && lab.fits(f, true)
   }
 
-  function fork(mode: Condition, target: Formula, at: number): Change {
+  function fork(assumption: Particle): Change {
     const parent = current()
     const frame: Branch = {
-      ...mode,
+      assumption,
       id: tracks.length,
       code: nextExperimentId(parent),
       parent: parent.id,
       children: [],
       returns: [],
       depth: frames.length,
-      target,
-      at,
       start: parent.head,
       head: parent.head + bend + 1,
       end: null,
@@ -150,21 +128,9 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     parent.children.push(frame)
     tracks.push(frame)
     frames.push(frame)
-    const { assumption } = frame
     frame.samples.set(tag(assumption), assumption)
     restore()
     return { opened: frame, node: assumption }
-  }
-
-  function open(kind: Method, at: number) {
-    const suggestion = empty().find((entry) => entry.kind === kind)
-    if (!suggestion || !canAssume(suggestion.f)) return null
-    const { f, target } = suggestion
-    const assumption = lab.assume(f, tracks.length)
-    if (!assumption) return null
-    return kind === 'cd'
-      ? fork({ kind, goal: parts(target)[1], assumption }, target, at)
-      : fork({ kind, goal: null, assumption }, target, at)
   }
 
   // A visit leaves the old join intact until work resumes on that path.
@@ -222,8 +188,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     return { ...result, mode: method, inputs: b ? [a, b] : [a] }
   }
 
-  // Reactions stay on the track where they are run. Singularity laws publish
-  // to EXP-0 so every universe inherits them.
+  // Descendants inherit results from the track where they were extracted.
   function publish(node: Particle, recipient: Frame) {
     const id = tag(node)
     if (recipient === root && node.f === level.goal) root.result = node
@@ -231,18 +196,19 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     restore()
   }
 
-  function accept(node: Particle | null | undefined, recipient: Frame = current()): Change | null {
+  function accept(node: Particle | null | undefined): Change | null {
     if (!node) return null
+    const recipient = current()
     const prior = recipient.samples.get(tag(node))
     if (prior && (recipient !== root || node.f !== level.goal))
       return { node: prior, duplicate: true }
-    if (recipient === current()) reopen()
+    reopen()
     recipient.head += 2
     publish(node, recipient)
     return { node }
   }
 
-  // A single discharge crosses exactly one fork, even if it meets another goal.
+  // A single discharge crosses exactly one fork.
   function discharge(node: Particle | null): Change | null {
     const frame = current()
     if (!node || !frame.assumption || node.track !== frame.id) return null
@@ -259,14 +225,9 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     frame.head += 2
     frame.end = Math.max(frame.head, parent.head) + bend
     parent.head = frame.end + 1
-    frame.result = node
     frame.returns.push({ node, end: frame.end })
     if (node.rule === 'id') {
       for (const branch of subtree(frame)) branch.archived = true
-    } else if (frame.kind === 'cd' && frame.target === node.f) {
-      // The suggested experiment is finished. Further work is unrestricted.
-      frame.openEnded = true
-      frame.target = frame.goal = frame.assumption.f
     }
     publish(node, parent)
     return { closed: frame, node }
@@ -279,10 +240,10 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     )
   }
 
-  function apply(step: Step, at: number): Change | null {
+  function apply(step: Step): Change | null {
     if (!Array.isArray(step) || complete()) return null
     if (step[0] === 'reopen') return reopen()
-    if (step[0] === 'theorem') return accept(theorem(step[1], step[2]), root)
+    if (step[0] === 'theorem') return accept(theorem(step[1], step[2]))
     if (step[0] === 'add') {
       const [, id, model, side] = step
       const base = inventory.get(id)
@@ -290,10 +251,9 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     }
     const [op, a, b, id] = step
     if (op === 'focus') return focus(a)
-    if (op === 'mode') return open(a, at)
     if (op === 'assume') {
       const assumption = canAssume(a) && lab.assume(a, tracks.length)
-      return assumption ? fork({ kind: 'cd', goal: a, assumption, openEnded: true }, a, at) : null
+      return assumption ? fork(assumption) : null
     }
     if (op === 'return') return discharge(resonance(a))
     if (op === 'solo' || op === 'collision') {
@@ -314,7 +274,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       return canOpenCloud()
     },
     canRunEmpty,
-    empty,
     theorems: availableTheorems,
     theorem,
     canSuperpose,
