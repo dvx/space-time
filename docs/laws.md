@@ -37,7 +37,7 @@ In the [9.01 preview with all unlocks](http://localhost:5173/?view=chamber&previ
 | Conditional `A → B` | Resonance | The nucleus is the input. The satellite is the output. |
 | Biconditional `A ↔ B`, IFF | Symmetry | The two loops hold the endpoints. Either direction can be extracted. |
 | Premise, conclusion, proof | Starting sample, target, experiment | A draft in the Synth supplies a shape. A sample can run in the chamber. |
-| Assumption, subproof, discharge | Virtual particle, branch, return | A branch inherits samples from above. A return goes up one track. |
+| Assumption, subproof, discharge | Virtual particle, branch, return | The opening particle is always virtual, even when it’s a compound. The branch also inherits samples from above. |
 | Inference, derived rule | Reaction, shortcut | BOOM offers a product of the loaded samples. |
 | Theorem, uniform substitution | Law, star, filling a shape | The Singularity gives a whole particle on EXP-0. Matching slots take the same shape. |
 
@@ -50,18 +50,20 @@ The 13 entries below cover the basic operations that can label an outcome. IDs r
 | 0.02 · `r` | Reiteration | **Recirculation** | Current | Run one sample and recover it unchanged. |
 | 0.03 · `adj` | Conjunction introduction, adjunction | **Bond** | Current | Bind two samples in either order. Even opposite particles can form a Bond. |
 | 1.01 · `s` | Conjunction elimination, simplification | **Separation** | Current | Run a Bond and recover either part. |
-| 1.02 · `mp` | Modus ponens, conditional elimination | **Resonant transfer** | Current | Match the whole nucleus to release the satellite. |
-| 1.03 · `mt` | Modus tollens | **Backscatter** | Recovered | Hit the Resonance with the inverted satellite to recover the inverted nucleus. |
+| 1.02 · `mp` | Modus ponens, conditional elimination | **Scatter** | Approved | Match the whole nucleus to release the satellite. Pion and Rho give Delta. |
+| 1.03 · `mt` | Modus tollens | **Backscatter** | Approved | Hit the Resonance with the inverted satellite to recover the inverted nucleus. Pion and Delta-1 give Rho-1. |
 | 1.04 · `dn` | Double negation | **Double inversion** | Current | Add or remove two outer shells in a solo run. The 0.02 preview is inspection only. |
-| 3.01a · `add` | Addition, disjunction introduction | **Superposition** | Recovered | Fill the cloud on either side of a known sample. Extract the whole fork. |
-| 3.03a · `mtp` | Disjunctive syllogism, DS | **Selective release** | Recovered | Match one arm with its inversion to release the other. |
-| 5.01 · `ass` | Assumption | **New track** | Current | Shape the white cloud to open a branch. Nesting opens in 5.06. |
-| 5.01 · `cd` | Conditional derivation, conditional introduction | **Resonance** | Current | The wormhole returns the opening particle as the nucleus and the loaded sample as its satellite. |
+| 3.01a · `add` | Addition, disjunction introduction | **Superposition influx** | Approved | Fill the cloud on either side of a known sample. Extract the whole fork. |
+| 3.03a · `mtp` | Disjunctive syllogism, DS | **Superposition collapse** | Approved | Match one arm with its inversion to release the other. |
+| 5.01 · `ass` | Assumption | **New track** | Current | Shape the white cloud. Extract the virtual particle to open a branch. Nesting opens in 5.06. |
+| 5.01 · `cd` | Conditional derivation, conditional introduction | **Tunneling** | Draft | The wormhole sends a Resonance up one track to the parent universe. The opening virtual particle becomes its nucleus and the loaded sample becomes its satellite. |
 | 6.04 · `id` | Indirect derivation, negation introduction | **Annihilation** | Current | An opposite pair opens a central return on a branch. It adds one shell to the opening particle, even if that particle already has shells. |
-| 7.01 · `be` | Biconditional elimination | **Symmetry extraction** | Current | Take either Resonance from the two loops. |
-| 7.03 · `cb` | Biconditional introduction, CB | **Symmetry formation** | Current | Collide two reversed Resonances. The ordinary Bonds remain available. |
+| 7.01 · `be` | Biconditional elimination | **Symmetry Separation** | Approved | Take either Resonance from the two loops. |
+| 7.03 · `cb` | Biconditional introduction, CB | **Symmetry Superposition** | Approved | Collide two reversed Resonances to form a two-loop Symmetry. The ordinary Bonds remain available. |
 
-**Keep Voss’s Berkeley mnemonic.** [His line](../src/nucleus/story/en/0.07.md#berkeley-rhyme) already calls the reaction Resonant transfer. The formal name belongs in the table. “The open fork” was an experiment title for Superposition. An early version called Selective release “Resolution”, which now identifies a different operation in the design notes for 8.12.
+**Keep Voss’s Berkeley mnemonic.** The [live 0.07 title, line and discovery](../src/nucleus/story/en/0.07.md#berkeley-rhyme) still use “Resonant transfer”. Review them together when introducing Scatter. Show the dialogue change for approval first.
+
+**Use the full reaction names.** Superposition on its own names the fork. Symmetry Superposition names the reaction that produces the figure eight. In the empty chamber, New track names the action and virtual particle describes the sample that opens the branch.
 
 ## Solo shortcuts
 
@@ -97,7 +99,7 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | 8.11 · `transfer` | Disjunction transfer | **Superposition transfer** | Current | `A ∨ B, A → C ⊢ C ∨ B`. Either arm can change. |
 | 8.12 · `resolution` | Resolution | **Arm cancellation** | Draft | `A ∨ B, ¬A ∨ C ⊢ B ∨ C` or `C ∨ B`. Opposite arms cancel across two forks. |
 
-**Selective release** frees one arm intact, even if that arm contains another fork. **Arm cancellation** joins the two surviving arms into a new fork. **Annihilation** closes a track and sends a result to its parent.
+**Superposition collapse** frees one arm intact, even if that arm contains another fork. **Arm cancellation** joins the two surviving arms into a new fork. **Annihilation** closes a track and sends a result to its parent.
 
 ## Singularity stars
 
@@ -147,5 +149,5 @@ Audit of the build at `334ce7c`. The changes below are for a later implementatio
 
 - [Basic rules](../src/logic/inference.ts), [reaction products](../src/game/reactions.ts), [reward keys](../src/logic/shortcuts.ts), [solo shortcuts](../src/logic/solo-shortcuts.ts) and [collision shortcuts](../src/logic/collision-shortcuts.ts) establish what the game computes. The [particle catalogue](../src/game/particle-names.ts) names the results.
 - The archived UI at `540de12:src/nucleus/study.ts` and `540de12:src/nucleus/chapter.ts` preserves Backscatter, Superposition, Spectator effect and Cascade transfer. The former tables at `52720ec:docs/unlocks.md` and `39aece7:docs/campaign-proposal.md` supply the other recovered names. Use today’s [unlock order](unlocks.md#unlock-order) and [branch returns](unlocks.md#empty-runs-and-branch-returns) in all cases.
-- [The earlier dialogue draft](dialogue-draft.md) uses Backscatter and Selective release. Its experiment numbers predate the current route.
+- [The earlier dialogue draft](dialogue-draft.md) uses Backscatter and the former name “Selective release” for Superposition collapse. Its experiment numbers predate the current route.
 - [Campaign curriculum sources](campaign.md#curriculum-sources) give the teaching sequence. For the distinction between basic and additional inference rules, see [forall x, Chapter 17](https://forallx.openlogicproject.org/html/Ch17.html) and [Chapter 19](https://forallx.openlogicproject.org/html/Ch19.html). The Gammatomics names belong to the fiction.
