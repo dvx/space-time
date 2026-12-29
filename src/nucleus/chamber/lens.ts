@@ -8,6 +8,7 @@ import { chooseEffect } from '@render/phase'
 import { clamp } from '@ui/wheel'
 import type { Session, Reading } from '../session'
 import { storyText } from '../story'
+import { forkCloudScale, synthRadius } from '../synth/material-field'
 import { confirmDiscard } from '../ui/discard'
 import { $ } from '../ui/dom'
 import type { Hud } from '../ui/hud'
@@ -130,6 +131,13 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     s.turn = null
     chamberStage.highlight(null)
     const model = law?.model ?? makeModel(shape?.key ?? item.key, s.fx, shape?.wildcardPath)
+    // Match the Synth at full focus, including the hit area. A standalone
+    // assumption cloud has an empty path and keeps its own framing.
+    if (shape?.wildcardPath) {
+      const slot = model.region(shape.wildcardPath)!
+      const radius = synthRadius(s.w, s.h) * forkCloudScale
+      slot.g.scale.setScalar((radius * model.radius) / (s.h * model.fit * slot.r))
+    }
     const detector = source === 'result' ? (s.reading?.laws?.detector ?? s.reading?.det) : null
     const world = detector?.scene ?? s.scene
     const eye = detector ? detector.camera.clone(false) : s.camera

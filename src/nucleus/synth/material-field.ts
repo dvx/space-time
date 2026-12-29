@@ -3,6 +3,9 @@ import { materialShape, type Material } from '../boom/boom'
 import { createModelView, placeModel } from './model-view'
 import type { WorkbenchTextures } from './workbench'
 
+export const synthRadius = (w: number, h: number) => Math.min(h * 0.151, w * 0.113)
+export const forkCloudScale = 0.78
+
 // The outer model belongs to BOOM. Only its empty region accepts Synth edits.
 export function materialField(scene: T.Scene, fx: WorkbenchTextures, material: Material) {
   const { key, wildcardPath } = materialShape(material.fork)
@@ -34,7 +37,7 @@ export function materialField(scene: T.Scene, fx: WorkbenchTextures, material: M
     center.applyMatrix4(eye.projectionMatrix)
     field.x = ((1 + center.x) * w) / 2
     field.y = ((1 - center.y) * h) / 2
-    field.radius = size * (material.fork ? 0.78 : 1)
+    field.radius = size * (material.fork ? forkCloudScale : 1)
     const drawnRadius =
       (cloud.r *
         cloud.g.parent!.matrixWorld.getMaxScaleOnAxis() *

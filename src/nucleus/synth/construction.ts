@@ -1,4 +1,4 @@
-import { materialField } from './material-field'
+import { materialField, synthRadius } from './material-field'
 // The active model uses the same geometry and camera as particle inspection.
 // The drawer is a separate 2D drafting surface.
 import * as T from 'three'
@@ -378,7 +378,7 @@ export function construction({
     height = h
     const t = still ? 0 : now * 0.001
     const z = -pos(az, 0, local).applyMatrix4(eye.matrixWorldInverse).z
-    const size = Math.min(h * 0.151, w * 0.113)
+    const size = synthRadius(w, h)
     bedRadius = size * 1.48
     signal.empty = (!draft && !preview) || !!proposed?.removed?.whole
     const reveal = T.MathUtils.smoothstep(progress, 0.6, 0.93)
