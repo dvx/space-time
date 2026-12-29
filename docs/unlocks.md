@@ -92,7 +92,7 @@ The two outer tracks accept either load order. Match each complete input, includ
 
 | Earned after | Collision shortcut | Inputs ⊢ product |
 | --- | --- | --- |
-| 7.06 | Substitute the left part of a Bond | `A ∧ B, A ↔ C ⊢ C ∧ B` |
+| 7.06 | Substitute either part of a Bond | `A ∧ B, A ↔ C ⊢ C ∧ B` or `A ∧ B, B ↔ C ⊢ A ∧ C`. If both parts match, offer each distinct single substitution. |
 | 7.R1 | Substitute a conditional’s input or output | `A → B, A ↔ C ⊢ C → B` or `A → B, B ↔ C ⊢ A → C` |
 | 8.11 | Disjunction transfer on either arm | `A ∨ B, A → C ⊢ C ∨ B` or `A ∨ B, B → C ⊢ A ∨ C`. The other arm stays in place. |
 | 8.12 | Resolution on either arm of either sample | Cancel opposite arms and offer both distinct orders of the survivors. In 8.13 choose `C ∨ B` from `A ∨ B` and `¬A ∨ C`. In 8.B2, `C ∨ B` and `¬B ∨ C` yield one distinct `C ∨ C`. |
@@ -175,7 +175,7 @@ The free Synth supports Symmetry drafts. The [development preview](../README.md#
 
 The [Annihilation preview](../README.md#annihilation-preview) opens 6.02–6.06. Opposite particles produce both Bond orders on every track. Inside an assumption, the center offers Annihilation as a third outcome. Extracting it dissolves the tracks and sends the negation of the opening assumption to the parent. The [unrestricted picker](../README.md#unrestricted-play) brings all playable chapters together in a separate development save.
 
-The [shortcut preview](../README.md#shortcut-preview) includes all 20 [reward experiments](../src/logic/shortcuts.ts) plus 8.13 and 8.B2. Each verified completion unlocks its listed products. The four De Morgan conversions and two Material implication conversions are earned separately. Use `&unlock=all` for four preloaded mock runs. In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
+The [shortcut preview](../README.md#shortcut-preview) includes all 20 [reward experiments](../src/logic/shortcuts.ts) plus 8.13 and 8.B2. Each verified completion unlocks its listed products. The four De Morgan conversions and two Material implication conversions are earned separately. Use `&unlock=all` for five preloaded mock runs. In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
 
 Proving `A → A` in 0.13 earns Echo. On an empty home run in 0.14, the player can use the Singularity or the white cloud. [Completing 0.14](../src/nucleus/campaign/campaign.ts) makes the sphere available in other experiments. The planned 5.05 introduces permanent access on its first empty run.
 

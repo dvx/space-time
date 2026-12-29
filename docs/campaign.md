@@ -468,7 +468,7 @@ A Symmetry lets the player extract either direction. To establish one, combine r
 | --- | --- | --- |
 | 7.02a | `A ↔ B, B ⊢ A` | Run the Symmetry solo. Extract `B → A` and apply MP with `B`. |
 | 7.02b | `A ↔ B ⊢ (A → B) ∧ (B → A)` | Run the Symmetry solo twice. Extract one direction each time. Bind `A → B` on the left to `B → A` on the right. |
-| 7.06 | `A ∧ B, A ↔ C ⊢ C ∧ B` | Separate the Bond. Extract `A → C` from the Symmetry. Use MP with `A` and bind the resulting `C` to `B`. Unlock substitution on the left of a Bond. |
+| 7.06 | `A ∧ B, A ↔ C ⊢ C ∧ B` | Separate the Bond. Extract `A → C` from the Symmetry. Use MP with `A` and bind the resulting `C` to `B`. Unlock substitution on either side of a Bond, one side per result. |
 | 7.R1 | `A ↔ C, A → B, B → A ⊢ C ↔ B` | Extract `C → A` and `A → C` on separate runs. Assume `C` and derive `B` via `A`. Close by CD. On a sibling track assume `B` and derive `C` via `A`. Close by CD and collide `C → B` with `B → C`. Extract `C ↔ B` to earn substitution at either end of a conditional. |
 
 ### Challenging experiments

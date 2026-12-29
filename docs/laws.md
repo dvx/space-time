@@ -99,7 +99,7 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | 8.11 · `transfer` | Disjunction transfer | **Superposition transmutation** | Approved | `A ∨ B, A → C ⊢ C ∨ B`. Either arm can change. |
 | 8.12 · `resolution` | Resolution | **Destructive interference** | Approved | `A ∨ B, ¬A ∨ C ⊢ B ∨ C` or `C ∨ B`. Opposite arms cancel across two forks. |
 
-**7.06 · Approved behavior, pending implementation.** One unlock covers both positions. Each BOOM branch replaces one matching part and leaves the other in place. If both match, offer both distinct results. For example, `A ∧ A` and `A ↔ C` yield `C ∧ A` and `A ∧ C` on separate branches. The [current implementation](../src/logic/collision-shortcuts.ts) checks only the left position.
+**7.06 · Both positions.** One unlock covers both positions. Each [BOOM branch](../src/logic/collision-shortcuts.ts) replaces one matching part and leaves the other in place. If both match, offer both distinct results. For example, `A ∧ A` and `A ↔ C` yield `C ∧ A` and `A ∧ C` on separate branches.
 
 **Superposition collapse** frees one arm intact, even if that arm contains another fork. **Destructive interference** joins the two surviving arms into a new fork. **Annihilation** closes a track and sends a result to its parent.
 

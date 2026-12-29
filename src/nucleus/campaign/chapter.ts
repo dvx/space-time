@@ -151,6 +151,7 @@ for (const preview of allPreviews) {
     examples['8.R1'] = [['ABC|&', '↔', 'AB&AC&|']]
     if (preview.id === 'shortcuts') {
       examples['M.01'] = [['D'], ['AB&AC>>', '→', 'AAB&C>>'], ['DAAB&C>>>']]
+      examples['M.05'] = [['AA&', '+', 'AC=', '→', 'CA&', 'or', 'AC&']]
       examples['M.04'] = [
         ['AB&C&AB&D&|', '→', 'AB&CD|&'],
         ['AB&CD|&', '→', 'ABCD|&&'],

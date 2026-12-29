@@ -47,7 +47,7 @@ In development, [open all playable experiments](http://localhost:5173/?unlock=al
 
 [Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 20 planned reward experiments. The picker also includes 8.13 and 8.B2 for practicing Resolution. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [5.09](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=5.09) by separating the Bond, rebuilding it in reverse order and colliding it with the Resonance. Replay and run the original Bond solo.
 
-[Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try four extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run. Drag to rotate the detector. Click a branch, then use the mouse wheel or **←** and **→** to browse results at the same zoom. Click outside the particle to return.
+[Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try five extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run. Drag to rotate the detector. Click a branch, then use the mouse wheel or **←** and **→** to browse results at the same zoom. Click outside the particle to return.
 
 | Mock | What to look for |
 | --- | --- |
@@ -55,6 +55,7 @@ In development, [open all playable experiments](http://localhost:5173/?unlock=al
 | [M.02 · Busy collision](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.02) | Two opposite pairs yield four Superpositions and both Bonds. |
 | [M.03 · Stacked inversions](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.03) | Three opposite pairs yield six Superpositions and both Bonds. Inspect the shells to distinguish the results. |
 | [M.04 · Nested Bonds](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.04) | Factor out the shared Bond. Run the result solo to choose between regrouping and distributing it again. |
+| [M.05 · Matching halves](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=M.05) | Bond transmutation can replace either Rho. Inspect both results and extract the one with Sigma on the right. |
 
 ### Annihilation preview
 

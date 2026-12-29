@@ -40,9 +40,10 @@ export function collisionShortcuts(
     for (const direction of symmetryDirections(second.f)) {
       const [from, to] = parts(direction)
       const step = derive(direction, 'be', [second])
-      if (bond && left === from) {
+      if (bond && (left === from || right === from)) {
         const [a, b] = split(first)
-        offer('bondSub', join(modusPonens(step, a), b))
+        if (left === from) offer('bondSub', join(modusPonens(step, a), b))
+        if (right === from) offer('bondSub', join(a, modusPonens(step, b)))
       }
       // A new input must lead to the old input. A new output follows the old output.
       if (conditional && left === to) {

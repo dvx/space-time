@@ -128,6 +128,7 @@ function shortcuts(includeShared = true) {
         puzzle('M.02', 'B | ~B', ['A | B', '~A | ~B']),
         puzzle('M.03', 'A | ~A', ['A | ~~A', '~A | ~~~A']),
         puzzle('M.04', 'A & (B & (C | D))', ['((A & B) & C) | ((A & B) & D)']),
+        puzzle('M.05', 'A & C', ['A & A', 'A <-> C']),
       ]
     : []
   const chapter: Chapter = {
