@@ -88,7 +88,7 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | 9.01 · `materialOut` | Material implication, outward | **Orbital decay** | Draft | `A → B ⊢ ¬A ∨ B` |
 | 9.02 · `materialIn` | Material implication, inward | **Orbital recovery** | Draft | `¬A ∨ B ⊢ A → B` |
 | 9.06 · `permutation` | Permutation | **Nucleus exchange** | Draft | `A → (B → C) ⊢ B → (A → C)` |
-| 9.08 · `peirce` | Peirce’s deduction | **Peirce’s Feedback Release** | Draft | `(A → B) → A ⊢ A` |
+| 9.08 · `peirce` | Peirce’s deduction | **Peirce’s Feedback** | Approved | `(A → B) → A ⊢ A` |
 
 **De Morgan’s two Symmetries.** In the First Symmetry (I), the single outer shell encloses a Superposition. In the Second Symmetry (II), it encloses a Bond. Fission splits one shell across both parts. Fusion gathers the two shells into one. Both operations change the connector.
 
