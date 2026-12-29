@@ -58,6 +58,7 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     return
   }
 
+  if (level.restriction) body.append(element('p', level.restriction, 'restriction'))
   let task = body
   if (!level.previewTitle) {
     body.append(storyMarkup(level.quest))

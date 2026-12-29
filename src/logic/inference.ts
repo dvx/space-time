@@ -7,6 +7,7 @@ export type Rule =
   | BinaryRule
   | Shortcut
   | 'pr'
+  | 'star'
   | 'ass'
   | 'r'
   | 'dn'

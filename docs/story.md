@@ -13,6 +13,7 @@
 | Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/en/common.md) |
 | Reaction, shortcut and star names | [laws.md](../src/nucleus/story/en/laws.md) using the [approved names](laws.md) |
 | Development preview titles without a law name | [preview.md](../src/nucleus/story/en/preview.md) |
+| Challenge limits in the picker, Guide and target | [restrictions.md](../src/nucleus/story/en/restrictions.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
 
 ### Campaign numbering

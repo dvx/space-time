@@ -16,17 +16,21 @@ import type { makePalette } from '../ui/palette'
 import { $, element, type DialogAction } from '../ui/dom'
 import { storyMarkup } from '../story'
 
+// The combined development picker includes both Echo lessons. Discoveries
+// keeps one entry per star, regardless of which lesson earned it.
 const entries = levels.flatMap((level, index) => {
   const item = level.unlock ? laws[level.unlock] : reactions[level.id]
-  return item ? [{ level, index, item }] : []
+  if (!item) return []
+  const sources = level.unlock ? levels.filter((l) => l.unlock === level.unlock) : [level]
+  return sources[0] === level ? [{ level, index, item, sources }] : []
 })
-const discovered = ({ level, item }: (typeof entries)[number]) =>
-  completed(level.id) || !!(item.rule && campaign.reactions?.[item.rule])
+const discovered = ({ sources, item }: (typeof entries)[number]) =>
+  sources.some((l) => completed(l.id)) || !!(item.rule && campaign.reactions?.[item.rule])
 
 // Record only an extracted reaction, even when the player found it in another
 // assignment. Stars remain tied to completing the experiment that earns them.
-export function rememberReaction({ node }: Outcome) {
-  if (!node) return
+export function rememberReaction({ node, theorem }: Outcome) {
+  if (!node || theorem) return
   const entry = entries.find(({ item }) => item.rule === node.rule)
   if (!entry || discovered(entry)) return
   ;(campaign.reactions ??= {})[node.rule] = true
@@ -37,7 +41,7 @@ export const discoveryCount = () =>
   entries.filter(discovered).length + ' of ' + entries.length + ' discoveries'
 
 export function pendingDiscovery(index: number) {
-  const entry = entries.find((item) => item.index === index)
+  const entry = entries.find(({ sources }) => sources.includes(levels[index]))
   if (entry && !discovered(entry)) return entry.level.unlock || entry.level.id
 }
 
@@ -106,6 +110,7 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
         element('span', entry.title, 'levelName'),
         element('small', detail),
       )
+      if (entry.restriction) button.append(element('span', entry.restriction, 'restriction'))
       button.onclick = () => open(entry)
       return button
     }

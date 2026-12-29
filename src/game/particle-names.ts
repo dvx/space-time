@@ -21,6 +21,8 @@ const catalogue: Record<string, string> = {
   'AC>': 'Beta',
   'BC>AC>>': 'Psi',
   'AB>BC>AC>>>': 'Orion',
+  // Keep the two different inputs to Scatter in 9.10 distinguishable.
+  'AB>A>A>': 'Tachyon',
   'EB~>': 'Lepton',
   'ABE>>': 'Quark',
   'BE>D>': 'Hadron',

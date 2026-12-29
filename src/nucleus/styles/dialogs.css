@@ -284,6 +284,15 @@
 #dialog .experimentRow small {
   max-width: calc(142 * var(--ui));
 }
+#dialog .experimentRow:has(.restriction) {
+  row-gap: calc(2 * var(--ui));
+}
+#dialog .experimentRow .restriction {
+  grid-column: 2/-1;
+  font-size: calc(14 * var(--ui));
+  white-space: normal;
+  color: var(--eu-muted);
+}
 #dialog:has(.routePicker) #modalActions {
   justify-content: flex-end;
 }
@@ -303,6 +312,9 @@
 }
 #dialog #modalBody > p:last-child {
   margin-bottom: 0;
+}
+#dialog p.restriction {
+  color: var(--eu-accent);
 }
 #dialog b,
 #dialog .musicCredit a {

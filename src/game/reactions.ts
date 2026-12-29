@@ -16,7 +16,8 @@ import { verify } from '../logic/verification'
 
 export interface Particle extends ProofNode {
   key: Formula
-  law?: string
+  law?: TheoremId
+  models?: readonly Formula[]
 }
 
 export interface LabLevel {
@@ -52,9 +53,8 @@ export function formulaOf(id: string): Formula {
   return id.split(':', 1)[0].replace(/^\?/, '')
 }
 
-function particle(node: ProofNode, law?: string): Particle {
-  const sample = { ...node, key: node.f }
-  return law ? { ...sample, law } : sample
+function particle(node: ProofNode): Particle {
+  return { ...node, key: node.f }
 }
 
 function fits(formula: Formula, reservePair = false): boolean {
@@ -126,6 +126,7 @@ export function makeLab(level: LabLevel) {
       verify(sample, givens, sample.f, {
         open: sample.deps,
         unlocks: level.rules,
+        laws: level.laws,
       })
     )
   }
@@ -174,9 +175,10 @@ export function makeLab(level: LabLevel) {
     }
     const goal = theoremShape(id, models)
     if (!fits(goal)) return null
-    // A theorem must stand without any premises.
-    const proof = template.build(models[0], models[1], models[2])
-    return verify(proof, [], goal) ? particle(proof, id) : null
+    // A star is one earned step. Snapshot the slots before the editor can
+    // change them again. The verifier expands this step on every reuse.
+    const sample = { ...particle(derive(goal, 'star')), law: id, models: models.slice() }
+    return verify(sample, [], goal, { laws: level.laws }) ? sample : null
   }
 
   function react(

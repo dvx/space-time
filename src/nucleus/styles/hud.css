@@ -198,6 +198,14 @@ body:is(.building, .movingBench) #goal {
   letter-spacing: 0.035em;
   text-shadow: 0 2px 5px black;
 }
+#targetRestriction {
+  grid-column: 1/-1;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--amber);
+  font: 700 calc(15 * var(--ui))/1.25 var(--condensed);
+  text-shadow: 0 1px 4px #000;
+}
 /* Keep captions legible over the chamber without blocking the particle. */
 .derivation #goal :is(#targetLabel, #targetName) {
   text-shadow:

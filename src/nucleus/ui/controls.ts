@@ -50,6 +50,10 @@ export function renderInventory(view: InventoryView, change?: Change) {
   target.dataset.reticle = 'goal'
   target.dataset.key = level.goal
   target.setAttribute('aria-label', storyText('tracks', 'target') + ' ' + name)
+  const restriction = $('targetRestriction')
+  restriction.hidden = !level.restriction
+  restriction.textContent = level.restriction ?? ''
+  if (level.restriction) target.setAttribute('aria-describedby', restriction.id)
   const preview = palette.icon(level.goal)
   preview.setAttribute('aria-hidden', 'true')
   target.append(preview)

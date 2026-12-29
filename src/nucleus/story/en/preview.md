@@ -12,6 +12,34 @@ Complex particles
 
 Shortcuts
 
+## stars
+
+The Singularity
+
+## 5.05
+
+Through the Singularity
+
+## 8.B5
+
+Direct reactions
+
+## 9.10
+
+Three stars
+
+## 9.B3
+
+The long way home
+
+## star-use
+
+Run empty on EXP-0 and select this star in the Singularity. Use the Synth to fill each color once.
+
+## first-star-use
+
+The Singularity opens on the first empty run in 5.05. Select the star and fill either blue slot with a Bond.
+
 ## 6.05
 
 Virtual Rho

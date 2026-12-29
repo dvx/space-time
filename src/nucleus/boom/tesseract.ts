@@ -17,7 +17,25 @@ interface Frame {
 const { smoothstep: smooth, lerp, damp } = T.MathUtils
 // The four signs of a vertex are the bits of its address. Flipping one
 // sign crosses an edge, even while the outer cube turns through the inner.
-const address: Record<TheoremId, number> = { t1: 10, t2: 15, t3: 13, t4: 8 }
+// Keep a star at its own corner even when only a subset has been earned.
+// The two Exchanges share an edge, as do the two De Morgan Symmetries.
+const address: Record<TheoremId, number> = {
+  t1: 10,
+  t2: 15,
+  t3: 13,
+  t4: 8,
+  exchange: 11,
+  t36: 14,
+  t24: 9,
+  commonReturn: 2,
+  t66: 0,
+  t46: 3,
+  t23: 1,
+  t19: 5,
+  t13: 7,
+  t59: 6,
+  t65: 4,
+}
 const hinge = 12 // (-1, -1, +1, +1), reserved for the detector beam
 const axes = [1, 2, 4, 8]
 const edges = Array.from({ length: 16 }, (_, a) =>
@@ -396,10 +414,12 @@ export function makeTesseract(
   }
   function hit(x: number, y: number) {
     const gate = vertices[hinge].screen
-    if (Math.hypot(gate.x - x, gate.y - y) < 28 * unit) return 'gate'
-    if (reveal < 1) return null
-    let distance = 27 * unit,
-      found: TheoremId | null = null
+    // A rotation can bring two corners close together in projection. Give
+    // the nearer center the hit, including when one of them is the gate.
+    const toGate = Math.hypot(gate.x - x, gate.y - y)
+    let found: TheoremId | 'gate' | null = toGate < 28 * unit ? 'gate' : null
+    if (reveal < 1) return found
+    let distance = Math.min(toGate, 27 * unit)
     for (const {
       id,
       vertex: { screen },

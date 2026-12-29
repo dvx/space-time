@@ -5,6 +5,7 @@ import type { Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
 import { shortcutRewards } from '@logic/shortcuts'
 import { theorems, type TheoremId } from '@logic/theorems'
+import { restrictTools } from './restrictions'
 
 // Unrestricted runs can include steps that a normal save cannot replay.
 const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v1'
@@ -121,6 +122,8 @@ export function prepareLevel(entry: Entry): Level {
     for (const { id } of theorems) laws.add(id)
   }
   if (!singularity || entry.workshop) laws.clear()
+  // Challenge limits apply even on replay and with the development unlock.
+  restrictTools(entry.id, rules, laws)
   const cloud = !entry.workshop && rules.has('cd')
   const lesson = entry.lesson && { ...entry.lesson }
   if (lesson && (unlockAll || completed(entry.id))) {
@@ -134,7 +137,7 @@ export function prepareLevel(entry: Entry): Level {
     rules,
     laws,
     cloud,
-    nested,
+    nested: cloud && nested,
     virtuals: cloud || laws.size > 0,
     superposition: rules.has('add'),
     previewDoubleNegation: !!lesson?.previewDoubleNegation && !rules.has('dn'),

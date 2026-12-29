@@ -107,7 +107,7 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 
 A star supplies the **entire** pattern. A BOOM shortcut works on a loaded sample. For example, **Exchange** makes a Resonance, **Bond reversal** flips a loaded Bond and **Mutual exchange** makes a Symmetry. These have three different rewards.
 
-The route has nine required stars and six challenge stars. Only T1–T4 have [builders](../src/logic/theorems.ts) today. The T numbers are internal references to [Parsons, Chapter 2, pp. 44–46](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=44).
+All nine required stars and six challenge stars have [proof builders](../src/logic/theorems.ts) and are playable in the [Singularity preview](../README.md#singularity-preview). The T numbers are internal references to [Parsons, Chapter 2, pp. 44–46](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=44).
 
 | Earned | Formal law | In-universe name | Status | Complete pattern |
 | --- | --- | --- | --- | --- |

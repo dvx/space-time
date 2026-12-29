@@ -4,6 +4,7 @@ import { shortcutRewards } from '@logic/shortcuts'
 import type { TheoremId } from '@logic/theorems'
 import { storyText } from '../story'
 import { chapters } from './chapters'
+import { restrictionText } from './restrictions'
 
 export type Kind = 'required' | 'practice' | 'challenge'
 export type Tool = Rule | 'nested' | 'singularity'
@@ -46,6 +47,7 @@ export interface Entry extends Assignment {
   kind: Kind
   chapter: number
   chapterTitle: string
+  restriction?: string
   title: string
   quest: string
   requires: string[]
@@ -94,6 +96,7 @@ for (const [chapter, group] of chapters.entries()) {
       index: levels.length,
       chapter,
       chapterTitle: group.title,
+      restriction: restrictionText(spec.id),
       requires: [...requires],
       title: spec.previewTitle ?? storyText(spec.id, 'title'),
       quest: spec.previewTitle ? '' : storyText(spec.id, 'quest'),

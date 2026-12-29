@@ -177,9 +177,9 @@ The [Annihilation preview](../README.md#annihilation-preview) opens 6.02–6.06.
 
 The [shortcut preview](../README.md#shortcut-preview) includes all 20 [reward experiments](../src/logic/shortcuts.ts) plus 8.13 and 8.B2. Each verified completion unlocks its listed products. The four De Morgan conversions and two Material implication conversions are earned separately. Use `&unlock=all` for five preloaded mock runs. In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
 
-Proving `A → A` in 0.13 earns Echo. On an empty home run in 0.14, the player can use the Singularity or the white cloud. [Completing 0.14](../src/nucleus/campaign/campaign.ts) makes the sphere available in other experiments. The planned 5.05 introduces permanent access on its first empty run.
+Proving `A → A` in 0.13 earns Echo. The first empty home run in 0.14 grants lasting access to the Singularity, even when the player chooses the white cloud. The [Singularity preview](../README.md#singularity-preview) uses 5.04 and 5.05 for the same milestones. It groups all 15 star rewards and four restricted challenges in one development chapter. The live campaign retains its original IDs.
 
-The [theorem builders](../src/logic/theorems.ts) cover T1–T4. To use Hypothetical syllogism, instantiate the complete T4 star and apply MP twice. [Track handling](../src/nucleus/scopes.ts) determines where a product goes. [Verification](../src/logic/verification.ts) expands each earned shortcut into a derivation from its loaded inputs and checks the proof and its dependencies.
+The [theorem builders](../src/logic/theorems.ts) cover all 15 stars. Each star keeps one corner of the tesseract. [Verification](../src/logic/verification.ts) expands a star from its saved slots without any premises and expands a shortcut from its loaded samples. [Challenge limits](../src/nucleus/campaign/restrictions.ts) apply after all unlocks, including development unlocks. [Track handling](../src/nucleus/scopes.ts) determines where a product goes.
 
 ## Future research
 

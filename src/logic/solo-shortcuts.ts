@@ -32,8 +32,15 @@ function factor(disjunction: ProofNode, left: Formula, right: Formula): ProofNod
   })
 }
 
+// These derivations also supply the bodies of the corresponding Singularity laws.
+export function contraposition(sample: ProofNode, a: Formula, b: Formula): ProofNode {
+  const notB = assume(b + '~')
+  const notA = derive(a + '~', 'mt', [sample, notB])
+  return conditionalProof(notB.f, notA)
+}
+
 /** Assume ¬(¬A ∨ B). De Morgan gives ¬¬A and ¬B, contradicting A → B. */
-function materialOut(sample: ProofNode, a: Formula, b: Formula): ProofNode {
+export function materialOut(sample: ProofNode, a: Formula, b: Formula): ProofNode {
   const goal = a + '~' + b + '|'
   const denial = assume(goal + '~')
   const [twiceA, notB] = split(derive(a + '~~' + b + '~&', 'dm', [denial]))
@@ -41,13 +48,13 @@ function materialOut(sample: ProofNode, a: Formula, b: Formula): ProofNode {
   return derive(goal, 'dn', [indirect(denial.f, result, notB)])
 }
 
-function materialIn(disjunction: ProofNode, a: Formula, b: Formula): ProofNode {
+export function materialIn(disjunction: ProofNode, a: Formula, b: Formula): ProofNode {
   const twiceA = derive(a + '~~', 'dn', [assume(a)])
   return conditionalProof(a, derive(b, 'mtp', [disjunction, twiceA]))
 }
 
 /** Under ¬A, build A → B to trigger the supplied (A → B) → A. */
-function peirce(sample: ProofNode, a: Formula, b: Formula): ProofNode {
+export function peirce(sample: ProofNode, a: Formula, b: Formula): ProofNode {
   const notA = assume(a + '~')
   const disjunction = derive(notA.f + b + '|', 'add', [notA])
   const result = modusPonens(sample, materialIn(disjunction, a, b))
@@ -101,11 +108,7 @@ export function soloShortcuts(
         offer('absorption', conditionalProof(left, join(a, b)))
         offer('absorption', conditionalProof(left, join(b, a)))
       }
-      if (enabled('contraposition')) {
-        const notB = assume(right + '~')
-        const notA = derive(left + '~', 'mt', [sample, notB])
-        offer('contraposition', conditionalProof(notB.f, notA))
-      }
+      if (enabled('contraposition')) offer('contraposition', contraposition(sample, left, right))
       if (enabled('materialOut')) offer('materialOut', materialOut(sample, left, right))
       if (enabled('permutation') && top(right) === '>') {
         const [b] = parts(right)

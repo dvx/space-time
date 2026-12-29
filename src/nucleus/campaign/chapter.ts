@@ -1,9 +1,10 @@
 import { lawName, storyText } from '../story'
-import { theorems, theoremShape } from '@logic/theorems'
+import { theorems } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
 import { shortcutRewards } from '@logic/shortcuts'
-import { allPreviews, symmetryReactions, unlockAll } from './preview'
+import { allPreviews, symmetryReactions, preview } from './preview'
 import { parse } from '@logic/formula'
+import type { Assignment } from './levels'
 
 interface Pattern {
   name: string
@@ -49,24 +50,18 @@ export const laws: Record<string, Law> = {
     pattern: ['X', '↔', 'X~~'],
     ref: 'DN',
   },
-  t1: {
-    ...discovery('0.14'),
-    name: lawName('t1'),
-    pattern: [theoremShape('t1')],
-    ref: 'T1',
-  },
 }
 
-if (unlockAll) {
-  for (const { id } of theorems) {
-    if (laws[id]) continue
-    laws[id] = {
-      name: lawName(id),
-      pattern: [theoremShape(id)],
-      ref: id.toUpperCase(),
-      discovery: '',
-      use: '',
-    }
+for (const { id, key } of theorems) {
+  const copy =
+    id === 't1' && preview?.id !== 'stars'
+      ? discovery('0.14')
+      : { discovery: '', use: storyText('preview', id === 't1' ? 'first-star-use' : 'star-use') }
+  laws[id] = {
+    ...copy,
+    name: lawName(id),
+    pattern: [key],
+    ref: id.toUpperCase(),
   }
 }
 
@@ -115,7 +110,16 @@ export const examples: Record<string, string[][]> = {
   ],
 }
 
+function previewDiagram({ givens = [], goal }: Assignment) {
+  const inputs = givens.flatMap((f, i) => (i ? ['+', parse(f)] : [parse(f)]))
+  return [inputs.length ? [...inputs, '→', parse(goal)] : [parse(goal)]]
+}
+
 for (const preview of allPreviews) {
+  if (preview.id === 'stars') {
+    const { required, challenges = [] } = preview.chapter
+    for (const spec of [...required, ...challenges]) examples[spec.id] = previewDiagram(spec)
+  }
   if (preview.id === 'symmetry') {
     Object.assign(reactions, symmetryReactions)
     examples['7.01'] = [reactions['7.01'].pattern, reactions['0.07'].pattern]
@@ -164,6 +168,10 @@ for (const preview of allPreviews) {
         ['AB>', '→', 'AAB&>', 'or', 'ABA&>'],
         ['AAB&>', '+', 'ABA&>', '→', 'AAB&>ABA&>&'],
       ]
+      examples['7.06'] = [
+        ['AB&', '+', 'AC=', '→', 'CB&'],
+        ['AB&', '+', 'BC=', '→', 'AC&'],
+      ]
       examples['7.R1'] = [
         ['AC=', '+', 'AB>', '→', 'CB>'],
         ['AC=', '+', 'BA>', '→', 'BC>'],
@@ -174,16 +182,14 @@ for (const preview of allPreviews) {
       examples['8.13'] = [resolve, ['CB|', '+', 'CB|BC&>', '→', 'BC&']]
       examples['8.B2'] = [resolve, ['CB|', '+', 'B~C|', '→', 'CC|'], ['CC|', '→', 'C']]
     }
-    for (const { id, previewTitle, goal, givens } of preview.chapter.required) {
-      if (!examples[id]) {
-        const inputs = (givens ?? []).flatMap((f, i) => (i ? ['+', parse(f)] : [parse(f)]))
-        examples[id] = [inputs.length ? [...inputs, '→', parse(goal)] : [parse(goal)]]
-      }
-      // The mock runs and follow-up applications have no associated reward.
+    for (const spec of preview.chapter.required) {
+      const { id } = spec
+      examples[id] ??= previewDiagram(spec)
+      // Practice targets can use a star without awarding a new reaction.
       const reward = shortcutRewards.get(id)
-      if (preview.id === 'shortcuts' && !reward) continue
+      if (!reward) continue
       reactions[id] = {
-        name: reward ? lawName(reward) : previewTitle!,
+        name: lawName(reward),
         pattern: examples[id][0],
         discovery: '',
         use: '',

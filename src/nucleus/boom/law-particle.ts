@@ -20,6 +20,9 @@ export function lawParticle(
   const model = makeModel(theoremShape(id, models), fx)
   const { root } = model
   model.fit = 0.28
+  // Resolve compound slots against their open groups, as in the palette.
+  // The lens animates from the collapsed proxies on the first frame.
+  model.open(1)
   const occurrences = patternSlots(model, key).map(({ part, slot, center }) => {
     const cloud = part.key === slot ? metaparticle(part) : null
     const flare = mist(center, fx.aura, placeholders[slot].color, part.r * 4, 0)

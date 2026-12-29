@@ -8,12 +8,14 @@ import {
   type ProofNode,
 } from './inference'
 import { isShortcut, shortcutProofs, type Shortcut } from './shortcuts'
+import { theorems, type TheoremId } from './theorems'
 
 export { isFormula as formula } from './formula'
 
 export interface VerificationOptions {
   open?: Formula | readonly (Dependency | Formula)[] | null
   unlocks?: ReadonlySet<string> | null
+  laws?: ReadonlySet<TheoremId>
 }
 
 const directRules = new Map([
@@ -51,7 +53,10 @@ class FitchDerivation {
   private visiting = new Set<object>()
   private formulas = new Map<Formula, FitchFormula>()
 
-  constructor(private unlocks: ReadonlySet<string> | null) {}
+  constructor(
+    private unlocks: ReadonlySet<string> | null,
+    private laws?: ReadonlySet<TheoremId>,
+  ) {}
 
   decode(key: Formula): FitchFormula {
     const cached = this.formulas.get(key)
@@ -184,6 +189,24 @@ class FitchDerivation {
     }
     requireProof(assume === undefined && (rule === 'ass' || track === undefined))
 
+    if (rule === 'star') {
+      const template = theorems.find(({ id }) => id === node.law)
+      const { models } = node
+      requireProof(template && this.laws?.has(template.id) && args.length === 0)
+      requireProof(Array.isArray(models) && models.length === template.slots.length)
+      requireProof(models.every((model) => isFormula(model) && !/[UXYZ]/.test(model)))
+      const proof = template.build(models[0], models[1], models[2])
+      requireProof(proof.f === f && !proof.deps.length)
+      // Like a shortcut, expand only the registered proof. A star has no
+      // inputs and cannot inherit the player's open assumptions.
+      return this.compile(proof, {
+        location: scope.location,
+        assumptions: new Map(),
+        compiled: new Map(),
+        inputs: new Map(),
+      })
+    }
+
     if (rule === 'pr' || rule === 'ass') {
       requireProof(args.length === 0)
       const key = assumptionKey(f, track)
@@ -242,13 +265,13 @@ export function verify(
   tree: unknown,
   premises: readonly Formula[],
   goal: Formula,
-  { open = null, unlocks = null }: VerificationOptions = {},
+  { open = null, unlocks = null, laws }: VerificationOptions = {},
 ): boolean {
   try {
     if (!record(tree) || tree.f !== goal || !Array.isArray(premises)) return false
     const expected = typeof open === 'string' ? [open] : (open ?? [])
     if (!Array.isArray(expected)) return false
-    const proof = new FitchDerivation(unlocks)
+    const proof = new FitchDerivation(unlocks, laws)
     for (const premise of new Set(premises)) {
       if (!isFormula(premise)) return false
       proof.given.set(premise, proof.line(proof.root, premise, RULES.PREMISE))

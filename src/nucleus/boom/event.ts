@@ -3,7 +3,7 @@ import { sound } from '@audio/playback'
 import { identity as tag, wrap } from '@game/reactions'
 import { isEndpoint, makeDetector, type DetectorHit } from '@render/detector'
 import { pos, shot, spacing } from '@render/orbits'
-import { persist } from '../campaign/campaign'
+import { campaign, persist } from '../campaign/campaign'
 import { rememberReaction } from '../campaign/discoveries'
 import { ease, type Point } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
@@ -256,6 +256,9 @@ export function createBoomEvent(
       s.hooks.drawProof()
     }
     s.state.runs++
+    // The first empty run teaches access even if the player chooses the cloud.
+    if (!method && s.level.teaches?.includes('singularity') && s.proof.theorems().length)
+      (campaign.reactions ??= {}).singularity = true
     if (s.state.staged) delete s.state.staged[s.proof.current().id]
     persist()
     s.turn = null
