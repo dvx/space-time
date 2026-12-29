@@ -4,10 +4,8 @@ const species: Record<string, string> = { A: 'Rho', B: 'Delta', C: 'Sigma', D: '
 
 // Name generation based on internal structure
 const catalogue: Record<string, string> = {
-  // Names used verbatim in dialogue and the law guide.
+  // Fuller names this Bond in dialogue.
   'AB&': 'Zeinnium',
-  'A~B|': 'Plixite',
-  'ABA&>': 'Teson',
   'AB>': 'Pion',
   'BE>': 'Kaon',
   'AE>': 'Muon',
