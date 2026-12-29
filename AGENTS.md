@@ -1,6 +1,7 @@
 # Spacetime
 
 - Get the user's approval before making any dialogue changes. Show the proposed wording first.
+- Use [docs/laws.md](docs/laws.md) for in-universe names on all player-facing surfaces, including previews. Keep formal logic names and rule codes internal.
 - Nucleus and its nested derivations live in `src/nucleus/`.
 - During early development, skip backward compatibility and save migrations.
 - Never build a custom implementation when a viable library exists. Check maintained libraries first and keep game-specific adapters small. See `src/logic/verification.ts` for the game adapter to `fitch-js`.

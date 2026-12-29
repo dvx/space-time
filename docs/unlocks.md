@@ -42,6 +42,8 @@ Only these four optional challenges limit earned tools. Show the limits on the [
 
 ## Reactions
 
+Use the [master law names](laws.md) for every player-facing label. This reference uses formal names to specify the unlocks and their products.
+
 Apply each available rule once to the whole input. Show each distinct product once per scope and destination. Keep the proof and its assumption dependencies with each result. To apply another rule to a product, extract it and run it again.
 
 ### Solo products

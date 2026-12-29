@@ -129,6 +129,8 @@ Finishing or skipping the credits clears the pending ending and returns the play
 
 ## Stars and BOOM reactions
 
+Use the [master law names](laws.md) for player-facing copy. The formal labels and chapter headings here are for curriculum planning.
+
 | | Star (theorem) | BOOM reaction (inference rule) |
 | --- | --- | --- |
 | How do I earn it? | Prove a designated formula from an empty inventory and close every assumption. | Basic rules work during their lessons. Derived shortcuts are earned by completing the designated proofs. |

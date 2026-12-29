@@ -133,6 +133,7 @@ To see the opening again, open **Guide** in **The Synth** or **First light** and
 
 ## Voice and terminology
 
+- Use the [master law names](laws.md) for reactions, shortcuts and stars. Keep the formal terms in the design notes.
 - Write **Gammatomics**. Say “in the Synth” when referring to the instrument and “Press **Synth**” for its button.
 - The physicist narrates the introduction. After the flight, only Fuller, Voss and the Guide speak.
 - Magda Fuller is a meticulous theoretical physicist. Let her notice the detail that determines what the result means. Donovan Voss is an experimentalist. Give him something he wants to try.
