@@ -83,10 +83,7 @@ const shortcutPatterns: Partial<Record<Shortcut, string[]>> = {
   distribution: ['ABC|&', '↔', 'AB&AC&|'],
 }
 
-type Diagram = (string | { rule: Rule })[]
-type Walkthrough = Diagram[] | ((rules: Level['rules']) => Diagram[])
-
-const examples: Record<string, Walkthrough> = {
+const examples: Record<string, string[][]> = {
   '0.01': [['A']],
   '0.02': [['A', '→', 'A']],
   '0.03': [['A', '+', 'B', '→', 'AB&']],
@@ -141,17 +138,14 @@ const examples: Record<string, Walkthrough> = {
   ],
   '7.R1': [conditionalSub, ['AC=', '+', 'BA>', '→', 'BC>'], ['CB>', '+', 'BC>', '→', 'CB=']],
   '8.13': [resolve, ['CB|', '+', 'CB|BC&>', '→', 'BC&']],
-  '8.B2': (rules) => {
-    const steps: Diagram[] = [resolve, ['CB|', '+', 'B~C|', '→', 'CC|']]
-    if (rules.has('contraction')) return [...steps, [{ rule: 'contraction' }, 'CC|', '→', 'C']]
-    return [
-      ...steps,
-      [{ rule: 'ass' }, 'C~'],
-      ['CC|', '+', 'C~', '→', 'C'],
-      [{ rule: 'id' }, 'C', '+', 'C~', '→', 'C~~'],
-      ['C~~', '→', 'C'],
-    ]
-  },
+  '8.B2': [
+    resolve,
+    ['CB|', '+', 'B~C|', '→', 'CC|'],
+    ['C~'],
+    ['CC|', '+', 'C~', '→', 'C'],
+    ['C', '+', 'C~'],
+    ['C~~', '→', 'C'],
+  ],
   'M.01': [['D'], ['AB&AC>>', '→', 'AAB&C>>'], ['DAAB&C>>>']],
   'M.04': [
     ['AB&C&AB&D&|', '→', 'AB&CD|&'],
@@ -170,11 +164,10 @@ for (const { id, givens, goal, shortcut } of levels) {
 }
 
 export function illustrations(icon: (f: Formula) => HTMLCanvasElement) {
-  function diagram(body: HTMLElement, keys: Diagram, named = false) {
+  function diagram(body: HTMLElement, keys: string[], named = false) {
     const row = element('div', null, 'example')
     for (const k of keys) {
-      if (typeof k !== 'string') row.append(element('span', lawName(k.rule), 'relation'))
-      else if (k === '+' || k === '↔' || k === '→' || k === 'or')
+      if (k === '+' || k === '↔' || k === '→' || k === 'or')
         row.append(element('span', k, 'relation'))
       else {
         const particle = icon(k)
@@ -230,9 +223,7 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     section('hint', storyText(level.id, 'hint'))
     task = section('walkthrough', storyText(level.id, 'walkthrough'))
   }
-  const example = examples[level.id]
-  const steps = typeof example === 'function' ? example(level.rules) : example
-  for (const keys of steps ?? []) diagram(task, keys, true)
+  for (const keys of examples[level.id] ?? []) diagram(task, keys, true)
   if (build || level.workshop) synthSections()
   if (level.workshop) return
 
