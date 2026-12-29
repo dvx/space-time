@@ -3,6 +3,7 @@ import type { Formula } from '@logic/formula'
 import { levels, type Level } from '../campaign/levels'
 import { theorems } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
+import type { Shortcut } from '@logic/shortcuts'
 import { $, element } from './dom'
 import { lawName, storyMarkup, storyText } from '../story'
 
@@ -67,7 +68,25 @@ for (const { id, key } of theorems) {
   }
 }
 
-const examples: Record<string, string[][]> = {
+// Most shortcuts take the experiment's starting samples straight to its goal.
+// Give intermediate reactions and multi-output rewards their own diagrams.
+const resolve = ['AB|', '+', 'A~C|', '→', 'CB|']
+const reverseBond = ['BC&', '→', 'CB&']
+const absorption = ['AB>', '→', 'AAB&>', 'or', 'ABA&>']
+const conditionalSub = ['AC=', '+', 'AB>', '→', 'CB>']
+const shortcutPatterns: Partial<Record<Shortcut, string[]>> = {
+  reverseBond,
+  absorption,
+  conditionalSub,
+  association: ['AB&C&', '↔', 'ABC&&'],
+  resolution: [...resolve, 'or', 'BC|'],
+  distribution: ['ABC|&', '↔', 'AB&AC&|'],
+}
+
+type Diagram = (string | { rule: Rule })[]
+type Walkthrough = Diagram[] | ((rules: Level['rules']) => Diagram[])
+
+const examples: Record<string, Walkthrough> = {
   '0.01': [['A']],
   '0.02': [['A', '→', 'A']],
   '0.03': [['A', '+', 'B', '→', 'AB&']],
@@ -84,9 +103,11 @@ const examples: Record<string, string[][]> = {
     ['A', '+', 'B', '→', 'AB&'],
     ['BAB&>C>', '+', 'BAB&>', '→', 'C'],
   ],
-  '5.10': [['A', '+', 'B', '→', 'AB&'], ['AB&C>', '+', 'AB&', '→', 'C'], ['ABC>>']],
   '5.04': [['AA>']],
   '5.05': [['AB&AB&>']],
+  '5.09': [reverseBond, ['CB&', '+', 'CB&A>', '→', 'A']],
+  '5.10': [['A', '+', 'B', '→', 'AB&'], ['AB&C>', '+', 'AB&', '→', 'C'], ['ABC>>']],
+  '5.R2': [absorption, ['AAB&>', '+', 'ABA&>', '→', 'AAB&>ABA&>&']],
   '5.B6': [['BB>C>', '+', 'BB>', '→', 'C']],
   '5.B3': [
     ['AB>', '+', 'A', '→', 'B'],
@@ -114,53 +135,46 @@ const examples: Record<string, string[][]> = {
   ],
   '7.01': [reactions['7.01'].pattern, transfer],
   '7.03': [reactions['7.03'].pattern],
-  '5.R1': [['AB&C&', '↔', 'ABC&&']],
-  '8.R1': [['ABC|&', '↔', 'AB&AC&|']],
+  '7.06': [
+    ['AB&', '+', 'AC=', '→', 'CB&'],
+    ['AB&', '+', 'BC=', '→', 'AC&'],
+  ],
+  '7.R1': [conditionalSub, ['AC=', '+', 'BA>', '→', 'BC>'], ['CB>', '+', 'BC>', '→', 'CB=']],
+  '8.13': [resolve, ['CB|', '+', 'CB|BC&>', '→', 'BC&']],
+  '8.B2': (rules) => {
+    const steps: Diagram[] = [resolve, ['CB|', '+', 'B~C|', '→', 'CC|']]
+    if (rules.has('contraction')) return [...steps, [{ rule: 'contraction' }, 'CC|', '→', 'C']]
+    return [
+      ...steps,
+      [{ rule: 'ass' }, 'C~'],
+      ['CC|', '+', 'C~', '→', 'C'],
+      [{ rule: 'id' }, 'C', '+', 'C~', '→', 'C~~'],
+      ['C~~', '→', 'C'],
+    ]
+  },
+  'M.01': [['D'], ['AB&AC>>', '→', 'AAB&C>>'], ['DAAB&C>>>']],
+  'M.04': [
+    ['AB&C&AB&D&|', '→', 'AB&CD|&'],
+    ['AB&CD|&', '→', 'ABCD|&&'],
+  ],
+  'M.05': [['AA&', '+', 'AC=', '→', 'CA&', 'or', 'AC&']],
 }
 
-examples['M.01'] = [['D'], ['AB&AC>>', '→', 'AAB&C>>'], ['DAAB&C>>>']]
-examples['M.05'] = [['AA&', '+', 'AC=', '→', 'CA&', 'or', 'AC&']]
-examples['M.04'] = [
-  ['AB&C&AB&D&|', '→', 'AB&CD|&'],
-  ['AB&CD|&', '→', 'ABCD|&&'],
-]
-examples['5.09'] = [
-  ['BC&', '→', 'CB&'],
-  ['CB&', '+', 'CB&A>', '→', 'A'],
-]
-examples['5.R2'] = [
-  ['AB>', '→', 'AAB&>', 'or', 'ABA&>'],
-  ['AAB&>', '+', 'ABA&>', '→', 'AAB&>ABA&>&'],
-]
-examples['7.06'] = [
-  ['AB&', '+', 'AC=', '→', 'CB&'],
-  ['AB&', '+', 'BC=', '→', 'AC&'],
-]
-examples['7.R1'] = [
-  ['AC=', '+', 'AB>', '→', 'CB>'],
-  ['AC=', '+', 'BA>', '→', 'BC>'],
-  ['CB>', '+', 'BC>', '→', 'CB='],
-]
-const resolve = ['AB|', '+', 'A~C|', '→', 'CB|']
-examples['8.12'] = [[...resolve, 'or', 'BC|']]
-examples['8.13'] = [resolve, ['CB|', '+', 'CB|BC&>', '→', 'BC&']]
-examples['8.B2'] = [resolve, ['CB|', '+', 'B~C|', '→', 'CC|'], ['CC|', '→', 'C']]
-
-// A lesson without a walkthrough can still illustrate its samples and target.
+// A walkthrough can illustrate a reward. Its steps never define that reward.
 for (const { id, givens, goal, shortcut } of levels) {
-  if (!examples[id]) {
-    const inputs = givens.flatMap((f, i) => (i ? ['+', f] : [f]))
-    examples[id] = [inputs.length ? [...inputs, '→', goal] : [goal]]
-  }
-  if (shortcut)
-    reactions[id] = { name: lawName(shortcut), pattern: examples[id][0], discovery: '', use: '' }
+  const inputs = givens.flatMap((f, i) => (i ? ['+', f] : [f]))
+  const task = inputs.length ? [...inputs, '→', goal] : [goal]
+  const pattern = (shortcut && shortcutPatterns[shortcut]) ?? task
+  if (shortcut) reactions[id] = { name: lawName(shortcut), pattern, discovery: '', use: '' }
+  examples[id] ??= [pattern]
 }
 
 export function illustrations(icon: (f: Formula) => HTMLCanvasElement) {
-  function diagram(body: HTMLElement, keys: string[], named = false) {
+  function diagram(body: HTMLElement, keys: Diagram, named = false) {
     const row = element('div', null, 'example')
     for (const k of keys) {
-      if (k === '+' || k === '↔' || k === '→' || k === 'or')
+      if (typeof k !== 'string') row.append(element('span', lawName(k.rule), 'relation'))
+      else if (k === '+' || k === '↔' || k === '→' || k === 'or')
         row.append(element('span', k, 'relation'))
       else {
         const particle = icon(k)
@@ -216,7 +230,9 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     section('hint', storyText(level.id, 'hint'))
     task = section('walkthrough', storyText(level.id, 'walkthrough'))
   }
-  for (const keys of examples[level.id] ?? []) diagram(task, keys, true)
+  const example = examples[level.id]
+  const steps = typeof example === 'function' ? example(level.rules) : example
+  for (const keys of steps ?? []) diagram(task, keys, true)
   if (build || level.workshop) synthSections()
   if (level.workshop) return
 

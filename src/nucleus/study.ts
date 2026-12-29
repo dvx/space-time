@@ -208,6 +208,7 @@ function controls() {
     look: !!s.look,
     play: !!s.play,
     busy: s.busy(),
+    runMode: s.runMode(),
     standalone: s.view === 'synth',
   })
   if (s.level.workshop) $('completion').hidden = !s.state.solved || s.victory.active

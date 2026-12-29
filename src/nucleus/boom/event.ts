@@ -226,19 +226,8 @@ export function createBoomEvent(
   }
 
   function start() {
-    if (
-      s.build ||
-      s.play ||
-      s.look ||
-      s.reading ||
-      s.drag ||
-      !s.ready ||
-      s.state.solved ||
-      s.level.workshop
-    )
-      return
-    const method = s.experimentMode()
-    if (!method && (!s.proof.canRunEmpty() || s.actors.length)) return
+    const method = s.runMode()
+    if (!method) return
     hud.hideNotice()
     s.transfer.clear()
     hud.dismiss()
@@ -248,7 +237,7 @@ export function createBoomEvent(
     }
     s.state.runs++
     // The first empty run teaches access even if the player chooses the cloud.
-    if (!method && s.level.teaches?.includes('singularity') && s.proof.theorems().length)
+    if (method === 'empty' && s.level.teaches?.includes('singularity') && s.proof.theorems().length)
       (campaign.reactions ??= {}).singularity = true
     if (s.state.staged) delete s.state.staged[s.proof.current().id]
     persist()
@@ -256,7 +245,7 @@ export function createBoomEvent(
     chamberStage.highlight(null)
     s.wheel.clear()
     const started = performance.now()
-    if (!method) {
+    if (method === 'empty') {
       s.play = { motion: 'empty', started }
       sound('blackout')
     } else {

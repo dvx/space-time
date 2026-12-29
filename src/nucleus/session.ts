@@ -224,8 +224,23 @@ export function createSession(hooks: SessionHooks) {
         session.actors.length < session.capacity()
       )
     },
-    experimentMode(): RunMode | null {
-      return session.actors.length === 1 ? 'solo' : session.actors.length === 2 ? 'collision' : null
+    // Both Run and Space must wait for delivery before starting another flight.
+    runMode(): Flight['motion'] | null {
+      if (
+        !session.ready ||
+        session.view !== 'chamber' ||
+        session.busy() ||
+        session.build ||
+        session.look ||
+        session.reading ||
+        session.drag ||
+        session.state.solved ||
+        !isExperiment(session.level)
+      )
+        return null
+      if (session.actors.length === 0) return session.proof.canRunEmpty() ? 'empty' : null
+      if (session.actors.length === 1) return 'solo'
+      return session.actors.length === 2 ? 'collision' : null
     },
     objectivesMet() {
       return session.level.workshop

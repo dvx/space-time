@@ -3,6 +3,7 @@ import type { EventRow, Outcome } from '../boom/boom'
 import { particleName } from '@game/particle-names'
 import { nextLabel, type Progress } from '../campaign/progress'
 import type { Actor } from '../chamber/inspection'
+import type { Flight } from '../session'
 import type { makePalette } from './palette'
 import type { Experiment, Collection, Change } from '../scopes'
 import { isExperiment, type Level } from '../campaign/levels'
@@ -70,6 +71,7 @@ interface Controls extends Objective {
   look: boolean
   play: boolean
   busy: boolean
+  runMode: Flight['motion'] | null
   standalone: boolean
 }
 
@@ -123,9 +125,8 @@ export function renderControls(view: Controls) {
     exit.querySelector('span')!.firstChild!.textContent = exitLabel
     exit.querySelector('b')!.textContent = look ? '縮小' : singularity ? '崩壊' : '退出'
   }
-  const virtual = !staged.length && view.proof.canRunEmpty()
-  run.disabled = !experiment || done || !inChamber || drag || (!staged.length && !virtual)
-  run.title = virtual
+  run.disabled = !view.runMode
+  run.title = view.runMode === 'empty'
     ? view.proof.cloud
       ? 'Run empty to open an experiment in the BOOM.'
       : 'Run empty to find the Singularity.'
