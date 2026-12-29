@@ -98,7 +98,7 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | --- | --- | --- | --- | --- |
 | 7.06 · `bondSub` | Substitution in a conjunction | **Bond transmutation** | Draft | `A ∧ B, A ↔ C ⊢ C ∧ B` or `A ∧ B, B ↔ C ⊢ A ∧ C`. |
 | 7.R1 · `conditionalSub` | Substitution in a conditional | **Resonance transmutation** | Draft | `A → B, A ↔ C ⊢ C → B` or `A → B, B ↔ C ⊢ A → C`. |
-| 8.11 · `transfer` | Disjunction transfer | **Superposition transfer** | Current | `A ∨ B, A → C ⊢ C ∨ B`. Either arm can change. |
+| 8.11 · `transfer` | Disjunction transfer | **Superposition transmutation** | Approved | `A ∨ B, A → C ⊢ C ∨ B`. Either arm can change. |
 | 8.12 · `resolution` | Resolution | **Arm cancellation** | Draft | `A ∨ B, ¬A ∨ C ⊢ B ∨ C` or `C ∨ B`. Opposite arms cancel across two forks. |
 
 **7.06 · Approved behavior, pending implementation.** One unlock covers both positions. Each BOOM branch replaces one matching part and leaves the other in place. If both match, offer both distinct results. For example, `A ∧ A` and `A ↔ C` yield `C ∧ A` and `A ∧ C` on separate branches. The [current implementation](../src/logic/collision-shortcuts.ts) checks only the left position.
