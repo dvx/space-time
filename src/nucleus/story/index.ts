@@ -50,6 +50,12 @@ export function storyText(id: string, key: string, values: Record<string, string
   return i18n.t(key, { ns: id, ...values })
 }
 
+// Instrument and discovery labels follow the reaction or star, independently
+// of which experiment teaches it. Never fall back to a proof engine key.
+export function lawName(key: string) {
+  return storyText('laws', key, { defaultValue: 'Reaction' })
+}
+
 // Only allow the typography used by the game, even in translated content.
 // Backtick formulas (`A & B`, `B -> (A & B)`, `~~A`) render via fitch-js in notation.ts.
 // <sup>, <u> and raw operator glyphs (⚭, ○, ≡) remain supported as well.

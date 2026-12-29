@@ -56,10 +56,6 @@ Extract
 
 Extract ↑ {{destination}}
 
-## dn-name
-
-Double inversion
-
 ## dn
 
 A double inversion adds two shells around the entire particle.

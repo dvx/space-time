@@ -1,4 +1,6 @@
 import { parse } from '@logic/formula'
+import { shortcutRewards } from '@logic/shortcuts'
+import { lawName, storyText } from '../story'
 import type { Assignment, Chapter, Tool } from './levels'
 
 const params = import.meta.env.DEV ? new URLSearchParams(location.search) : null
@@ -8,14 +10,14 @@ export const previewExperiment = params?.get('experiment')
 // Diagram-only discoveries for the preview. The authored passages come later.
 export const symmetryReactions = {
   '7.01': {
-    name: 'Symmetry extraction',
+    name: lawName('be'),
     rule: 'be' as const,
     pattern: ['AB=', '→', 'AB>', 'or', 'BA>'],
     discovery: '',
     use: '',
   },
   '7.03': {
-    name: 'Symmetry formation',
+    name: lawName('cb'),
     rule: 'cb' as const,
     pattern: ['AB>', '+', 'BA>', '→', 'AB=', 'or', 'BA='],
     discovery: '',
@@ -25,7 +27,7 @@ export const symmetryReactions = {
 
 function symmetry() {
   const chapter: Chapter = {
-    title: 'Symmetry',
+    title: storyText('preview', 'symmetry'),
     required: [
       {
         id: '7.01',
@@ -58,9 +60,14 @@ const branchTools: Tool[] = ['r', 'dn', 'adj', 's', 'add', 'mtp', 'mp', 'mt', 'c
 export const previewTools: Tool[] = [...branchTools, 'be', 'cb']
 
 function withTools(teaches: Tool[]) {
-  return (id: string, previewTitle: string, goal: string, givens?: string[]): Assignment => ({
+  return (
+    id: string,
+    goal: string,
+    givens?: string[],
+    law: string | undefined = shortcutRewards.get(id),
+  ): Assignment => ({
     id,
-    previewTitle,
+    previewTitle: law ? lawName(law) : storyText('preview', id),
     control: 'preview',
     goal,
     givens,
@@ -71,15 +78,15 @@ function withTools(teaches: Tool[]) {
 function annihilation() {
   const puzzle = withTools(branchTools)
   const chapter: Chapter = {
-    title: 'Annihilation',
+    title: lawName('id'),
     required: [
-      puzzle('6.04', 'Annihilation', '~(A -> B)', ['A', '~B']),
-      puzzle('6.05', 'Assuming Rho', '~A', ['A -> B', 'A -> ~B']),
-      puzzle('6.06', 'Assuming Rho-1', 'A', ['~A -> B', '~A -> ~B']),
+      puzzle('6.04', '~(A -> B)', ['A', '~B'], 'id'),
+      puzzle('6.05', '~A', ['A -> B', 'A -> ~B']),
+      puzzle('6.06', 'A', ['~A -> B', '~A -> ~B']),
     ],
     practice: [
-      puzzle('6.02', 'Bond on EXP-0', 'B & ~B', ['A', '~B', 'A -> B']),
-      puzzle('6.03', 'Bond on a branch', '(A -> B) -> (B & ~B)', ['A', '~B']),
+      puzzle('6.02', 'B & ~B', ['A', '~B', 'A -> B']),
+      puzzle('6.03', '(A -> B) -> (B & ~B)', ['A', '~B']),
     ],
   }
   const drafts = ['A -> B', '~A'].map(parse)
@@ -87,23 +94,24 @@ function annihilation() {
 }
 
 const puzzle = withTools(previewTools)
-const association = puzzle('5.R1', 'Association', '(((A&B)&C)->(A&(B&C))) & ((A&(B&C))->((A&B)&C))')
-const distribution = puzzle('8.R1', 'Distribution and factoring', '(A&(B|C)) <-> ((A&B)|(A&C))')
+
+const association = puzzle('5.R1', '(((A&B)&C)->(A&(B&C))) & ((A&(B&C))->((A&B)&C))')
+const distribution = puzzle('8.R1', '(A&(B|C)) <-> ((A&B)|(A&C))')
 
 // Use the planned premises and goals. Every experiment can be opened directly
 // and proved with the existing basic reactions and nested tracks, without stars.
 function complex() {
   const chapter: Chapter = {
-    title: 'Complex particles',
+    title: storyText('preview', 'complex'),
     required: [
       association,
       distribution,
-      puzzle('8.02', 'Common return', '((A->C)&(B->C)) -> ((A|B)->C)'),
-      puzzle('7.B2', 'Reversing three particles', '(A&(B&C)) <-> ((C&B)&A)'),
-      puzzle('8.07', 'De Morgan I', '~(A|B) <-> (~A&~B)'),
-      puzzle('6.B1', 'Noncontradiction', '~((A&B)&~(A&B))'),
-      puzzle('9.09', 'Peirce’s Law', '((A->B)->A) -> A'),
-      puzzle('7.08', 'Mutual exchange', 'B', ['(((C&A)&A)<->(A&(C&A))) -> B']),
+      puzzle('8.02', '((A->C)&(B->C)) -> ((A|B)->C)', [], 'commonReturn'),
+      puzzle('7.B2', '(A&(B&C)) <-> ((C&B)&A)'),
+      puzzle('8.07', '~(A|B) <-> (~A&~B)', [], 't66'),
+      puzzle('6.B1', '~((A&B)&~(A&B))', [], 't36'),
+      puzzle('9.09', '((A->B)->A) -> A', [], 't23'),
+      puzzle('7.08', 'B', ['(((C&A)&A)<->(A&(C&A))) -> B'], 't24'),
     ],
   }
   // The interesting particle in 7.08 is the given Resonance. The target is Delta.
@@ -116,38 +124,38 @@ function shortcuts(includeShared = true) {
   // Keep the mock runs out of the preview where players earn their tools.
   const mocks = unlockAll
     ? [
-        puzzle('M.01', 'Busy solo', 'D -> (A -> ((A & B) -> C))', ['(A & B) -> (A -> C)']),
-        puzzle('M.02', 'Busy collision', 'B | ~B', ['A | B', '~A | ~B']),
-        puzzle('M.03', 'Stacked inversions', 'A | ~A', ['A | ~~A', '~A | ~~~A']),
-        puzzle('M.04', 'Nested Bonds', 'A & (B & (C | D))', ['((A & B) & C) | ((A & B) & D)']),
+        puzzle('M.01', 'D -> (A -> ((A & B) -> C))', ['(A & B) -> (A -> C)']),
+        puzzle('M.02', 'B | ~B', ['A | B', '~A | ~B']),
+        puzzle('M.03', 'A | ~A', ['A | ~~A', '~A | ~~~A']),
+        puzzle('M.04', 'A & (B & (C | D))', ['((A & B) & C) | ((A & B) & D)']),
       ]
     : []
   const chapter: Chapter = {
-    title: 'Shortcuts',
+    title: storyText('preview', 'shortcuts'),
     required: [
-      puzzle('5.B2', 'Importation', '(A & B) -> C', ['A -> (B -> C)']),
+      puzzle('5.B2', '(A & B) -> C', ['A -> (B -> C)']),
       ...mocks,
-      puzzle('5.09', 'Bond reversal', 'A', ['B & C', '(C & B) -> A']),
-      puzzle('5.10', 'Exportation', 'A -> (B -> C)', ['(A & B) -> C']),
+      puzzle('5.09', 'A', ['B & C', '(C & B) -> A']),
+      puzzle('5.10', 'A -> (B -> C)', ['(A & B) -> C']),
       ...(includeShared ? [association] : []),
-      puzzle('5.R2', 'Absorption', '(A -> (A & B)) & (A -> (B & A))', ['A -> B']),
-      puzzle('6.10', 'Contraposition', '~C -> ~B', ['B -> C']),
-      puzzle('7.06', 'Bond substitution', 'C & B', ['A & B', 'A <-> C']),
-      puzzle('7.R1', 'Resonance substitution', 'C <-> B', ['A <-> C', 'A -> B', 'B -> A']),
-      puzzle('8.05', 'De Morgan I', '~A & ~B', ['~(A | B)']),
-      puzzle('8.06', 'De Morgan I in reverse', '~(A | B)', ['~A & ~B']),
-      puzzle('8.08', 'De Morgan II', '~(A & B)', ['~A | ~B']),
-      puzzle('8.09', 'De Morgan II in reverse', '~A | ~B', ['~(A & B)']),
-      puzzle('8.11', 'Superposition transfer', 'C | B', ['A | B', 'A -> C']),
-      puzzle('8.12', 'Resolution', 'C | B', ['A | B', '~A | C']),
-      puzzle('8.13', 'Resolution in sequence', 'B & C', ['A | B', '~A | C', '(C | B) -> (B & C)']),
-      puzzle('8.B1', 'Contraction', 'B', ['B | B']),
-      puzzle('8.B2', 'Double resolution', 'C', ['A | B', '~A | C', '~B | C']),
+      puzzle('5.R2', '(A -> (A & B)) & (A -> (B & A))', ['A -> B']),
+      puzzle('6.10', '~C -> ~B', ['B -> C']),
+      puzzle('7.06', 'C & B', ['A & B', 'A <-> C']),
+      puzzle('7.R1', 'C <-> B', ['A <-> C', 'A -> B', 'B -> A']),
+      puzzle('8.05', '~A & ~B', ['~(A | B)']),
+      puzzle('8.06', '~(A | B)', ['~A & ~B']),
+      puzzle('8.08', '~(A & B)', ['~A | ~B']),
+      puzzle('8.09', '~A | ~B', ['~(A & B)']),
+      puzzle('8.11', 'C | B', ['A | B', 'A -> C']),
+      puzzle('8.12', 'C | B', ['A | B', '~A | C']),
+      puzzle('8.13', 'B & C', ['A | B', '~A | C', '(C | B) -> (B & C)']),
+      puzzle('8.B1', 'B', ['B | B']),
+      puzzle('8.B2', 'C', ['A | B', '~A | C', '~B | C']),
       ...(includeShared ? [distribution] : []),
-      puzzle('9.01', 'Material implication', '~A | B', ['A -> B']),
-      puzzle('9.02', 'Material implication in reverse', 'A -> B', ['~A | B']),
-      puzzle('9.06', 'Permutation', 'B -> (A -> C)', ['A -> (B -> C)']),
-      puzzle('9.08', 'Peirce’s deduction', 'A', ['(A -> B) -> A']),
+      puzzle('9.01', '~A | B', ['A -> B']),
+      puzzle('9.02', 'A -> B', ['~A | B']),
+      puzzle('9.06', 'B -> (A -> C)', ['A -> (B -> C)']),
+      puzzle('9.08', 'A', ['(A -> B) -> A']),
     ],
   }
   const drafts = [chapter.required[0], ...mocks].flatMap(({ givens = [] }) => givens.map(parse))
@@ -170,9 +178,3 @@ export const allPreviews = preview
   : unlockAll
     ? [symmetry(), annihilation(), complex(), shortcuts(false)]
     : []
-
-// A single preview with unlock=all can use shortcuts earned in other chapters.
-export const reactionLessons =
-  unlockAll && preview && preview.id !== 'shortcuts'
-    ? shortcuts().chapter.required
-    : allPreviews.flatMap(({ chapter }) => chapter.required)

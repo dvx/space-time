@@ -8,7 +8,7 @@ import type { Point } from '../chamber/inspection'
 import type { Level } from '../campaign/levels'
 import { shelfPosition, type ConsoleLayout } from './workbench'
 import { reticle } from '../ui/reticle'
-import { storyText } from '../story'
+import { lawName, storyText } from '../story'
 
 import type { Material } from '../boom/boom'
 export type EditorPurpose = 'lesson' | 'shape' | 'model' | 'materialize'
@@ -94,7 +94,7 @@ function modelPrompt(build: Builder, materialized: boolean) {
   if (f && !materialized) return 'This particle is too large.'
   if (build.purpose === 'shape') return ''
   const fork = build.material.fork
-  if (!fork) return f ? 'New track · ' + particleName(f) : ''
+  if (!fork) return f ? lawName('ass') + ' · ' + particleName(f) : ''
   const base = particleName(fork.base.f),
     other = f ? particleName(f) : '未確定'
   return fork.side ? base + ' + ' + other : other + ' + ' + base

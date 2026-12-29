@@ -1,8 +1,8 @@
-import { storyText } from '../story'
-import { theoremShape } from '@logic/theorems'
+import { lawName, storyText } from '../story'
+import { theorems, theoremShape } from '@logic/theorems'
 import type { Rule } from '@logic/inference'
 import { shortcutRewards } from '@logic/shortcuts'
-import { allPreviews, reactionLessons, symmetryReactions, unlockAll } from './preview'
+import { allPreviews, symmetryReactions, unlockAll } from './preview'
 import { parse } from '@logic/formula'
 
 interface Pattern {
@@ -15,43 +15,27 @@ interface Pattern {
 
 function discovery(id: string, key = 'discovery') {
   return {
-    name: storyText(id, key + '-name'),
     discovery: storyText(id, key),
     use: storyText(id, key + '-use'),
   }
 }
 
+function reaction(id: string, rule: Rule, pattern: string[]): Pattern {
+  return { ...discovery(id), rule, name: lawName(rule), pattern }
+}
+
 // Use the samples from the experiment in each diagram.
 export const reactions: Record<string, Pattern> = {
-  '0.02': {
-    ...discovery('0.02'),
-    rule: 'r',
-    pattern: ['A', '→', 'A'],
-  },
-  '0.03': {
-    ...discovery('0.03'),
-    rule: 'adj',
-    pattern: ['A', '+', 'B', '→', 'AB&'],
-  },
-  '0.04': {
-    ...discovery('0.04'),
-    rule: 's',
-    pattern: ['AB&', '→', 'A', 'or', 'B'],
-  },
+  '0.02': reaction('0.02', 'r', ['A', '→', 'A']),
+  '0.03': reaction('0.03', 'adj', ['A', '+', 'B', '→', 'AB&']),
+  '0.04': reaction('0.04', 's', ['AB&', '→', 'A', 'or', 'B']),
   '0.06': {
     ...discovery('0.06'),
+    name: storyText('0.06', 'discovery-name'),
     pattern: ['AB>'],
   },
-  '0.07': {
-    ...discovery('0.07'),
-    rule: 'mp',
-    pattern: ['AB>', '+', 'A', '→', 'B'],
-  },
-  '0.09': {
-    ...discovery('0.09'),
-    rule: 'cd',
-    pattern: ['BAB&>'],
-  },
+  '0.07': reaction('0.07', 'mp', ['AB>', '+', 'A', '→', 'B']),
+  '0.09': reaction('0.09', 'cd', ['BAB&>']),
 }
 
 interface Law extends Pattern {
@@ -61,53 +45,29 @@ export const laws: Record<string, Law> = {
   // The substitution workbench still uses this pattern.
   dn: {
     ...discovery('common', 'dn'),
+    name: lawName('dn'),
     pattern: ['X', '↔', 'X~~'],
     ref: 'DN',
   },
   t1: {
     ...discovery('0.14'),
+    name: lawName('t1'),
     pattern: [theoremShape('t1')],
     ref: 'T1',
   },
 }
 
 if (unlockAll) {
-  const names = [
-    ['t2', 'Simplification'],
-    ['t3', 'Resonant capture'],
-    ['t4', 'Hypothetical syllogism'],
-  ] as const
-  for (const [id, name] of names) {
+  for (const { id } of theorems) {
+    if (laws[id]) continue
     laws[id] = {
-      name,
+      name: lawName(id),
       pattern: [theoremShape(id)],
       ref: id.toUpperCase(),
       discovery: '',
       use: '',
     }
   }
-}
-
-// Detector labels follow the rule that produced a sample, including shortcuts
-// that yield the same particle shape as an ordinary reaction.
-export const reactionNames = new Map<Rule, string>([
-  ['r', reactions['0.02'].name],
-  ['adj', reactions['0.03'].name],
-  ['s', reactions['0.04'].name],
-  ['cd', reactions['0.06'].name],
-  ['mp', reactions['0.07'].name],
-  ['dn', laws.dn.name],
-  ['be', symmetryReactions['7.01'].name],
-  ['cb', symmetryReactions['7.03'].name],
-  ['mt', 'Modus tollens'],
-  ['mtp', 'Disjunctive syllogism'],
-  ['ass', 'New track'],
-  ['id', 'Annihilation'],
-  ['add', 'Addition'],
-])
-for (const { id, previewTitle } of reactionLessons) {
-  const rule = shortcutRewards.get(id)
-  if (rule && previewTitle) reactionNames.set(rule, previewTitle)
 }
 
 export const examples: Record<string, string[][]> = {
@@ -166,7 +126,7 @@ for (const preview of allPreviews) {
     const clash = ['B', '+', 'B~']
     const bond = [...clash, '→', 'BB~&']
     reactions['6.04'] = {
-      name: preview.chapter.title,
+      name: lawName('id'),
       rule: 'id',
       pattern: clash,
       discovery: '',
@@ -219,8 +179,14 @@ for (const preview of allPreviews) {
         examples[id] = [inputs.length ? [...inputs, '→', parse(goal)] : [parse(goal)]]
       }
       // The mock runs and follow-up applications have no associated reward.
-      if (preview.id === 'shortcuts' && !shortcutRewards.has(id)) continue
-      reactions[id] = { name: previewTitle!, pattern: examples[id][0], discovery: '', use: '' }
+      const reward = shortcutRewards.get(id)
+      if (preview.id === 'shortcuts' && !reward) continue
+      reactions[id] = {
+        name: reward ? lawName(reward) : previewTitle!,
+        pattern: examples[id][0],
+        discovery: '',
+        use: '',
+      }
     }
   }
 }

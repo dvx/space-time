@@ -338,14 +338,7 @@ function enterLevel(i: number, restart: boolean) {
   const state = (!restart && campaign.states[level.id]) || fresh(level)
   if (!Array.isArray(state.steps) || !state.steps.every((step, at) => proof.apply(step, at))) {
     if (!s.proof) browseExperiments()
-    hud
-      .modal('Could not resume')
-      .append(
-        element(
-          'p',
-          'The saved proof could not be verified. Restart this experiment or choose another.',
-        ),
-      )
+    hud.modal('Could not resume').append(element('p', 'Restart this experiment or choose another.'))
     hud.action('Experiments', hud.showLevels, 'neutral')
     hud.action('Restart level', () => selectLevel(i, true), 'danger')
     return

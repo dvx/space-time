@@ -6,7 +6,7 @@ import type { Formula } from '@logic/formula'
 import { theoremShape } from '@logic/theorems'
 import { gateHit, type DetectorHit } from '@render/detector'
 import type { Textures } from '@render/orbits'
-import { laws } from '../campaign/chapter'
+import { lawName } from '../story'
 import { $ } from '../ui/dom'
 import type { Point } from '../chamber/inspection'
 import { experimentId } from '../chamber/tracks'
@@ -61,7 +61,7 @@ export function lawView(
   }
   function label(index: number) {
     const { id, models } = available[index]
-    return resultLabel(laws[id].name, models.every(Boolean) ? theoremShape(id, models) : '')
+    return resultLabel(lawName(id), models.every(Boolean) ? theoremShape(id, models) : '')
   }
   function target(hit: DetectorHit | null) {
     if (!space || !hit) return null

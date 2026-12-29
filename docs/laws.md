@@ -2,15 +2,13 @@
 
 **Formal logic stays in the design notes and proof engine. Players see Gammatomics names.** This is the master reference for the game, including development previews. Use it for the map, experiment titles, Guide, Discoveries, objectives, dialogue, instrument labels, tooltips, accessibility text and errors.
 
-[Particles](#particles-and-tracks) · [Basic reactions](#basic-reactions-and-track-controls) · [Solo shortcuts](#solo-shortcuts) · [Collision shortcuts](#collision-shortcuts) · [Singularity stars](#singularity-stars) · [Where names leak](#where-names-leak) · [Sources](#sources)
+[Particles](#particles-and-tracks) · [Basic reactions](#basic-reactions-and-track-controls) · [Solo shortcuts](#solo-shortcuts) · [Collision shortcuts](#collision-shortcuts) · [Singularity stars](#singularity-stars) · [Naming audit](#naming-audit) · [Sources](#sources)
 
 ## How to read this list
 
-- **Current** means the game or its previews already use this in-universe name.
-- **Recovered** means an earlier version of Spacetime used or proposed the name.
-- **Planned** means the current campaign already gives the law a physical name.
-- **Draft** means a new suggestion for review.
-- **Approved** means the in-universe name has been chosen for future implementation.
+**All 48 names are approved** across 13 basic reactions and track controls, 20 BOOM shortcuts and 15 Singularity stars. The status column records naming approval. The [live build notes](unlocks.md#what-ships-today) describe which experiments and rewards are playable.
+
+The game reads [localized names](../src/nucleus/story/en/laws.md) by rule or star key. BOOM, the Singularity, Discoveries and shortcut preview titles share these labels. Adding a name does not grant an unlock.
 
 The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets availability and exact products. Use the in-universe column here for names. A lesson title tells the player what they’re investigating. A reaction label tells them what produced this particular result. One run can show several different laws.
 
@@ -18,15 +16,15 @@ The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets 
 
 ### One Pion run
 
-In the [9.01 preview with all unlocks](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=9.01), running Pion alone exposes all three of these names. The right column shows proposed hover text using the actual particle names. When zoomed in, put the same law above the output.
+Run Pion alone in the [9.01 preview with all unlocks](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=9.01). The three results below each show their own law and particle name on hover. When zoomed in, the same law appears above the output.
 
-| Current hover in BOOM | What the player can see | Proposed hover |
+| Former hover in BOOM | What the player can see | Approved hover |
 | --- | --- | --- |
 | `Material implication: Plixite` | Rho leaves the center with a shell. Delta takes the other arm of the fork. | `Orbital decay: Plixite` |
 | `Contraposition: Kappa` | Delta moves to the center, Rho goes into orbit and each gains a shell. | `Polarity reversal: Kappa` |
 | `Absorption: Teson` | Rho stays at the center and also appears beside Delta in the orbiting Bond. | `Orbital echo: Teson` |
 
-**Orbital recovery** would take Plixite back to Pion. The 9.03 star **Orbital equilibrium** would give the complete Symmetry between those two forms. Each has its own unlock.
+**Orbital recovery** takes Plixite back to Pion. The planned 9.03 star **Orbital equilibrium** gives the complete Symmetry between those two forms. Each has its own unlock.
 
 ## Particles and tracks
 
@@ -49,21 +47,21 @@ The 13 entries below cover the basic operations that can label an outcome. IDs r
 
 | First use · key | Formal rule | In-universe name | Status | What happens |
 | --- | --- | --- | --- | --- |
-| 0.02 · `r` | Reiteration | **Recirculation** | Current | Run one sample and recover it unchanged. |
-| 0.03 · `adj` | Conjunction introduction, adjunction | **Bond** | Current | Bind two samples in either order. Even opposite particles can form a Bond. |
-| 1.01 · `s` | Conjunction elimination, simplification | **Separation** | Current | Run a Bond and recover either part. |
+| 0.02 · `r` | Reiteration | **Recirculation** | Approved | Run one sample and recover it unchanged. |
+| 0.03 · `adj` | Conjunction introduction, adjunction | **Bond** | Approved | Bind two samples in either order. Even opposite particles can form a Bond. |
+| 1.01 · `s` | Conjunction elimination, simplification | **Separation** | Approved | Run a Bond and recover either part. |
 | 1.02 · `mp` | Modus ponens, conditional elimination | **Scatter** | Approved | Match the whole nucleus to release the satellite. Pion and Rho give Delta. |
 | 1.03 · `mt` | Modus tollens | **Backscatter** | Approved | Hit the Resonance with the inverted satellite to recover the inverted nucleus. Pion and Delta-1 give Rho-1. |
-| 1.04 · `dn` | Double negation | **Double inversion** | Current | Add or remove two outer shells in a solo run. The 0.02 preview is inspection only. |
+| 1.04 · `dn` | Double negation | **Double inversion** | Approved | Add or remove two outer shells in a solo run. The 0.02 preview is inspection only. |
 | 3.01a · `add` | Addition, disjunction introduction | **Superposition influx** | Approved | Fill the cloud on either side of a known sample. Extract the whole fork. |
 | 3.03a · `mtp` | Disjunctive syllogism, DS | **Superposition collapse** | Approved | Match one arm with its inversion to release the other. |
-| 5.01 · `ass` | Assumption | **New track** | Current | Shape the white cloud. Extract the virtual particle to open a branch. Nesting opens in 5.06. |
+| 5.01 · `ass` | Assumption | **New track** | Approved | Shape the white cloud. Extract the virtual particle to open a branch. Nesting opens in 5.06. |
 | 5.01 · `cd` | Conditional derivation, conditional introduction | **Resonant Tunneling** | Approved | The wormhole sends a Resonance up one track to the parent universe. The opening virtual particle becomes its nucleus and the loaded sample becomes its satellite. |
-| 6.04 · `id` | Indirect derivation, negation introduction | **Annihilation** | Current | An opposite pair opens a central return on a branch. It adds one shell to the opening particle, even if that particle already has shells. |
+| 6.04 · `id` | Indirect derivation, negation introduction | **Annihilation** | Approved | An opposite pair opens a central return on a branch. It adds one shell to the opening particle, even if that particle already has shells. |
 | 7.01 · `be` | Biconditional elimination | **Symmetry Separation** | Approved | Take either Resonance from the two loops. |
 | 7.03 · `cb` | Biconditional introduction, CB | **Symmetry Superposition** | Approved | Collide two reversed Resonances to form a two-loop Symmetry. The ordinary Bonds remain available. |
 
-**Keep Voss’s Berkeley mnemonic.** The [live 0.07 title, line and discovery](../src/nucleus/story/en/0.07.md#berkeley-rhyme) still use “Resonant transfer”. Review them together when introducing Scatter. Show the dialogue change for approval first.
+**Keep Voss’s Berkeley mnemonic.** The [live 0.07 lesson](../src/nucleus/story/en/0.07.md#berkeley-rhyme) introduces Scatter. Voss keeps “Match the middle, solve the riddle” and asks the player to knock Delta out of orbit.
 
 **Use the full reaction names.** Superposition on its own names the fork. Symmetry Superposition names the reaction that produces the figure eight. In the empty chamber, New track names the action and virtual particle describes the sample that opens the branch.
 
@@ -73,21 +71,21 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 
 | Earned · key | Formal rule | In-universe name | Status | Input and product |
 | --- | --- | --- | --- | --- |
-| 5.09 · `reverseBond` | Commutativity of conjunction | **Bond reversal** | Current | `A ∧ B ⊢ B ∧ A` |
-| 5.10 · `exportation` | Exportation | **Nuclear fission** | Draft | `(A ∧ B) → C ⊢ A → (B → C)` |
-| 5.B2 · `importation` | Importation | **Nuclear fusion** | Draft | `A → (B → C) ⊢ (A ∧ B) → C` |
-| 5.R1 · `association` | Association | **Bond shift** | Draft | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
-| 5.R2 · `absorption` | Absorption | **Orbital echo** | Draft | `A → B ⊢ A → (A ∧ B)` or `A → (B ∧ A)` |
-| 6.10 · `contraposition` | Contraposition, transposition | **Polarity reversal** | Draft | `A → B ⊢ ¬B → ¬A` |
+| 5.09 · `reverseBond` | Commutativity of conjunction | **Bond reversal** | Approved | `A ∧ B ⊢ B ∧ A` |
+| 5.10 · `exportation` | Exportation | **Nuclear fission** | Approved | `(A ∧ B) → C ⊢ A → (B → C)` |
+| 5.B2 · `importation` | Importation | **Nuclear fusion** | Approved | `A → (B → C) ⊢ (A ∧ B) → C` |
+| 5.R1 · `association` | Association | **Bond shift** | Approved | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
+| 5.R2 · `absorption` | Absorption | **Orbital echo** | Approved | `A → B ⊢ A → (A ∧ B)` or `A → (B ∧ A)` |
+| 6.10 · `contraposition` | Contraposition, transposition | **Polarity reversal** | Approved | `A → B ⊢ ¬B → ¬A` |
 | 8.05 · `deMorgan1Out` | De Morgan I, outward | **De Morgan Fission I** | Approved | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` |
 | 8.06 · `deMorgan1In` | De Morgan I, inward | **De Morgan Fusion I** | Approved | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` |
 | 8.08 · `deMorgan2In` | De Morgan II, inward | **De Morgan Fusion II** | Approved | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` |
 | 8.09 · `deMorgan2Out` | De Morgan II, outward | **De Morgan Fission II** | Approved | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` |
-| 8.B1 · `contraction` | Contraction, disjunction idempotence | **Coalescence** | Draft | `A ∨ A ⊢ A` |
-| 8.R1 · `distribution` | Distribution and factoring | **Shared binding** | Draft | `A ∧ (B ∨ C) ⇄ (A ∧ B) ∨ (A ∧ C)` |
-| 9.01 · `materialOut` | Material implication, outward | **Orbital decay** | Draft | `A → B ⊢ ¬A ∨ B` |
-| 9.02 · `materialIn` | Material implication, inward | **Orbital recovery** | Draft | `¬A ∨ B ⊢ A → B` |
-| 9.06 · `permutation` | Permutation | **Nucleus exchange** | Draft | `A → (B → C) ⊢ B → (A → C)` |
+| 8.B1 · `contraction` | Contraction, disjunction idempotence | **Coalescence** | Approved | `A ∨ A ⊢ A` |
+| 8.R1 · `distribution` | Distribution and factoring | **Shared binding** | Approved | `A ∧ (B ∨ C) ⇄ (A ∧ B) ∨ (A ∧ C)` |
+| 9.01 · `materialOut` | Material implication, outward | **Orbital decay** | Approved | `A → B ⊢ ¬A ∨ B` |
+| 9.02 · `materialIn` | Material implication, inward | **Orbital recovery** | Approved | `¬A ∨ B ⊢ A → B` |
+| 9.06 · `permutation` | Permutation | **Nucleus exchange** | Approved | `A → (B → C) ⊢ B → (A → C)` |
 | 9.08 · `peirce` | Peirce’s deduction | **Peirce’s Feedback** | Approved | `(A → B) → A ⊢ A` |
 
 **De Morgan’s two Symmetries.** In the First Symmetry (I), the single outer shell encloses a Superposition. In the Second Symmetry (II), it encloses a Bond. Fission splits one shell across both parts. Fusion gathers the two shells into one. Both operations change the connector.
@@ -96,8 +94,8 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 
 | Earned · key | Formal rule | In-universe name | Status | Inputs and product |
 | --- | --- | --- | --- | --- |
-| 7.06 · `bondSub` | Substitution in a conjunction | **Bond transmutation** | Draft | `A ∧ B, A ↔ C ⊢ C ∧ B` or `A ∧ B, B ↔ C ⊢ A ∧ C`. |
-| 7.R1 · `conditionalSub` | Substitution in a conditional | **Resonance transmutation** | Draft | `A → B, A ↔ C ⊢ C → B` or `A → B, B ↔ C ⊢ A → C`. |
+| 7.06 · `bondSub` | Substitution in a conjunction | **Bond transmutation** | Approved | `A ∧ B, A ↔ C ⊢ C ∧ B` or `A ∧ B, B ↔ C ⊢ A ∧ C`. |
+| 7.R1 · `conditionalSub` | Substitution in a conditional | **Resonance transmutation** | Approved | `A → B, A ↔ C ⊢ C → B` or `A → B, B ↔ C ⊢ A → C`. |
 | 8.11 · `transfer` | Disjunction transfer | **Superposition transmutation** | Approved | `A ∨ B, A → C ⊢ C ∨ B`. Either arm can change. |
 | 8.12 · `resolution` | Resolution | **Destructive interference** | Approved | `A ∨ B, ¬A ∨ C ⊢ B ∨ C` or `C ∨ B`. Opposite arms cancel across two forks. |
 
@@ -113,38 +111,38 @@ The route has nine required stars and six challenge stars. Only T1–T4 have [bu
 
 | Earned | Formal law | In-universe name | Status | Complete pattern |
 | --- | --- | --- | --- | --- |
-| 5.04 | Identity, T1 | **Echo symmetry** | Current | `A → A` |
-| 5.06 | T2, called “Simplification” in the preview | **Spectator effect** | Recovered | `A → (B → A)` |
-| 5.08 | Commutativity of conjunction, one direction | **Exchange** | Planned | `(A ∧ B) → (B ∧ A)` |
-| 6.11 | Noncontradiction, T36 | **Inverted Bond** | Recovered | `¬(A ∧ ¬A)` |
-| 7.07 | Commutativity of conjunction, T24 | **Mutual exchange** | Planned | `(A ∧ B) ↔ (B ∧ A)` |
-| 8.02 | Proof by cases, common conclusion | **Common return** | Planned | `((A → C) ∧ (B → C)) → ((A ∨ B) → C)` |
+| 5.04 | Identity, T1 | **Echo symmetry** | Approved | `A → A` |
+| 5.06 | T2, formerly “Simplification” in the preview | **Spectator effect** | Approved | `A → (B → A)` |
+| 5.08 | Commutativity of conjunction, one direction | **Exchange** | Approved | `(A ∧ B) → (B ∧ A)` |
+| 6.11 | Noncontradiction, T36 | **Inverted Bond** | Approved | `¬(A ∧ ¬A)` |
+| 7.07 | Commutativity of conjunction, T24 | **Mutual exchange** | Approved | `(A ∧ B) ↔ (B ∧ A)` |
+| 8.02 | Proof by cases, common conclusion | **Common return** | Approved | `((A → C) ∧ (B → C)) → ((A ∨ B) → C)` |
 | 8.07 | De Morgan I, T66 | **De Morgan’s First Symmetry** | Approved | `¬(A ∨ B) ↔ (¬A ∧ ¬B)` |
 | 9.03 | Material implication, T46 | **Orbital equilibrium** | Approved | `(A → B) ↔ (¬A ∨ B)` |
 | 9.09 | Peirce’s law, T23 | **Peirce’s Recurrence** | Approved | `((A → B) → A) → A` |
 
 | Challenge | Formal law | In-universe name | Status | Complete pattern |
 | --- | --- | --- | --- | --- |
-| 5.12 | Hypothetical syllogism, T4 | **Cascade transfer** | Recovered | `(A → B) → ((B → C) → (A → C))` |
-| 5.B4 | Application, T3 | **Resonant capture** | Current | `A → ((A → B) → B)` |
+| 5.12 | Hypothetical syllogism, T4 | **Cascade transfer** | Approved | `(A → B) → ((B → C) → (A → C))` |
+| 5.B4 | Application, T3 | **Resonant capture** | Approved | `A → ((A → B) → B)` |
 | 6.07b | Clavius’s law, T19 | **Clavius’s Principle** | Approved | `(¬A → A) → A` |
-| 6.09 | Contraposition, T13 | **Reverse transfer** | Recovered | `(A → B) → (¬B → ¬A)` |
+| 6.09 | Contraposition, T13 | **Reverse transfer** | Approved | `(A → B) → (¬B → ¬A)` |
 | 6.13 | Excluded middle, T59 | **Aristotle’s Antiparadox** | Approved | `A ∨ ¬A` |
 | 8.10 | De Morgan II, T65 | **De Morgan’s Second Symmetry** | Approved | `¬(A ∧ B) ↔ (¬A ∨ ¬B)` |
 
-**Two names to watch.** Echo symmetry is the existing name of a Resonance with matching endpoints. Its shape is still a Resonance. The preview calls T2 “Simplification”, a term also used for taking apart a Bond. Spectator effect preserves the original distinction.
+**Two names to watch.** Echo symmetry is the existing name of a Resonance with matching endpoints. Its shape is still a Resonance. The old preview called T2 “Simplification”, a term also used for taking apart a Bond. Spectator effect preserves the original distinction.
 
-## Where names leak
+## Naming audit
 
-Audit of the build at `334ce7c`. The changes below are for a later implementation pass.
+**28 December 2026 · Build `334ce7c`.** This audit records where the old labels came from. The last column describes how to keep the approved names consistent.
 
-| Surface | Source of the issue | Direction |
+| Surface | Source in the audited build | Naming guidance |
 | --- | --- | --- |
-| BOOM hover and zoom | [chapter.ts](../src/nucleus/campaign/chapter.ts) copies `previewTitle` into `reactionNames`. It also supplies the three formal labels for `mt`, `mtp` and `add`. | Look up the reaction by rule key. Use that same name for [hover](../src/nucleus/boom/boom.ts) and the [zoom heading](../src/nucleus/ui/pick-arrows.ts). Keep the exact output underneath, including unresolved slots. |
-| Singularity | [Star names](../src/nucleus/campaign/chapter.ts) for `t2` and `t4` flow into [law-view.ts](../src/nucleus/boom/law-view.ts). | Use the star’s own name before and after filling it. A completed star keeps its name even if the last internal step was a wormhole return. |
-| Experiment picker, footer, browser title, Guide, restart prompt | [preview.ts](../src/nucleus/campaign/preview.ts) feeds [level titles](../src/nucleus/campaign/levels.ts). Even experiments with no reward have titles. | Give each experiment a physical title. Review 6.05–06, 6.B1, 8.07, 8.13, 8.B2 and 9.09 alongside the 20 reward experiments. Keep the formal chapter headings in the campaign plan off the map. |
-| Discoveries and unlock notices | [chapter.ts](../src/nucleus/campaign/chapter.ts) also copies preview titles into [Discoveries](../src/nucleus/campaign/discoveries.ts). | Read the same law name as the instrument, independently of the experiment title. |
-| Recovery errors | [study.ts](../src/nucleus/study.ts) refers to a saved proof. | Describe the interrupted experiment and available action. |
+| BOOM hover and zoom | [chapter.ts](../src/nucleus/campaign/chapter.ts) copied `previewTitle` into `reactionNames`. It also supplied the three formal labels for `mt`, `mtp` and `add`. | Look up the reaction by rule key. Use that same name for [hover](../src/nucleus/boom/boom.ts) and the [zoom heading](../src/nucleus/ui/pick-arrows.ts). Keep the exact output underneath, including unresolved slots. |
+| Singularity | [Star names](../src/nucleus/campaign/chapter.ts) for `t2` and `t4` flowed into [law-view.ts](../src/nucleus/boom/law-view.ts). | Use the star’s own name before and after filling it. A completed star keeps its name even if the last internal step was a wormhole return. |
+| Experiment picker, footer, browser title, Guide, restart prompt | [preview.ts](../src/nucleus/campaign/preview.ts) fed [level titles](../src/nucleus/campaign/levels.ts). Even experiments with no reward have titles. | Give each experiment a physical title. Review 6.05–06, 6.B1, 8.07, 8.13, 8.B2 and 9.09 alongside the 20 reward experiments. Keep the formal chapter headings in the campaign plan off the map. |
+| Discoveries and unlock notices | [chapter.ts](../src/nucleus/campaign/chapter.ts) also copied preview titles into [Discoveries](../src/nucleus/campaign/discoveries.ts). | Read the same law name as the instrument, independently of the experiment title. |
+| Recovery errors | [study.ts](../src/nucleus/study.ts) referred to a saved proof. | Describe the interrupted experiment and available action. |
 | Dialogue, hints, accessibility and translations | [Story guide](story.md#voice-and-terminology) and [English passages](../src/nucleus/story/en) | Use the same names in every view and language. Write about the visible particle, track or instrument. Show dialogue changes for approval first. |
 
 **When adding a law**, record the formal name, key, pattern and physical name here together. Keep formal names, abbreviations, raw formulas and theorem numbers out of player-facing fallback text. The [verifier](../src/logic/verification.ts) keeps its existing rule keys. Internal steps such as `pr`, `dm` and `cases` do not create extra beams.

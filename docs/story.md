@@ -11,6 +11,8 @@
 | The empty chamber, relay and first use of the returned Resonance | [0.09.md](../src/nucleus/story/en/0.09.md), [0.10.md](../src/nucleus/story/en/0.10.md), [0.11.md](../src/nucleus/story/en/0.11.md) |
 | Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/en/tracks.md) |
 | Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/en/common.md) |
+| Reaction, shortcut and star names | [laws.md](../src/nucleus/story/en/laws.md) using the [approved names](laws.md) |
+| Development preview titles without a law name | [preview.md](../src/nucleus/story/en/preview.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
 
 ### Campaign numbering

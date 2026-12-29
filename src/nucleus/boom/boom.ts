@@ -1,7 +1,7 @@
 import { identity, type Particle } from '@game/reactions'
 import { particleName as name } from '@game/particle-names'
 import type { TheoremId } from '@logic/theorems'
-import { laws, reactionNames } from '../campaign/chapter'
+import { lawName } from '../story'
 import { experimentId, trackColor } from '../chamber/tracks'
 import { parts, type Formula } from '@logic/formula'
 import type { Experiment, Run, Step } from '../scopes'
@@ -128,9 +128,8 @@ export function resultLabel(law: string, key: Formula, arms?: Formula[]) {
 }
 
 export function outcomeLaw({ theorem, node, method }: Outcome) {
-  if (theorem) return laws[theorem].name
-  const rule = node?.rule ?? method
-  return (rule && reactionNames.get(rule)) ?? 'Reaction'
+  const key = theorem ?? node?.rule ?? method
+  return key ? lawName(key) : 'Reaction'
 }
 
 export function outcomeLabel(outcome: Outcome) {
