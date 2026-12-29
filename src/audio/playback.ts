@@ -225,11 +225,13 @@ export function sound(
   loopFade = 0.082,
 ) {
   if (muted || !volume) return
-  // The edge sweeps can reverse while the underlying field keeps humming.
+  // A slide or an exit can interrupt entry into a different kind of result.
+  // Share one channel so only the latest movement is heard over the field.
+  const inspection = /^(cloud|gate|law|wormhole)-(in|out)$/.test(id) || id === 'optical-shift'
   const orbit = id === 'orbit-hum'
   const loop = id === 'carry-low' || id === 'cockpit-ambient' || orbit
   const channel =
-    id === 'enter-low' || id === 'leave-low'
+    inspection || id === 'enter-low' || id === 'leave-low'
       ? 'edge'
       : id === 'settle-low' || id === 'drift-low'
         ? 'release'
@@ -238,20 +240,9 @@ export function sound(
           : id === 'ui-close' || id === 'ui-step'
             ? id
             : id.split('-')[0]
+  if (id === 'wormhole' || id === 'annihilation' || id === 'extract') channels.get('edge')?.stop()
   const exclusive =
-    loop ||
-    [
-      'spin',
-      'slide',
-      'contact',
-      'edge',
-      'release',
-      'cloud',
-      'gate',
-      'law',
-      'optical',
-      'wormhole',
-    ].includes(channel)
+    loop || ['spin', 'slide', 'contact', 'edge', 'release', 'wormhole'].includes(channel)
   if (exclusive) channels.get(channel)?.stop()
   let voice: Voice
   function ended() {

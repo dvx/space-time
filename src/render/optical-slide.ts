@@ -2,8 +2,8 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import parallaxPush from 'gl-transitions/transitions/ParallaxPush.glsl?raw'
 
-// One notch of the microscope. The optical-shift cue seats at about 120 ms.
-const duration = 0.15
+// Allow a brief refocus after the optical-shift cue seats at about 120 ms.
+const duration = 0.18
 const travel = 0.32
 export class SlideChange {
   constructor(
@@ -27,7 +27,12 @@ export class SlideChange {
 // ParallaxPush by gre (MIT). Keep its out-of-focus foreground and use the
 // inspection camera for the travel, with the built-in push zoom disabled.
 export function opticalSlide() {
-  const field = () => new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace })
+  const field = () =>
+    new T.WebGLRenderTarget(1, 1, {
+      colorSpace: T.SRGBColorSpace,
+      generateMipmaps: true,
+      minFilter: T.LinearMipmapLinearFilter,
+    })
   let incoming = field()
   let outgoing = field()
   let scratch = field()
@@ -36,13 +41,14 @@ export function opticalSlide() {
     fromField: { value: outgoing.texture },
     toField: { value: incoming.texture },
     shift: { value: 0 },
+    defocus: { value: 0 },
     ratio: { value: 1 },
     progress: { value: 0 },
     direction: { value: new T.Vector2() },
     parallax: { value: 0 },
-    width: { value: 0.58 },
+    width: { value: 0.38 },
     blur: { value: 1 },
-    pillar: { value: new T.Vector4(0.009, 0.014, 0.024, 1) },
+    pillar: { value: new T.Vector4(0.012, 0.021, 0.034, 1) },
   }
   const pass = new FullScreenQuad(
     new T.ShaderMaterial({
@@ -59,18 +65,35 @@ export function opticalSlide() {
       fragmentShader: `
       varying vec2 st;
       uniform sampler2D fromField, toField;
-      uniform float progress, ratio, shift;
+      uniform float progress, ratio, shift, defocus;
+      // Sample the original camera coordinates. Only the divider curves.
       vec4 getFromColor(vec2 uv) {
-        vec3 c = texture2D(fromField, uv + vec2(shift, 0.)).rgb;
-        return vec4(sRGBTransferOETF(vec4(c, 1.)).rgb * (1. - smoothstep(.08, .68, progress)), 1.);
+        vec3 c = textureLod(fromField, st + vec2(shift, 0.), defocus).rgb;
+        return vec4(sRGBTransferOETF(vec4(c, 1.)).rgb * (1. - smoothstep(.12, .70, progress)), 1.);
       }
       vec4 getToColor(vec2 uv) {
-        vec3 c = texture2D(toField, uv).rgb;
-        return vec4(sRGBTransferOETF(vec4(c, 1.)).rgb * smoothstep(.32, .92, progress), 1.);
+        vec3 c = textureLod(toField, st, defocus).rgb;
+        return vec4(sRGBTransferOETF(vec4(c, 1.)).rgb * smoothstep(.30, .88, progress), 1.);
       }
       ${parallaxPush}
       void main() {
-        gl_FragColor = sRGBTransferEOTF(transition(st));
+        // Bend both sides of ParallaxPush around adjacent round lens openings.
+        // Work in frame heights so the radius is independent of aspect ratio.
+        float t = mix(progress, smoothstep(0., 1., progress), .7);
+        float center = direction.x * (t - .5) * (ratio + width + .06);
+        vec2 p = (st - .5) * vec2(ratio, 1.) - vec2(center, 0.);
+        float activeLens = smoothstep(0., .27, min(progress, 1. - progress));
+        float radius = .515;
+        float arc = (radius - sqrt(radius * radius - p.y * p.y)) * activeLens;
+        float bend = arc * clamp(p.x / (.5 * width + arc), -1., 1.);
+        vec4 view = transition(st - vec2(bend / ratio, 0.));
+
+        // A narrow reflection on the glass keeps both rims legible in the dark.
+        float rim = length(vec2(abs(p.x) - .5 * width - radius, p.y)) - radius;
+        float light = 1. - smoothstep(.0, .042, abs(rim + .015));
+        light *= activeLens * (1. - smoothstep(.54, .70, abs(p.x)));
+        view.rgb += vec3(.10, .15, .19) * light * (.7 + p.y * sign(p.x) * .5);
+        gl_FragColor = sRGBTransferEOTF(view);
         #include <colorspace_fragment>
       }`,
     }),
@@ -109,6 +132,11 @@ export function opticalSlide() {
   function draw(renderer: T.WebGLRenderer, change: SlideChange) {
     uniforms.ratio.value = incoming.width / incoming.height
     uniforms.progress.value = change.progress
+    // Trilinear sampling softens both fields in motion and resolves to the
+    // full-resolution particles on arrival. The fixed HUD stays sharp.
+    const edge = Math.min(change.progress, 1 - change.progress)
+    const radius = T.MathUtils.smoothstep(edge, 0.06, 0.46) * incoming.height * 0.009
+    uniforms.defocus.value = Math.log2(1 + radius)
     uniforms.direction.value.set(-change.direction, 0)
     uniforms.shift.value = change.startOffset + change.direction * travel - change.offset
     renderer.setRenderTarget(null)

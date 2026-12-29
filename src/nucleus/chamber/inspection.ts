@@ -28,6 +28,7 @@ export interface Inspection {
   item: Sample | Actor
   model: ParticleModel
   source: 'staged' | 'tile' | 'target' | 'compare' | 'result'
+  resultCue?: 'law' | 'cloud' | 'wormhole' | 'particle'
   world: T.Scene
   eye: T.PerspectiveCamera
   radius: number

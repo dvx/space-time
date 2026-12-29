@@ -111,10 +111,9 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
           : 'zoom-out'
   }
 
-  // Keep the same cue through Synth edits and discard confirmation.
-  let cue: 'law' | 'cloud' | 'particle' | 'wormhole' = 'particle'
   function resultSound(entering: boolean) {
-    if (!s.reading || s.reading.returning) return
+    const cue = s.look?.resultCue
+    if (!cue || !s.reading || s.reading.returning) return
     if (cue === 'particle') sound(entering ? 'enter-low' : 'leave-low')
     else sound(entering ? cue + '-in' : cue + '-out')
   }
@@ -157,12 +156,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     s.look = inspection
     const outcome = s.reading?.selection?.outcome
     const destination = outcome?.destination
-    if (source === 'result') {
-      const selection = s.reading?.selection
-      const cloud = selection && s.reading?.outcomes[selection.index]?.edit
-      if (destination) cue = 'wormhole'
-      else cue = law ? 'law' : cloud ? 'cloud' : 'particle'
-    }
     hud.hideNotice()
     const button = $('collect')
     button.disabled = !outcome?.step

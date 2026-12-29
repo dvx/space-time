@@ -120,7 +120,8 @@ export function createBoomEvent(
   ) {
     if (!s.reading) return
     const law = s.reading.laws?.inspect(index)
-    const item = law?.outcome ?? draft ?? s.reading.outcomes[index]
+    const branch = s.reading.outcomes[index]
+    const item = law?.outcome ?? draft ?? branch
     const ball = law?.ball ?? s.reading.det.resolve(index)
     if (!ball) return
     s.reading.selection = { index, outcome: item, hasNewDraft: law?.hasNewDraft ?? hasNewDraft }
@@ -132,7 +133,14 @@ export function createBoomEvent(
       shape,
       law,
     )
-    if (inspection && previous) {
+    if (!inspection) return
+    // A draft fills the preview. The original detector branch stays clouded
+    // for the whole run, whichever part of the fork the player clicked.
+    if (law) inspection.resultCue = 'law'
+    else if (branch.destination) inspection.resultCue = 'wormhole'
+    else if (branch.edit) inspection.resultCue = 'cloud'
+    else inspection.resultCue = 'particle'
+    if (previous) {
       inspection.z = previous.z
       if (inspection.approach) inspection.approach.from = previous.z
     }
