@@ -9,7 +9,8 @@
 - **Current** means the game or its previews already use this in-universe name.
 - **Recovered** means an earlier version of Spacetime used or proposed the name.
 - **Planned** means the current campaign already gives the law a physical name.
-- **Draft** means a new suggestion for review. No new wording has been approved or applied to the game in this pass.
+- **Draft** means a new suggestion for review.
+- **Approved** means the in-universe name has been chosen for future implementation.
 
 The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets availability and exact products. Use the in-universe column here for names. A lesson title tells the player what they’re investigating. A reaction label tells them what produced this particular result. One run can show several different laws.
 
@@ -112,18 +113,18 @@ The route has nine required stars and six challenge stars. Only T1–T4 have [bu
 | 6.11 | Noncontradiction, T36 | **Inverted Bond** | Recovered | `¬(A ∧ ¬A)` |
 | 7.07 | Commutativity of conjunction, T24 | **Mutual exchange** | Planned | `(A ∧ B) ↔ (B ∧ A)` |
 | 8.02 | Proof by cases, common conclusion | **Common return** | Planned | `((A → C) ∧ (B → C)) → ((A ∨ B) → C)` |
-| 8.07 | De Morgan I, T66 | **Fork shielding** | Draft | `¬(A ∨ B) ↔ (¬A ∧ ¬B)` |
+| 8.07 | De Morgan I, T66 | **De Morgan’s First Symmetry** | Approved | `¬(A ∨ B) ↔ (¬A ∧ ¬B)` |
 | 9.03 | Material implication, T46 | **Orbital equilibrium** | Draft | `(A → B) ↔ (¬A ∨ B)` |
-| 9.09 | Peirce’s law, T23 | **Triple resonance** | Recovered | `((A → B) → A) → A` |
+| 9.09 | Peirce’s law, T23 | **Peirce’s Recurrence** | Approved | `((A → B) → A) → A` |
 
 | Challenge | Formal law | In-universe name | Status | Complete pattern |
 | --- | --- | --- | --- | --- |
 | 5.12 | Hypothetical syllogism, T4 | **Cascade transfer** | Recovered | `(A → B) → ((B → C) → (A → C))` |
 | 5.B4 | Application, T3 | **Resonant capture** | Current | `A → ((A → B) → B)` |
-| 6.07b | Clavius’s law, T19 | **Rebound** | Draft | `(¬A → A) → A` |
+| 6.07b | Clavius’s law, T19 | **Clavius’s Principle** | Approved | `(¬A → A) → A` |
 | 6.09 | Contraposition, T13 | **Reverse transfer** | Recovered | `(A → B) → (¬B → ¬A)` |
 | 6.13 | Excluded middle, T59 | **Opposite arms** | Recovered | `A ∨ ¬A` |
-| 8.10 | De Morgan II, T65 | **Bond shielding** | Draft | `¬(A ∧ B) ↔ (¬A ∨ ¬B)` |
+| 8.10 | De Morgan II, T65 | **De Morgan’s Second Symmetry** | Approved | `¬(A ∧ B) ↔ (¬A ∨ ¬B)` |
 
 **Two names to watch.** Echo symmetry is the existing name of a Resonance with matching endpoints. Its shape is still a Resonance. The preview calls T2 “Simplification”, a term also used for taking apart a Bond. Spectator effect preserves the original distinction.
 
