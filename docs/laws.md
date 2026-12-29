@@ -14,6 +14,8 @@
 
 The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets availability and exact products. Use the in-universe column here for names. A lesson title tells the player what they’re investigating. A reaction label tells them what produced this particular result. One run can show several different laws.
 
+**Keep related discoveries recognizable.** When a law carries a scientist’s name, use that surname on its Singularity star and every related BOOM shortcut. Keep the numbering consistent across the family. The rest of the name identifies the individual discovery.
+
 ### One Pion run
 
 In the [9.01 preview with all unlocks](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=9.01), running Pion alone exposes all three of these names. The right column shows proposed hover text using the actual particle names. When zoomed in, put the same law above the output.
@@ -77,18 +79,18 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | 5.R1 · `association` | Association | **Bond shift** | Draft | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
 | 5.R2 · `absorption` | Absorption | **Orbital echo** | Draft | `A → B ⊢ A → (A ∧ B)` or `A → (B ∧ A)` |
 | 6.10 · `contraposition` | Contraposition, transposition | **Polarity reversal** | Draft | `A → B ⊢ ¬B → ¬A` |
-| 8.05 · `deMorgan1Out` | De Morgan I, outward | **Fork shell fission** | Draft | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` |
-| 8.06 · `deMorgan1In` | De Morgan I, inward | **Fork shell fusion** | Draft | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` |
-| 8.08 · `deMorgan2In` | De Morgan II, inward | **Bond shell fusion** | Draft | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` |
-| 8.09 · `deMorgan2Out` | De Morgan II, outward | **Bond shell fission** | Draft | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` |
+| 8.05 · `deMorgan1Out` | De Morgan I, outward | **De Morgan Fission I** | Approved | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` |
+| 8.06 · `deMorgan1In` | De Morgan I, inward | **De Morgan Fusion I** | Approved | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` |
+| 8.08 · `deMorgan2In` | De Morgan II, inward | **De Morgan Fusion II** | Approved | `¬A ∨ ¬B ⊢ ¬(A ∧ B)` |
+| 8.09 · `deMorgan2Out` | De Morgan II, outward | **De Morgan Fission II** | Approved | `¬(A ∧ B) ⊢ ¬A ∨ ¬B` |
 | 8.B1 · `contraction` | Contraction, disjunction idempotence | **Coalescence** | Draft | `A ∨ A ⊢ A` |
 | 8.R1 · `distribution` | Distribution and factoring | **Shared binding** | Draft | `A ∧ (B ∨ C) ⇄ (A ∧ B) ∨ (A ∧ C)` |
 | 9.01 · `materialOut` | Material implication, outward | **Orbital decay** | Draft | `A → B ⊢ ¬A ∨ B` |
 | 9.02 · `materialIn` | Material implication, inward | **Orbital recovery** | Draft | `¬A ∨ B ⊢ A → B` |
 | 9.06 · `permutation` | Permutation | **Nucleus exchange** | Draft | `A → (B → C) ⊢ B → (A → C)` |
-| 9.08 · `peirce` | Peirce’s deduction | **Feedback release** | Draft | `(A → B) → A ⊢ A` |
+| 9.08 · `peirce` | Peirce’s deduction | **Peirce’s Feedback Release** | Draft | `(A → B) → A ⊢ A` |
 
-**Reading the shell names.** Fork or Bond identifies the shape inside the single outer shell. Fission splits that shell across the two parts and changes the connector. Fusion gathers the two shells around the other connector. Chapter 8 teaches the second pair in the opposite order, so “in reverse” is ambiguous.
+**De Morgan’s two Symmetries.** In the First Symmetry (I), the single outer shell encloses a Superposition. In the Second Symmetry (II), it encloses a Bond. Fission splits one shell across both parts. Fusion gathers the two shells into one. Both operations change the connector.
 
 ## Collision shortcuts
 
