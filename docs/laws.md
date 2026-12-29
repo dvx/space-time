@@ -120,7 +120,7 @@ The route has nine required stars and six challenge stars. Only T1–T4 have [bu
 | 7.07 | Commutativity of conjunction, T24 | **Mutual exchange** | Planned | `(A ∧ B) ↔ (B ∧ A)` |
 | 8.02 | Proof by cases, common conclusion | **Common return** | Planned | `((A → C) ∧ (B → C)) → ((A ∨ B) → C)` |
 | 8.07 | De Morgan I, T66 | **De Morgan’s First Symmetry** | Approved | `¬(A ∨ B) ↔ (¬A ∧ ¬B)` |
-| 9.03 | Material implication, T46 | **Orbital equilibrium** | Draft | `(A → B) ↔ (¬A ∨ B)` |
+| 9.03 | Material implication, T46 | **Orbital equilibrium** | Approved | `(A → B) ↔ (¬A ∨ B)` |
 | 9.09 | Peirce’s law, T23 | **Peirce’s Recurrence** | Approved | `((A → B) → A) → A` |
 
 | Challenge | Formal law | In-universe name | Status | Complete pattern |
