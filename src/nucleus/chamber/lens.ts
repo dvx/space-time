@@ -68,7 +68,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
 
   function focusCursor() {
     const look = s.look
-    if (!look || s.slide) return
+    if (!look || s.slide || look.pan) return
     const cloud = !s.drag?.moved && overCloud()
     glowCloud(!!cloud)
     const selected = look.selection
@@ -179,10 +179,10 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     return inspection
   }
 
-  function inspectTile(key: string, target: boolean, z = 1) {
+  function inspectTile(key: string, target: boolean) {
     if (s.build || s.look || s.reading || s.play || !s.ready) return
     const onTrack = !target && s.actors.find((o) => o.id === key && o.visible)
-    if (onTrack) return begin(onTrack, z)
+    if (onTrack) return begin(onTrack, 1)
     const origin = target
       ? $('target')
       : Array.from(s.strip.querySelectorAll<HTMLButtonElement>('button.tile[data-key]')).find(
@@ -195,7 +195,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     item.ball.scale.setScalar(0.039)
     s.placeCamera()
     item.ball.updateMatrixWorld()
-    const inspection = begin(item, z, target ? 'target' : 'tile')
+    const inspection = begin(item, 1, target ? 'target' : 'tile')
     if (!inspection) return
     // Project the tile onto the near rail and move it with the lens.
     const anchorPoint = item.ball.position.clone().project(s.camera)
@@ -219,8 +219,19 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     inspection.model.fit = 0.265
   }
 
-  function releaseInspection({ model, item, radius }: Inspection, event: Reading | null) {
-    model.dispose()
+  function finishPan(look: Inspection) {
+    const departing = look.pan?.departing
+    if (departing) {
+      departing.model.dispose()
+      departing.marker.visible = true
+    }
+    delete look.pan
+  }
+
+  function releaseInspection(look: Inspection, event: Reading | null, keepModel = false) {
+    const { model, item, radius } = look
+    finishPan(look)
+    if (!keepModel) model.dispose()
     item.ball.traverse((o) => o.layers.set(0))
     item.ball.visible = true
     item.ball.scale.setScalar(radius)
@@ -242,15 +253,16 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     }
     // The doors still need the original lens, its particle and the defocused detector.
     if (s.look !== s.suspended?.inspection) {
-      releaseInspection(s.look, s.reading)
+      releaseInspection(s.look, s.reading, reason === 'switch')
       if (s.reading) {
-        s.reading.laws?.leave()
+        s.reading.laws?.leave(reason)
         s.reading.selection = undefined
       }
     }
     s.look = null
+    aim.hidden = true
     if (reason === 'switch') return
-    s.extract.hidden = s.panel.hidden = aim.hidden = true
+    s.extract.hidden = s.panel.hidden = true
     hud.dismiss()
     hud.hideNotice()
     s.readyAfter = performance.now() + 115
@@ -259,6 +271,45 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     s.hooks.controls()
     if (!s.suspended && !s.reading?.returning)
       hud.teach(s.reading ? 'boom' : s.actors.length ? 'stage' : 'resume', true)
+  }
+
+  function panTo(index: number, open: () => Inspection | undefined) {
+    const previous = s.look
+    const event = s.reading
+    if (!previous || !event?.selection) return
+    const from = previous.eye.position.clone()
+    // Repeated steps retarget the camera from its last rendered position.
+    // Keep only the model that's still in view on the departure side.
+    const carry = previous.pan && previous.pan.progress < 0.5 && previous.pan.departing
+    const departing = carry || {
+      model: previous.model,
+      marker: event.laws?.active ? previous.item.ball : event.det.indicator(event.selection.index),
+      index: event.selection.index,
+    }
+    if (carry) {
+      carry.marker.visible = true
+      delete previous.pan
+    }
+    leave('switch')
+    if (carry) previous.model.dispose()
+    const next = open()
+    if (!next || departing.index === index) departing.model.dispose()
+    if (!next) return
+    const pan: NonNullable<Inspection['pan']> = {
+      from,
+      progress: 0,
+      speed: 0,
+      motion: new T.Vector2(),
+    }
+    if (departing.index !== index) {
+      departing.marker.visible = false
+      pan.departing = departing
+    }
+    next.pan = pan
+    next.eye.position.copy(from)
+    $('collect').disabled = true
+    s.canvas.style.cursor = 'default'
+    s.hooks.request()
   }
 
   for (const id of ['vcr', 'matrix', 'compareClose'])
@@ -311,6 +362,13 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     const dt = clamp(now - f.at, f.z === 0 ? 12 : 1, 95)
     f.at = now
     f.dt = Math.min(dt, 48) / 1000
+    if (f.pan) {
+      f.pan.progress += f.dt / 0.235
+      if (f.pan.progress >= 1) {
+        finishPan(f)
+        $('collect').disabled = !s.reading?.selection?.outcome.step
+      }
+    }
     if (f.approach) {
       // Ease in from the exact diameter of the lens and reverse from the current
       // camera depth, including when the player backs out partway through.
@@ -354,8 +412,10 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     look.item.ball.getWorldPosition(look.model.root.position)
     if (s.reading) {
       const detector = s.reading.laws?.detector ?? s.reading.det
-      s.reading.laws?.detector?.setDepth(look.z)
       focusResult(look, detector.camera, s.w, s.h)
+      // Briefly bring the tesseract's edges back through the defocused layer.
+      s.reading.laws?.detector?.setDepth(look.z * (1 - 0.72 * (look.pan?.speed ?? 0)))
+      look.pan?.departing?.model.animate(look.eye, now * 0.001)
     } else {
       s.placeCamera()
       for (const o of s.actors) chamberStage.updateActor(o)
@@ -383,7 +443,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
         ((renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) =>
           event.det.lens!(renderer, scene, camera, zoom, event.returning?.progress ?? 0))
       : undefined
-    s.focus(look.z, look.world, look.eye, isCompare || virtual, isCompare, lens)
+    s.focus(look.z, look.world, look.eye, isCompare || virtual, isCompare, lens, look.pan?.motion)
     s.hooks.request()
   }
 
@@ -399,6 +459,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     compare,
     releaseInspection,
     leave,
+    panTo,
     depth,
     focusFrame,
     drawInspection,

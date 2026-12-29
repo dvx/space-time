@@ -197,9 +197,6 @@ export function createSynthController(
     s.hooks.invalidate()
   }
 
-  // Accumulate small trackpad deltas, but accept every wheel notch in a long spin.
-  let lastRoll = 0
-  let roll = 0
   function wheelDrawer(e: WheelEvent) {
     if (
       !s.build ||
@@ -216,15 +213,8 @@ export function createSynthController(
     const x = e.clientX - s.stageOrigin.x
     if (e.clientY - s.stageOrigin.y < s.layout.top + s.layout.rim(x)) return
     e.preventDefault()
-    const now = performance.now()
-    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-    if (now - lastRoll > 125 || roll * delta < 0) roll = 0
-    lastRoll = now
-    roll += delta * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? s.h : 1)
-    if (Math.abs(roll) >= 48) {
-      turnDrawer(Math.sign(roll))
-      roll = 0
-    }
+    const direction = s.wheel.step(e)
+    if (direction) turnDrawer(direction)
   }
 
   function settleBench() {

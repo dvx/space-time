@@ -207,8 +207,11 @@ export function createSession(hooks: SessionHooks) {
         !!session.victory?.active
       )
     },
+    get panning(): boolean {
+      return !!session.look?.pan
+    },
     resolved() {
-      return !!(session.look && session.look.goal > 0 && session.look.z > 0.6)
+      return !!(session.look && !session.panning && session.look.goal > 0 && session.look.z > 0.6)
     },
     capacity() {
       return session.level.lesson?.capacity ?? 2

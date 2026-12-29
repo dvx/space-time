@@ -160,10 +160,12 @@ export function renderControls(view: Controls) {
       : build
         ? 'Synth. Drag to connect particles. Right-click a pair to change its form.'
         : look
-          ? 'Inspect particle. Click outside the particle or zoom all the way out to return.'
+          ? reading
+            ? 'Inspect result. Browse with the mouse wheel or left and right arrows. Click outside to return.'
+            : 'Inspect particle. Click outside the particle to return.'
           : reading?.laws?.active
             ? reading.laws.count
-              ? 'Singularity. Drag to rotate. Click or scroll in on a flicker to inspect a law.'
+              ? 'Singularity. Drag to rotate. Click a flicker to inspect a law.'
               : 'Singularity. No laws available here. Press Escape to return to the BOOM.'
             : canAnnihilate
               ? 'Inspect the center for Annihilation or a fork for a Bond.'
@@ -172,7 +174,7 @@ export function renderControls(view: Controls) {
                   ? 'BOOM. Click the black sphere to enter the Singularity.'
                   : empty
                     ? 'Collision event with no new particles. Drag to rotate.'
-                    : 'Collision event. Drag to rotate. Click a track or scroll in to inspect its particle.'
-                : 'Tokamak. Drag horizontally to rotate. Scroll over a particle to zoom.',
+                    : 'Collision event. Drag to rotate. Click a track to inspect its particle.'
+                : 'Tokamak. Drag horizontally to rotate. Click a particle to inspect it.',
   )
 }

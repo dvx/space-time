@@ -73,6 +73,10 @@ export function createBoomEvent(
     s.turn = null
     chamberStage.highlight(null)
     const outcomes = readings(row, s.proof)
+    // Reserve room for the return label across this whole run, including nested tracks.
+    const track = outcomes.find((o) => o.destination)?.destination ?? 'EXP-0'
+    const extra = Math.max(0, track.length - 'EXP-0'.length)
+    s.extract.style.setProperty('--extract-width', String(240 + 12 * extra))
     const orbit = new T.Quaternion()
     const laws =
       row.mode === 'empty' && s.proof.theorems().length > 0
@@ -149,10 +153,9 @@ export function createBoomEvent(
     const index = (selection.index + direction + count) % count
     const switchPick = () => {
       if (s.look !== look || s.reading?.selection !== selection) return
-      lens.leave('switch')
-      inspectOutcome(index, look)
+      lens.panTo(index, () => inspectOutcome(index, look))
     }
-    if (selection.hasNewDraft) confirmDiscard('boom', switchPick)
+    if (selection.hasNewDraft && !s.reading?.laws?.active) confirmDiscard('boom', switchPick)
     else switchPick()
   }
 
@@ -168,7 +171,7 @@ export function createBoomEvent(
   // Keep the detector and the exact fork under inspection. Edits change only
   // this draft. The original outcomes remain available for Reset.
   function selectedCloud() {
-    if (s.look?.source !== 'result' || !s.look.goal || !s.reading?.selection) return null
+    if (s.look?.source !== 'result' || !s.resolved() || !s.reading?.selection) return null
     const material = s.reading.laws?.active
       ? s.reading.laws.edit(s.mouse, s.look.eye, s.w, s.h)
       : s.reading.selection.outcome.edit
@@ -212,11 +215,17 @@ export function createBoomEvent(
       lens.depth(0)
       return
     }
-    lens.leave()
-    chamber()
-    // The finishing extraction is recorded with the victory, after delivery.
-    if (s.hooks.record(outcome.step, { x: s.w / 2, y: s.h / 2 }) && !s.proof.complete())
-      rememberReaction(outcome)
+    const step = outcome.step
+    const extract = () => {
+      if (s.reading?.selection?.outcome !== outcome) return
+      lens.leave()
+      chamber()
+      // The finishing extraction is recorded with the victory, after delivery.
+      if (s.hooks.record(step, { x: s.w / 2, y: s.h / 2 }) && !s.proof.complete())
+        rememberReaction(outcome)
+    }
+    if (s.reading.laws?.hasOtherDrafts) confirmDiscard('boom', extract)
+    else extract()
   }
 
   function start() {

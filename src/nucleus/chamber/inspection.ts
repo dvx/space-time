@@ -35,6 +35,13 @@ export interface Inspection {
   at: number
   reveal: number
   approach?: { from: number; elapsed: number }
+  pan?: {
+    from: T.Vector3
+    progress: number
+    speed: number
+    motion: T.Vector2
+    departing?: { model: ParticleModel; marker: T.Group; index: number }
+  }
   pull: T.Vector2
   velocity: T.Vector2
   dt: number
@@ -126,6 +133,17 @@ export function focusResult(look: Inspection, home: T.PerspectiveCamera, w: numb
   const offset = ((1 - approach) * distance) / base
   local.set(-local.x * offset, -local.y * offset, distance)
   eye.position.copy(dest).add(local.applyQuaternion(eye.quaternion))
+  const pan = look.pan
+  if (pan) {
+    // Both lenses use the same detector orbit. Travel between their actual
+    // positions, including depth, without returning to the overview.
+    const t = pan.progress
+    // Normalized velocity of smootherstep drives the blur and detector lights.
+    pan.speed = 16 * t * t * (1 - t) * (1 - t)
+    local.subVectors(eye.position, pan.from).transformDirection(home.matrixWorldInverse)
+    pan.motion.set(local.x, -local.y).multiplyScalar(h * 0.048 * pan.speed)
+    eye.position.lerp(pan.from, 1 - T.MathUtils.smootherstep(t, 0, 1))
+  }
   eye.updateMatrixWorld(true)
 }
 // Inspect in the same 3D location, while leaving the lens and the click
@@ -149,6 +167,21 @@ export function placeInspection(
   { w, h, unit, mouse, still, resolved, panel, extract, plot }: InspectionDisplay,
 ) {
   const { model, eye, source, z, goal, radius, pull, velocity, dt } = look
+  const inspecting = source !== 'compare' && goal > 0
+  panel.hidden = !inspecting
+  if (inspecting) {
+    // Reserve the same space for the largest nucleus and its gutter in every view.
+    const offset = Math.round(h * 0.46)
+    const width = clamp(w * 0.5 - offset - 24 * unit, 176 * unit, 282 * unit)
+    panel.style.width = Math.round(width) + 'px'
+    panel.style.left = Math.round(Math.min(w - width - 24 * unit, w * 0.5 + offset)) + 'px'
+    extract.style.setProperty('--offset', offset + 'px')
+    const lock = look.pan ? ease(look.pan.progress) : 1
+    plot.draw(z * lock, goal, look.name)
+  }
+  extract.hidden = !inspecting || source !== 'result' || (!resolved && !look.pan)
+  if (look.pan) return
+  // Damped spring with a limited reach. It never moves the pointer itself.
   const origin = model.root.position
   screen.copy(origin).applyMatrix4(eye.matrixWorldInverse)
   const scale = (h * eye.projectionMatrix.elements[5]) / (-2 * screen.z)
@@ -156,23 +189,6 @@ export function placeInspection(
   screen.applyMatrix4(eye.projectionMatrix)
   const x = ((1 + screen.x) * w) / 2,
     y = ((1 - screen.y) * h) / 2
-  const inspecting = source !== 'compare' && goal > 0
-  panel.hidden = !inspecting
-  if (inspecting) {
-    // Reserve space for the fully expanded nucleus. The plot stays in place
-    // while the camera pans and the particle responds to the pointer.
-    const edge = w * 0.5 + model.fit * h
-    const width = clamp(Math.min(w - edge - 44 * unit, h * 0.3), 176 * unit, 282 * unit)
-    panel.style.width = Math.round(width) + 'px'
-    panel.style.left = Math.round(Math.min(w - width - 24 * unit, edge + h * 0.065)) + 'px'
-    plot.draw(z, goal, look.name)
-  }
-  extract.hidden = !inspecting || source !== 'result' || !resolved
-  if (!extract.hidden) {
-    const offset = Math.min(w * 0.5 - 162 * unit, model.fit * h + h * 0.065)
-    extract.style.setProperty('--offset', Math.round(offset) + 'px')
-  }
-  // Damped spring with a limited reach. It never moves the pointer itself.
   const reach = Math.max(64, size * 1.55)
   attraction.set(mouse.x - x, mouse.y - y)
   const strength =

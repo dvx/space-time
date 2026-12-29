@@ -131,11 +131,12 @@
 }
 
 #resultActions {
+  --button-width: calc(var(--extract-width, 240) * var(--ui));
   display: grid;
   position: absolute;
   top: 50%;
-  right: min(calc(50% + var(--offset, 22vh)), calc(100% - var(--action-width) - var(--side)));
-  min-width: var(--action-width);
+  right: min(calc(50% + var(--offset, 22vh)), calc(100% - var(--button-width) - var(--side)));
+  min-width: var(--button-width);
   width: max-content;
   translate: 0 -50%;
   pointer-events: auto;

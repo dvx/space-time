@@ -248,6 +248,24 @@ export function makeDetector(
     scene.clear()
   }
 
-  return { scene, camera, update, draw, lens: portal?.draw, animated, hit, target, dispose, resolve }
+  // While moving away from an expanded product, keep its small overview
+  // marker hidden until the camera has cleared it.
+  function indicator(index: number) {
+    return groups[index].marker ?? groups[index].result
+  }
+
+  return {
+    scene,
+    camera,
+    update,
+    draw,
+    lens: portal?.draw,
+    animated,
+    hit,
+    target,
+    dispose,
+    resolve,
+    indicator,
+  }
 }
 

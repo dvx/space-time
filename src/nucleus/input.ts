@@ -130,14 +130,6 @@ export function createInput(s: Session) {
   }
 
   function bindTile(b: HTMLButtonElement, key: string, target: boolean) {
-    b.onwheel = (e) => {
-      if (s.build || s.drag || s.play || s.look || s.reading || !s.ready) return
-      if (!target && s.strip.scrollHeight > s.strip.clientHeight) return
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (e.deltaY < 0) deps.lens.inspectTile(b.dataset.key ?? key, target, 0.46)
-    }
     b.onpointerdown = (e) => {
       if (s.play || s.reading || e.button !== 0 || s.drag || s.dialog.open) return
       if (s.build) return
@@ -155,37 +147,24 @@ export function createInput(s: Session) {
 
   function wheelInput(e: WheelEvent) {
     if (
-      s.build ||
-      !s.ready ||
-      s.drag ||
-      s.busy() ||
-      s.dialog.open ||
-      s.look?.source === 'compare' ||
-      e.ctrlKey
+      e.ctrlKey ||
+      e.defaultPrevented ||
+      document.querySelector('dialog:modal') ||
+      $('gameMenu').matches(':popover-open')
+    )
+      return
+    if (s.build) return deps.synth.wheelDrawer(e)
+    if (!s.ready || s.drag || s.slide || deps.boomEvent.pickCount() < 2) return
+    // Let the inventory handle native scrolling whenever it overflows.
+    if (
+      e.target instanceof Node &&
+      s.rack.contains(e.target) &&
+      s.strip.scrollHeight > s.strip.clientHeight
     )
       return
     e.preventDefault()
-    coords(e)
-    const unit = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1
-    const dy = e.deltaY * unit
-    // Orbiting the proof never changes the experiment or rewinds a run.
-    if (!s.look && !s.reading && !deps.chamberStage.locate()) {
-      const pixels = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX * unit : dy
-      if (pixels && s.level.virtuals) rotate(clamp(pixels * 0.00072, -0.15, 0.15))
-      return
-    }
-    if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-    const delta = s.wheel.zoom(performance.now(), dy)
-    if (!delta) return
-    if (s.look) return deps.lens.depth(s.look.goal + delta)
-    if (s.reading) {
-      if (delta < 0) return
-      const hit = deps.boomEvent.overEvent()
-      if (hit?.product != null) deps.boomEvent.resolvePick(hit)
-      return
-    }
-    const over = deps.chamberStage.locate()
-    if (over && delta > 0) deps.lens.begin(over, 0.18 + delta)
+    const direction = s.wheel.step(e)
+    if (direction) deps.boomEvent.stepPick(direction)
   }
 
   function pointerMove(e: PointerEvent) {
@@ -204,6 +183,7 @@ export function createInput(s: Session) {
         s.mouse.x = -1000
         return
       }
+      if (s.panning) return
       if (s.build) s.hooks.invalidate()
       else if (s.look) deps.lens.focusCursor()
       else if (s.reading) deps.boomEvent.readTrack(deps.boomEvent.overEvent())
@@ -341,7 +321,7 @@ export function createInput(s: Session) {
         const inside = deps.lens.insideParticle()
         if (g.inside && inside && g.part && s.look.goal >= 0.95) {
           s.look.selection = s.look.selection?.path === g.part.path ? null : g.part
-        } else if (g.inside && inside) deps.lens.depth(s.look.goal + 0.23)
+        } else if (g.inside && inside) deps.lens.depth(1)
         else if (!g.inside && !inside) deps.lens.depth(0)
       }
       deps.lens.focusCursor()
@@ -435,10 +415,7 @@ export function createInput(s: Session) {
       if (s.reading && step) {
         e.preventDefault()
         if (!e.repeat) deps.boomEvent.stepPick(direction)
-        return
       }
-      if (['ArrowUp', '+', '='].includes(e.key)) deps.lens.depth(s.look.goal + 0.22)
-      if (['ArrowDown', '-'].includes(e.key)) deps.lens.depth(s.look.goal - 0.22)
     } else {
       if (!s.reading && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         const id = e.key === 'ArrowUp' ? s.proof.current().parent : s.proof.children()[0]?.id
@@ -447,8 +424,6 @@ export function createInput(s: Session) {
           deps.chamberStage.visit(id)
         }
       }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
-        rotate(e.key === 'ArrowLeft' ? -0.085 : 0.085)
       if (e.code === 'Space' && !s.reading && !e.repeat) {
         e.preventDefault()
         deps.boomEvent.start()
@@ -461,33 +436,21 @@ export function createInput(s: Session) {
       }
       if (!s.reading && e.key === 'End')
         deps.chamberStage.face(deps.chamberStage.trackAngle(s.proof.current()))
-      if (s.reading && ['ArrowUp', 'ArrowDown'].includes(e.key))
-        rotate(0, e.key === 'ArrowUp' ? 0.1 : -0.1)
     }
   }
 
   function install(nextDeps: InputDeps) {
     deps = nextDeps
 
-    window.addEventListener(
-      'wheel',
-      (e) => {
-        if (s.build) return deps.synth.wheelDrawer(e)
-        if (
-          e.target instanceof Node &&
-          !s.dialog.open &&
-          (e.target === s.canvas ||
-            (s.look && !(s.rack.contains(e.target) && s.strip.scrollHeight > s.strip.clientHeight)))
-        )
-          wheelInput(e)
-      },
-      { passive: false },
-    )
+    window.addEventListener('wheel', wheelInput, { passive: false })
+    for (const dialog of [s.dialog, $('clearDialog'), $('mixer')])
+      dialog.addEventListener('close', () => s.wheel.hold())
 
     s.canvas.addEventListener('pointerdown', (e) => {
       if (
         e.button !== 0 ||
         !s.ready ||
+        s.panning ||
         s.drag ||
         s.victory.active ||
         s.delivering ||
@@ -529,7 +492,7 @@ export function createInput(s: Session) {
       if (s.drag) return
       if (s.look) {
         s.mouse.x = -1000
-        deps.lens.focusCursor()
+        if (!s.panning) deps.lens.focusCursor()
         return
       }
       s.mouse.x = -1000

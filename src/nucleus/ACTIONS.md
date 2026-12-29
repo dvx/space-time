@@ -64,9 +64,9 @@ Keep Discoveries read-only. When an unlocked law is available on an empty run, s
 
 The sphere grows at the moving beam tip. Keep its silhouette round from every angle and animate the electrical rim. Use BOOM’s beam highlight, brackets and hover label. Hover widens the rim. Keep the center pure black in both views. Only electrical arcs can cross it.
 
-Dragging rotates the tesseract and BOOM together. Keep the sphere attached to the beam and the overview at a fixed scale. Hover over a star to see its law. Click the star or scroll in over it to use BOOM’s inspection camera.
+Dragging rotates the tesseract and BOOM together. Keep the sphere attached to the beam and the overview at a fixed scale. Hover over a star to see its law. Click the star to use BOOM’s inspection camera. During inspection, wheel up or press **←** for the previous star. Wheel down or press **→** for the next one.
 
-Click a cloud to edit every copy of its shape in the Synth. Returning from the Synth preserves the current inspection. Zooming all the way out, clicking outside, Back and Escape end it. Use BOOM’s discard warning if any filled shape is a new draft. Reopening a star starts fresh. **Extract** keeps the complete, verified theorem.
+Click a cloud to edit every copy of its shape in the Synth. Returning from the Synth preserves the current inspection. Keep each star’s assignments when browsing. Clicking outside, Back and Escape end inspection. Confirm before discarding any new drafts and keep drawer selections for the rest of the run. **Extract** keeps the complete, verified theorem. Warn if extraction would discard a new draft on another star.
 
 ## Particle targeting
 

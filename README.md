@@ -47,7 +47,7 @@ In development, [open all playable experiments](http://localhost:5173/?unlock=al
 
 [Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 20 planned reward experiments. The picker also includes 8.13 and 8.B2 for practicing Resolution. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [5.09](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=5.09) by separating the Bond, rebuilding it in reverse order and colliding it with the Resonance. Replay and run the original Bond solo.
 
-[Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try four extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run, then click a branch and use **←** and **→** to cycle through results at the same zoom.
+[Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try four extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run. Drag to rotate the detector. Click a branch, then use the mouse wheel or **←** and **→** to browse results at the same zoom. Click outside the particle to return.
 
 | Mock | What to look for |
 | --- | --- |
@@ -82,13 +82,13 @@ In BOOM, inspect a branch. The **Synth** key glows when you hover over an editab
 
 Switching tracks lets you see which samples are available. Reactions stay on the track where you run them (and are inherited by branches below it). Laws extracted from the Singularity hold across all universes and appear on **EXP-0**.
 
-To send a prediction back, run one sample alone on an alternate track. Click the small wormhole in the center of BOOM or zoom in on it to reveal the Resonance. The virtual particle is its nucleus and the sample you ran is its satellite.
+To send a prediction back, run one sample alone on an alternate track. Click the small wormhole in the center of BOOM to reveal the Resonance. The virtual particle is its nucleus and the sample you ran is its satellite.
 
 The arrow on **Extract** points to the receiving track. Choose **Extract ↑ EXP-0** when the destination is the original track. The wormhole draws in BOOM and the Resonance moves into that track’s collection on the left.
 
 **Discoveries** is a read-only reference. To use an unlocked law, run empty. In BOOM, click the **Singularity**, the black sphere where the beam meets the outer ring. It stays on the beam as you drag. Click it again to return to BOOM.
 
-Hover over a star to see its law. Click the star or scroll in over it to inspect the law. Click each distinct cloud shape to fill all its copies in the Synth. **Extract** keeps the complete Resonance.
+Hover over a star to see its law. Click the star to inspect it. Click each distinct cloud shape to fill all its copies in the Synth. Each star remembers your choices as you browse with the mouse wheel or **←** and **→**. **Extract** keeps the complete Resonance.
 
 The Synth asks **Discard draft?** only if leaving would lose a new structure. Choose **Stay** to keep editing. Returning to BOOM keeps your draft automatically.
 

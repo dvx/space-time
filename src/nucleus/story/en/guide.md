@@ -50,7 +50,9 @@ Inspection
 
 ## inspection
 
-Click a particle or scroll over it to look inside. Click outside it or scroll all the way out to leave. Drag the chamber sideways to turn it.
+Click a particle to look inside. Click outside it to leave. Drag the chamber sideways to turn it.
+
+While inspecting a result in the BOOM or a star in the Singularity, use the mouse wheel or the left and right arrow keys to browse.
 
 ## boom-title
 

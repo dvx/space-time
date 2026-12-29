@@ -139,7 +139,7 @@ The required route awards nine stars. Challenges award six more. Each star gives
 
 Count each distinct finished product once with all side rewards. The Addition editor and branch controls occupy separate positions.
 
-Keep the current BOOM controls. In the overview, left and right rotate the detector. During inspection, each arrow press steps to the adjacent result at the same zoom and wraps at either end. Review the nested Resonance below in play with both Addition positions and a wormhole return available.
+Drag to rotate the detector in the BOOM overview. During inspection, use the wheel or left and right arrows to pan to the adjacent result at the same zoom and wrap at either end. Review the nested Resonance below in play with both Addition positions and a wormhole return available.
 
 | Load | Finished products | Count |
 | --- | --- | ---: |
