@@ -2,12 +2,11 @@ import { sound } from '@audio/playback'
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { identity as tag } from '@game/reactions'
 import type { Formula } from '@logic/formula'
-import { campaign, persist } from '../campaign/campaign'
-import { discoveries } from '../campaign/discoveries'
-import { renderGuide } from '../campaign/guide'
-import { explainExperiment, explainWorkshop, type LessonEvent } from '../campaign/teaching'
+import { campaign, persist } from '../campaign/progress'
+import { discoveries } from './discoveries'
+import { renderGuide } from './guide'
+import { explainExperiment, explainWorkshop, isNestedDelta, type LessonEvent } from './lessons'
 import type { Point } from '../chamber/inspection'
-import { isNestedDelta } from '../campaign/experiment-lessons'
 import { trackColor } from '../chamber/tracks'
 import type { Change } from '../scopes'
 import { DETECTOR_MARGIN, type Session } from '../session'
@@ -118,7 +117,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function dialogue(beat: Beat, onDone?: () => void, values?: Record<string, string>) {
-    if (s.view !== 'chamber') return onDone?.()
+    if (s.view !== 'chamber' || s.level.control === 'preview') return onDone?.()
     const scene = dialogueScene(s.level.id, beat, values)
     if (scene?.prompt) tip(beat, scene.prompt, true)
     if (!scene?.lines.length || s.state.dialogue?.includes(beat)) return onDone?.()

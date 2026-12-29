@@ -1,0 +1,17 @@
+# ID ; samples ; target ; optional key=value settings
+
+# Required
+4.01 ; A -> B, B -> A, A ; B
+4.04 ; A | B, (A | B) -> (A -> C), ~C ; ~A
+4.05 ; A -> B, B -> C, ~C ; ~A
+4.06 ; A -> B, B -> C, A ; C
+
+# Practice
+4.02 ; A -> (B & C), ~(B & C) ; ~A ; after=4.01
+4.03 ; A -> B, (A -> B) -> C ; C ; after=4.01
+4.05a ; A -> ~B, B -> C, B ; ~A & C ; after=4.04
+4.B1 ; A, B, (A & B) -> (B -> C) ; C ; after=4.04
+
+# Challenges
+4.B2 ; (A -> B) -> C, A -> B, C -> ~B ; ~A
+4.B3 ; (A & B) -> C, A -> B, A ; C & (B & A)

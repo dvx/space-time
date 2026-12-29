@@ -8,7 +8,7 @@
 
 **All 48 names are approved** across 13 basic reactions and track controls, 20 BOOM shortcuts and 15 Singularity stars. The status column records naming approval. The [live build notes](unlocks.md#what-ships-today) describe which experiments and rewards are playable.
 
-The game reads [localized names](../src/nucleus/story/en/laws.md) by rule or star key. BOOM, the Singularity, Discoveries and shortcut preview titles share these labels. Adding a name does not grant an unlock.
+The game reads [localized names](../src/nucleus/story/shared/en/laws.md) by rule or star key. BOOM, the Singularity, Discoveries and shortcut preview titles share these labels. Set the unlock separately in the [campaign row](campaign.md#editing-experiments).
 
 The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets availability and exact products. Use the in-universe column here for names. A lesson title tells the player what they’re investigating. A reaction label tells them what produced this particular result. One run can show several different laws.
 
@@ -16,7 +16,7 @@ The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets 
 
 ### One Pion run
 
-Run Pion alone in the [9.01 preview with all unlocks](http://localhost:5173/?view=chamber&preview=shortcuts&unlock=all&experiment=9.01). The three results below each show their own law and particle name on hover. When zoomed in, the same law appears above the output.
+Run Pion alone in [9.01 with all unlocks](http://localhost:5173/?view=chamber&unlock=all&experiment=9.01). The three results below each show their own law and particle name on hover. When zoomed in, the same law appears above the output.
 
 | Former hover in BOOM | What the player can see | Approved hover |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Run Pion alone in the [9.01 preview with all unlocks](http://localhost:5173/?vie
 | `Contraposition: Kappa` | Delta moves to the center, Rho goes into orbit and each gains a shell. | `Polarity reversal: Kappa` |
 | `Absorption: Teson` | Rho stays at the center and also appears beside Delta in the orbiting Bond. | `Orbital echo: Teson` |
 
-**Orbital recovery** takes Plixite back to Pion. The planned 9.03 star **Orbital equilibrium** gives the complete Symmetry between those two forms. Each has its own unlock.
+**Orbital recovery** takes Plixite back to Pion. The [9.03 star](../src/nucleus/campaign/chapter-9.txt) **Orbital equilibrium** gives the complete Symmetry between those two forms. Each has its own unlock.
 
 ## Particles and tracks
 
@@ -43,7 +43,7 @@ Run Pion alone in the [9.01 preview with all unlocks](http://localhost:5173/?vie
 
 ## Basic reactions and track controls
 
-The 13 entries below cover the basic operations that can label an outcome. IDs refer to the planned route. For live passage IDs see the [reuse map](campaign.md#live-to-planned-ids).
+The 13 entries below cover the basic operations that can label an outcome. IDs refer to the [current route](campaign.md#required-route). For earlier passage IDs see the [historical ID map](campaign.md#live-to-planned-ids).
 
 | First use · key | Formal rule | In-universe name | Status | What happens |
 | --- | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ The 13 entries below cover the basic operations that can label an outcome. IDs r
 | 7.01 · `be` | Biconditional elimination | **Symmetry Separation** | Approved | Take either Resonance from the two loops. |
 | 7.03 · `cb` | Biconditional introduction, CB | **Symmetry Superposition** | Approved | Collide two reversed Resonances to form a two-loop Symmetry. The ordinary Bonds remain available. |
 
-**Keep Voss’s Berkeley mnemonic.** The [live 0.07 lesson](../src/nucleus/story/en/0.07.md#berkeley-rhyme) introduces Scatter. Voss keeps “Match the middle, solve the riddle” and asks the player to knock Delta out of orbit.
+**Keep Voss’s Berkeley mnemonic.** The [1.02 lesson](../src/nucleus/story/chapter-1/en/1.02.md#berkeley-rhyme) introduces Scatter. Voss keeps “Match the middle, solve the riddle” and asks the player to knock Delta out of orbit.
 
 **Use the full reaction names.** Superposition on its own names the fork. Symmetry Superposition names the reaction that produces the figure eight. In the empty chamber, New track names the action and virtual particle describes the sample that opens the branch.
 
@@ -138,12 +138,12 @@ All nine required stars and six challenge stars have [proof builders](../src/log
 
 | Surface | Source in the audited build | Naming guidance |
 | --- | --- | --- |
-| BOOM hover and zoom | [chapter.ts](../src/nucleus/campaign/chapter.ts) copied `previewTitle` into `reactionNames`. It also supplied the three formal labels for `mt`, `mtp` and `add`. | Look up the reaction by rule key. Use that same name for [hover](../src/nucleus/boom/boom.ts) and the [zoom heading](../src/nucleus/ui/pick-arrows.ts). Keep the exact output underneath, including unresolved slots. |
-| Singularity | [Star names](../src/nucleus/campaign/chapter.ts) for `t2` and `t4` flowed into [law-view.ts](../src/nucleus/boom/law-view.ts). | Use the star’s own name before and after filling it. A completed star keeps its name even if the last internal step was a wormhole return. |
-| Experiment picker, footer, browser title, Guide, restart prompt | [preview.ts](../src/nucleus/campaign/preview.ts) fed [level titles](../src/nucleus/campaign/levels.ts). Even experiments with no reward have titles. | Give each experiment a physical title. Review 6.05–06, 6.B1, 8.07, 8.13, 8.B2 and 9.09 alongside the 20 reward experiments. Keep the formal chapter headings in the campaign plan off the map. |
-| Discoveries and unlock notices | [chapter.ts](../src/nucleus/campaign/chapter.ts) also copied preview titles into [Discoveries](../src/nucleus/campaign/discoveries.ts). | Read the same law name as the instrument, independently of the experiment title. |
+| BOOM hover and zoom | The old reaction list copied `previewTitle` into `reactionNames`. It also supplied the three formal labels for `mt`, `mtp` and `add`. | Look up the reaction by rule key. Use that same name for [hover](../src/nucleus/boom/boom.ts) and the [zoom heading](../src/nucleus/ui/pick-arrows.ts). Keep the exact output underneath, including unresolved slots. |
+| Singularity | The old star list supplied the names for `t2` and `t4` to [law-view.ts](../src/nucleus/boom/law-view.ts). | Use the star’s own name before and after filling it. A completed star keeps its name even if the last internal step was a wormhole return. |
+| Experiment picker, footer, browser title, Guide, restart prompt | The preview supplied the level titles. | Give each experiment a physical title. Use the same [title lookup](../src/nucleus/campaign/levels.ts) in the campaign and [development previews](../src/nucleus/dev/preview.ts). Review 6.05–06, 6.B1, 8.07, 8.13, 8.B2 and 9.09 alongside the 20 reward experiments. Keep the formal chapter headings in the campaign plan off the map. |
+| Discoveries and unlock notices | Discoveries also copied preview titles. | Use the same law name as the instrument in [Guide diagrams](../src/nucleus/ui/guide.ts) and [Discoveries](../src/nucleus/ui/discoveries.ts), independently of the experiment title. |
 | Recovery errors | [study.ts](../src/nucleus/study.ts) referred to a saved proof. | Describe the interrupted experiment and available action. |
-| Dialogue, hints, accessibility and translations | [Story guide](story.md#voice-and-terminology) and [English passages](../src/nucleus/story/en) | Use the same names in every view and language. Write about the visible particle, track or instrument. Show dialogue changes for approval first. |
+| Dialogue, hints, accessibility and translations | [Story guide](story.md#voice-and-terminology), [chapter scripts](../src/nucleus/story/) and [shared English passages](../src/nucleus/story/shared/en/) | Use the same names in every view and language. Write about the visible particle, track or instrument. Show dialogue changes for approval first. |
 
 **When adding a law**, record the formal name, key, pattern and physical name here together. Keep formal names, abbreviations, raw formulas and theorem numbers out of player-facing fallback text. The [verifier](../src/logic/verification.ts) keeps its existing rule keys. Internal steps such as `pr`, `dm` and `cases` do not create extra beams.
 

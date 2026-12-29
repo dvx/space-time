@@ -1,9 +1,61 @@
-import { nextExperimentId, type Frame } from '../scopes'
-import { experimentId } from '../chamber/tracks'
 import { storyText } from '../story'
-import type { Guidance, LessonEvent } from './teaching'
-import type { Level } from './levels'
-import type { Material } from '../boom/boom'
+import type { Formula } from '@logic/formula'
+import type { DetectorHit } from '@render/detector'
+import type { Beat } from './dialogue'
+import type { Level } from '../campaign/levels'
+import { experimentId } from '../chamber/tracks'
+import type { Outcome, EventRow, Material } from '../boom/boom'
+import { nextExperimentId, type Frame, type Collection, type Experiment } from '../scopes'
+
+export type LessonEvent =
+  'enter' | 'resume' | 'inspect' | 'result' | 'stage' | 'boom' | 'move' | 'focus'
+type Tip = (id: string, body: string | string[], again?: boolean) => boolean
+interface Guidance {
+  level: Level
+  tip: Tip
+  dialogue: (beat: Beat) => void
+  inventory: Collection
+  actors: { key: string }[]
+  reading: {
+    row: EventRow
+    outcomes: Outcome[]
+    hit: DetectorHit | null
+    selection?: { outcome: Outcome }
+    laws?: { active: boolean } | null
+  } | null
+  look: { item: { key: string }; source: string } | null
+  proof: Experiment
+}
+
+export function explainWorkshop({ level, tip }: Guidance, f: Formula) {
+  const key = f === level.goal ? 'bench-done' : f === level.seed ? 'bench-start' : 'bench-reset'
+  tip('bench', storyText(level.id, key), true)
+}
+
+export function explainExperiment(context: Guidance, event: LessonEvent, again = false) {
+  const { level, actors, reading, look, tip, dialogue } = context
+  if (reading) return explainReading(context, event)
+  if (look) return
+  if (context.proof.current().kind !== 'normal') return explainBranch(context, event)
+  const loaded = actors.map((a) => a.key)
+  const cue = (key: string) => tip(key, storyText(level.id, key), again || event === 'move')
+
+  switch (level.control) {
+    case 'beam':
+      if (!loaded.length) return dialogue('sample_ready')
+      return dialogue(loaded[0] === 'A' ? 'sample_loaded' : 'wrong_sample')
+    case 'combine':
+      if (!loaded.length) return dialogue('sample_ready')
+      if (loaded.some((f) => f !== 'A' && f !== 'B') || loaded[0] === loaded[1])
+        return dialogue('wrong_sample')
+      return dialogue(loaded.length === 1 ? 'sample_loaded' : 'pair_loaded')
+    case 'separation':
+      if (!loaded.length || (loaded.length === 1 && loaded[0] === 'AB&')) return cue('separate')
+      return cue('unload')
+    default:
+      if (level.virtuals) return explainBranch(context, event)
+  }
+}
 
 export function isNestedDelta(frame: Frame, tracks: Frame[]) {
   if (frame.kind !== 'cd' || frame.depth !== 2 || frame.assumption.f !== 'B') return false
@@ -11,7 +63,11 @@ export function isNestedDelta(frame: Frame, tracks: Frame[]) {
   return outer.kind === 'cd' && outer.assumption.f === 'A'
 }
 
-export function materialHint({ id, control }: Level, { model }: Material, shape = false): string | null {
+export function materialHint(
+  { id, control }: Level,
+  { model }: Material,
+  shape = false,
+): string | null {
   if (!shape && (control === 'empty-chamber' || control === 'bring-home'))
     return storyText(id, !model ? 'cloud-empty' : model === 'B' ? 'cloud-filled' : 'cloud-mismatch')
   if (shape && control === 'singularity') {
@@ -22,7 +78,7 @@ export function materialHint({ id, control }: Level, { model }: Material, shape 
   return null
 }
 
-export function explainReading({ proof, reading, level, tip, dialogue }: Guidance, event: LessonEvent) {
+function explainReading({ proof, reading, level, tip, dialogue }: Guidance, event: LessonEvent) {
   if (!reading || (event !== 'boom' && event !== 'result')) return
   const { row, selection, outcomes } = reading
   const result = selection?.outcome
@@ -44,7 +100,8 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
     }
     case 'combine': {
       if (!outcomes.some((o) => o.key === level.goal)) return say('boom-no-bond')
-      if (result) return say(result.key === level.goal ? 'boom-bond-selected' : 'boom-other-selected')
+      if (result)
+        return say(result.key === level.goal ? 'boom-bond-selected' : 'boom-other-selected')
       const index = reading.hit?.product
       const onTarget = index != null && outcomes[index].key === level.goal
       return dialogue(onTarget ? 'target_hovered' : 'bonds_ready')
@@ -103,7 +160,7 @@ export function explainReading({ proof, reading, level, tip, dialogue }: Guidanc
   return say('boom-no-bond')
 }
 
-export function explainBranch(
+function explainBranch(
   { level, actors, proof, inventory, tip, dialogue }: Guidance,
   event: LessonEvent,
 ) {
@@ -115,8 +172,7 @@ export function explainBranch(
   const loaded = actors.map((a) => a.key)
 
   if (level.control === 'singularity') {
-    if (frame.kind === 'normal' && !loaded.length)
-      return say(storyText(level.id, 'track-empty'))
+    if (frame.kind === 'normal' && !loaded.length) return say(storyText(level.id, 'track-empty'))
     return
   }
 
@@ -133,7 +189,9 @@ export function explainBranch(
       if (hasReturn) return say(storyText(level.id, 'track-return-outer', { outer }))
       const inner = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
       if (!inner && !loaded.length)
-        return say(storyText(level.id, 'track-open-inner', { outer, inner: nextExperimentId(frame) }))
+        return say(
+          storyText(level.id, 'track-open-inner', { outer, inner: nextExperimentId(frame) }),
+        )
     }
     return
   }
@@ -142,8 +200,7 @@ export function explainBranch(
 
   if (frame.kind === 'normal') {
     const track = frame.children.find((child) => !child.archived && child.assumption.f === 'B')
-    if (track)
-      return say(storyText(level.id, 'track-resume-delta', { track: experimentId(track) }))
+    if (track) return say(storyText(level.id, 'track-resume-delta', { track: experimentId(track) }))
     if (loaded.length) return say(storyText(level.id, 'track-unload'))
     return say(storyText(level.id, 'track-empty'))
   }

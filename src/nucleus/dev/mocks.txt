@@ -1,0 +1,9 @@
+# Shortcuts preview only, with unlock=all
+# ID ; samples ; target
+
+# Required
+M.01 ; (A & B) -> (A -> C) ; D -> (A -> ((A & B) -> C))
+M.02 ; A | B, ~A | ~B ; B | ~B
+M.03 ; A | ~~A, ~A | ~~~A ; A | ~A
+M.04 ; ((A & B) & C) | ((A & B) & D) ; A & (B & (C | D))
+M.05 ; A & A, A <-> C ; A & C

@@ -1,14 +1,23 @@
-import { byId, levels, route, type Entry, type Level, type Tool } from './levels'
-import { allPreviews, preview, previewTools, unlockAll } from './preview'
+import {
+  basicTools,
+  byId,
+  levels,
+  preview,
+  route,
+  type Entry,
+  type Level,
+  type Tool,
+} from './levels'
+import { preloadMock, unlockAll } from '../dev/preview'
 import type { Step } from '../scopes'
 import type { Formula } from '@logic/formula'
 import type { Rule } from '@logic/inference'
-import { shortcutRewards } from '@logic/shortcuts'
+import { shortcuts } from '@logic/shortcuts'
 import { theorems, type TheoremId } from '@logic/theorems'
 import { restrictTools } from './restrictions'
 
 // Unrestricted runs can include steps that a normal save cannot replay.
-const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v1'
+const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v2'
 const saveName = unlockAll ? profile + '.unlocked' : profile
 
 export interface Progress {
@@ -21,15 +30,10 @@ export interface Progress {
   dialogue?: string[]
   tipsOff?: boolean
 }
+
 export function fresh(entry?: Entry): Progress {
   const state: Progress = { runs: 0, steps: [], solved: false }
-  // The mock runs open ready to launch. Replay the branch through the same
-  // proof engine as an assumption made in the chamber.
-  if (entry?.control === 'preview' && entry.id.startsWith('M.')) {
-    const branch = entry.id === 'M.01'
-    if (branch) state.steps.push(['assume', 'D'])
-    state.staged = { [branch ? 1 : 0]: entry.givens }
-  }
+  if (preview && entry) preloadMock(entry, state)
   return state
 }
 
@@ -54,16 +58,14 @@ function load(): Campaign {
   } catch {
     // Storage may be unavailable.
   }
-  if (allPreviews.length)
-    return { states: {}, best: {}, models: allPreviews.flatMap(({ drafts }) => drafts) }
+  if (preview) return { states: {}, best: {}, models: [...preview.drafts] }
   return { states: {}, best: {} }
 }
 
 export const campaign = load()
 export const completed = (id: string) => campaign.best[id] != null
 
-// In the unrestricted picker, stay in the chosen chapter until the player
-// finishes it. Otherwise a jump to a preview would send them back to 0.01.
+// In the unrestricted picker, stay in the chosen chapter during a playthrough.
 export function currentMain() {
   const chapter = unlockAll && campaign.selected ? byId.get(campaign.selected)?.chapter : undefined
   return route.find(
@@ -105,19 +107,20 @@ export function prepareLevel(entry: Entry): Level {
     else if (tool === 'singularity') singularity = true
     else rules.add(tool)
   }
+  preview?.tools.forEach(enable)
   for (const source of levels) {
     const done = unlockAll || completed(source.id)
     for (const tool of source.teaches ?? []) {
       if (done || source.id === entry.id || campaign.reactions?.[tool]) enable(tool)
     }
     if (!done) continue
-    source.awards?.forEach(enable)
+    if (source.shortcut) enable(source.shortcut)
     if (source.unlock) laws.add(source.unlock)
   }
   if (unlockAll) {
     // A single preview chapter may omit lessons for otherwise playable tools.
-    previewTools.forEach(enable)
-    for (const rule of shortcutRewards.values()) enable(rule)
+    basicTools.forEach(enable)
+    shortcuts.forEach(enable)
     singularity = true
     for (const { id } of theorems) laws.add(id)
   }

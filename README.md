@@ -2,19 +2,15 @@
 
 Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
 
-The [playable campaign](src/nucleus/campaign/chapters.ts) groups 14 required experiments and three optional ones into four chapters. Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Space advances the dialogue and Esc skips the exchange. The Guide offers hints and walkthroughs. Open it during either of the first two lessons to reread the letter.
+The [campaign](docs/campaign.md#required-route) has **134 experiments in ten chapters**. The 51 required experiments lead to 9.09. There are also 45 practice assignments and 38 challenges, including 9.10.
 
-The first lesson ends when you drag Rho onto the workbench in the Synth. Choose **Replay** to try again or **Next** to start **0.02 · First light**. Voss introduces a live sample of Rho. Run it through the accelerator and recover it in the **Branching Outcome Observation Matrix (BOOM)**.
+Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Press Space to advance dialogue or Esc to skip the exchange. Drag Rho onto the workbench to complete the lesson. Choose **Next** for **0.02 · First light** and recover Rho in the **Branching Outcome Observation Matrix (BOOM)**. Four optional Synth assignments (0.04–0.07) open after 0.01.
 
-**0.09 · The empty chamber** introduces empty runs, the uncollapsed white cloud, branching tracks (`EXP-0`, `EXP-1`, `EXP-1-1`, …), and wormhole returns. **0.12 · A layer deeper** introduces nested branches.
-
-**0.B2 · Shared nucleus** opens for practice after 0.10. The challenges **0.B3 · Unpacking the nucleus** and **0.B1 · The missing nucleus** open after 0.12 and 0.14 respectively. Completing **0.13 · Echo symmetry** earns the star for **0.14 · The Singularity**.
+In [Chapter 5](src/nucleus/campaign/chapter-5.txt), 5.01 introduces empty runs, the white cloud, branching tracks and wormhole returns. Complete 5.04 to earn **Echo symmetry**, then run empty in 5.05 to open the **Singularity**. Nested tracks become available in 5.06. See [unlocks](docs/unlocks.md) for the full sequence.
 
 **Continue** resumes the last unfinished experiment. Open **Experiments** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts.
 
-To [edit or translate the story](docs/story.md), start with the [letter](src/nucleus/story/en/intro.md), [The Synth](src/nucleus/story/en/0.01.md), [First light](src/nucleus/story/en/0.02.md) or the [shared Ink triggers](src/nucleus/story/triggers.ink).
-
-The [campaign plan](docs/campaign.md) introduces direct inference in Chapter 1, conjunction, disjunction and implication in Chapters 2–4, then conditional proof in Chapter 5. The [unlock reference](docs/unlocks.md) lists the BOOM reactions and planned Singularity stars. The live route still uses its original IDs.
+**Phase 5A** brings the campaign data into the game. Progression review, the full playthrough, story and Guide revisions, interludes, the campaign map and the ending are still ahead.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 
@@ -37,11 +33,13 @@ Open the address Vite prints. These links use the default development port.
 | [/?view=experiments](http://localhost:5173/?view=experiments) | Choose an experiment                        |
 | [/?view=discoveries](http://localhost:5173/?view=discoveries) | Review discoveries                          |
 
-The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save.
+The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The new campaign starts a fresh `spacetime.campaign.v2` save. Progress from the earlier route stays in its original save.
 
 ### Unrestricted play
 
-In development, [open all playable experiments](http://localhost:5173/?unlock=all) with `?unlock=all`. The picker combines the live route and the preview chapters. All implemented reactions and all 15 Singularity stars are available, subject to the four challenge limits. Completions, drafts and scores use a separate save. Remove the flag to return to normal progression.
+In development, [open all 134 campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.02 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.02). All reactions and all 15 stars are available, subject to the four challenge limits. This mode uses a separate save. Remove the flag to return to normal progression.
+
+The five [development previews](src/nucleus/dev/preview.ts) below each select a subset of the same campaign data and keep their own saves. The five [mock runs](src/nucleus/dev/mocks.txt) appear only in the unrestricted shortcut preview.
 
 ### Singularity preview
 
@@ -53,7 +51,7 @@ The picker, Guide and target show the limits for [6.B1](http://localhost:5173/?v
 
 ### Shortcut preview
 
-[Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 20 planned reward experiments. The picker also includes 8.13 and 8.B2 for practicing Resolution. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [5.09](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=5.09) by separating the Bond, rebuilding it in reverse order and colliding it with the Resonance. Replay and run the original Bond solo.
+[Earn shortcuts](http://localhost:5173/?view=experiments&preview=shortcuts) in the 20 reward experiments. The picker also includes 8.13 and 8.B2 for practicing Destructive interference. This preview starts with basic reactions and nested tracks. Pick any experiment. Finishing its exact target on EXP-0 grants its reward for future visits, including replays. For example, finish [5.09](http://localhost:5173/?view=chamber&preview=shortcuts&experiment=5.09) by separating the Bond, rebuilding it in reverse order and colliding it with the Resonance. Replay and run the original Bond solo.
 
 [Open every shortcut](http://localhost:5173/?view=experiments&preview=shortcuts&unlock=all) to try five extra mock experiments. They open with samples loaded on the first visit and on restart. Press **Space** to run. Drag to rotate the detector. Click a branch, then use the mouse wheel or **←** and **→** to browse results at the same zoom. Click outside the particle to return.
 
@@ -107,7 +105,10 @@ Once you fill a cloud or a law slot, switching results or zooming out asks **Dis
 
 | Directory               | Responsibility                                                                         |
 | ----------------------- | -------------------------------------------------------------------------------------- |
-| `src/nucleus/`          | Campaign, story, Synth, nested experiments, inspection, controls and saved progress |
+| `src/nucleus/`          | The chamber, Synth, nested experiments, inspection and controls |
+| `src/nucleus/campaign/` | Experiment data, progression, challenge restrictions and saved progress |
+| `src/nucleus/story/`    | Chapter scripts, dialogue, titles, opening letter and shared writing |
+| `src/nucleus/dev/`      | Development previews and mock experiments |
 | `src/nucleus/title/`    | Title screen, camera pursuit, menu reactions, particle trails and field shader         |
 | `src/game/`             | Particle names and reaction products available for the current goal and laws           |
 | `src/logic/`            | Formula conversion, proof construction, theorems and verification                      |
@@ -115,9 +116,11 @@ Once you fill a cloud or a law slot, switching results or zooming out asks **Dis
 | `src/audio/`, `src/ui/` | Audio playback and shared instrument controls                                          |
 | `public/`               | Models, textures, fonts, sound, original asset credits and license notices             |
 
-Start with [main.ts](src/nucleus/main.ts) for navigation and [controls.ts](src/nucleus/controls.ts) for the game controls. The [action color guide](src/nucleus/ACTIONS.md) covers the console, footer keys and dialogs.
+To change a puzzle, edit its [campaign row](docs/campaign.md#editing-experiments). To change the writing, open the matching chapter under [story](src/nucleus/story/). For example, 1.02 uses [chapter-1.txt](src/nucleus/campaign/chapter-1.txt) for its samples and target, [1.02.md](src/nucleus/story/chapter-1/en/1.02.md) for its lines and [triggers.ink](src/nucleus/story/chapter-1/triggers.ink) for speakers and timing. The [story guide](docs/story.md) covers titles, shared text and translation.
 
-For a collision, [reactions.ts](src/game/reactions.ts) computes the products the chosen samples can yield. [verification.ts](src/logic/verification.ts) translates the supporting proof into Fitch lines, citations and subproofs for [fitch-js](https://www.npmjs.com/package/fitch-js). [boom.ts](src/nucleus/boom.ts) prepares the results for inspection. [scopes.ts](src/nucleus/scopes.ts) applies each extraction or return and determines where the result is available.
+Start with [main.ts](src/nucleus/main.ts) for navigation and [controls.ts](src/nucleus/ui/controls.ts) for the game controls. The [action color guide](src/nucleus/ACTIONS.md) covers the console, footer keys and dialogs.
+
+For a collision, [reactions.ts](src/game/reactions.ts) computes the products the chosen samples can yield. [verification.ts](src/logic/verification.ts) translates the supporting proof into Fitch lines, citations and subproofs for [fitch-js](https://www.npmjs.com/package/fitch-js). [boom.ts](src/nucleus/boom/boom.ts) prepares the results for inspection. [scopes.ts](src/nucleus/scopes.ts) applies each extraction or return and determines where the result is available.
 
 Use `npm run typecheck` for strict TypeScript checking. `npm run build` builds the game and `npm run preview` serves the local build. Review gameplay manually in landscape at **1920 × 1080** or higher. Mute the browser before interacting.
 

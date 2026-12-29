@@ -1,6 +1,6 @@
 # Spacetime · Propositional campaign
 
-**Design draft for review** · [Required route](#required-route) · [Campaign map](#campaign-map) · [Story and interludes](#story-and-interludes) · [Symmetry](#symmetry-in-the-chamber) · [Progression](#progression) · [Practice](#early-practice) · [Live passages](#live-to-planned-ids) · [Sources](#curriculum-sources) · [Unlocks](unlocks.md#unlock-order)
+**Design draft for review** · [Required route](#required-route) · [Editing experiments](#editing-experiments) · [Campaign map](#campaign-map) · [Story and interludes](#story-and-interludes) · [Symmetry](#symmetry-in-the-chamber) · [Progression](#progression) · [Practice](#early-practice) · [Live passages](#live-to-planned-ids) · [Sources](#curriculum-sources) · [Unlocks](unlocks.md#unlock-order)
 
 A Berkeley physicist accepts a post at Gammatomics. Voss trained you. Fuller has never met you. Why did she sign the offer herself?
 
@@ -23,6 +23,28 @@ Read the required rows of each chapter in table order. IDs are references. The *
 | **Total** | **1–51** | **134 experiments. Nine required stars and six challenge stars.** | **51** | **45** | **38** |
 
 **Pacing.** Get to the accelerator on the second assignment. Go straight from 0.03 to 1.01. Keep the interlude between 4.06 and 5.01 short enough to hold the relay in mind. Echo is the 24th required experiment. The Singularity becomes available in the 25th. Keep those two together. Review the time to both discoveries during playtesting.
+
+## Editing experiments
+
+Open the chapter’s text file in [campaign](../src/nucleus/campaign/), from [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt) through [chapter-9.txt](../src/nucleus/campaign/chapter-9.txt). Add one row under `# Required`, `# Practice` or `# Challenges`. Keep required rows in play order. Use the same ID in the [story files](story.md#campaign-numbering).
+
+Each row has three semicolon-separated fields for the ID, starting samples and target. Separate samples with commas. Leave the middle field empty for an empty start. Append each optional setting in its own field. These rows come from [Chapter 5](../src/nucleus/campaign/chapter-5.txt).
+
+```text
+5.01 ; A -> B, B -> C ; A -> C ; teaches=cd
+5.04 ;  ; A -> A ; star=t1 ; control=echo
+```
+
+| Setting | Effect |
+| --- | --- |
+| `teaches=cd` | Enables a basic reaction or track control during the lesson. Here it opens the white cloud and wormhole. |
+| `star=t1` | Awards a Singularity star on completion. Here the player earns Echo symmetry. |
+| `shortcut=reverseBond` | Awards a BOOM shortcut on completion. Here the player earns solo Bond reversal. |
+| `control=echo` | Selects existing lesson behavior. For example, `control=draft` checks the saved Synth draft. |
+| `after=5.01` | Opens practice after the named required experiment in this chapter. Otherwise practice opens at chapter completion. |
+| `requires=8.08, 8.09` | Adds prerequisites to practice or a challenge. The player must complete every listed experiment as well as meet the opening condition. |
+
+The [reader](../src/nucleus/campaign/levels.ts) loads the rows. [Progress](../src/nucleus/campaign/progress.ts) tracks saves and earned tools. The [four restricted challenges](../src/nucleus/campaign/restrictions.ts) apply their limits on each visit. Keep speaker cues, titles and prose in [story](../src/nucleus/story/).
 
 ## Campaign map
 
@@ -52,11 +74,11 @@ On the first completion of each chapter from 1 through 8, queue its interlude fo
 
 No scene awards a tool, supplies a premise or relies on side work. The lab story below is one possible direction. Its observations are fictional. Every proof must stand on the listed premises alone.
 
-**Opening · REUSE** — Keep the [offer, signatures and flight](../src/nucleus/story/en/intro.md). Let the scale of the collider land. Save the promise of a full complement of lab assistants for later.
+**Opening · REUSE** — Keep the [offer, signatures and flight](../src/nucleus/story/intro/en/intro.md). Let the scale of the collider land. Save the promise of a full complement of lab assistants for later.
 
 ### Interlude player
 
-Generalize the [Berkeley intro](../src/nucleus/ui/berkeley.ts) into a shared player under `src/nucleus/interludes/`. Give the opening, eight chapter breaks and coda one folder each, from `00-berkeley/` through `09-the-extra-pulse/`. Keep the opening's mix of reader-paced slides, animation and timed scenes.
+Generalize the [Berkeley intro](../src/nucleus/ui/berkeley.ts) into a shared player. Keep the [opening letter](../src/nucleus/story/intro/en/intro.md) shared with the Guide. Plan one folder per chapter break and one for the coda under [story/interludes](../src/nucleus/story/interludes/README.md), from `01-the-keys/` through `09-the-extra-pulse/`. Keep the opening's mix of reader-paced slides, animation and timed scenes.
 
 The player handles navigation, transitions, subtitles, audio cues, skip, resume and cleanup. Each folder owns its shots, assets and interactions. Let a scene use a single silent shot or pause for a gesture such as turning a negative. A tap on a scene prop must never also advance the slide.
 
@@ -575,21 +597,21 @@ In the [Tarski–Bernays system](https://www.cs.cmu.edu/~fp/papers/cade88.pdf#pa
 
 ## Live to planned IDs
 
-Use the [playable experiments](../src/nucleus/campaign/chapters.ts), [English passages](../src/nucleus/story/en) and [Ink cues](../src/nucleus/story/triggers.ink) for reuse. This map supersedes earlier numbering in the [dialogue draft](dialogue-draft.md) and [story guide](story.md#campaign-numbering). Match by meaning and event. The same number can describe a different assignment. The notes below flag future copy review. All live wording stays in place pending approval.
+The first column preserves the original experiment IDs. Its links open the source passages in their current [chapter folders](../src/nucleus/story). The second column supersedes the earlier numbering in the [dialogue draft](dialogue-draft.md) and includes planned reuse still awaiting review. For example, the old 0.09 script is now in 5.02, with some cues intended for 5.01. The old 0.06 Pion lesson is archived because its Resonance faces the opposite way from the target in 0.04. See [campaign numbering](story.md#campaign-numbering) before editing scripts. All live wording stays in place pending approval.
 
-| Live source | Planned use | Passage and trigger notes |
+| Original ID and source | Planned use | Passage and trigger notes |
 | --- | --- | --- |
-| [Intro](../src/nucleus/story/en/intro.md), [0.01](../src/nucleus/story/en/0.01.md) | Opening, 0.01 | Keep the letter and camera sequence, Fuller’s welcome, `synth_opened` and `rho_placed`. Finish on the first drag. |
-| [0.02](../src/nucleus/story/en/0.02.md) | 0.02 | Keep Voss’s greeting, the calculation joke, the run and BOOM introduction. Preserve the optional `rho2` inspection. Avoid requiring that encounter later. |
-| [0.03](../src/nucleus/story/en/0.03.md) | 0.03 | At `sample_ready`, flag `introduce-delta` for its claim about Rho’s origin. Start at `look-at-target`. Keep `pair_loaded` and `bonds_ready`. Review `discovery` so self-collision remains possible. |
-| [0.04](../src/nucleus/story/en/0.04.md), [0.05](../src/nucleus/story/en/0.05.md) | 1.01, 2.02 | Flag `first-bond`. Keep `break-it` at entry. Use the rearrangement goal and hints for silent 2.02. |
-| [0.06](../src/nucleus/story/en/0.06.md), [0.07](../src/nucleus/story/en/0.07.md) | 0.04, 1.02 | Use the nucleus and satellite distinction in the Guide with the actual orientation. Omit the return-downstairs premise. Keep `berkeley-rhyme` at 1.02 entry and `compare` on Pion inspection. |
-| [0.08](../src/nucleus/story/en/0.08.md) | 2.01 | Keep the lunch exchange at entry. Flag the comparative opening of `quest`. |
-| [0.09](../src/nucleus/story/en/0.09.md), [0.10](../src/nucleus/story/en/0.10.md) | 5.01, 5.02 | Move the dare, cloud reveal and `wormhole_selected` to 5.01. Use the relay walkthrough from 0.10. Omit `try-one` at first contact. Reserve `sidebar` and the Delta and Bond prompts for 5.02. Flag `home-nucleus` for recap and limit `side-experiment-rule` to CD. |
-| [0.11](../src/nucleus/story/en/0.11.md) | 5.03 | Keep the missing nucleus, working backward exchange and conditional `virtual_sigma` cue. |
-| [0.12](../src/nucleus/story/en/0.12.md) | 5.06, 5.10 | Move `run-deeper` and `find-out` to the outer track of 5.06, then `branch-in-branch` to `nested_opened`. Keep Sigma guidance for 5.10. |
-| [0.13](../src/nucleus/story/en/0.13.md), [0.14](../src/nucleus/story/en/0.14.md) | 5.04, 5.05 | Preserve Fuller’s `law` on return and the black-hole exchange at `boom_ready`. Flag `empty-lab`, `nothing-to-gamma` and `generalize` for inventory and result recaps. Keep inspection and injection cues. Update the discovery reference to 5.05 in a future copy pass. |
-| [0.B1](../src/nucleus/story/en/0.B1.md), [0.B2](../src/nucleus/story/en/0.B2.md), [0.B3](../src/nucleus/story/en/0.B3.md) | 5.B6, 5.B3, 5.B2 | Reuse the goals and matching walkthroughs. No story prerequisites. |
+| [Intro](../src/nucleus/story/intro/en/intro.md), [0.01](../src/nucleus/story/chapter-0/en/0.01.md) | Opening, 0.01 | Keep the letter and camera sequence, Fuller’s welcome, `synth_opened` and `rho_placed`. Finish on the first drag. |
+| [0.02](../src/nucleus/story/chapter-0/en/0.02.md) | 0.02 | Keep Voss’s greeting, the calculation joke, the run and BOOM introduction. Preserve the optional `rho2` inspection. Avoid requiring that encounter later. |
+| [0.03](../src/nucleus/story/chapter-0/en/0.03.md) | 0.03 | At `sample_ready`, flag `introduce-delta` for its claim about Rho’s origin. Start at `look-at-target`. Keep `pair_loaded` and `bonds_ready`. Review `discovery` so self-collision remains possible. |
+| [0.04](../src/nucleus/story/chapter-1/en/1.01.md), [0.05](../src/nucleus/story/chapter-2/en/2.02.md) | 1.01, 2.02 | Flag `first-bond`. Keep `break-it` at entry. Use the rearrangement goal and hints for silent 2.02. |
+| [0.06](../src/nucleus/story/chapter-0/en/pion.md), [0.07](../src/nucleus/story/chapter-1/en/1.02.md) | 0.04, 1.02 | Use the nucleus and satellite distinction in the Guide with the actual orientation. Omit the return-downstairs premise. Keep `berkeley-rhyme` at 1.02 entry and `compare` on Pion inspection. |
+| [0.08](../src/nucleus/story/chapter-2/en/2.01.md) | 2.01 | Keep the lunch exchange at entry. Flag the comparative opening of `quest`. |
+| [0.09](../src/nucleus/story/chapter-5/en/5.02.md), [0.10](../src/nucleus/story/chapter-5/en/5.01.md) | 5.01, 5.02 | Move the dare, cloud reveal and `wormhole_selected` to 5.01. Use the relay walkthrough from 0.10. Omit `try-one` at first contact. Reserve `sidebar` and the Delta and Bond prompts for 5.02. Flag `home-nucleus` for recap and limit `side-experiment-rule` to CD. |
+| [0.11](../src/nucleus/story/chapter-5/en/5.03.md) | 5.03 | Keep the missing nucleus, working backward exchange and conditional `virtual_sigma` cue. |
+| [0.12](../src/nucleus/story/chapter-5/en/5.10.md) | 5.06, 5.10 | Move `run-deeper` and `find-out` to the outer track of 5.06, then `branch-in-branch` to `nested_opened`. Keep Sigma guidance for 5.10. |
+| [0.13](../src/nucleus/story/chapter-5/en/5.04.md), [0.14](../src/nucleus/story/chapter-5/en/5.05.md) | 5.04, 5.05 | Preserve Fuller’s `law` on return and the black-hole exchange at `boom_ready`. Flag `empty-lab`, `nothing-to-gamma` and `generalize` for inventory and result recaps. Keep inspection and injection cues. Update the discovery reference to 5.05 in a future copy pass. |
+| [0.B1](../src/nucleus/story/chapter-5/en/5.B6.md), [0.B2](../src/nucleus/story/chapter-5/en/5.B3.md), [0.B3](../src/nucleus/story/chapter-5/en/5.B2.md) | 5.B6, 5.B3, 5.B2 | Reuse the goals and matching walkthroughs. No story prerequisites. |
 
 ## Curriculum sources
 

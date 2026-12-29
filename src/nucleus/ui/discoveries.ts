@@ -6,26 +6,22 @@ import {
   nextLabel,
   persist,
   resumeEntry,
-} from './campaign'
-import { chapters } from './chapters'
+} from '../campaign/progress'
 import type { Outcome } from '../boom/boom'
-import { laws, reactions } from './chapter'
-import { byId, levels, route, type Entry } from './levels'
-import { illustrations } from './guide'
-import type { makePalette } from '../ui/palette'
-import { $, element, type DialogAction } from '../ui/dom'
+import { activeChapters, byId, levels, route, type Entry } from '../campaign/levels'
+import { illustrations, laws, reactions } from './guide'
+import type { makePalette } from './palette'
+import { $, element, type DialogAction } from './dom'
 import { storyMarkup } from '../story'
 
-// The combined development picker includes both Echo lessons. Discoveries
-// keeps one entry per star, regardless of which lesson earned it.
-const entries = levels.flatMap((level, index) => {
-  const item = level.unlock ? laws[level.unlock] : reactions[level.id]
-  if (!item) return []
-  const sources = level.unlock ? levels.filter((l) => l.unlock === level.unlock) : [level]
-  return sources[0] === level ? [{ level, index, item, sources }] : []
-})
-const discovered = ({ sources, item }: (typeof entries)[number]) =>
-  sources.some((l) => completed(l.id)) || !!(item.rule && campaign.reactions?.[item.rule])
+const entries = levels
+  .flatMap((level, index) => {
+    const item = level.unlock ? laws[level.unlock] : reactions[level.id]
+    return item ? [{ level, index, item }] : []
+  })
+  .sort((a, b) => Number(!!a.level.unlock) - Number(!!b.level.unlock))
+const discovered = ({ level, item }: (typeof entries)[number]) =>
+  completed(level.id) || !!(item.rule && campaign.reactions?.[item.rule])
 
 // Record only an extracted reaction, even when the player found it in another
 // assignment. Stars remain tied to completing the experiment that earns them.
@@ -41,7 +37,7 @@ export const discoveryCount = () =>
   entries.filter(discovered).length + ' of ' + entries.length + ' discoveries'
 
 export function pendingDiscovery(index: number) {
-  const entry = entries.find(({ sources }) => sources.includes(levels[index]))
+  const entry = entries.find((entry) => entry.index === index)
   if (entry && !discovered(entry)) return entry.level.unlock || entry.level.id
 }
 
@@ -132,7 +128,7 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
       list.scrollTop = 0
     }
 
-    chapters.forEach((chapter, i) => {
+    activeChapters.forEach((chapter, i) => {
       const button = element('button')
       const solved = chapter.required.filter((l) => completed(l.id)).length
       button.append(

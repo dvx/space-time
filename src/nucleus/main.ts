@@ -1,6 +1,6 @@
 import '@audio/playback'
-import { campaign } from './campaign/campaign'
-import { unlockAll } from './campaign/preview'
+import { campaign } from './campaign/progress'
+import { unlockAll } from './dev/preview'
 import { $ } from './ui/dom'
 
 // A restored document can hold an older campaign than the one we just left.

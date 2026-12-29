@@ -6,13 +6,13 @@ import { hydrateNotation } from './notation'
 
 // Each file is an i18next namespace. Marked keeps heading IDs separate from prose.
 const resources: Resource = {}
-const files = import.meta.glob<string>('./*/*.md', {
+const files = import.meta.glob<string>('./*/*/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 })
 for (const [path, source] of Object.entries(files)) {
-  const [, language, file] = path.split('/')
+  const [folder, language, file] = path.split('/').slice(-3)
   const sections: Record<string, string> = Object.create(null)
   let key = ''
   for (const token of marked.lexer(source)) {
@@ -26,7 +26,9 @@ for (const [path, source] of Object.entries(files)) {
     } else throw new Error('Expected a Markdown heading or paragraph in ' + path)
   }
   const translations = (resources[language] ??= {})
-  translations[file.slice(0, -3)] = sections
+  const namespace = file === 'titles.md' ? folder : file.slice(0, -3)
+  if (namespace in translations) throw new Error('Duplicate story namespace in ' + path)
+  translations[namespace] = sections
 }
 
 const i18n = createInstance()
@@ -44,8 +46,12 @@ void i18n.use(LanguageDetector).init({
   },
 })
 
+export function hasStoryText(id: string, key: string) {
+  return i18n.exists(key, { ns: id })
+}
+
 export function storyText(id: string, key: string, values: Record<string, string> = {}) {
-  if (import.meta.env.DEV && !i18n.exists(key, { ns: id }))
+  if (import.meta.env.DEV && !hasStoryText(id, key))
     throw new Error('Missing story passage ' + id + '/' + key)
   return i18n.t(key, { ns: id, ...values })
 }

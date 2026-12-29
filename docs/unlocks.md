@@ -6,7 +6,7 @@
 
 ## Unlock order
 
-Use the [planned IDs](campaign.md#required-route). The 51 required experiments provide everything needed for 9.09. [Early practice](campaign.md#early-practice) lists exceptions to the chapter-end opening time. [Side prerequisites](campaign.md#side-experiment-prerequisites) are cumulative. Interludes and the coda change no availability.
+Use the [campaign IDs](campaign.md#required-route). The 51 required experiments provide everything needed for 9.09. [Early practice](campaign.md#early-practice) lists exceptions to the chapter-end opening time. [Side prerequisites](campaign.md#side-experiment-prerequisites) are cumulative. Interludes and the coda change no availability.
 
 | Timing | Availability |
 | --- | --- |
@@ -169,15 +169,15 @@ Run `A → (B → C)` solo. The counts assume the player earns the side rewards 
 
 ## What ships today
 
-The [playable experiments](../src/nucleus/campaign/chapters.ts) keep their original IDs. The [lab](../src/game/reactions.ts) enables reactions as they are taught. In 0.02, Rho with two inversions can be inspected in BOOM. It cannot be extracted until the player learns double negation.
+Phase 5A loads **134 experiments** from [ten chapter files](../src/nucleus/campaign/). Each [experiment row](campaign.md#editing-experiments) sets the samples, target and any prerequisites, lessons or rewards. The [chapter reader](../src/nucleus/campaign/levels.ts) preserves play order and [progress.ts](../src/nucleus/campaign/progress.ts) applies the player’s discoveries on each visit. The new route starts a fresh v2 save.
 
-The free Synth supports Symmetry drafts. The [development preview](../README.md#symmetry-preview) opens solo extraction in 7.01 and collision formation in 7.03. These two experiments and their unlocks are separate from the live route.
+In 0.02, Rho with two inversions can be inspected in BOOM. Extraction opens in 1.04. In 5.04, proving `A → A` earns Echo symmetry. The first empty home run in 5.05 grants lasting access to the Singularity, even when the player chooses the white cloud. Nested tracks open in 5.06.
 
-The [Annihilation preview](../README.md#annihilation-preview) opens 6.02–6.06. Opposite particles produce both Bond orders on every track. Inside an assumption, the center offers Annihilation as a third outcome. Extracting it dissolves the tracks and sends the negation of the opening assumption to the parent. The [unrestricted picker](../README.md#unrestricted-play) brings all playable chapters together in a separate development save.
+The [lab](../src/game/reactions.ts) offers both Bond orders for opposite particles on every track. From 6.04, the center also offers Annihilation inside an assumption. Extracting it sends the negation of the opening assumption to the parent track. Symmetry drafts are available from the start. Solo extraction opens in 7.01 and collision formation in 7.03.
 
-The [shortcut preview](../README.md#shortcut-preview) includes all 20 [reward experiments](../src/logic/shortcuts.ts) plus 8.13 and 8.B2. Each verified completion unlocks its listed products. The four De Morgan conversions and two Material implication conversions are earned separately. Use `&unlock=all` for five preloaded mock runs. In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
+The [unrestricted picker](../README.md#unrestricted-play) opens the same 134 experiments in a separate development save. The five [previews](../src/nucleus/dev/preview.ts) select smaller sets from the same rows. The [Singularity preview](../README.md#singularity-preview) groups all 15 star rewards and four restricted challenges. The [shortcut preview](../README.md#shortcut-preview) includes the 20 [shortcuts](../src/logic/shortcuts.ts) plus 8.13 and 8.B2.
 
-Proving `A → A` in 0.13 earns Echo. The first empty home run in 0.14 grants lasting access to the Singularity, even when the player chooses the white cloud. The [Singularity preview](../README.md#singularity-preview) uses 5.04 and 5.05 for the same milestones. It groups all 15 star rewards and four restricted challenges in one development chapter. The live campaign retains its original IDs.
+Use `?preview=shortcuts&unlock=all` for five [preloaded mock runs](../src/nucleus/dev/mocks.txt). In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
 
 The [theorem builders](../src/logic/theorems.ts) cover all 15 stars. Each star keeps one corner of the tesseract. [Verification](../src/logic/verification.ts) expands a star from its saved slots without any premises and expands a shortcut from its loaded samples. [Challenge limits](../src/nucleus/campaign/restrictions.ts) apply after all unlocks, including development unlocks. [Track handling](../src/nucleus/scopes.ts) determines where a product goes.
 

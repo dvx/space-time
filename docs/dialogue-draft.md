@@ -1,6 +1,6 @@
 # Dialogue for review
 
-[Campaign](campaign.md) · [Live script](../src/nucleus/story/en) · [Guide hints](#guide) · [Later pitch](#later-pitch--the-other-detector)
+[Campaign](campaign.md) · [Live script](../src/nucleus/story) · [Guide hints](#guide) · [Later pitch](#later-pitch--the-other-detector)
 
 ## Review now
 
@@ -28,17 +28,17 @@ The [hints](#guide) and [after-win explanations](#why) are separate from the sci
 
 | Live | Planned | What happens to the existing script |
 | --- | --- | --- |
-| [Intro](../src/nucleus/story/en/intro.md) and 0.01–0.03 | Intro and 0.01–0.03 | Keep the letter, Synth, first solo run and first collision. |
-| [0.04](../src/nucleus/story/en/0.04.md), [0.05](../src/nucleus/story/en/0.05.md) | 1.01, 1.03 | Reuse Separation and Rearrangement. The first Bond carries over from 0.03. |
-| [0.06](../src/nucleus/story/en/0.06.md), [0.07](../src/nucleus/story/en/0.07.md), [0.08](../src/nucleus/story/en/0.08.md) | 2.01–2.03 | Keep the Resonance tutorial. The lunch break leads into independent practice. |
-| [0.09](../src/nucleus/story/en/0.09.md) | 3.01 | Keep the whole scene, from the offer letter through the empty run and wormhole return. Both scientists know what happens. |
-| [0.10](../src/nucleus/story/en/0.10.md) | 3.05 | Keep the solo challenge with a virtual Rho. |
-| [0.11](../src/nucleus/story/en/0.11.md) | 3.02 | Reuse the missing-nucleus scene and virtual Sigma hint. |
-| [0.12](../src/nucleus/story/en/0.12.md) | [3.06](#306) and 3.B1 | Move the first nested-branch exchange to 3.06. Keep the Sigma-specific prompts and both nested returns in 3.B1. |
-| [0.13](../src/nucleus/story/en/0.13.md) | [3.03](#303) | Keep the original law discovery. Compare the unused alternate below. |
-| [0.14](../src/nucleus/story/en/0.14.md) and [shared lines](../src/nucleus/story/en/common.md) | 3.04 | Keep Fuller's Bond example, the black sphere and first-visit triggers in the [Ink script](../src/nucleus/story/triggers.ink). |
-| [0.B1](../src/nucleus/story/en/0.B1.md) | No assignment | The missing-nucleus bonus has no direct replacement. Its live text is still available. |
-| [0.B2](../src/nucleus/story/en/0.B2.md), [0.B3](../src/nucleus/story/en/0.B3.md) | 3.B3, 3.B2 respectively | Reuse the existing puzzle instructions. The new transition to 3.B2 is conditional on playing both in order. |
+| [Intro](../src/nucleus/story/intro/en/intro.md) and 0.01–0.03 | Intro and 0.01–0.03 | Keep the letter, Synth, first solo run and first collision. |
+| [0.04](../src/nucleus/story/chapter-1/en/1.01.md), [0.05](../src/nucleus/story/chapter-2/en/2.02.md) | 1.01, 1.03 | Reuse Separation and Rearrangement. The first Bond carries over from 0.03. |
+| [0.06](../src/nucleus/story/chapter-0/en/pion.md), [0.07](../src/nucleus/story/chapter-1/en/1.02.md), [0.08](../src/nucleus/story/chapter-2/en/2.01.md) | 2.01–2.03 | Keep the Resonance tutorial. The lunch break leads into independent practice. |
+| [0.09](../src/nucleus/story/chapter-5/en/5.02.md) | 3.01 | Keep the whole scene, from the offer letter through the empty run and wormhole return. Both scientists know what happens. |
+| [0.10](../src/nucleus/story/chapter-5/en/5.01.md) | 3.05 | Keep the solo challenge with a virtual Rho. |
+| [0.11](../src/nucleus/story/chapter-5/en/5.03.md) | 3.02 | Reuse the missing-nucleus scene and virtual Sigma hint. |
+| [0.12](../src/nucleus/story/chapter-5/en/5.10.md) | [3.06](#306) and 3.B1 | Move the first nested-branch exchange to 3.06. Keep the Sigma-specific prompts and both nested returns in 3.B1. |
+| [0.13](../src/nucleus/story/chapter-5/en/5.04.md) | [3.03](#303) | Keep the original law discovery. Compare the unused alternate below. |
+| [0.14](../src/nucleus/story/chapter-5/en/5.05.md) and [shared lines](../src/nucleus/story/shared/en/common.md) | 3.04 | Keep Fuller's Bond example, the black sphere and first-visit triggers in the [Ink script](../src/nucleus/story/triggers.ink). |
+| [0.B1](../src/nucleus/story/chapter-5/en/5.B6.md) | No assignment | The missing-nucleus bonus has no direct replacement. Its live text is still available. |
+| [0.B2](../src/nucleus/story/chapter-5/en/5.B3.md), [0.B3](../src/nucleus/story/chapter-5/en/5.B2.md) | 3.B3, 3.B2 respectively | Reuse the existing puzzle instructions. The new transition to 3.B2 is conditional on playing both in order. |
 
 ### Puzzles with no scientist lines planned
 
@@ -59,7 +59,7 @@ These lessons rely on inspection, the goal and optional hints. They are outside 
 
 **Proposed · The missing shell**
 
-*Put the old First light reading beside the workbench. Reuse the [Rho-2 inspection](../src/nucleus/story/en/0.02.md) if the player skipped it.*
+*Put the old First light reading beside the workbench. Reuse the [Rho-2 inspection](../src/nucleus/story/chapter-0/en/0.02.md) if the player skipped it.*
 
 **Voss** · “Remember that Rho-2 we passed up on your first run? Let’s see what a Rho-1 looks like.”
 
@@ -95,7 +95,7 @@ These lessons rely on inspection, the goal and optional hints. They are outside 
 
 **Echo symmetry · When Gamma comes home**
 
-**Original · Retain from [Live 0.13](../src/nucleus/story/en/0.13.md#nothing-to-gamma)**
+**Original · Retain from [Live 0.13](../src/nucleus/story/chapter-5/en/5.04.md#nothing-to-gamma)**
 
 *On the home return. The two lines below are copied from the live scene. The Ink trigger is the return in live 0.13.*
 
@@ -113,7 +113,7 @@ These lessons rely on inspection, the goal and optional hints. They are outside 
 
 **Mixed · First nested branch**
 
-**Original · First nested run.** Use the [first three scientist passages from live 0.12](../src/nucleus/story/en/0.12.md#run-deeper). Keep their order. At EXP-1 play the opening question and reply. When EXP-1-1 opens, play Voss’s reaction to the new branch. Reserve the Sigma instructions and return sequence for 3.B1.
+**Original · First nested run.** Use the [first three scientist passages from live 0.12](../src/nucleus/story/chapter-5/en/5.10.md#run-deeper). Keep their order. At EXP-1 play the opening question and reply. When EXP-1-1 opens, play Voss’s reaction to the new branch. Reserve the Sigma instructions and return sequence for 3.B1.
 
 **Proposed · First return.** *Wait for the inner return to reach EXP-1. Play the exchange only if the original Rho is still visible and the player has yet to run the new sample.*
 
@@ -347,7 +347,7 @@ Inspect the first Resonance. Rho is at the center and the Bond is in orbit. The 
 
 ## Guide
 
-**Separate review.** Proposed player hints, shown one step at a time. The [live walkthroughs](../src/nucleus/story/en) still use their original IDs.
+**Separate review.** Proposed player hints, shown one step at a time. The [live walkthroughs](../src/nucleus/story) use the [current IDs](campaign.md#live-to-planned-ids).
 
 ### Guide 1.03
 

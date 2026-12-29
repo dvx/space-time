@@ -1,6 +1,6 @@
 import type { Formula } from '@logic/formula'
 import { particleName } from '@game/particle-names'
-import { campaign, persist, type Progress } from '../campaign/campaign'
+import { campaign, persist, type Progress } from '../campaign/progress'
 import type { construction, SynthItem, SynthProposal } from './construction'
 import { formulaAt } from './model-edit'
 import { $, element } from '../ui/dom'

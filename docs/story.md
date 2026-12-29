@@ -1,28 +1,38 @@
 # Editing the story
 
-**To change a line, edit the Markdown.** To change who says it or when it plays, edit [triggers.ink](../src/nucleus/story/triggers.ink). Each language shares that file.
+**Start with the experiment ID.** For 1.02, open [story/chapter-1](../src/nucleus/story/chapter-1/). Show proposed dialogue changes for approval before editing.
+
+1. Edit [en/1.02.md](../src/nucleus/story/chapter-1/en/1.02.md) for the words the player reads. Keep the passage heading when a line changes.
+2. Edit [triggers.ink](../src/nucleus/story/chapter-1/triggers.ink) if the speaker or timing changes. The [shared Ink file](../src/nucleus/story/triggers.ink) includes each chapter script once for all languages.
+3. To change the starting samples, target or unlocks, edit [campaign/chapter-1.txt](../src/nucleus/campaign/chapter-1.txt). The [experiment format](campaign.md#editing-experiments) explains the row settings.
+
+The first heading of `en/titles.md` names the chapter. Additional experiment titles appear under their IDs. An authored lesson can supply its own title in `en/ID.md`. Star and shortcut experiments take their titles from the shared [law names](../src/nucleus/story/shared/en/laws.md).
+
+In the chapter scripts, look for `MOCKUP COPY` comments next to experiment IDs. These describe the planned scene for the writer and never play as dialogue.
 
 | What you want to change | Where to edit |
 | --- | --- |
-| The offer, the narrator and the signatures | [intro.md](../src/nucleus/story/en/intro.md) |
-| The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/story/en/0.01.md) |
-| First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/story/en/0.02.md) |
-| Other experiments, their titles, objectives, hints, walkthroughs and discoveries | [One file per experiment](../src/nucleus/story/en), starting with [0.03.md](../src/nucleus/story/en/0.03.md) |
-| The empty chamber, relay and first use of the returned Resonance | [0.09.md](../src/nucleus/story/en/0.09.md), [0.10.md](../src/nucleus/story/en/0.10.md), [0.11.md](../src/nucleus/story/en/0.11.md) |
-| Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/en/tracks.md) |
-| Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/en/common.md) |
-| Reaction, shortcut and star names | [laws.md](../src/nucleus/story/en/laws.md) using the [approved names](laws.md) |
-| Development preview titles without a law name | [preview.md](../src/nucleus/story/en/preview.md) |
-| Challenge limits in the picker, Guide and target | [restrictions.md](../src/nucleus/story/en/restrictions.md) |
-| Reference sections in the Guide | [guide.md](../src/nucleus/story/en/guide.md) |
+| The offer, the narrator and the signatures | [intro.md](../src/nucleus/story/intro/en/intro.md). The opening and the Guide share the same letter. |
+| Planned chapter breaks and coda | [Interlude index](../src/nucleus/story/interludes/README.md) and [scene notes](campaign.md#story-and-interludes) |
+| The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/story/chapter-0/en/0.01.md) |
+| First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/story/chapter-0/en/0.02.md) |
+| Objectives, hints, walkthroughs and discoveries | The chapter’s `en/ID.md`, such as [0.03.md](../src/nucleus/story/chapter-0/en/0.03.md) |
+| Relay, virtual Delta and first use of the returned Resonance | [5.01.md](../src/nucleus/story/chapter-5/en/5.01.md), [5.02.md](../src/nucleus/story/chapter-5/en/5.02.md), [5.03.md](../src/nucleus/story/chapter-5/en/5.03.md) |
+| Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/shared/en/tracks.md) |
+| Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/shared/en/common.md) |
+| Reaction, shortcut and star names | [laws.md](../src/nucleus/story/shared/en/laws.md) using the [approved names](laws.md) |
+| Additional experiment titles | The chapter’s [titles.md](../src/nucleus/story/chapter-0/en/titles.md) |
+| Development preview titles | [preview.md](../src/nucleus/story/shared/en/preview.md) |
+| Challenge limits in the picker, Guide and target | [restrictions.md](../src/nucleus/story/shared/en/restrictions.md) |
+| Reference sections in the Guide | [guide.md](../src/nucleus/story/shared/en/guide.md) |
 
 ### Campaign numbering
 
-Use live IDs for script edits. In the [proposal](campaign.md#live-to-planned-ids), the relay from live 0.10 opens CD at 5.01. The virtual Delta experiment from live 0.09 moves intact to 5.02. Its application in live 0.11 follows at 5.03. The old dialogue notes use earlier IDs.
+Use the ID from `campaign/chapter-N.txt` for the lesson filename and Ink knot. For example, experiment 1.02 uses `1.02.md` and `lesson_1_02`. The [historical ID map](campaign.md#live-to-planned-ids) helps locate passages mentioned in older dialogue notes. Voss’s Berkeley mnemonic moved from 0.07 to 1.02. The old [Pion lesson](../src/nucleus/story/chapter-0/en/pion.md) remains unassigned. It teaches `A -> B`, while the current 0.04 asks for `B -> A`.
 
 ## Change one instruction
 
-In [0.01.md](../src/nucleus/story/en/0.01.md), look for the following passage.
+In [0.01.md](../src/nucleus/story/chapter-0/en/0.01.md), look for the following passage.
 
 ```markdown
 ## place-rho
@@ -34,7 +44,7 @@ Edit the sentence, keeping `## place-rho` in place. The words after `##` identif
 
 ### Particle notation in the story
 
-Write particle formulas inside backticks using the same logic notation as the premises and targets in [chapters.ts](../src/nucleus/campaign/chapters.ts). [notation.ts](../src/nucleus/story/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines.
+Write particle formulas inside backticks using the same logic notation as the samples and targets in [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt). [notation.ts](../src/nucleus/story/notation.ts) parses each backtick formula via `fitch-js` and renders it consistently with species names (`A` = Rho, `B` = Delta, `C` = Sigma, `D` = Tau, `E` = Lambda), inline operator SVGs, superscripts and stacked gold shell underlines.
 
 | Structure | Write in Markdown | Renders as |
 | --- | --- | --- |
@@ -52,7 +62,7 @@ The six intro passages follow the camera shots in this order — `letter`, `sign
 
 ## Move or add a line
 
-Open [triggers.ink](../src/nucleus/story/triggers.ink). Ink calls a section for a lesson a *knot*. The *stitches* inside it are moments the game recognizes. Each numbered knot reads the matching Markdown file. The example shows the first lesson and the opening of the second.
+Open [Chapter 0’s triggers.ink](../src/nucleus/story/chapter-0/triggers.ink). Ink calls a section for a lesson a *knot*. The *stitches* inside it are moments the game recognizes. Each numbered knot reads the matching Markdown file. The example shows the first lesson and the opening of the second.
 
 ```ink
 === lesson_0_01 ===
@@ -96,38 +106,38 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 | `sample_loaded` | The player loads Rho in 0.02 or either starting sample in 0.03. |
 | `pair_loaded` | In 0.03 Rho and Delta are both on the track, in either order. |
 | `wrong_sample` | In 0.02 or 0.03 the player loads an unexpected sample or a duplicate. |
-| `boom_ready` | BOOM finishes drawing the beams. In 0.02 the scientists introduce the detector. In 0.09 they explain the readings from the empty chamber. |
+| `boom_ready` | BOOM finishes drawing the beams. In 0.02 the scientists introduce the detector. In 5.02 they explain the readings from the empty chamber. In 5.05 they notice the black sphere. |
 | `rho2` | The player inspects Rho-2 in BOOM in 0.02. |
 | `bonds_ready` | In 0.03 BOOM shows the two Bonds from the collision of Rho and Delta. |
 | `target_hovered` | In 0.03 the pointer is over Zeinnium in BOOM. Moving away restores the comparison prompt. |
-| `pion` | The player inspects Pion in the chamber in 0.07. |
-| `virtual_delta` | In 0.09 the player inspects the flickering Delta before extraction. |
-| `track_opened` | In 0.09 the player opens EXP-1 with a virtual Delta. |
-| `bond_ready` | In 0.09 Zeinnium is available beside the virtual Delta. |
-| `wormhole_ready` | In 0.09 running Zeinnium alone reveals the central wormhole. |
+| `pion` | The player inspects Pion in the chamber in 1.02. |
+| `virtual_delta` | In 5.02 the player inspects the flickering Delta before extraction. |
+| `track_opened` | In 5.02 the player opens EXP-1 with a virtual Delta. |
+| `bond_ready` | In 5.02 Zeinnium is available beside the virtual Delta. |
+| `wormhole_ready` | In 5.02 running Zeinnium alone reveals the central wormhole. |
 | `wormhole_selected` | The player inspects the Resonance before choosing **Extract ↑ EXP-0**. |
-| `track_return` | Fuller comments on the first return in 0.09. In 0.12 the outer return finishes the nested proof. In 0.13 Gamma earns Echo symmetry. |
-| `virtual_sigma` | In 0.11 the player has produced Sigma on a branch and needs it at home. |
-| `singularity_entered` | The player opens the black sphere in 0.14. Completing the lesson unlocks it on other empty runs. |
-| `law_inspected` | The first time the player zooms into a law in 0.14. |
-| `law_injected` | The first time the player fills the law in 0.14. |
+| `track_return` | Fuller comments on the return in 5.02. In 5.10 the outer return finishes the nested experiment. In 5.04 Gamma earns Echo symmetry. |
+| `virtual_sigma` | In 5.03 the player has produced Sigma on a branch and needs it at home. |
+| `singularity_entered` | The player opens the black sphere in 5.05. The first empty run on EXP-0 in this lesson unlocks the Singularity. |
+| `law_inspected` | The first time the player zooms into a law in 5.05. |
+| `law_injected` | The first time the player fills the law in 5.05. |
 
-For contextual hints, the game picks passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/story/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
+For contextual hints, [lessons.ts](../src/nucleus/ui/lessons.ts) selects passages directly from the lesson Markdown. In [0.02.md](../src/nucleus/story/chapter-0/en/0.02.md), `## boom-intro` gives the full name of the Branching Outcome Observation Matrix (BOOM) on the first run. The instruction under `## boom-inspect` follows it.
 
 ### Alternate universes
 
-Use the [live experiment IDs](../src/nucleus/campaign/chapters.ts) when editing the current script. The [next campaign](campaign.md) assigns new numbers. Check the [Ink triggers](../src/nucleus/story/triggers.ink) for the exact timing of each passage.
+Check [Chapter 5’s experiment order](../src/nucleus/campaign/chapter-5.txt) and [Ink cues](../src/nucleus/story/chapter-5/triggers.ink) when editing the branch lessons.
 
-- **0.09** opens EXP-1 with Delta, forms a Bond there and returns a Resonance to EXP-0. Switching tracks only changes the view. Extraction through the wormhole moves the result up one track.
-- **0.10** chains two transfers on the branch. **0.11** needs the returned Resonance as a nucleus at home. **0.12** requires two nested returns.
-- **0.13** earns Echo symmetry and **0.14** introduces the Singularity. The diagrams and discovery links live in [chapter.ts](../src/nucleus/campaign/chapter.ts).
+- **5.01** opens the first branch for a relay. In **5.02**, an optional experiment, the player opens EXP-1 with Delta, forms a Bond there and returns a Resonance to EXP-0. Switching tracks only changes the view. Extraction through the wormhole moves the result up one track.
+- **5.04** earns Echo symmetry and **5.05** introduces the Singularity. [guide.ts](../src/nucleus/ui/guide.ts) supplies the diagrams and [discoveries.ts](../src/nucleus/ui/discoveries.ts) displays them in Discoveries.
+- **5.03** needs the returned Resonance as a nucleus at home. **5.06** opens nested branches. The existing Sigma prompts belong to **5.10**.
 
-Game state determines what the player can do. Adding a new kind of trigger, changing what unlocks or changing a run's outcomes requires game code.
+Edit the [campaign rows](campaign.md#editing-experiments) to change when existing tools unlock. Adding a new kind of trigger or changing what a reaction produces requires game code.
 
 ## Translate just one scene
 
-1. Create a language folder next to [en](../src/nucleus/story/en), for example `src/nucleus/story/es/`.
-2. Use the same filenames and `##` keys. Translate the title and prose. You can start with just one passage in `es/0.01.md`.
+1. Create a language folder beside the relevant `en/` folder. Use [chapter-0](../src/nucleus/story/chapter-0) for the first lessons, [intro](../src/nucleus/story/intro) for the letter and [shared](../src/nucleus/story/shared) for common prompts.
+2. Use the same filenames and `##` keys. Translate the title and prose. You can start with just one passage in `src/nucleus/story/chapter-0/es/0.01.md`.
 3. Keep placeholders like `{{track}}` and `{{destination}}` intact. Put them wherever the sentence needs them. Keep the shared Ink file and its speaker tags unchanged.
 4. With `npm run dev` running, open [the chamber in Mexican Spanish](http://localhost:5173/?view=chamber&lang=es-MX). The game looks for each passage in `es-MX`, then `es`, then `en`. Omit any untranslated passage.
 5. Switch back with [lang=en](http://localhost:5173/?view=chamber&lang=en). The tab remembers the override for the session. With no override the game uses the browser language.

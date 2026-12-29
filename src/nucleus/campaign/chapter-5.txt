@@ -1,0 +1,29 @@
+# ID ; samples ; target ; optional key=value settings
+
+# Required
+5.01 ; A -> B, B -> C ; A -> C ; teaches=cd
+5.04 ;  ; A -> A ; star=t1 ; control=echo
+5.05 ;  ; (A & B) -> (A & B) ; teaches=singularity ; control=singularity
+5.03 ; A, (B -> (A & B)) -> C ; C ; control=bring-home
+5.06 ;  ; A -> (B -> A) ; teaches=nested ; star=t2
+5.08 ;  ; (A & B) -> (B & A) ; star=exchange
+
+# Practice
+5.02 ; A ; B -> (A & B) ; after=5.01 ; control=empty-chamber
+5.07 ; C ; A -> C ; after=5.06
+5.09 ; B & C, (C & B) -> A ; A ; shortcut=reverseBond
+5.10 ; (A & B) -> C ; A -> (B -> C) ; after=5.06 ; shortcut=exportation ; control=nested
+5.11 ; A -> B ; (B -> C) -> (A -> C) ; after=5.06
+5.B1 ; A -> B, B -> C ; A -> (B & C) ; after=5.01
+5.B2 ; A -> (B -> C) ; (A & B) -> C ; after=5.06 ; shortcut=importation
+5.B3 ; A -> B, A -> C ; A -> (B & C) ; after=5.01
+5.B6 ; (B -> B) -> C ; C ; after=5.05
+5.R1 ;  ; (((A & B) & C) -> (A & (B & C))) & ((A & (B & C)) -> ((A & B) & C)) ; shortcut=association
+
+# Challenges
+5.12 ;  ; (A -> B) -> ((B -> C) -> (A -> C)) ; star=t4
+5.13 ; B -> C, C -> A ; B -> A ; requires=5.12
+5.B4 ;  ; A -> ((A -> B) -> B) ; star=t3
+5.B5 ; B ; (B -> C) -> C ; requires=5.B4
+5.R2 ; A -> B ; (A -> (A & B)) & (A -> (B & A)) ; shortcut=absorption
+5.R3 ; A -> (B -> C), A -> B ; A -> C

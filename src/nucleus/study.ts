@@ -20,15 +20,15 @@ import {
   persist,
   prepareLevel,
   resumeEntry,
-} from './campaign/campaign'
-import { preview, previewExperiment } from './campaign/preview'
-import { pendingDiscovery } from './campaign/discoveries'
-import { byId, isExperiment, levels } from './campaign/levels'
+} from './campaign/progress'
+import { previewExperiment } from './dev/preview'
+import { pendingDiscovery } from './ui/discoveries'
+import { byId, isExperiment, levels, preview } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
 import { createChamberStage } from './chamber/stage'
-import { isNestedDelta } from './campaign/experiment-lessons'
+import { isNestedDelta } from './ui/lessons'
 import { experimentId, makeTracks, trackColor } from './chamber/tracks'
 import { makeVictory } from './chamber/victory'
 import { createInput } from './input'
@@ -351,8 +351,7 @@ function enterLevel(i: number, restart: boolean) {
   }
   if (previewExperiment) {
     const url = new URL(location.href)
-    if (level.previewTitle) url.searchParams.set('experiment', level.id)
-    else url.searchParams.delete('experiment')
+    url.searchParams.set('experiment', level.id)
     history.replaceState(null, '', url)
   }
   hud.markDiscovery()
@@ -615,7 +614,7 @@ async function boot() {
     b.disabled = false
   if (s.view === 'chamber') {
     const requested = previewExperiment && byId.get(previewExperiment)
-    const direct = requested && requested.previewTitle && !missing(requested).length
+    const direct = requested && !missing(requested).length
     const entry = direct ? requested : resumeEntry()
     if (entry) selectLevel(entry.index, !!direct && campaign.states[entry.id]?.solved)
     else browseExperiments()

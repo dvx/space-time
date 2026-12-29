@@ -12,7 +12,7 @@ import { zoomPlot } from '@ui/zoom-plot'
 
 import type { EventRow, Material, Outcome } from './boom/boom'
 import type { lawView } from './boom/law-view'
-import type { Progress } from './campaign/campaign'
+import type { Progress } from './campaign/progress'
 import { isExperiment, type Level } from './campaign/levels'
 import type { Placement, makeGuides } from './chamber/guides'
 import { setChamberCamera, type Actor, type Inspection, type Point } from './chamber/inspection'

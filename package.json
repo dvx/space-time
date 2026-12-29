@@ -13,6 +13,7 @@
     "@floating-ui/dom": "1.8.1",
     "@pmndrs/vanilla": "^1.25.0",
     "animejs": "^4.5.0",
+    "d3-dsv": "3.0.2",
     "dompurify": "^3.5.2",
     "fitch-js": "1.2.0",
     "gl-transitions": "3.9.0",
@@ -24,6 +25,7 @@
     "three": "0.174.0"
   },
   "devDependencies": {
+    "@types/d3-dsv": "3.0.7",
     "@types/three": "0.174.0",
     "prettier": "^3.6.2",
     "typescript": "~5.9.3",
