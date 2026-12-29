@@ -511,6 +511,7 @@ export function createInput(s: Session) {
     }
     const cancelHold = () => {
       if (s.drag) cancelDrag()
+      if (s.reading && !s.look) deps.boomEvent.readTrack(null)
       if (s.look || s.reading?.laws?.active) {
         s.mouse.x = -1000
         deps.lens.glowCloud(false)

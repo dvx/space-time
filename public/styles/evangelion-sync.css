@@ -22,6 +22,12 @@
   --sy-jp: var(--eva-mincho), serif;
 }
 .eu-sync-part { font-family: var(--sy-label); }
+/* ---- readouts ---- */
+.eu-sync-readouts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 2px solid var(--sy-frame);
+}
 .eu-sync-ro {
   display: flex;
   flex-direction: column;
@@ -37,6 +43,27 @@
   white-space: nowrap;
 }
 .eu-sync-ro-k i { margin-left: 5px; font: 800 10px/1 var(--sy-jp); font-style: normal; color: var(--sy-muted); }
+.eu-sync-ro-v {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--sy-ink);
+  font-variant-numeric: tabular-nums;
+}
+.eu-sync-ro-v b { font: 400 40px/1 var(--sy-num); letter-spacing: 0.01em; }
+.eu-sync-ro-v small { font: 700 15px/1 var(--sy-label); color: var(--sy-muted); }
+.eu-sync-ro-sub {
+  min-height: 1em;
+  color: var(--sy-muted);
+  font: 400 11px/1 var(--sy-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eu-sync-ro[data-tone="ok"] .eu-sync-ro-v { color: var(--sy-mint); }
+.eu-sync-ro[data-tone="warn"] .eu-sync-ro-v { color: var(--sy-drift); }
+.eu-sync-ro[data-tone="alert"] .eu-sync-ro-v { color: var(--sy-out); }
+
 .eu-sync-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .eu-sync-svg text { fill: var(--sy-muted); }
 .eu-sync-cap {

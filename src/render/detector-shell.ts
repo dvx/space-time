@@ -1,6 +1,5 @@
 import * as T from 'three'
-import { between, pick, type planEvent } from './detector-layout'
-import { isEndpoint, type DetectorHit } from './detector-tracks'
+import { between, isEndpoint, pick, type DetectorHit, type planEvent } from './detector-layout'
 
 export const TAU = Math.PI * 2
 export const OUTER_RING = 0.952

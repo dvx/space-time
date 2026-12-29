@@ -1,6 +1,14 @@
 import * as T from 'three'
 import { top } from '@logic/formula'
-import { between, pick, positive, type DetectorProduct, type planEvent } from './detector-layout'
+import {
+  between,
+  isEndpoint,
+  pick,
+  positive,
+  type DetectorHit,
+  type DetectorProduct,
+  type planEvent,
+} from './detector-layout'
 import {
   addHalo,
   addSprite,
@@ -17,11 +25,6 @@ import {
 import { nucleus, tint, type assets } from './orbits'
 import { spirit } from './spirit'
 
-export interface DetectorHit {
-  product: number | null
-  gate?: true
-}
-
 export interface DetectorGate {
   tip: T.Group
   end: T.Vector3
@@ -29,10 +32,6 @@ export interface DetectorGate {
 }
 
 export const gateHit: DetectorHit = { product: null, gate: true }
-
-export function isEndpoint(hit?: DetectorHit | null) {
-  return hit?.product != null || !!hit?.gate
-}
 
 export type Emitter = ReturnType<typeof nucleus>
 
@@ -50,14 +49,9 @@ export interface Track {
   projected: T.Vector2[]
   point: T.Vector3
   active: number
+  midpoint?: { node: Emitter; index: number }
   tip?: Emitter
   spark?: T.Sprite
-}
-
-export interface EventGroup {
-  result: Emitter
-  splitAt?: number
-  marker?: T.Group
 }
 
 const white = new T.Color(0xffffff)
@@ -87,7 +81,7 @@ export function buildTrackSystem({
   const { bearing, paths, constituents, jetAxes } = plan
   const rand = Math.random
   const tracks: Track[] = []
-  const groups: EventGroup[] = []
+  const emitters: Emitter[] = []
 
   function register(
     curve: T.Vector3[],
@@ -101,7 +95,7 @@ export function buildTrackSystem({
     const o: Track = {
       id: tracks.length,
       hit,
-      reach: kind === 'stem' ? 17 : kind === 'product' ? 28 : 9,
+      reach: kind === 'product' ? 28 : 9,
       hot: kind === 'hot',
       stem: kind === 'stem',
       curve,
@@ -222,17 +216,23 @@ export function buildTrackSystem({
 
   const armColor = (key: string) => (key ? tint(positive(key)) : 0xbec4c9)
 
+  function constituent(key: string, virtual = false) {
+    const node = emitter(key, virtual)
+    // Keep the smaller samples subordinate to the end result, even when
+    // the result is an unresolved cloud. Clouds emit light per grain.
+    node.traverse((part) => {
+      if (part instanceof T.Sprite || part instanceof T.Points) part.material.opacity *= 0.47
+      if (part instanceof T.Mesh && part.geometry instanceof T.InstancedBufferGeometry)
+        part.geometry.instanceCount *= 0.5
+    })
+    return node
+  }
+
   function bridge(from: T.Vector3, to: T.Vector3, bend: number, lift: number) {
-    // Anchor both ends at their measured positions.
     const side = new T.Vector3(from.y - to.y, to.x - from.x, 0).normalize().multiplyScalar(bend)
     side.z = lift
-    return Array.from({ length: TRACK_STEPS + 1 }, (_, j) => {
-      const u = j / TRACK_STEPS
-      return from
-        .clone()
-        .lerp(to, u)
-        .addScaledVector(side, 4 * u * (1 - u))
-    })
+    const control = from.clone().lerp(to, 0.5).addScaledVector(side, 2)
+    return new T.QuadraticBezierCurve3(from, control, to).getPoints(TRACK_STEPS)
   }
 
   // Give the gate the same track, picking and light as a product without
@@ -250,48 +250,56 @@ export function buildTrackSystem({
 
   outgoing.forEach(({ key, virtual, index }, i) => {
     const pair = constituents[i]
-    const fork = pair.length === 2
-    const { angle, ends, dir, flip } = paths[i]
-    const distance = between(0.295, 0.445)
-    const vertex = fork ? radial(distance, angle, between(0.135, 0.3) * dir) : start
-    const splitAt = fork ? distance * 0.85 : 0.018
-    // Every part of a fork returns the same hit, even when two products share an arm color.
+    const { angle, spread, dir, flip } = paths[i]
+    const depth = between(0.16, 0.52) * dir
+    // Keep the single product in the gap between the two readout bands.
+    const end = radial(between(0.762, 0.854) * (1 - depth / radius), angle, depth)
     const hit = { product: index }
-    const g: EventGroup = { result: emitter(key, virtual) }
-    if (fork) {
-      const stem = register(
-        bridge(start, vertex, between(-0.03, 0.03), between(-0.055, 0.055)),
-        top(key) === '~' ? 0xffca5c : 0xb0e9ff,
-        0.82,
-        'stem',
-        splitAt,
-        0.013,
-        hit,
-      )
-      const mark = new T.Group()
-      mark.add(addSprite(event, fx.aura, stem.c), addSprite(event, fx.glint, 0xd9f7ff))
-      mark.children[0].scale.setScalar(2.35)
-      mark.children[1].scale.set(3.4, 1.9, 1)
-      if (top(key) === '~') addHalo(mark, fx.aura, focal)
-      mark.position.copy(vertex)
-      event.add(mark)
-      g.marker = mark
-      g.splitAt = splitAt
-      g.result.position.copy(vertex)
-      g.result.scale.setScalar(0.073)
-      g.result.visible = false
+    const result = emitter(key, virtual)
+    emitters[index] = result
+    if (!spread) {
+      const path = bridge(start, end, -flip * dir * between(0.012, 0.067), between(-0.09, 0.09))
+      attachTip(register(path, armColor(pair[0]), 0.99, 'product', 1, 0.018, hit), result)
+      return
     }
-    const endRadius = between(0.762, 0.854)
+
+    const splitAt = between(0.17, 0.34)
+    const vertex = radial(splitAt * 0.88, angle + between(-1, 1) * spread, depth * splitAt)
+    register(
+      bridge(start, vertex, between(-0.035, 0.035), between(-0.055, 0.055)),
+      top(key) === '~' ? 0xffca5c : 0xb0e9ff,
+      0.82,
+      'stem',
+      splitAt,
+      0.013,
+      hit,
+    )
+    // Both beams share their ends. Vary the launch and return tangents once
+    // per collision, keeping the wider bends on opposite sides of the chord.
+    const across = radial(1, angle + Math.PI / 2)
+    const drift = between(-0.48, 0.48)
     for (const [j, child] of pair.entries()) {
       const side = (j === 0 ? -1 : 1) * flip
-      const depth = fork ? vertex.z + side * between(0.23, 0.43) : between(0.16, 0.52) * dir
-      // Keep live tips in the gap between the two readout bands.
-      const end = radial(endRadius * (1 - depth / radius), ends[j], depth)
-      const path = bridge(vertex, end, between(0.012, 0.067) * side * dir, between(-0.09, 0.09))
-      const o = register(path, armColor(child), 0.99, 'product', 1, splitAt, hit)
-      attachTip(o, fork ? emitter(child, virtual) : g.result)
+      const bow = (side + drift) * Math.sin(spread) * between(0.44, 0.65)
+      const skew = between(-0.78, 0.78)
+      const launch = vertex.clone().lerp(end, between(-0.12, 0.35))
+      const approach = vertex.clone().lerp(end, between(0.4, 1.04))
+      launch.addScaledVector(across, bow * (1 + skew))
+      approach.addScaledVector(across, bow * (1 - skew))
+      launch.z += side * between(-0.08, 0.32)
+      approach.z += side * between(-0.08, 0.32)
+      const arc = new T.CubicBezierCurve3(vertex, launch, approach, end)
+      const path = arc.getSpacedPoints(TRACK_STEPS)
+      const arm = register(path, armColor(child), 0.92, 'product', 0.9, splitAt, hit)
+      // Use the arc midpoint unless the bend would hide it in the detector band.
+      let sample = TRACK_STEPS / 2
+      const limit = between(0.44, 0.49)
+      while (sample > 1 && Math.hypot(path[sample].x, path[sample].y) > limit) sample--
+      const node = constituent(child, virtual)
+      node.position.copy(path[sample])
+      arm.midpoint = { node, index: sample }
+      if (j === 0) attachTip(arm, result)
     }
-    groups[index] = g
   })
 
   // Batch the traces and endpoints separately.
@@ -324,6 +332,18 @@ export function buildTrackSystem({
 
   const tip = addSprite(event, fx.aura, 0xcafdff)
   const tangent = new T.Vector3()
+  const delta = new T.Vector3()
+
+  // Cut both the trace and its hover glow around the camera-facing sample.
+  // Keep the continuous curve for picking, including the sample itself.
+  function beamOpacity(track: Track, p: T.Vector3, eyeDirection: T.Vector3) {
+    if (!track.midpoint) return 1
+    const distance = delta
+      .subVectors(p, track.midpoint.node.position)
+      .projectOnPlane(eyeDirection)
+      .length()
+    return T.MathUtils.smoothstep(distance, 0.034, 0.048)
+  }
 
   function ribbon(
     track: Track,
@@ -340,15 +360,16 @@ export function buildTrackSystem({
       const b = j === active - 1 ? track.point : curve[j + 1]
       tangent.subVectors(b, a).cross(eyeDirection).normalize().multiplyScalar(r)
       const v = j < active ? brightness * (0.35 + (0.65 * j) / TRACK_STEPS) : 0
+      const from = v * beamOpacity(track, a, eyeDirection)
+      const to = v * beamOpacity(track, b, eyeDirection)
       for (let k = 0; k < 6; k++) {
         const p = k === 0 || k === 1 || k === 3 ? a : b
         const f = k === 0 || k === 3 || k === 5 ? 1 : -1
         ribbons.p.setXYZ(idx, p.x - f * tangent.x, p.y - f * tangent.y, p.z - f * tangent.z)
-        ribbons.c.setXYZW(idx++, lit.r, lit.g, lit.b, v)
+        ribbons.c.setXYZW(idx++, lit.r, lit.g, lit.b, p === a ? from : to)
       }
     }
   }
-
 
   function updateTracks(
     t: number,
@@ -360,14 +381,6 @@ export function buildTrackSystem({
   ) {
     tip.visible = false
     let extra = accents.length
-    for (const [i, g] of groups.entries())
-      if (g.marker && g.splitAt != null) {
-        g.marker.visible = !g.result.visible && t > g.splitAt - 0.018
-        const size = hover?.product === i ? 0.054 : 0.037
-        g.marker.scale.setScalar(size * smooth((t - g.splitAt + 0.018) / 0.07))
-        g.marker.quaternion.copy(camera.quaternion)
-        g.result.quaternion.copy(camera.quaternion)
-      }
     for (const o of tracks) {
       const { curve, id, hot, stem, c, life, delay, point, projected } = o
       const stable = isEndpoint(o.hit)
@@ -382,13 +395,8 @@ export function buildTrackSystem({
       point.copy(curve[Math.max(0, n - 1)]).lerp(curve[n], f - Math.max(0, n - 1))
       project(point, projected[n])
       heads.p.setXYZ(id, point.x, point.y, point.z)
-      heads.c.setXYZW(
-        id,
-        c.r,
-        c.g,
-        c.b,
-        Math.min(u * 18, 1) * fade * (hot ? 1 : stable ? 0.22 : 0.44),
-      )
+      const head = Math.min(u * 18, 1) * fade * (hot ? 1 : stable ? 0.22 : 0.44)
+      heads.c.setXYZW(id, c.r, c.g, c.b, head * beamOpacity(o, point, eyeDirection))
       const intensity = o.alpha * (bright || stable ? 1 : (picking ? 0.39 : 0.75) + 0.25 * fade)
       for (let j = 0; j < n; j++) {
         const a = curve[j]
@@ -398,16 +406,26 @@ export function buildTrackSystem({
         const weight = intensity * (0.52 + (0.48 * (j + 1)) / n)
         stroke.p.setXYZ(row, a.x, a.y, a.z)
         stroke.p.setXYZ(row + 1, b.x, b.y, b.z)
-        stroke.c.setXYZW(row, c.r, c.g, c.b, weight)
-        stroke.c.setXYZW(row + 1, c.r, c.g, c.b, weight)
+        stroke.c.setXYZW(row, c.r, c.g, c.b, weight * beamOpacity(o, a, eyeDirection))
+        stroke.c.setXYZW(row + 1, c.r, c.g, c.b, weight * beamOpacity(o, b, eyeDirection))
       }
       if (n < TRACK_STEPS)
         stroke.c.array.fill(0, (id * TRACK_STEPS + n) * 8, (id + 1) * TRACK_STEPS * 8)
+      if (o.midpoint) {
+        const { node, index } = o.midpoint
+        const arrival = progress - index / TRACK_STEPS + 0.07
+        node.visible = arrival > 0
+        node.scale.setScalar(0.044 * smooth(arrival / 0.1))
+        node.quaternion.copy(camera.quaternion)
+      }
       if (stable && o.tip && o.spark) {
-        o.tip.visible = u > 0
+        const size = o.midpoint
+          ? 0.078 * smooth((t - life) / (1 - life))
+          : (0.043 + 0.035 * smooth(u / 0.75)) * smooth(u / 0.18)
+        o.tip.visible = size > 0
         o.tip.position.copy(point)
         o.tip.quaternion.copy(camera.quaternion)
-        o.tip.scale.setScalar((0.043 + 0.035 * smooth(u / 0.75)) * smooth(u / 0.18))
+        o.tip.scale.setScalar(size)
         o.tip.userData.highlight?.(bright)
         o.spark.visible = bright && !!o.tip.userData.key
         if (o.spark.visible) {
@@ -441,8 +459,10 @@ export function buildTrackSystem({
 
   const results = tracks.filter((track) => isEndpoint(track.hit))
   const debris = tracks.filter((track) => !isEndpoint(track.hit))
-  // A fork is a single product, but frame whichever arm the player picked.
-  let pointed: Track | null = null
+  // The stem and both arms share a hit. Only the recombined tip owns its frame.
+  const targets = new Map<DetectorHit, Track>()
+  for (const track of tracks)
+    if (track.tip || !isEndpoint(track.hit)) targets.set(track.hit, track)
 
   function closest(candidates: Track[], x: number, y: number) {
     let best = Infinity
@@ -454,6 +474,11 @@ export function buildTrackSystem({
       const end = p[n]
       const dist = Math.hypot(x - end.x, y - end.y)
       let score = dist < reach ? dist * (stable ? 0.3 : 0.63) - (stable ? 5 : 2) : Infinity
+      if (track.midpoint && n >= track.midpoint.index) {
+        const point = p[track.midpoint.index]
+        const d = Math.hypot(x - point.x, y - point.y)
+        if (d < 14) score = Math.min(score, d * 0.3 - 3)
+      }
       for (let j = 0; j < n; j++) {
         const a = p[j]
         const b = p[j + 1]
@@ -474,7 +499,7 @@ export function buildTrackSystem({
   function pickTrack(x: number, y: number): DetectorHit | null {
     if (!results.length) return null
     // A crossing fragment cannot steal a hit from a product.
-    pointed = closest(results, x, y) ?? closest(debris, x, y)
+    const pointed = closest(results, x, y) ?? closest(debris, x, y)
     return pointed?.hit ?? null
   }
 
@@ -482,9 +507,10 @@ export function buildTrackSystem({
     selected: DetectorHit,
     projectedRadius: (node: T.Object3D) => number,
   ) {
-    if (!pointed || pointed.hit !== selected || pointed.active < 2) return null
+    const pointed = targets.get(selected)
+    if (!pointed || pointed.active < 2) return null
     const { x, y } = pointed.projected[pointed.active]
-    const node = pointed.tip ?? (selected.product == null ? null : groups[selected.product]?.marker)
+    const node = pointed.tip
     const r = node ? Math.max(pointed.reach, projectedRadius(node)) : pointed.reach
     return { x, y, r, outlineOnly: selected.gate }
   }
@@ -495,7 +521,7 @@ export function buildTrackSystem({
 
   return {
     tracks,
-    groups,
+    emitters,
     traces,
     dots,
     mesh,

@@ -1,7 +1,7 @@
 // Emissive dissolve after Jatin Chopra (Codrops). See sources.txt and licenses.txt.
 // Evaluate the same field on the surface and at each spark's point of origin.
 import * as T from 'three'
-import type { EventGroup, Track } from './detector-tracks'
+import type { Track } from './detector-tracks'
 import { simplexNoise } from './phase'
 
 const field = `
@@ -62,7 +62,6 @@ export function dissolve(
   dots: T.Points<T.BufferGeometry, T.PointsMaterial>,
   ribbons: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>,
   tracks: Track[],
-  groups: EventGroup[],
 ) {
   const time = { value: 0 },
     height = { value: 1 }
@@ -151,9 +150,9 @@ export function dissolve(
     height.value = renderer.domElement.height
   }
   event.add(sparks)
-  // The fork glints and particle tips have their own materials. Shrink
+  // The fork samples and particle tips have their own materials. Shrink
   // them at the same radial front as the traces after each track update.
-  const emitters = [...groups.map((g) => g.marker), ...tracks.map((o) => o.tip)]
+  const emitters = tracks.flatMap(({ midpoint, tip }) => [midpoint?.node, tip])
   return (progress: number) => {
     const t = progress > 0 ? 0.28 + 0.72 * progress : 0
     time.value = t

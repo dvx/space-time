@@ -12,6 +12,13 @@ const angular = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), M
 export function positive(k: string) {
   return k.replace(/~+$/, '')
 }
+export interface DetectorHit {
+  product: number | null
+  gate?: true
+}
+export function isEndpoint(hit?: DetectorHit | null) {
+  return hit?.product != null || !!hit?.gate
+}
 export interface DetectorProduct {
   key: string
   parts?: string[]
@@ -30,34 +37,29 @@ export function planEvent(outgoing: DetectorProduct[], solo: boolean) {
       ? rand() * TAU
       : (previousBearing + between(1.12, TAU - 1.12)) % TAU
   previousBearing = bearing
-  // Reserve distinct endpoints for both arms of a product.
+  // Each result gets one sector, including both arms of a fork.
   const constituents = outgoing.map(endpoints)
   const direction = sign()
   const gap = TAU / Math.max(outgoing.length, 1)
-  // Superposition can add two forks per result. Give each end an equal arc.
-  const count = constituents.reduce((n, pair) => n + pair.length, 0)
-  const crowded = count >= 7
-  const slot = TAU / Math.max(1, count)
-  let next = bearing
+  const crowded = outgoing.length >= 7
   const paths = constituents.map((pair, i) => {
     const dir = i % 2 ? -direction : direction
-    const angle = crowded
-      ? next + slot * (pair.length - 1) * 0.5
-      : bearing + gap * (i + (i ? between(-0.08, 0.08) : 0))
-    const span = crowded ? slot * 0.47 : Math.min(0.66, gap * 0.24) * between(0.68, 1)
-    next += slot * pair.length
+    const jitter = crowded ? 0.12 : 0.2
+    const angle = bearing + gap * (i + (i ? between(-jitter, jitter) : 0))
+    const spread = pair.length === 2 ? Math.min(0.52, gap * 0.34) * between(0.77, 1.08) : 0
     // Read each pair left to right in the initial view, or top to bottom near vertical.
     const side = Math.abs(Math.sin(angle)) < 0.25 ? Math.cos(angle) : Math.sin(angle)
     const flip = side > 0 ? -1 : 1
-    const ends = pair.length === 2 ? [angle - flip * span, angle + flip * span] : [angle]
-    return { angle, ends, dir, flip }
+    return { angle, spread, dir, flip }
   })
   // Keep showers varied but away from the branches that need to be traced.
   const jetAxes: [number, number, number, number, number][] = []
   const jetCounts = crowded ? [3, 4] : solo ? [3, 4, 5, 6] : [4, 5, 6, 7]
   const jetCount = pick(jetCounts.filter((n) => n !== previousCount))
   previousCount = jetCount
-  const targets = paths.flatMap((p) => [p.angle, ...p.ends])
+  const targets = paths.flatMap(({ angle, spread }) =>
+    spread ? [angle, angle - spread, angle + spread] : [angle],
+  )
   const cold = [0x3dd3e7, 0x49ccde, 0x47cfdf],
     warm = [0xded75e, 0xfce87a]
   for (let i = 0; i < jetCount; i++) {

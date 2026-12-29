@@ -268,13 +268,24 @@ body.building #notice {
   top: auto;
   bottom: 8vh;
 }
-/* Keep hover names above the story. */
+/* Keep notices above the story. */
 body.examining #notice,
 body.tips:not(.building):has(#lesson:not([hidden])) #notice {
   top: calc(13 * var(--ui));
 }
 #notice .eu-toast-msg {
   font: 700 calc(17 * var(--ui))/1.15 var(--condensed);
+}
+#reactionTip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(460 * var(--ui));
+  padding: calc(7 * var(--ui)) calc(12 * var(--ui));
+  border-width: 1px;
+  font: 700 calc(17 * var(--ui))/1.15 var(--condensed);
+  letter-spacing: 0.025em;
 }
 
 /* A compact green counterpart to the BOOM warning. */

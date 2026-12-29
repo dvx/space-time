@@ -151,13 +151,19 @@ https://www.ff.bio/ui/evangelion/components/alert
 https://www.ff.bio/ui/evangelion/components/button
 https://www.ff.bio/ui/evangelion/components/phase-plot#ex-shared-model-with-a-tile-and-a-plate
 https://www.ff.bio/ui/evangelion/components/stat-tile
-The zoom gauge adapts the EVA-UI Phase Plot and Stat Tile to the camera’s
-zoom progress. Their styles are excerpted in lib/evangelion-sync.css.
+https://www.ff.bio/r/eva-sync-styles.json
+https://www.ff.bio/ui/evangelion/components/tooltip
+The inspection readouts use the Stat Tile and Phase Plot with styles from
+styles/evangelion-sync.css. Detector reactions use the EVA-UI Tooltip.
 The ATLAS warning and Extract button use the emergency alert and button variants.
 The particle collection uses EVA-UI’s check row layout and bilingual typography
 with the live particle in place of the checkbox.
 The clock adapts the segment profiles of the published EVA-UI countdown.
 The level and discovery menus use the dialog styles. See licenses/eva-ui.txt.
+
+Floating UI — Floating UI contributors, MIT
+https://floating-ui.com/
+Floating UI DOM positions the detector tooltip. See licenses/floating-ui.txt.
 
 Baffle 0.3.6 — Cam Wiegert, MIT
 https://github.com/camwiegert/baffle

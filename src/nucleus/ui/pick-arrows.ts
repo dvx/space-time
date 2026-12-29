@@ -1,32 +1,42 @@
 import { $, element } from './dom'
+import { statTile } from './stat-tile'
 
-export function createPickArrows(step: (direction: -1 | 1) => void) {
-  const stage = $('stage')
+export function createResultNav(step: (direction: -1 | 1) => void) {
+  const nav = $('resultNav')
+  const name = $('particleName')
+  const phaseLabel = name.parentElement!
+  const identity = statTile('PARTICLE ID', 'SPECTRAL SIGNATURE')
+  const position = statTile('EVENT INDEX', 'DETECTOR BUFFER', '番号')
+  const total = element('small')
+  position.row.append(total)
   function arrow(direction: -1 | 1) {
     const button = element('button', null, 'pickArrow')
     button.type = 'button'
     button.dataset.intent = 'neutral'
+    button.dataset.reticle = ''
     button.setAttribute('aria-label', direction === -1 ? 'Previous result' : 'Next result')
     button.setAttribute('aria-keyshortcuts', direction === -1 ? 'ArrowLeft' : 'ArrowRight')
-    button.hidden = true
     button.onclick = () => step(direction)
-    stage.append(button)
     return button
   }
 
   const previous = arrow(-1)
   const next = arrow(1)
-  stage.addEventListener('pointermove', (event) => {
-    if (previous.hidden) return
-    const near = Math.abs(event.clientY - innerHeight / 2) < innerHeight * 0.16
-    previous.classList.toggle('near', near && event.clientX < innerWidth * 0.1)
-    next.classList.toggle('near', near && event.clientX > innerWidth * 0.9)
-  })
+  nav.append(previous, identity.tile, position.tile, next)
 
-  return (visible: boolean) => {
-    if (previous.hidden === !visible) return
-    previous.hidden = next.hidden = !visible
-    previous.classList.remove('near')
-    next.classList.remove('near')
+  return (index: number | undefined, count: number, law: boolean) => {
+    const active = index !== undefined && count > 0
+    // Keep the existing name decoder attached to one heading in both views.
+    const slot = active ? identity.value : phaseLabel
+    if (name.parentElement !== slot) {
+      nav.hidden = !active
+      phaseLabel.hidden = active
+      slot.append(name)
+    }
+    if (!active) return
+    previous.disabled = next.disabled = count < 2
+    identity.key.textContent = law ? 'LAW ID' : 'PARTICLE ID'
+    position.value.textContent = String(index + 1).padStart(2, '0')
+    total.textContent = '/ ' + String(count).padStart(2, '0')
   }
 }

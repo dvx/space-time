@@ -89,6 +89,7 @@
           id="chamber"
           aria-label="Tokamak. Drag horizontally to rotate. Click a particle to inspect it."
         ></canvas>
+        <nav id="resultNav" class="eu-sync-readouts" aria-label="Inspection results" hidden></nav>
         <aside id="phasePanel" aria-label="Particle zoom" hidden>
           <div class="eu-sync-ro eu-sync-part">
             <span class="eu-sync-ro-k" id="particleName"></span>
@@ -103,6 +104,7 @@
         <div id="notice" class="eu-toast" role="status" hidden>
           <span class="eu-toast-msg"></span>
         </div>
+        <div id="reactionTip" class="eu-tooltip" role="tooltip" hidden></div>
         <div
           id="completion"
           class="eu-alert"

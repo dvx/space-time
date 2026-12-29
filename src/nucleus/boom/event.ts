@@ -43,21 +43,19 @@ export function createBoomEvent(
     if (!s.reading) return
     const laws = s.reading.laws?.active ? s.reading.laws : null
     reticle.point((laws ?? s.reading.det).target(hit))
+    let label: string | undefined
     if (s.reading.hit !== hit) {
       const previous = s.reading.hit
-      if (isEndpoint(previous)) hud.hideNotice()
       s.reading.hit = hit
-      if (hit?.gate) hud.showNotice('Singularity')
+      if (hit?.gate) label = 'Singularity'
       else if (hit?.product != null) {
-        const label = laws
-          ? laws.label(hit.product)
-          : outcomeLabel(s.reading.outcomes[hit.product])
-        if (label) hud.showNotice(label)
-      }
+        label = laws ? laws.label(hit.product) : outcomeLabel(s.reading.outcomes[hit.product])
+      } else if (isEndpoint(previous)) hud.hideNotice()
       if (s.level.control === 'combine' && (previous?.product != null || hit?.product != null))
         hud.teach('boom')
       s.hooks.invalidate()
     }
+    if (isEndpoint(hit)) hud.trackTooltip(label)
     s.canvas.style.cursor = isEndpoint(hit) ? 'pointer' : hit ? 'crosshair' : 'grab'
   }
 

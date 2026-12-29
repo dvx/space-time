@@ -1,4 +1,5 @@
 import { sound } from '@audio/playback'
+import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { identity as tag } from '@game/reactions'
 import type { Formula } from '@logic/formula'
 import { campaign, persist } from '../campaign/campaign'
@@ -17,6 +18,9 @@ import { $, element, type DialogAction } from './dom'
 export function createHud(s: Session, cancelDrag: () => void) {
   let newDiscovery: string | undefined
   let noticeTimer: number | undefined
+  const tipLabel = $('reactionTip')
+  const pointer = new DOMRect()
+  const anchor = { getBoundingClientRect: () => pointer, contextElement: s.canvas }
 
   function markDiscovery(id?: string) {
     newDiscovery = id
@@ -29,16 +33,33 @@ export function createHud(s: Session, cancelDrag: () => void) {
   function hideNotice() {
     clearTimeout(noticeTimer)
     $('notice').hidden = true
+    tipLabel.hidden = true
   }
 
-  function showNotice(message: string) {
-    hideNotice()
-    $('notice').firstElementChild!.textContent = message
-    $('notice').hidden = false
+  // A fork has one label, even when the pointer moves between its beams.
+  function trackTooltip(label?: string) {
+    const x = s.mouse.x + s.stageOrigin.x
+    const y = s.mouse.y + s.stageOrigin.y
+    if (label) {
+      hideNotice()
+      tipLabel.textContent = label
+      tipLabel.hidden = false
+    } else if (tipLabel.hidden || (x === pointer.x && y === pointer.y)) return
+    pointer.x = x
+    pointer.y = y
+    const gap = 18 * s.layout.unit
+    void computePosition(anchor, tipLabel, {
+      placement: 'top-start',
+      middleware: [offset({ mainAxis: gap, crossAxis: gap }), flip(), shift({ padding: gap })],
+    }).then(({ x, y }) => {
+      tipLabel.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px'
+    })
   }
 
   function notify(message: string) {
-    showNotice(message)
+    hideNotice()
+    $('notice').firstElementChild!.textContent = message
+    $('notice').hidden = false
     noticeTimer = setTimeout(hideNotice, 2300)
   }
 
@@ -234,7 +255,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
   return {
     markDiscovery,
     hideNotice,
-    showNotice,
+    trackTooltip,
     notify,
     modal,
     action,

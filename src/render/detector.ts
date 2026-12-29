@@ -1,13 +1,7 @@
 import * as T from 'three'
-import { planEvent, type DetectorProduct } from './detector-layout'
+import { isEndpoint, planEvent, type DetectorHit, type DetectorProduct } from './detector-layout'
 import { addSprite, buildChamberBands, buildVeil, clamp, hue, smooth } from './detector-shell'
-import {
-  buildTrackSystem,
-  gateHit,
-  isEndpoint,
-  type DetectorGate,
-  type DetectorHit,
-} from './detector-tracks'
+import { buildTrackSystem, gateHit, type DetectorGate } from './detector-tracks'
 import { dissolve } from './dissolve'
 import type { assets } from './orbits'
 import { wormhole } from './wormhole'
@@ -97,7 +91,7 @@ export function makeDetector(
     radius,
     gate,
   })
-  const { tracks, groups, traces, dots, mesh } = trackSystem
+  const { tracks, emitters, traces, dots, mesh } = trackSystem
 
   const portal =
     returnIndex < 0 ? null : wormhole(products[returnIndex].destinationColor ?? '#89c5ee')
@@ -110,7 +104,7 @@ export function makeDetector(
     const result = new T.Group()
     result.scale.setScalar(0.031)
     event.add(result)
-    groups[returnIndex] = { result }
+    emitters[returnIndex] = result
   }
 
   const { readout, barrel } = buildChamberBands(plan.signal, tracks)
@@ -122,17 +116,10 @@ export function makeDetector(
 
   function resolve(i: number | null) {
     settled = null
-    for (const [j, g] of groups.entries()) {
-      if (g?.marker) {
-        g.result.visible = j === i
-        g.result.quaternion.copy(camera.quaternion)
-        g.marker.visible = j !== i
-      }
-    }
-    return i == null ? null : (groups[i]?.result ?? null)
+    return i == null ? null : (emitters[i] ?? null)
   }
 
-  const burn = canAnnihilate ? dissolve(event, fanMesh, traces, dots, mesh, tracks, groups) : null
+  const burn = canAnnihilate ? dissolve(event, fanMesh, traces, dots, mesh, tracks) : null
   const core = addSprite(event, fx.aura, 0xf4f8ff)
   const haze = addSprite(event, fx.aura, solo ? 0xff945b : 0x60aefd)
   const flash = addSprite(event, fx.glint, 0xecfcff)

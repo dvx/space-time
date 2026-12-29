@@ -1,5 +1,5 @@
 /* Inspection lens, phase plot, BOOM extract and empty-event warning */
-#particleName {
+#phasePanel #particleName {
   font: 700 calc(22 * var(--ui))/1.1 Barlow;
   letter-spacing: 0.045em;
   text-shadow: 0 1px 5px #000;
@@ -26,13 +26,6 @@
   translate: 0 -50%;
   pointer-events: none;
   filter: drop-shadow(0 1px 3px #000);
-}
-#phasePanel::before {
-  content: '';
-  position: absolute;
-  inset: -16% -14%;
-  z-index: -1;
-  background: radial-gradient(ellipse closest-side, #030204a6 30%, #03020470 73%, transparent);
 }
 #phasePanel .eu-sync-ro {
   align-items: flex-start;
@@ -90,40 +83,81 @@
   background: #0518169c;
 }
 
-.pickArrow {
+#resultNav {
   position: absolute;
-  top: 50%;
-  left: 0;
-  translate: 0 -50%;
-  width: calc(80 * var(--ui));
-  height: calc(136 * var(--ui));
+  top: 11.5%;
+  left: 50%;
+  translate: -50% -50%;
+  border: 0;
+  grid-template-columns: 60fr 304fr 178fr 60fr;
+  width: calc(602 * var(--ui));
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+body:has(#resultNav:not([hidden])) #lesson {
+  top: calc(12 * var(--ui));
+}
+#resultNav .eu-sync-ro {
+  gap: var(--ui);
+  padding: 0 calc(22 * var(--ui));
+  white-space: nowrap;
+}
+#resultNav .eu-sync-ro-k {
+  height: calc(14 * var(--ui));
+  font-size: calc(14 * var(--ui));
+  color: var(--amber);
+}
+#resultNav .eu-sync-ro-k i {
+  font-size: calc(12 * var(--ui));
+}
+#resultNav .eu-sync-ro-v {
+  height: calc(34 * var(--ui));
+  gap: calc(8 * var(--ui));
+}
+#resultNav .eu-sync-ro-sub {
+  font-size: calc(12 * var(--ui));
+  letter-spacing: 0.065em;
+}
+#resultNav #particleName {
+  font: 700 calc(28 * var(--ui))/calc(34 * var(--ui)) var(--condensed);
+  letter-spacing: 0.01em;
+  color: var(--neutral);
+}
+#resultNav #particleName [data-mask]::after {
+  font-size: calc(20 * var(--ui));
+}
+#resultNav .eu-sync-ro-v b {
+  font: calc(30 * var(--ui))/calc(34 * var(--ui)) var(--mono);
+  min-width: 2ch;
+}
+#resultNav .eu-sync-ro-v small {
+  font: calc(23 * var(--ui))/1 var(--mono);
+}
+.pickArrow {
+  pointer-events: auto;
   color: var(--action);
-  opacity: 0.16;
+  opacity: 0.65;
   filter: drop-shadow(0 1px 3px #000);
   transition: opacity 0.18s ease-out;
 }
-.pickArrow + .pickArrow {
-  left: auto;
-  right: 0;
+.pickArrow:last-child {
   scale: -1 1;
 }
 .pickArrow::before {
   content: '';
   display: block;
   margin: auto;
-  width: calc(19 * var(--ui));
-  height: calc(19 * var(--ui));
+  width: calc(15 * var(--ui));
+  height: calc(15 * var(--ui));
   border: solid currentColor;
   border-width: 0 0 calc(2 * var(--ui)) calc(2 * var(--ui));
   rotate: 45deg;
 }
-.pickArrow.near {
-  opacity: 0.46;
-}
-.pickArrow:hover {
+.pickArrow:is(:hover, :focus-visible) {
   opacity: 1;
 }
-.movingBench .pickArrow {
+.pickArrow:disabled,
+.movingBench #resultNav {
   visibility: hidden;
 }
 .pickArrow:active::before {
