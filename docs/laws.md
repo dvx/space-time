@@ -129,7 +129,7 @@ The route has nine required stars and six challenge stars. Only T1–T4 have [bu
 | 5.B4 | Application, T3 | **Resonant capture** | Current | `A → ((A → B) → B)` |
 | 6.07b | Clavius’s law, T19 | **Clavius’s Principle** | Approved | `(¬A → A) → A` |
 | 6.09 | Contraposition, T13 | **Reverse transfer** | Recovered | `(A → B) → (¬B → ¬A)` |
-| 6.13 | Excluded middle, T59 | **Opposite arms** | Recovered | `A ∨ ¬A` |
+| 6.13 | Excluded middle, T59 | **Aristotle’s Antiparadox** | Approved | `A ∨ ¬A` |
 | 8.10 | De Morgan II, T65 | **De Morgan’s Second Symmetry** | Approved | `¬(A ∧ B) ↔ (¬A ∨ ¬B)` |
 
 **Two names to watch.** Echo symmetry is the existing name of a Resonance with matching endpoints. Its shape is still a Resonance. The preview calls T2 “Simplification”, a term also used for taking apart a Bond. Spectator effect preserves the original distinction.
