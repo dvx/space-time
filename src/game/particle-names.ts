@@ -4,6 +4,10 @@ const species: Record<string, string> = { A: 'Rho', B: 'Delta', C: 'Sigma', D: '
 
 // Name generation based on internal structure
 const catalogue: Record<string, string> = {
+  // Names used verbatim in dialogue and the law guide.
+  'AB&': 'Zeinnium',
+  'A~B|': 'Plixite',
+  'ABA&>': 'Teson',
   'AB>': 'Pion',
   'BE>': 'Kaon',
   'AE>': 'Muon',
@@ -36,6 +40,7 @@ const catalogue: Record<string, string> = {
 const endings: Record<string, string> = { '&': 'ium', '|': 'ite', '>': 'on', '=': 'ino' }
 const starts = 'B Br C D Dr F Fl G H K L M N P Pl Pr Qu R S Sh T Tr V X Z'.split(' ')
 const vowels = 'a e i o u ai au ei'.split(' ')
+const middles = ['', 'ra', 'le', 'vi']
 const tails = 'l ll m n nn p r s t tr v x z nd nt rs'.split(' ')
 const reserved = new Set([...Object.values(species), ...Object.values(catalogue)])
 
@@ -53,7 +58,11 @@ function compound(body: string) {
   }
   let label
   do {
-    label = pick(starts) + pick(vowels) + pick(tails) + endings[body.slice(-1)]
+    const start = pick(starts) + pick(vowels)
+    const tail = pick(tails)
+    // Keep simple pairs short. Larger structures can take one extra syllable.
+    const middle = body.length > 3 ? pick(middles) : ''
+    label = start + middle + tail + endings[body.slice(-1)]
   } while (reserved.has(label))
   return label
 }
