@@ -306,7 +306,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (goal === s.look.goal) return
     // A confirmed discard cannot be reversed mid-zoom.
     if (goal && s.look.source === 'result' && !s.reading?.selection) return
-    if (!goal && s.reading?.selection?.hasNewDraft) {
+    if (!goal && s.reading?.selection?.hasDraft) {
       const event = s.reading
       s.wheel.hold()
       s.look.goal = 1

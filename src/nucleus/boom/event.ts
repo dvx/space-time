@@ -110,19 +110,15 @@ export function createBoomEvent(
     s.hooks.controls()
   }
 
-  function inspectOutcome(
-    index: number,
-    previous?: { z: number; goal: number },
-    draft?: Outcome,
-    hasNewDraft = false,
-  ) {
+  function inspectOutcome(index: number, previous?: { z: number; goal: number }, draft?: Outcome) {
     if (!s.reading) return
     const law = s.reading.laws?.inspect(index)
     const branch = s.reading.outcomes[index]
     const item = law?.outcome ?? draft ?? branch
     const ball = law?.ball ?? s.reading.det.resolve(index)
     if (!ball) return
-    s.reading.selection = { index, outcome: item, hasNewDraft: law?.hasNewDraft ?? hasNewDraft }
+    const hasDraft = law?.hasDraft ?? !!item.edit?.model
+    s.reading.selection = { index, outcome: item, hasDraft }
     const shape = previewShape(item)
     const inspection = lens.begin(
       { ball, key: item.key, id: item.node ? tag(item.node) : '', node: item.node },
@@ -161,7 +157,7 @@ export function createBoomEvent(
       if (s.look !== look || s.reading?.selection !== selection) return
       lens.panTo(index, direction, () => inspectOutcome(index, look))
     }
-    if (selection.hasNewDraft) confirmDiscard('boom', switchPick)
+    if (selection.hasDraft) confirmDiscard('boom', switchPick)
     else switchPick()
   }
 

@@ -69,7 +69,7 @@ export function createSynthController(
 
   function draftWarning() {
     if (synthChanged()) return 'synth'
-    if (s.reading?.selection?.hasNewDraft || s.suspended?.hasNewDraft) return 'boom'
+    if (s.reading?.selection?.hasDraft || s.suspended?.hasDraft) return 'boom'
   }
 
   function warnOnUnload(event: BeforeUnloadEvent) {
@@ -388,16 +388,13 @@ export function createSynthController(
     if (action === 'apply' && event.laws?.active && !event.laws.assign(s.build.key()))
       return hud.notify('This particle is too large.')
     const preview = action === 'apply' ? s.suspended.preview : undefined
-    const hasNewDraft = preview
-      ? !!preview.edit?.model && s.build.hasNewDraft
-      : s.suspended.hasNewDraft
     closeEditor()
     // Restore the original radius before creating the lens for the edited model.
     lens.releaseInspection(original, event)
     s.reading = event
     s.suspended = null
     s.wheel.hold()
-    boomEvent.inspectOutcome(index, original, preview ?? outcome, hasNewDraft)
+    boomEvent.inspectOutcome(index, original, preview ?? outcome)
   }
 
   function finishBuilder() {

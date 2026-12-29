@@ -86,7 +86,7 @@ export function lawView(
       model,
       outcome,
       name: verified ? particleName(verified.f) : '未確定',
-      hasNewDraft: models.some(Boolean),
+      hasDraft: models.some(Boolean),
       ball: space.resolve(index),
     }
   }

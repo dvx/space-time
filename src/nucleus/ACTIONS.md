@@ -56,7 +56,7 @@ Use **Lock in** for New Track and fork clouds, or **Inject** for a Singularity s
 
 When leaving the Synth with **Esc** or **Synth**, compare the entire editable shape to its value when the editor opened, including particles from the drawer. Ask **Discard draft?** if it changed. **Stay** keeps the edit. **Leave the Synth** returns to the original cloud at the same zoom and preserves other assignments. An unchanged cloud closes without a warning.
 
-When leaving BOOM inspection after **Lock in**, warn if the draft would be lost. For a fork, check the editable arm alone against the drawer.
+After **Lock in**, switching results or zooming out asks **Discard draft?** whenever the editable cloud is filled, including shapes from the drawer. **Cancel** keeps the draft. **Discard** clears it and continues. The fixed arm of a fork never counts as a draft.
 
 ## Singularity
 

@@ -35,7 +35,7 @@ export interface Reading {
   laws: ReturnType<typeof lawView> | null
   row: EventRow
   outcomes: Outcome[]
-  selection?: { index: number; outcome: Outcome; hasNewDraft: boolean }
+  selection?: { index: number; outcome: Outcome; hasDraft: boolean }
   returning?: { outcome: Outcome; progress: number; burn?: number; hold?: number }
   t: number
   running: boolean
@@ -84,7 +84,7 @@ export interface SuspendedCloud {
   index: number
   outcome: Outcome
   preview?: Outcome
-  hasNewDraft: boolean
+  hasDraft: boolean
   inspection: Inspection
   material: Material
 }

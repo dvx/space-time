@@ -101,7 +101,7 @@ The arrow on **Extract** points to the receiving track. Choose **Extract ↑ EXP
 
 Hover over a star to see its law. Click the star to inspect it. Click each distinct cloud shape to fill all its copies in the Synth. **Extract** puts the complete particle on EXP-0 and makes it available in every open branch.
 
-Once you fill any slot, switching stars or zooming out asks **Discard draft?** Choose **Cancel** to keep working or **Discard** to leave and clear the slots. Saved shapes stay in the Synth drawer.
+Once you fill a cloud or a law slot, switching results or zooming out asks **Discard draft?** Choose **Cancel** to keep working or **Discard** to leave and clear the draft. Saved shapes stay in the Synth drawer.
 
 ## Code
 
