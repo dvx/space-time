@@ -61,10 +61,15 @@ export function createSynthController(
     return p.whole || p.peel || !!p.path
   }
 
+  function synthChanged() {
+    if (!s.build || s.level.workshop) return false
+    // A cloud owns its assignment even if the shape is already in the drawer.
+    return s.build.material ? s.build.key() !== s.build.material.model : s.build.hasNewDraft
+  }
+
   function draftWarning() {
-    const selection = s.reading?.selection ?? s.suspended
-    if (selection?.outcome.theorem && (selection.hasNewDraft || s.build?.key())) return 'boom'
-    if (s.build && !s.build.material && !s.level.workshop && s.build.hasNewDraft) return 'synth'
+    if (synthChanged()) return 'synth'
+    if (s.reading?.selection?.hasNewDraft || s.suspended?.hasNewDraft) return 'boom'
   }
 
   function warnOnUnload(event: BeforeUnloadEvent) {
@@ -338,8 +343,8 @@ export function createSynthController(
       const { event, index } = s.suspended
       const key = s.build.key()
       const draft = key ? materialize(s.proof, event.row, s.build.material, key) : null
-      s.suspended.outcome = draft ?? event.outcomes[index]
-      const material = s.suspended.outcome.edit
+      s.suspended.preview = draft ?? event.outcomes[index]
+      const material = s.suspended.preview.edit
       const hint =
         material && !material.fork && s.proof.current().kind === 'normal' && (!key || draft)
           ? materialHint(s.level, material)
@@ -354,7 +359,7 @@ export function createSynthController(
       materialized:
         s.build.purpose === 'shape'
           ? !!s.suspended?.event.laws?.fits(s.build.key())
-          : !!s.suspended?.outcome.step,
+          : !!s.suspended?.preview?.step,
       dismiss: hud.dismiss,
       workshopTip: hud.workshopTip,
     })
@@ -377,25 +382,30 @@ export function createSynthController(
     s.hooks.controls()
   }
 
-  function resumeReading() {
+  function resumeReading(action: 'apply' | 'discard') {
     if (!s.suspended || !s.build) return
     const { event, index, outcome, inspection: original } = s.suspended
-    if (event.laws?.active && !event.laws.assign(s.build.key()))
+    if (action === 'apply' && event.laws?.active && !event.laws.assign(s.build.key()))
       return hud.notify('This particle is too large.')
-    // BOOM retains the edited cloud until the player leaves inspection.
-    const hasNewDraft = !!outcome.edit?.model && s.build.hasNewDraft
+    const preview = action === 'apply' ? s.suspended.preview : undefined
+    const hasNewDraft = preview
+      ? !!preview.edit?.model && s.build.hasNewDraft
+      : s.suspended.hasNewDraft
     closeEditor()
     // Restore the original radius before creating the lens for the edited model.
     lens.releaseInspection(original, event)
     s.reading = event
     s.suspended = null
     s.wheel.hold()
-    boomEvent.inspectOutcome(index, original, outcome, hasNewDraft)
+    boomEvent.inspectOutcome(index, original, preview ?? outcome, hasNewDraft)
   }
 
   function finishBuilder() {
     if (!s.build || (s.build.firstPart && s.state.solved)) return
-    if (s.suspended) return resumeReading()
+    if (s.suspended) {
+      const leave = () => resumeReading('discard')
+      return synthChanged() ? confirmDiscard('synth', leave) : leave()
+    }
     if (s.level.workshop && !s.build.firstPart) {
       if (s.state.solved) hud.nextLevel()
       return
@@ -528,10 +538,7 @@ export function createSynthController(
   bindMagneticPull(saveButton, saveFace)
   saveButton.onclick = () => {
     if (!s.build) return
-    if (s.suspended) {
-      resumeReading()
-      return
-    }
+    if (s.suspended) return resumeReading('apply')
     if (s.build.saveRequired && (s.state.solved || s.build.key() !== s.level.goal)) return
     if (!saveDraft()) return
     if (!s.build.saveRequired) s.build.setSaved(templates(), s.build.key())

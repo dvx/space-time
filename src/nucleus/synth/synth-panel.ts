@@ -139,7 +139,8 @@ export function renderEditorControls({
   save.hidden = training && !build.saveRequired
   if (editing) {
     const inject = build.purpose === 'shape'
-    const ready = !!f && materialized
+    // Reset can explicitly clear an existing assignment.
+    const ready = f ? materialized : !!build.material?.model
     save.setAttribute('data-hazard', '')
     save.disabled = !ready
     saveLabel.textContent = inject ? 'Inject' : 'Lock in'

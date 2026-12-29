@@ -44,7 +44,7 @@ Choose the color from what happens **on this click**. The same action keeps its 
 
 A **draft** is a particle structure built in the Synth. **Save draft** keeps that structure in the drawer. A **sample** is a particle in the collection that can be run in the chamber.
 
-Check the whole draft against the entire drawer, including offscreen columns and the target, even when the player is editing one part. Skip the warning for any exact match or an empty workbench. Lessons track their own progress.
+In the free Synth, check the whole draft against the entire drawer, including offscreen columns and the target, even when the player is editing one part. Skip the warning for any exact match or an empty workbench. Lessons track their own progress.
 
 For a new draft, use the same [warning](./ui/discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave the Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
 
@@ -52,9 +52,11 @@ For a new draft, use the same [warning](./ui/discard.ts) as Clear chamber. Ask *
 
 Inspect a branch first. Click the empty cloud or the filled draft to open the Synth. The sample on the other arm stays fixed. Keep the focused inspection camera behind the moving hexes and the footer key depressed while the Synth is open.
 
-Valid edits take effect immediately. **Reset** restores the empty cloud and disables extraction. **Undo** restores the previous draft. Press **Synth** to return to the same BOOM particle and zoom. Only **Extract** commits a valid result to the proof.
+Use **Lock in** for New Track and fork clouds, or **Inject** for a Singularity slot. **Reset** empties the workbench. Apply the empty cloud to clear an existing assignment. **Undo** restores the previous draft. Only **Extract** commits a valid result to the proof.
 
-Returning to BOOM keeps the draft automatically. Ask **Discard draft?** only when leaving inspection would lose a new draft. For a fork, check the editable arm alone against the same reusable particles.
+When leaving the Synth with **Esc** or **Synth**, compare the entire editable shape to its value when the editor opened, including particles from the drawer. Ask **Discard draft?** if it changed. **Stay** keeps the edit. **Leave the Synth** returns to the original cloud at the same zoom and preserves other assignments. An unchanged cloud closes without a warning.
+
+When leaving BOOM inspection after **Lock in**, warn if the draft would be lost. For a fork, check the editable arm alone against the drawer.
 
 ## Singularity
 
@@ -66,7 +68,7 @@ The sphere grows at the moving beam tip. Keep its silhouette round from every an
 
 Dragging rotates the tesseract and BOOM together. Keep the sphere attached to the beam and the overview at a fixed scale. Hover over a star to see its law. Click the star to use BOOM’s inspection camera. During inspection, wheel up or press **←** for the previous star. Wheel down or press **→** for the next one.
 
-Click a cloud to edit every copy of its shape in the Synth. Returning from the Synth preserves the current inspection. Keep each star’s assignments when browsing. Clicking outside, Back and Escape end inspection. Confirm before discarding any new drafts and keep drawer selections for the rest of the run. **Extract** keeps the complete, verified theorem. Warn if extraction would discard a new draft on another star.
+Click a cloud to edit every copy of its shape in the Synth. Once any slot is filled, switching stars or zooming out asks **Discard draft?** Confirming clears the star’s assignments. **Extract** keeps the complete, verified theorem. From the star field, **Collapse Singularity** or **Esc** returns to BOOM.
 
 ## Particle targeting
 

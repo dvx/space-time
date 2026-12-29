@@ -83,6 +83,7 @@ export interface SuspendedCloud {
   event: Reading
   index: number
   outcome: Outcome
+  preview?: Outcome
   hasNewDraft: boolean
   inspection: Inspection
   material: Material

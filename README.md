@@ -87,7 +87,9 @@ Right-click a pair and choose **Swap** to reverse it. The option appears only wh
 
 In the chamber, use the footer key to open and close the **Synth**. Drag between particles to spin the drawer, or use the left and right arrow keys or mouse wheel. Drag a particle or its name onto the workbench. **Save draft** keeps its shape across experiments. You can build with the target in the Synth. To run it, you need a sample in your collection.
 
-In BOOM, inspect a branch. The **Synth** key glows when you hover over an editable cloud or draft. Click the cloud or draft to open the editor. The other arm of a fork stays fixed. Press **Synth** to close the editor.
+In BOOM, inspect a branch. The **Synth** key glows when you hover over an editable cloud or draft. Click the cloud or draft to open the editor. The other arm of a fork stays fixed. Use **Lock in** to apply your edit, or **Inject** for a Singularity slot.
+
+If you change a cloud and leave with **Synth** or **Esc**, the editor asks **Discard draft?** Choose **Stay** to keep editing or **Leave the Synth** to restore the cloud you opened. To clear a filled cloud, press **Reset** and then **Lock in** or **Inject**.
 
 Switching tracks lets you see which samples are available. Reactions stay on the track where you run them (and are inherited by branches below it). Laws extracted from the Singularity hold across all universes and appear on **EXP-0**.
 
@@ -100,8 +102,6 @@ The arrow on **Extract** points to the receiving track. Choose **Extract ↑ EXP
 Hover over a star to see its law. Click the star to inspect it. Click each distinct cloud shape to fill all its copies in the Synth. **Extract** puts the complete particle on EXP-0 and makes it available in every open branch.
 
 Once you fill any slot, switching stars or zooming out asks **Discard draft?** Choose **Cancel** to keep working or **Discard** to leave and clear the slots. Saved shapes stay in the Synth drawer.
-
-The Synth asks **Discard draft?** only if leaving would lose a new structure. Choose **Stay** to keep editing. Returning to BOOM keeps your draft automatically.
 
 ## Code
 
