@@ -195,12 +195,7 @@ function record(step: Step, origin?: Point) {
 function controls() {
   if (!s.ready || !s.state) return
   const staged = s.actors.filter((o) => !o.temp)
-  const selected = s.reading?.selection
-  showResultNav(
-    selected?.index,
-    boomEvent.pickCount(),
-    !!s.reading?.laws?.active && !selected?.outcome.step,
-  )
+  showResultNav(s.reading?.selection, boomEvent.pickCount())
   renderControls({
     level: s.level,
     state: s.state,

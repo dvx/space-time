@@ -75,6 +75,7 @@ export function lawView(
     const verified = models.every(Boolean) && proof.theorem(id, models)
     const outcome: Outcome = {
       key: theoremShape(id, models),
+      theorem: id,
       extractTo: proof.current().parent !== null ? experimentId(proof.tracks[0]) : undefined,
     }
     if (verified) {
@@ -86,7 +87,7 @@ export function lawView(
     return {
       model,
       outcome,
-      name: verified ? particleName(verified.f) : laws[id].name,
+      name: verified ? particleName(verified.f) : '未確定',
       hasNewDraft: available.some((law) => law.unsaved.size > 0),
       ball: space.resolve(index),
     }

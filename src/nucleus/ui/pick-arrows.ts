@@ -1,3 +1,5 @@
+import { outcomeLaw } from '../boom/boom'
+import type { Reading } from '../session'
 import { $, element } from './dom'
 import { statTile } from './stat-tile'
 
@@ -5,7 +7,7 @@ export function createResultNav(step: (direction: -1 | 1) => void) {
   const nav = $('resultNav')
   const name = $('particleName')
   const phaseLabel = name.parentElement!
-  const identity = statTile('PARTICLE ID', 'SPECTRAL SIGNATURE')
+  const identity = statTile('', 'SPECTRAL SIGNATURE')
   const position = statTile('EVENT INDEX', 'DETECTOR BUFFER', '番号')
   const total = element('small')
   position.row.append(total)
@@ -23,8 +25,8 @@ export function createResultNav(step: (direction: -1 | 1) => void) {
   const next = arrow(1)
   nav.append(previous, identity.tile, position.tile, next)
 
-  return (index: number | undefined, count: number, law: boolean) => {
-    const active = index !== undefined && count > 0
+  return (selection: Reading['selection'], count: number) => {
+    const active = selection !== undefined && count > 0
     // Keep the existing name decoder attached to one heading in both views.
     const slot = active ? identity.value : phaseLabel
     if (name.parentElement !== slot) {
@@ -34,8 +36,8 @@ export function createResultNav(step: (direction: -1 | 1) => void) {
     }
     if (!active) return
     previous.disabled = next.disabled = count < 2
-    identity.key.textContent = law ? 'LAW ID' : 'PARTICLE ID'
-    position.value.textContent = String(index + 1).padStart(2, '0')
+    identity.key.textContent = outcomeLaw(selection.outcome).toUpperCase()
+    position.value.textContent = String(selection.index + 1).padStart(2, '0')
     total.textContent = '/ ' + String(count).padStart(2, '0')
   }
 }

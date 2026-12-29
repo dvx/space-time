@@ -1,6 +1,7 @@
 import { identity, type Particle } from '@game/reactions'
 import { particleName as name } from '@game/particle-names'
-import { reactionNames } from '../campaign/chapter'
+import type { TheoremId } from '@logic/theorems'
+import { laws, reactionNames } from '../campaign/chapter'
 import { experimentId, trackColor } from '../chamber/tracks'
 import { parts, type Formula } from '@logic/formula'
 import type { Experiment, Run, Step } from '../scopes'
@@ -32,6 +33,7 @@ export interface Outcome {
   step?: Step
   edit?: Material
   method?: 'cd' | 'id' | 'dn' | 'ass' | 'add'
+  theorem?: TheoremId
 }
 
 // Readings are drafts. Only Extract sends a replayable step to the proof.
@@ -125,9 +127,14 @@ export function resultLabel(law: string, key: Formula, arms?: Formula[]) {
   return `${law}: ${output}`
 }
 
-export function outcomeLabel({ node, method, key, parts }: Outcome) {
+export function outcomeLaw({ theorem, node, method }: Outcome) {
+  if (theorem) return laws[theorem].name
   const rule = node?.rule ?? method
-  return resultLabel((rule && reactionNames.get(rule)) ?? 'Reaction', key, parts)
+  return (rule && reactionNames.get(rule)) ?? 'Reaction'
+}
+
+export function outcomeLabel(outcome: Outcome) {
+  return resultLabel(outcomeLaw(outcome), outcome.key, outcome.parts)
 }
 
 // The placeholder only enters the particle layout, never the inference engine.
