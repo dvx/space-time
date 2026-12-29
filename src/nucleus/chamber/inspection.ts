@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { clamp } from '@ui/wheel'
 import type { ParticleModel, ParticleRegion } from '@render/nucleus'
+import type { SlideChange } from '@render/optical-slide'
 import type { zoomPlot } from '@ui/zoom-plot'
 import type { Placement } from './guides'
 import type { Particle } from '@game/reactions'
@@ -35,13 +36,7 @@ export interface Inspection {
   at: number
   reveal: number
   approach?: { from: number; elapsed: number }
-  pan?: {
-    from: T.Vector3
-    progress: number
-    speed: number
-    motion: T.Vector2
-    departing?: { model: ParticleModel; marker: T.Group; index: number }
-  }
+  pan?: SlideChange
   pull: T.Vector2
   velocity: T.Vector2
   dt: number
@@ -114,6 +109,8 @@ export function focusResult(look: Inspection, home: T.PerspectiveCamera, w: numb
   eye.aspect = w / h
   eye.updateProjectionMatrix()
   const approach = ease(z / 0.32)
+  // Move the incoming field horizontally, including the wormhole's optical center.
+  if (look.pan) eye.projectionMatrix.elements[8] = -2 * look.pan.offset
   eye.projectionMatrix.elements[9] = home.projectionMatrix.elements[9] * (1 - approach)
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
   // Retain the exact detector orbit. Close the distance and center the
@@ -133,17 +130,6 @@ export function focusResult(look: Inspection, home: T.PerspectiveCamera, w: numb
   const offset = ((1 - approach) * distance) / base
   local.set(-local.x * offset, -local.y * offset, distance)
   eye.position.copy(dest).add(local.applyQuaternion(eye.quaternion))
-  const pan = look.pan
-  if (pan) {
-    // Both lenses use the same detector orbit. Travel between their actual
-    // positions, including depth, without returning to the overview.
-    const t = pan.progress
-    // Normalized velocity of smootherstep drives the blur and detector lights.
-    pan.speed = 16 * t * t * (1 - t) * (1 - t)
-    local.subVectors(eye.position, pan.from).transformDirection(home.matrixWorldInverse)
-    pan.motion.set(local.x, -local.y).multiplyScalar(h * 0.048 * pan.speed)
-    eye.position.lerp(pan.from, 1 - T.MathUtils.smootherstep(t, 0, 1))
-  }
   eye.updateMatrixWorld(true)
 }
 // Inspect in the same 3D location, while leaving the lens and the click

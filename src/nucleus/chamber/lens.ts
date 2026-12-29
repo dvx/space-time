@@ -3,6 +3,7 @@ import * as T from 'three'
 import { particleName } from '@game/particle-names'
 import { wrap } from '@game/reactions'
 import { makeModel } from '@render/nucleus'
+import { opticalSlide, SlideChange } from '@render/optical-slide'
 import { chooseEffect } from '@render/phase'
 import { clamp } from '@ui/wheel'
 import type { Session, Reading } from '../session'
@@ -27,6 +28,7 @@ const mix = T.MathUtils.lerp
 
 export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
   const aim = $('aim')
+  const slides = opticalSlide()
 
   function glowCloud(active: boolean) {
     const cloud = s.look?.model.cloud
@@ -219,19 +221,9 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     inspection.model.fit = 0.265
   }
 
-  function finishPan(look: Inspection) {
-    const departing = look.pan?.departing
-    if (departing) {
-      departing.model.dispose()
-      departing.marker.visible = true
-    }
-    delete look.pan
-  }
-
-  function releaseInspection(look: Inspection, event: Reading | null, keepModel = false) {
+  function releaseInspection(look: Inspection, event: Reading | null) {
     const { model, item, radius } = look
-    finishPan(look)
-    if (!keepModel) model.dispose()
+    model.dispose()
     item.ball.traverse((o) => o.layers.set(0))
     item.ball.visible = true
     item.ball.scale.setScalar(radius)
@@ -253,7 +245,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     }
     // The doors still need the original lens, its particle and the defocused detector.
     if (s.look !== s.suspended?.inspection) {
-      releaseInspection(s.look, s.reading, reason === 'switch')
+      releaseInspection(s.look, s.reading)
       if (s.reading) {
         s.reading.laws?.leave(reason)
         s.reading.selection = undefined
@@ -262,6 +254,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     s.look = null
     aim.hidden = true
     if (reason === 'switch') return
+    slides.release()
     s.extract.hidden = s.panel.hidden = true
     hud.dismiss()
     hud.hideNotice()
@@ -273,40 +266,28 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
       hud.teach(s.reading ? 'boom' : s.actors.length ? 'stage' : 'resume', true)
   }
 
-  function panTo(index: number, open: () => Inspection | undefined) {
+  function panTo(index: number, direction: -1 | 1, open: () => Inspection | undefined) {
     const previous = s.look
-    const event = s.reading
-    if (!previous || !event?.selection) return
-    const from = previous.eye.position.clone()
-    // Repeated steps retarget the camera from its last rendered position.
-    // Keep only the model that's still in view on the departure side.
-    const carry = previous.pan && previous.pan.progress < 0.5 && previous.pan.departing
-    const departing = carry || {
-      model: previous.model,
-      marker: event.laws?.active ? previous.item.ball : event.det.indicator(event.selection.index),
-      index: event.selection.index,
-    }
-    if (carry) {
-      carry.marker.visible = true
-      delete previous.pan
+    if (!previous || !s.reading?.selection) return
+    const from = s.reading.selection.index
+    // While the new field is still covered, a fast scroll can redirect it
+    // without starting another divider or stacking several dark frames.
+    const moving = previous.pan
+    let change: SlideChange
+    if (moving && moving.direction === direction && moving.progress < 0.5) {
+      change = moving
+    } else if (moving && moving.direction !== direction && moving.from === index) {
+      change = slides.reverse(moving, direction, from)
+    } else {
+      slides.capture(s.renderer, moving, (target) => renderField(previous, target))
+      change = new SlideChange(direction, from)
     }
     leave('switch')
-    if (carry) previous.model.dispose()
     const next = open()
-    if (!next || departing.index === index) departing.model.dispose()
     if (!next) return
-    const pan: NonNullable<Inspection['pan']> = {
-      from,
-      progress: 0,
-      speed: 0,
-      motion: new T.Vector2(),
-    }
-    if (departing.index !== index) {
-      departing.marker.visible = false
-      pan.departing = departing
-    }
-    next.pan = pan
-    next.eye.position.copy(from)
+    next.pan = change
+    // An early reversal seats within the first click. Let that cue finish.
+    if (change !== moving && change.progress < 0.5) sound('optical-shift')
     $('collect').disabled = true
     s.canvas.style.cursor = 'default'
     s.hooks.request()
@@ -362,12 +343,9 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     const dt = clamp(now - f.at, f.z === 0 ? 12 : 1, 95)
     f.at = now
     f.dt = Math.min(dt, 48) / 1000
-    if (f.pan) {
-      f.pan.progress += f.dt / 0.235
-      if (f.pan.progress >= 1) {
-        finishPan(f)
-        $('collect').disabled = !s.reading?.selection?.outcome.step
-      }
+    if (f.pan?.advance(f.dt)) {
+      delete f.pan
+      $('collect').disabled = !s.reading?.selection?.outcome.step
     }
     if (f.approach) {
       // Ease in from the exact diameter of the lens and reverse from the current
@@ -413,9 +391,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (s.reading) {
       const detector = s.reading.laws?.detector ?? s.reading.det
       focusResult(look, detector.camera, s.w, s.h)
-      // Briefly bring the tesseract's edges back through the defocused layer.
-      s.reading.laws?.detector?.setDepth(look.z * (1 - 0.72 * (look.pan?.speed ?? 0)))
-      look.pan?.departing?.model.animate(look.eye, now * 0.001)
+      s.reading.laws?.detector?.setDepth(look.z)
     } else {
       s.placeCamera()
       for (const o of s.actors) chamberStage.updateActor(o)
@@ -433,6 +409,12 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     })
     look.model.animate(look.eye, now * 0.001, look.pull)
     focusCursor()
+    renderField(look, look.pan ? slides.target(s.renderer) : null)
+    if (look.pan) slides.draw(s.renderer, look.pan)
+    s.hooks.request()
+  }
+
+  function renderField(look: Inspection, output: T.WebGLRenderTarget | null) {
     const isCompare = look.source === 'compare'
     const virtual =
       !!look.item.node?.deps.length ||
@@ -443,8 +425,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
         ((renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) =>
           event.det.lens!(renderer, scene, camera, zoom, event.returning?.progress ?? 0))
       : undefined
-    s.focus(look.z, look.world, look.eye, isCompare || virtual, isCompare, lens, look.pan?.motion)
-    s.hooks.request()
+    s.focus(look.z, look.world, look.eye, isCompare || virtual, isCompare, lens, output)
   }
 
   return {

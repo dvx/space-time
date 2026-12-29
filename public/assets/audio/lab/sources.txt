@@ -104,6 +104,10 @@ wormhole-in.ogg, wormhole-out.ogg
   Edited from the HQ MP3 preview. Trimmed, pitched down, filtered and
   faded for inspection, with the shorter exit played in reverse.
 
+optical-shift.ogg
+  Microscope slide and electronic focus chirp generated with OpenAI Sound.
+  Trimmed, filtered, pitched and mixed into one 150 ms cue.
+
 type-blip.ogg
   Qvantor, Terminal Text Typing Beeps (CC0), single trimmed blip
   https://freesound.org/people/Qvantor/sounds/883506/

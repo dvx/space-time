@@ -9,6 +9,7 @@
         "animejs": "^4.5.0",
         "dompurify": "^3.5.2",
         "fitch-js": "1.2.0",
+        "gl-transitions": "3.9.0",
         "html-to-image": "^2.3.3",
         "i18next": "26.7.2",
         "i18next-browser-languagedetector": "8.3.2",
@@ -161,6 +162,8 @@
     "fitch-js": ["fitch-js@1.2.0", "", {}, "sha512-w5MAQjDnpsUWaJzk9Td7rdKx4NjmPXaEf2vn/MBYU6s/ZX/EfujmHcUxBBU8UETMgirj4B+2yDcVI8BOBZ3hNw=="],
 
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
+
+    "gl-transitions": ["gl-transitions@3.9.0", "", {}, "sha512-VN9WnbWJRlaZ/3QSWEH1GAxBrR3PyQV/mAyBIqXvHnWzhTvY910Bw5taYVxtcO7tC0zY7LZWetxkwIgIVVxu1w=="],
 
     "glsl-noise": ["glsl-noise@0.0.0", "", {}, "sha512-b/ZCF6amfAUb7dJM/MxRs7AetQEahYzJ8PtgfrmEdtw6uyGOr+ZSGtgjFm6mfsBkxJ4d2W7kg+Nlqzqvn3Bc0w=="],
 

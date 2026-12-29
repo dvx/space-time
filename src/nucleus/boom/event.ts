@@ -153,7 +153,7 @@ export function createBoomEvent(
     const index = (selection.index + direction + count) % count
     const switchPick = () => {
       if (s.look !== look || s.reading?.selection !== selection) return
-      lens.panTo(index, () => inspectOutcome(index, look))
+      lens.panTo(index, direction, () => inspectOutcome(index, look))
     }
     if (selection.hasNewDraft && !s.reading?.laws?.active) confirmDiscard('boom', switchPick)
     else switchPick()

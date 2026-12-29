@@ -87,6 +87,11 @@ https://registry.npmjs.org/three/-/three-0.174.0.tgz
 Built-in standard, Phong, basic and sprite shaders, HDR reflections and ACES filmic tone mapping.
 Includes GLTFLoader, RGBELoader and BufferGeometryUtils.
 
+ParallaxPush — gre, GL Transitions 3.9.0, MIT
+https://gl-transitions.com/transition/ParallaxPush
+https://github.com/gl-transitions/gl-transitions/blob/master/transitions/ParallaxPush.glsl
+The BOOM and Singularity use the shader's soft foreground divider between inspection cameras.
+
 PARTICLES AND REACTIONS
 
 Kenney Particle Pack — Kenney, CC0 1.0

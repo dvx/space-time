@@ -71,7 +71,7 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
     virtual = false,
     compare = false,
     lens?: (renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Camera, zoom: number) => void,
-    motion?: T.Vector2,
+    output: T.WebGLRenderTarget | null = null,
   ) => {
     renderer.getDrawingBufferSize(size)
     const blur = T.MathUtils.smoothstep(z, 0, 0.82)
@@ -81,19 +81,12 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
     far.setSize(width, height)
     const bg = world.background
     const spacing = Math.min(2.05, (blur * size.y * 0.008) / ratio)
-    // The five taps span four intervals. Convert a screen-space streak in
-    // CSS pixels to one interval on the smaller, Y-up background texture.
-    const step = renderer.getPixelRatio() / (4 * ratio)
-    const dx = (motion?.x ?? 0) * step
-    const dy = -(motion?.y ?? 0) * step
     const id = [
       world.id,
       world.userData.exposure,
       width,
       height,
       z,
-      dx,
-      dy,
       ...camera.matrixWorld.elements,
       ...camera.projectionMatrix.elements,
     ].join(',')
@@ -106,12 +99,8 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
       if (spacing > 0.04) {
         const gain = 1 - 0.36 * T.MathUtils.smoothstep(z, 0, 0.4)
         samples.forEach((m, j) => (m.material.opacity = (gain * [1, 4, 6, 4, 1][j]) / 16))
-        // Stretch the existing blur along the pan. Its perpendicular width
-        // stays constant and both axes return smoothly to normal at rest.
-        const stretch = 1 / (Math.hypot(spacing, dx, dy) + spacing)
-        const cross = dx * dy * stretch
-        soften(far, temp, spacing + dx * dx * stretch, cross)
-        soften(temp, soft, cross, spacing + dy * dy * stretch)
+        soften(far, temp, spacing, 0)
+        soften(temp, soft, 0, spacing)
       }
     }
     const distant = spacing > 0.04 ? soft.texture : far.texture
@@ -122,7 +111,7 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
       renderer.setRenderTarget(near)
       world.background = null
       renderer.render(world, camera)
-      renderer.setRenderTarget(null)
+      renderer.setRenderTarget(output)
       signal.background = distant
       left.visible = right.visible = compare
       plane.visible = !compare
@@ -130,7 +119,7 @@ export function focusPass(renderer: T.WebGLRenderer, room: T.Scene, eye: T.Camer
       renderer.render(signal, ortho)
     } else {
       world.background = distant
-      renderer.setRenderTarget(null)
+      renderer.setRenderTarget(output)
       renderer.render(world, camera)
     }
     camera.layers.set(0)

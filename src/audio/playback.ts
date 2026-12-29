@@ -10,6 +10,7 @@ const clips: Record<string, number> = {
   'gate-out': 0.15,
   'law-in': 0.14,
   'law-out': 0.115,
+  'optical-shift': 0.15,
   'orbit-hum': 0.052,
   'settle-low': 0.25,
   'drift-low': 0.21,
@@ -239,9 +240,18 @@ export function sound(
             : id.split('-')[0]
   const exclusive =
     loop ||
-    ['spin', 'slide', 'contact', 'edge', 'release', 'cloud', 'gate', 'law', 'wormhole'].includes(
-      channel,
-    )
+    [
+      'spin',
+      'slide',
+      'contact',
+      'edge',
+      'release',
+      'cloud',
+      'gate',
+      'law',
+      'optical',
+      'wormhole',
+    ].includes(channel)
   if (exclusive) channels.get(channel)?.stop()
   let voice: Voice
   function ended() {
