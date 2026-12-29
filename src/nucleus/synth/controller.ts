@@ -61,8 +61,10 @@ export function createSynthController(
     return p.whole || p.peel || !!p.path
   }
 
-  function leavingLosesDraft() {
-    return !!s.build && !s.build.material && !s.level.workshop && s.build.hasNewDraft
+  function draftWarning() {
+    const selection = s.reading?.selection ?? s.suspended
+    if (selection?.outcome.theorem && (selection.hasNewDraft || s.build?.key())) return 'boom'
+    if (s.build && !s.build.material && !s.level.workshop && s.build.hasNewDraft) return 'synth'
   }
 
   function warnOnUnload(event: BeforeUnloadEvent) {
@@ -77,11 +79,12 @@ export function createSynthController(
     return false
   }
 
-  function requestSynthExit(leave: () => void) {
-    if (!leavingLosesDraft()) return leave()
+  function requestExit(leave: () => void) {
+    const warning = draftWarning()
+    if (!warning) return leave()
     // Changing experiments can start in the picker. Stay returns to the draft.
     if (s.dialog.open) s.dialog.close()
-    confirmDiscard('synth', leave)
+    confirmDiscard(warning, leave)
   }
 
   const chooser = $('arrange')
@@ -355,7 +358,7 @@ export function createSynthController(
       dismiss: hud.dismiss,
       workshopTip: hud.workshopTip,
     })
-    if (leavingLosesDraft()) window.addEventListener('beforeunload', warnOnUnload)
+    if (draftWarning()) window.addEventListener('beforeunload', warnOnUnload)
     else window.removeEventListener('beforeunload', warnOnUnload)
     s.hooks.invalidate()
   }
@@ -377,7 +380,7 @@ export function createSynthController(
   function resumeReading() {
     if (!s.suspended || !s.build) return
     const { event, index, outcome, inspection: original } = s.suspended
-    if (event.laws?.active && !event.laws.assign(s.build.key(), s.build.hasNewDraft))
+    if (event.laws?.active && !event.laws.assign(s.build.key()))
       return hud.notify('This particle is too large.')
     // BOOM retains the edited cloud until the player leaves inspection.
     const hasNewDraft = !!outcome.edit?.model && s.build.hasNewDraft
@@ -397,7 +400,7 @@ export function createSynthController(
       if (s.state.solved) hud.nextLevel()
       return
     }
-    requestSynthExit(() => {
+    requestExit(() => {
       closeEditor()
       if (s.view === 'synth') return
       if (!s.state.solved && s.objectivesMet()) {
@@ -551,9 +554,9 @@ export function createSynthController(
 
   return {
     draggablePart,
-    leavingLosesDraft,
+    draftWarning,
     warnOnUnload,
-    requestSynthExit,
+    requestExit,
     closeForms,
     showForms,
     explainPart,

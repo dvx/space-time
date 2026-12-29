@@ -248,7 +248,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (s.look !== s.suspended?.inspection) {
       releaseInspection(s.look, s.reading)
       if (s.reading) {
-        s.reading.laws?.leave(reason)
+        s.reading.laws?.leave()
         s.reading.selection = undefined
       }
     }
@@ -304,6 +304,8 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
     if (!s.look || s.play || s.slide) return
     const goal = level < 1e-8 ? 0 : clamp(level, 0, 1)
     if (goal === s.look.goal) return
+    // A confirmed discard cannot be reversed mid-zoom.
+    if (goal && s.look.source === 'result' && !s.reading?.selection) return
     if (!goal && s.reading?.selection?.hasNewDraft) {
       const event = s.reading
       s.wheel.hold()

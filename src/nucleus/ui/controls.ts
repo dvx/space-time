@@ -111,17 +111,18 @@ export function renderControls(view: Controls) {
   $('catalog').disabled = $('book').disabled = (freeze && !done) || drag
   $('levels').disabled = $('restart').disabled = busy || drag || look
   $('restart').hidden = view.standalone
-  // The same Esc button backs out of a particle before leaving the detector.
+  // Esc backs out one layer at a time.
   const exit = $('exit')
   $('ignition').hidden = build || (!look && (!experiment || done))
   run.inert = look || !!reading
   exit.inert = !run.inert
   exit.disabled = exit.inert || !!reading?.returning || drag
-  const exitLabel = look ? 'Zoom Out' : 'Leave the BOOM'
+  const singularity = reading?.laws?.active
+  const exitLabel = look ? 'Zoom Out' : singularity ? 'Collapse Singularity' : 'Leave the BOOM'
   if (exit.ariaLabel !== exitLabel) {
     exit.ariaLabel = exitLabel
     exit.querySelector('span')!.firstChild!.textContent = exitLabel
-    exit.querySelector('b')!.textContent = look ? '縮小' : '退出'
+    exit.querySelector('b')!.textContent = look ? '縮小' : singularity ? '崩壊' : '退出'
   }
   const virtual = !staged.length && view.proof.canRunEmpty()
   run.disabled = !experiment || done || !inChamber || drag || (!staged.length && !virtual)

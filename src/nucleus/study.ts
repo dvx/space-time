@@ -313,7 +313,7 @@ function openTool() {
 
 function selectLevel(i: number, restart = false) {
   if (s.look || !levels[i] || s.busy() || missing(levels[i]).length) return
-  synth.requestSynthExit(() => enterLevel(i, restart))
+  synth.requestExit(() => enterLevel(i, restart))
 }
 
 function switchView(view: GameView) {
@@ -523,13 +523,14 @@ $('clear').onclick = () => {
 }
 $('exit').onclick = () => {
   if (s.look) return lens.depth(0)
+  if (s.reading?.laws?.active) return boomEvent.toggleLaws()
   boomEvent.chamber()
   chamberStage.updateStagingHint()
 }
 $('collect').onclick = boomEvent.collect
 $('gameMenu').querySelector('a')!.onclick = (event) => {
   if (
-    !synth.leavingLosesDraft() ||
+    !synth.draftWarning() ||
     event.ctrlKey ||
     event.metaKey ||
     event.shiftKey ||
@@ -538,7 +539,7 @@ $('gameMenu').querySelector('a')!.onclick = (event) => {
     return
   event.preventDefault()
   $('gameMenu').hidePopover()
-  synth.requestSynthExit(() => {
+  synth.requestExit(() => {
     window.removeEventListener('beforeunload', synth.warnOnUnload)
     location.assign('./')
   })

@@ -161,7 +161,7 @@ export function createBoomEvent(
       if (s.look !== look || s.reading?.selection !== selection) return
       lens.panTo(index, direction, () => inspectOutcome(index, look))
     }
-    if (selection.hasNewDraft && !s.reading?.laws?.active) confirmDiscard('boom', switchPick)
+    if (selection.hasNewDraft) confirmDiscard('boom', switchPick)
     else switchPick()
   }
 
@@ -222,16 +222,11 @@ export function createBoomEvent(
       return
     }
     const step = outcome.step
-    const extract = () => {
-      if (s.reading?.selection?.outcome !== outcome) return
-      lens.leave()
-      chamber()
-      // The finishing extraction is recorded with the victory, after delivery.
-      if (s.hooks.record(step, { x: s.w / 2, y: s.h / 2 }) && !s.proof.complete())
-        rememberReaction(outcome)
-    }
-    if (s.reading.laws?.hasOtherDrafts) confirmDiscard('boom', extract)
-    else extract()
+    lens.leave()
+    chamber()
+    // The finishing extraction is recorded with the victory, after delivery.
+    if (s.hooks.record(step, { x: s.w / 2, y: s.h / 2 }) && !s.proof.complete())
+      rememberReaction(outcome)
   }
 
   function start() {

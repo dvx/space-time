@@ -404,9 +404,7 @@ export function createInput(s: Session) {
     if (e.key === 'Escape') {
       e.preventDefault()
       if (s.drag) cancelDrag()
-      else if (s.look) deps.lens.depth(0)
-      else if (s.reading?.laws?.active) deps.boomEvent.toggleLaws()
-      else if (s.reading && !s.state.solved) $('exit').click()
+      else if (s.look || (s.reading && !s.state.solved)) $('exit').click()
       else if (s.actors.length) $('clear').click()
       return
     }

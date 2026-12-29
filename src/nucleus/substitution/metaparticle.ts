@@ -11,30 +11,19 @@ export const placeholders: Record<string, { color: number; name: string }> = {
   Z: { color: 0xb882ff, name: 'Purple diamond' },
 }
 
-// Follow the original pattern. A substituted compound stays editable as one
-// slot, even when two different slots hold identical particles.
+// Read slots from the original pattern without changing the model's layout.
+// A substituted compound stays editable as one slot, even when repeated.
 export function patternSlots(model: ParticleModel, pattern: string) {
   const slots: { slot: string; part: ParticleRegion; center: T.Group }[] = []
-  function visit(key: string, path: string, angle: number) {
-    const part = model.region(path)
-    if (!part) return
-    const center = part.cluster ?? part.g
+  function visit(key: string, path: string) {
     if (key in placeholders) {
-      center.rotation.z = -angle
-      slots.push({ slot: key, part, center })
+      const part = model.region(path)
+      if (part) slots.push({ slot: key, part, center: part.cluster ?? part.g })
       return
     }
-    // Alternate the direction of nested Resonances to separate their orbits.
-    if (key.endsWith('>') && path) {
-      const turn = path.length % 2 ? -1.18 : 1.18
-      center.rotation.z = turn
-      angle += turn
-      // Leave enough room to distinguish the innermost pair in a satellite.
-      if (path === '1' && key.length > 3) center.scale.multiplyScalar(1.14)
-    }
-    parts(key).forEach((child, i) => visit(child, path + (key.endsWith('~') ? 's' : i), angle))
+    parts(key).forEach((child, i) => visit(child, path + (key.endsWith('~') ? 's' : i)))
   }
-  visit(pattern, '', 0)
+  visit(pattern, '')
   return slots
 }
 

@@ -206,6 +206,7 @@ body.finished:not(.examining) #toolbar {
   width: var(--action-width);
   height: calc(50 * var(--ui));
   display: grid;
+  grid-template-columns: 100%;
   place-items: center;
   pointer-events: none;
 }
@@ -312,7 +313,12 @@ body #ignition :is(#run, #exit)[inert] {
     background: color-mix(in srgb, var(--action) 90%, black);
   }
 }
+#ignition #exit {
+  justify-self: end;
+  min-width: max-content;
+}
 #ignition #exit span {
+  gap: calc(8 * var(--ui));
   font-size: calc(17 * var(--ui));
   letter-spacing: 0.025em;
   padding: 0 calc(10 * var(--ui));

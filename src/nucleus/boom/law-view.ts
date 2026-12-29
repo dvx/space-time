@@ -26,11 +26,9 @@ export function lawView(
   orbit: T.Quaternion,
   change: () => void,
 ) {
-  // A run owns one substitution per star. Only the inspected star needs a 3D model.
   const available = proof.theorems().map((law) => ({
     ...law,
     models: law.slots.map(() => ''),
-    unsaved: new Set<number>(),
   }))
   const gate = { tip: new T.Group(), end: new T.Vector3(), progress: 0 }
   emission(gate.tip, fx, 0xabdcff, 0.29)
@@ -88,21 +86,16 @@ export function lawView(
       model,
       outcome,
       name: verified ? particleName(verified.f) : '未確定',
-      hasNewDraft: available.some((law) => law.unsaved.size > 0),
+      hasNewDraft: models.some(Boolean),
       ball: space.resolve(index),
     }
   }
-  function leave(reason: 'exit' | 'switch' = 'exit') {
+  function leave() {
+    // Slot assignments belong to this inspection, even for saved Synth shapes.
+    selected?.models.fill('')
     selected = undefined
     model = null
     slot = -1
-    if (reason === 'switch') return
-    // The exit warning covers drafts on every star. Keep drawer selections
-    // intact if the player reopens a star before ending the run.
-    for (const { models, unsaved } of available) {
-      for (const index of unsaved) models[index] = ''
-      unsaved.clear()
-    }
   }
   function point(mouse: Point, eye: T.Camera, w: number, h: number) {
     const target = model?.pick(mouse.x, mouse.y, eye, w, h) ?? null
@@ -121,12 +114,9 @@ export function lawView(
     next[slot] = value
     return lab.fits(theoremShape(selected.id, next))
   }
-  function assign(value: Formula, isNew: boolean) {
+  function assign(value: Formula) {
     if (!selected || !fits(value)) return false
-    const { models, unsaved } = selected
-    models[slot] = value
-    if (value && isNew) unsaved.add(slot)
-    else unsaved.delete(slot)
+    selected.models[slot] = value
     slot = -1
     return true
   }
@@ -165,9 +155,6 @@ export function lawView(
   }
   return {
     count: available.length,
-    get hasOtherDrafts() {
-      return available.some((law) => law !== selected && law.unsaved.size > 0)
-    },
     toggle,
     gate,
     label,

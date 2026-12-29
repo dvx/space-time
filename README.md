@@ -47,7 +47,7 @@ In development, [open all playable experiments](http://localhost:5173/?unlock=al
 
 [Earn stars](http://localhost:5173/?view=experiments&preview=stars) in a separate development chapter. It supplies the BOOM shortcuts up front. Complete 5.04 to earn Echo symmetry. Run empty in 5.05 to open the Singularity permanently. The ten required experiments award nine stars. The challenges offer six more, plus four experiments with tool limits. In this preview 9.10 requires 5.12 as well as the required route.
 
-[Inspect all 15 stars](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=5.05) by pressing **Space** and clicking the black sphere. Click any star and browse with the wheel or arrow keys. Each star keeps its own slots during the run. Try filling one color with a saved compound.
+[Inspect all 15 stars](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=5.05) by pressing **Space** on an empty EXP-0 and clicking the black sphere. Click any star and browse with the wheel or arrow keys. Try filling one color with a saved compound.
 
 The picker, Guide and target show the limits for [6.B1](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=6.B1), [8.B5](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=8.B5), [9.10](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=9.10) and [9.B3](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=9.B3). They also apply to replays.
 
@@ -95,9 +95,11 @@ To send a prediction back, run one sample alone on an alternate track. Click the
 
 The arrow on **Extract** points to the receiving track. Choose **Extract ↑ EXP-0** when the destination is the original track. The wormhole draws in BOOM and the Resonance moves into that track’s collection on the left.
 
-**Discoveries** is a read-only reference. To use an unlocked law, run empty. In BOOM, click the **Singularity**, the black sphere where the beam meets the outer ring. It stays on the beam as you drag. Click it again to return to BOOM.
+**Discoveries** is a read-only reference. To use an unlocked law, run empty on **EXP-0**. You can switch back to EXP-0 while a branch is open. In BOOM, click the **Singularity**, the black sphere where the beam meets the outer ring. It stays on the beam as you drag. Click it again or choose **Collapse Singularity** to return to BOOM.
 
-Hover over a star to see its law. Click the star to inspect it. Click each distinct cloud shape to fill all its copies in the Synth. Each star remembers your choices as you browse with the mouse wheel or **←** and **→**. **Extract** keeps the complete particle on EXP-0.
+Hover over a star to see its law. Click the star to inspect it. Click each distinct cloud shape to fill all its copies in the Synth. **Extract** puts the complete particle on EXP-0 and makes it available in every open branch.
+
+Once you fill any slot, switching stars or zooming out asks **Discard draft?** Choose **Cancel** to keep working or **Discard** to leave and clear the slots. Saved shapes stay in the Synth drawer.
 
 The Synth asks **Discard draft?** only if leaving would lose a new structure. Choose **Stay** to keep editing. Returning to BOOM keeps your draft automatically.
 
