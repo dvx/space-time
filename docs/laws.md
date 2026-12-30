@@ -8,7 +8,7 @@
 
 **All 49 names are approved** across 13 basic reactions and track controls, 21 BOOM shortcuts and 15 Singularity stars. The status column records naming approval. The [live build notes](unlocks.md#what-ships-today) describe which experiments and rewards are playable.
 
-The game reads [localized names](../src/nucleus/story/shared/en/laws.md) by rule or star key. BOOM, the Singularity, Discoveries and shortcut preview titles share these labels. Set the unlock separately in the [campaign row](campaign.md#editing-experiments).
+The game reads [localized names](../src/nucleus/story/shared/en/laws.md) by rule or star key. BOOM, the Singularity and Discoveries share these labels. Experiments inherit the law name unless the writer supplies an [experiment title](story.md#experiment-titles). Set the unlock separately in the [campaign row](campaign.md#editing-experiments).
 
 The [campaign](campaign.md) sets the experiment IDs. [Unlocks](unlocks.md) sets availability and exact products. Use the in-universe column here for names. A lesson title tells the player what they’re investigating. A reaction label tells them what produced this particular result. One run can show several different laws.
 
@@ -75,9 +75,9 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 | 2.04b · `association` | Association | **Bond shift** | Approved | `(A ∧ B) ∧ C ⇄ A ∧ (B ∧ C)` |
 | 5.10 · `exportation` | Exportation | **Nuclear fission** | Approved | `(A ∧ B) → C ⊢ A → (B → C)` |
 | 5.14 · `permutation` | Permutation | **Nucleus exchange** | Approved | `A → (B → C) ⊢ B → (A → C)` |
+| 5.15 · `contraposition` | Contraposition, transposition | **Polarity reversal** | Approved | `A → B ⊢ ¬B → ¬A` |
 | 5.B2 · `importation` | Importation | **Nuclear fusion** | Approved | `A → (B → C) ⊢ (A ∧ B) → C` |
 | 5.R2 · `absorption` | Absorption | **Orbital echo** | Approved | `A → B ⊢ A → (A ∧ B)` or `A → (B ∧ A)` |
-| 6.10 · `contraposition` | Contraposition, transposition | **Polarity reversal** | Approved | `A → B ⊢ ¬B → ¬A` |
 | 8.03 · `reverseSuperposition` | Commutativity of disjunction | **Superposition reversal** | Approved | `A ∨ B ⊢ B ∨ A` |
 | 8.05 · `deMorgan1Out` | De Morgan I, outward | **De Morgan Fission I** | Approved | `¬(A ∨ B) ⊢ ¬A ∧ ¬B` |
 | 8.06 · `deMorgan1In` | De Morgan I, inward | **De Morgan Fusion I** | Approved | `¬A ∧ ¬B ⊢ ¬(A ∨ B)` |
@@ -108,7 +108,7 @@ Each row is one earned shortcut. `⊢` separates the input from the result. `⇄
 
 A star supplies the **entire** pattern. A BOOM shortcut works on a loaded sample. For example, **Exchange** makes a Resonance, **Bond reversal** flips a loaded Bond and **Mutual exchange** makes a Symmetry. These have three different rewards.
 
-All nine required stars and six challenge stars have [proof builders](../src/logic/theorems.ts) and are playable in the [Singularity preview](../README.md#singularity-preview). The T numbers are internal references to [Parsons, Chapter 2, pp. 44–46](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=44).
+All 15 stars have [proof builders](../src/logic/theorems.ts) and are playable in the [Singularity preview](../README.md#singularity-preview). The required route awards nine, challenges award five and practice awards one (8.10). The T numbers are internal references to [Parsons, Chapter 2, pp. 44–46](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=44).
 
 | Earned | Formal law | In-universe name | Status | Complete pattern |
 | --- | --- | --- | --- | --- |
@@ -122,12 +122,12 @@ All nine required stars and six challenge stars have [proof builders](../src/log
 | 9.03 | Material implication, T46 | **Orbital equilibrium** | Approved | `(A → B) ↔ (¬A ∨ B)` |
 | 9.09 | Peirce’s law, T23 | **Peirce’s Recurrence** | Approved | `((A → B) → A) → A` |
 
-| Challenge | Formal law | In-universe name | Status | Complete pattern |
+| Side experiment | Formal law | In-universe name | Status | Complete pattern |
 | --- | --- | --- | --- | --- |
 | 5.12 | Hypothetical syllogism, T4 | **Cascade transfer** | Approved | `(A → B) → ((B → C) → (A → C))` |
+| 5.16 | Contraposition, T13 | **Reverse transfer** | Approved | `(A → B) → (¬B → ¬A)` |
 | 5.B4 | Application, T3 | **Resonant capture** | Approved | `A → ((A → B) → B)` |
 | 6.07b | Clavius’s law, T19 | **Clavius’s Principle** | Approved | `(¬A → A) → A` |
-| 6.09 | Contraposition, T13 | **Reverse transfer** | Approved | `(A → B) → (¬B → ¬A)` |
 | 6.13 | Excluded middle, T59 | **Aristotle’s Antiparadox** | Approved | `A ∨ ¬A` |
 | 8.10 | De Morgan II, T65 | **De Morgan’s Second Symmetry** | Approved | `¬(A ∧ B) ↔ (¬A ∨ ¬B)` |
 

@@ -2,7 +2,7 @@
 
 Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
 
-The [campaign](docs/campaign.md#required-route) has **135 experiments in ten chapters**. The 51 required experiments lead to 9.09. There are also 46 practice assignments and 38 challenges, including 9.10.
+The [campaign](docs/campaign.md#required-route) has **133 experiments in ten chapters**. The 52 required experiments lead to 9.09. There are also 48 practice assignments and 33 challenges, including 9.10.
 
 Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Press Space to advance dialogue or Esc to skip the exchange. Drag Rho onto the workbench to complete the lesson. Choose **Next** for **0.02 · First light** and recover Rho in the **Branching Outcome Observation Matrix (BOOM)**. Four optional Synth assignments (0.04–0.07) open after 0.01.
 
@@ -10,7 +10,9 @@ In [Chapter 5](src/nucleus/campaign/chapter-5.txt), 5.01 introduces empty runs, 
 
 **Continue** resumes the last unfinished experiment. Open **Experiments** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts.
 
-**Phase 5A** brings the campaign data into the game. Progression review, the full playthrough, story and Guide revisions, interludes, the campaign map and the ending are still ahead.
+The [campaign map](docs/campaign.md#campaign-map) opens from **Experiments** on the title screen or the experiment number in the chamber. Pick a sector, then choose **Main**, **Research** or **Challenge**. Research uses the practice rows in the chapter files. In the overview, left/right select experiments and up/down switch tracks.
+
+Click a puzzle or press Enter to inspect it. Use the mouse wheel, left/right arrows or the numbered strip to browse the track. **Continue** resumes unfinished work, including replays. **Start fresh** clears the attempt and keeps your best and unlocks. Click outside the instruments or press Esc to zoom out. Esc from the overview closes the map.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 
@@ -33,21 +35,21 @@ Open the address Vite prints. These links use the default development port.
 | [/?view=experiments](http://localhost:5173/?view=experiments) | Choose an experiment                        |
 | [/?view=discoveries](http://localhost:5173/?view=discoveries) | Review discoveries                          |
 
-The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The new campaign starts a fresh `spacetime.campaign.v2` save. Progress from the earlier route stays in its original save.
+The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The revised campaign starts a fresh `spacetime.campaign.v3` save. Earlier saves remain in local storage.
 
 ### Unrestricted play
 
-In development, [open all 135 campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.02 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.02). All reactions and all 15 stars are available, subject to the four challenge limits. This mode uses a separate save. Remove the flag to return to normal progression.
+In development, [open all campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.02 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.02). All reactions and all 15 stars are available, subject to the limits in 8.B5 and 9.10. This mode uses a separate save. Remove the flag to return to normal progression.
 
 The five [development previews](src/nucleus/dev/preview.ts) below each select a subset of the same campaign data and keep their own saves. The five [mock runs](src/nucleus/dev/mocks.txt) appear only in the unrestricted shortcut preview.
 
 ### Singularity preview
 
-[Earn stars](http://localhost:5173/?view=experiments&preview=stars) in a separate development chapter. It supplies the BOOM shortcuts up front. Complete 5.04 to earn Echo symmetry. Run empty in 5.05 to open the Singularity permanently. The ten required experiments award nine stars. The challenges offer six more, plus four experiments with tool limits. In this preview 9.10 requires 5.12 as well as the required route.
+[Earn stars](http://localhost:5173/?view=experiments&preview=stars) in a separate development chapter. It supplies the BOOM shortcuts up front. Complete 5.04 to earn Echo symmetry. Run empty in 5.05 to open the Singularity permanently. The ten required experiments award nine stars. Practice awards one more in 8.10 and challenges award five. In this preview 9.10 requires 5.12 as well as the required route.
 
 [Inspect all 15 stars](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=5.05) by pressing **Space** on an empty EXP-0 and clicking the black sphere. Click any star and browse with the wheel or arrow keys. Try filling one color with a saved compound.
 
-The picker, Guide and target show the limits for [6.B1](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=6.B1), [8.B5](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=8.B5), [9.10](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=9.10) and [9.B3](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=9.B3). They also apply to replays.
+The picker, Guide and target show the limits for [8.B5](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=8.B5) and [9.10](http://localhost:5173/?view=chamber&preview=stars&unlock=all&experiment=9.10). They also apply to replays.
 
 ### Shortcut preview
 
@@ -67,7 +69,7 @@ The picker, Guide and target show the limits for [6.B1](http://localhost:5173/?v
 
 [Play 6.02–6.06](http://localhost:5173/?view=experiments&preview=annihilation) with the tools available in Chapter 6. Add `&unlock=all` to use all implemented tools in just these five experiments.
 
-In 6.02, collide Delta and Delta-1 on EXP-0 to see the two possible Bonds. In 6.03 and 6.04, open a branch with Pion and collide it with Rho to get Delta. Collide Delta with Delta-1. Inspect either fork to keep a Bond on the branch, or inspect the center to return Pion-1. Only extracting the center triggers Annihilation. Use the left and right arrows during inspection to cycle through the results.
+In 6.02, collide Delta and Delta-1 on EXP-0 to see the two possible Bonds. In 6.03, open a branch with Pion. Collide it with the supplied Resonance to get a Bond, then separate Delta and Delta-1. In 6.04, collide the virtual Pion with Rho to get Delta. In either branch, collide Delta with Delta-1. Inspect either fork to keep a Bond on the branch, or extract the center to return Pion-1 by Annihilation.
 
 ### Symmetry preview
 
@@ -77,9 +79,9 @@ Right-click a pair and choose **Swap** to reverse it. The option appears only wh
 
 ### Complex particle preview
 
-[Open 5.R1 in the Synth](http://localhost:5173/?view=synth&preview=complex) to inspect a Bond of two Resonances with twelve particles inside. The **Saved** drawer includes eight examples. Append an experiment ID to open another one directly, as in [8.R1](http://localhost:5173/?view=synth&preview=complex&particle=8.R1). For 7.08 the large particle is the given sample.
+[Open 8.R1 in the Synth](http://localhost:5173/?view=synth&preview=complex) to inspect a Symmetry containing Bonds and Superpositions. The **Saved** drawer includes eight examples. Append an experiment ID to open another one directly, as in [7.08](http://localhost:5173/?view=synth&preview=complex&particle=7.08). For 7.08 the large particle is the given sample.
 
-[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites and story. 5.R1 gives practice with nested Bonds. Completing 8.R1 earns Shared binding within this preview. If the chamber starts empty, press **Run** to open a track.
+[Choose a chamber experiment](http://localhost:5173/?view=experiments&preview=complex) to try the same puzzles with the current core reactions and nested tracks. This development preview has its own save and skips prerequisites and story. Completing 8.R1 earns Shared binding within this preview. If the chamber starts empty, press **Run** to open a track.
 
 ### Controls
 

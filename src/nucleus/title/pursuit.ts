@@ -117,11 +117,14 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
   let frame = 0,
     elapsed = 0,
     previous = 0
+  const dialog = document.querySelector<HTMLDialogElement>('#dialog')!
   function animate(now: number) {
     const delta = previous ? (now - previous) / 1000 : 0
-    elapsed += delta
     previous = now
-    draw(elapsed, delta)
+    if (!dialog.open) {
+      elapsed += delta
+      draw(elapsed, delta)
+    }
     frame = requestAnimationFrame(animate)
   }
   function pause() {

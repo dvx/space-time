@@ -11,4 +11,4 @@
 1.05 ; A -> ~B, B ; ~A ; after=1.04
 
 # Challenges
-1.B1 ; A -> B, B -> ~C, C ; ~A
+1.B1 ; A, A -> B, C -> ~B ; B & ~C

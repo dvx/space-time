@@ -1,0 +1,328 @@
+/* The camera centers a live node. Its polygon remains the inspector frame. */
+.map-frame {
+  --field-zoom: 2.4;
+  --slab-zoom: 5;
+}
+.map-field {
+  transform: scale(1) translate(0, 0);
+  transition: transform 340ms cubic-bezier(0.25, 0.8, 0.2, 1);
+}
+.map-field[inert] {
+  transform: scale(var(--field-zoom)) translate(var(--focus-x), var(--focus-y));
+}
+.map-field .map-circuit {
+  z-index: 4;
+}
+.map-field :is(.map-orbit, .eu-sysmap > svg, .eu-sm-core, .map-modes, .map-pages) {
+  transition: opacity 240ms ease-out;
+}
+.map-field[inert] :is(.map-modes, .map-pages) {
+  opacity: 0;
+}
+.map-field[inert] :is(.map-orbit, .eu-sysmap > svg) {
+  opacity: 0.06;
+  filter: url(#station-pixels);
+}
+.map-field[inert] .map-planet {
+  filter: url(#station-pixels) brightness(0.22);
+}
+.map-field[inert] .eu-sm-core {
+  filter: url(#station-pixels) brightness(0.055);
+}
+.map-field .eu-sm-slab {
+  transition:
+    transform 210ms ease-in-out,
+    filter 180ms ease;
+}
+.map-field[inert] .eu-sm-slab:not([aria-pressed='true']) {
+  filter: url(#station-pixels) brightness(0.04);
+}
+.map-field[inert] .eu-sm-slab[aria-pressed='true'] {
+  z-index: 5;
+  color: var(--signal);
+  transform: translate(-50%, -50%) scale(calc(var(--slab-zoom) / var(--field-zoom)));
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.7, 0.17, 1),
+    filter 100ms ease;
+}
+.map-field[inert] .eu-sm-slab[aria-pressed='true'] polygon {
+  stroke-width: 0.4;
+  stroke: var(--signal);
+  fill: color-mix(in srgb, var(--signal) 4%, #060505);
+}
+.map-field .eu-sm-slab polygon {
+  transition:
+    fill 0.22s,
+    stroke 0.22s,
+    stroke-width 0.18s;
+}
+.eu-sm-face {
+  transition: opacity 100ms;
+}
+.map-field[inert] .eu-sm-slab[aria-pressed='true'] .eu-sm-face {
+  opacity: 0;
+}
+.map-field[inert] .eu-sm-slab[aria-pressed='true'] .map-mark {
+  width: calc(36px / var(--slab-zoom));
+}
+.map-inspection {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+}
+.map-inspection[inert] {
+  visibility: hidden;
+}
+.map-frame [data-status='Ready'] {
+  --signal: var(--eu-accent);
+}
+.map-frame [data-status='Complete'] {
+  --signal: #5ee39b;
+}
+.map-frame [data-status='In progress'] {
+  --signal: #96c7f2;
+}
+.map-frame [data-status='Locked'] {
+  --signal: #ff3526;
+}
+
+/* Inside the slab, keep type and controls at screen resolution as the field pans. */
+.map-readout {
+  position: relative;
+  width: calc((var(--slab-w) - 4px) * var(--slab-zoom));
+  height: calc((var(--slab-h) - 4px) * var(--slab-zoom));
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  --bevel: calc(var(--slab-cut) * var(--slab-zoom));
+  color: var(--signal);
+}
+.map-readout[data-cuts~='tl'] {
+  --tl: var(--bevel);
+}
+.map-readout[data-cuts~='tr'] {
+  --tr: var(--bevel);
+}
+.map-readout[data-cuts~='bl'] {
+  --bl: var(--bevel);
+}
+.map-readout[data-cuts~='br'] {
+  --br: var(--bevel);
+}
+.map-nav {
+  position: absolute;
+  top: 125px;
+  translate: 0 -50%;
+  display: grid;
+  grid-template-columns: 54px auto 54px;
+}
+.map-inspection:not([inert]) :is(.map-nav, .map-readout) {
+  animation: map-in 135ms 200ms backwards;
+}
+.map-nav .pickArrow {
+  --action: var(--cream);
+  --ui: 1.3px;
+}
+.map-lamps.eu-cd-lamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  background: none;
+}
+.map-lamps .eu-cd-lamp {
+  color: #f4e8dcbb;
+  font: 16px/1 var(--mono);
+  text-transform: uppercase;
+  width: 86px;
+  gap: 5px;
+  padding: 6px;
+}
+.map-lamps .eu-cd-lamp .eu-cd-lamp-bar {
+  height: 3px;
+  background: var(--signal);
+}
+.map-lamps .eu-cd-lamp:hover {
+  color: var(--cream);
+}
+.map-lamps .eu-cd-lamp[aria-pressed='true'] {
+  color: var(--signal);
+  outline: 1px solid var(--cream);
+}
+.map-heading {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  height: 66px;
+  background: color-mix(in srgb, var(--signal) 6%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--signal) 24%, transparent);
+  border-radius: var(--tl, 0) var(--tr, 0) 0 0;
+  corner-shape: bevel;
+  padding: 0 max(28px, var(--tr, 0px)) 0 max(28px, var(--tl, 0px));
+}
+/* Center the visible capitals and digits across both typefaces. */
+.map-heading > span,
+.map-conditions::before,
+.map-conditions button {
+  text-box: trim-both cap alphabetic;
+}
+.map-heading > span {
+  padding-block: 3px;
+}
+.map-id {
+  font: 21px/1 var(--mono);
+  border-right: 1px solid currentColor;
+  padding-right: 16px;
+}
+.map-title {
+  font: 600 28px/1 var(--condensed);
+  color: var(--cream);
+  letter-spacing: 0.025em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.map-stats {
+  margin-left: auto;
+  font: 18px/1 var(--mono);
+  white-space: pre;
+}
+.map-stats:empty {
+  display: none;
+}
+.map-stats span span {
+  color: var(--cream);
+}
+.map-record {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-inline: 1px;
+  overflow: hidden;
+}
+.map-log {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.map-status-jp {
+  font: 800 48px/1.1 var(--eva-mincho);
+  letter-spacing: 0.06em;
+  background: rgb(0 0 0 / 94%);
+  padding: 6px 10px 6px calc(10px + 0.06em);
+}
+.map-status {
+  color: #080505;
+  background: var(--signal);
+  font: 700 14px/1 var(--condensed);
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+}
+.map-detail,
+.map-confirm span {
+  display: block;
+  padding: 12px 30px;
+  border-top: 1px solid color-mix(in srgb, var(--signal) 24%, transparent);
+  color: color-mix(in srgb, var(--signal) 60%, var(--cream));
+  font: 600 16px/1.1 var(--condensed);
+  letter-spacing: 0.03em;
+}
+.map-detail:empty,
+.map-conditions:empty,
+.map-commands:has(.map-confirm:not([hidden])) .map-detail {
+  display: none;
+}
+
+.map-commands .eu-toggle-group {
+  gap: 1px;
+  height: 56px;
+  background: color-mix(in srgb, var(--signal) 66%, #080808);
+  border: 1px solid transparent;
+  border-radius: 0 0 var(--br, 0) var(--bl, 0);
+  corner-shape: bevel;
+  overflow: hidden;
+}
+.map-commands .eu-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: color-mix(in srgb, var(--signal) 10%, #070909);
+  color: var(--signal);
+  font-size: 17px;
+  text-transform: uppercase;
+  transition: color 140ms ease-out;
+}
+.map-inspection[data-status='Ready'] .map-play::after {
+  content: attr(data-jp) / '';
+  font:
+    800 15px/1 var(--eva-mincho),
+    serif;
+  letter-spacing: 0;
+}
+.map-commands [data-hazard]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  color: var(--signal);
+  background: var(--stripes);
+}
+/* Follow the shell's bevel when Restart touches the card's left edge. */
+.map-commands [data-hazard]:first-child::before {
+  width: calc(12px + var(--bl, 0px));
+  clip-path: polygon(0 0, 12px 0, 100% 100%, 0 100%);
+}
+.map-commands .eu-toggle:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--signal) 22%, white);
+}
+.map-commands .eu-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+
+.map-conditions {
+  --gap: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  height: 56px;
+  font: 18px/1 var(--mono);
+  border-top: 1px solid color-mix(in srgb, var(--signal) 24%, transparent);
+}
+.map-conditions::before {
+  content: 'GATE';
+}
+.map-conditions button {
+  position: relative;
+  padding: 6px 0;
+  color: color-mix(in srgb, var(--signal) 62%, var(--cream));
+  font: inherit;
+  text-transform: uppercase;
+}
+.map-conditions button::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+  right: calc(100% + var(--gap) / 2);
+  translate: 50% 0;
+  width: 3px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--signal);
+  pointer-events: none;
+}
+.map-conditions button:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--signal) 22%, white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

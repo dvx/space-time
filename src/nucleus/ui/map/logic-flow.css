@@ -1,0 +1,60 @@
+/* EVA-UI Logic Flow · register stacks and link packets, tinted by the card. */
+.map-flow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--signal);
+  font: 700 10px/1 var(--mono);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  pointer-events: none;
+  opacity: 0.47;
+}
+.eu-flow text,
+.eu-flow-cell {
+  fill: currentColor;
+  stroke: none;
+}
+.eu-flow-cell {
+  animation: eu-flow-hit 110ms var(--at) backwards;
+}
+.eu-flow-edge {
+  stroke-width: 1.6;
+  opacity: 0.85;
+}
+.eu-flow-packet {
+  opacity: 0;
+  stroke: var(--cream);
+  stroke-width: 4;
+  stroke-dasharray: 0.14 1.2;
+  animation: eu-flow-packet calc(8 * var(--travel)) linear var(--at);
+}
+.map-inspection[data-status='In progress']:not([inert]) .eu-flow-packet {
+  stroke: color-mix(in srgb, currentColor 66%, white);
+  animation-iteration-count: infinite;
+}
+@keyframes eu-flow-hit {
+  from {
+    opacity: 0.12;
+  }
+  50% {
+    fill: var(--cream);
+  }
+}
+/* Cross in one travel interval, then leave seven intervals between transmissions. */
+@keyframes eu-flow-packet {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 0.14;
+  }
+  12.5% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+  12.6%,
+  to {
+    opacity: 0;
+  }
+}

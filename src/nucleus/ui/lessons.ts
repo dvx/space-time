@@ -36,7 +36,7 @@ export function createLessons(s: Session, tip: Tip, dialogue: Scene) {
   )
   ink.BindExternalFunction(
     'child',
-    (key: string) => s.proof.children().find((f) => f.assumption.f === key)?.code ?? '',
+    (key: string) => s.proof.current().children.find((f) => f.assumption.f === key)?.code ?? '',
     true,
   )
 

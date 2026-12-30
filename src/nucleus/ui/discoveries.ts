@@ -1,14 +1,12 @@
 import {
-  campaign,
-  completed,
   currentMain,
   discovered,
   discoveryEntries,
   missing,
   nextAction,
-  resumeEntry,
 } from '../campaign/progress'
-import { activeChapters, byId, levels, route, type Entry } from '../campaign/levels'
+import { levels } from '../campaign/levels'
+import { showMap } from './map'
 import { discoveryDetails, illustrations } from './guide'
 import type { makePalette } from './palette'
 import { $, element, type DialogAction } from './dom'
@@ -30,102 +28,11 @@ interface Discoveries {
 }
 
 export function discoveries({ current, modal, action, selectLevel }: Discoveries) {
-  const dialog = $('dialog')
   function showLevels() {
     const { index, browsing } = current()
-    const body = modal('Experiments')
-    const main = currentMain()
-    const active = browsing ? (resumeEntry() ?? byId.get(campaign.selected ?? '')) : levels[index]
-    const picker = element('div', null, 'routePicker')
-    const nav = element('nav', null, 'routeChapters')
-    nav.setAttribute('aria-label', 'Chapters')
-    const list = element('section', null, 'routeExperiments')
-    const summary = element('div', null, 'routeSummary')
-    const done = route.filter((l) => completed(l.id)).length
-    summary.append(
-      element('span', done + ' / ' + route.length + ' required'),
-      element('span', discoveryCount()),
-    )
-    body.append(summary, picker)
-    picker.append(nav, list)
-
-    const canReplay = (id: string) => campaign.states[id]?.solved ?? completed(id)
-
-    function open(entry: Entry) {
-      const replay = canReplay(entry.id)
-      if (!browsing && entry.index === index && !replay) dialog.close()
-      else selectLevel(entry.index, replay)
-    }
-
-    function row(entry: Entry) {
-      const { id } = entry
-      const button = element('button', null, 'level experimentRow')
-      const required = missing(entry)
-      const state = campaign.states[id]
-      const best = campaign.best[id]
-      const score =
-        best != null && !entry.workshop ? ' · ' + best + (best === 1 ? ' run' : ' runs') : ''
-      let detail = 'Start'
-      if (required.length) detail = 'Requires ' + required.join(', ')
-      else if (canReplay(id)) detail = 'Replay' + score
-      else if (entry === active && !browsing) detail = 'Current' + score
-      else if (state) detail = best != null ? 'Resume replay' + score : 'Resume'
-      else if (entry === main) detail = 'Up next'
-      button.disabled = !!required.length
-      if (completed(id)) button.dataset.complete = 'true'
-      if (entry === main || (entry === active && !canReplay(id))) {
-        button.classList.add('active')
-        if (entry === active) button.setAttribute('aria-current', 'step')
-      }
-      button.append(
-        element('span', id),
-        element('span', entry.title, 'levelName'),
-        element('small', detail),
-      )
-      if (entry.restriction) button.append(element('span', entry.restriction, 'restriction'))
-      button.onclick = () => open(entry)
-      return button
-    }
-
-    function showChapter(chapter: number) {
-      Array.from(nav.children).forEach((item, i) =>
-        item.setAttribute('aria-pressed', String(i === chapter)),
-      )
-      list.replaceChildren()
-      const entries = levels.filter((l) => l.chapter === chapter)
-      for (const kind of ['required', 'practice', 'challenge'] as const) {
-        const group = entries.filter((l) => l.kind === kind)
-        if (!group.length) continue
-        const heading = { required: 'Required', practice: 'Practice', challenge: 'Challenges' }[
-          kind
-        ]
-        list.append(element('h3', heading, 'act'), ...group.map(row))
-      }
-      list.scrollTop = 0
-    }
-
-    activeChapters.forEach((chapter, i) => {
-      const button = element('button')
-      const solved = chapter.required.filter((l) => completed(l.id)).length
-      button.append(
-        element('span', chapter.title),
-        element('small', solved + ' / ' + chapter.required.length),
-      )
-      if (solved === chapter.required.length) button.dataset.complete = 'true'
-      button.onclick = () => showChapter(i)
-      nav.append(button)
-    })
-    showChapter(active?.chapter ?? main?.chapter ?? 0)
-    if (main) {
-      const back = element(
-        'button',
-        (campaign.states[main.id] ? 'Resume ' : 'Start ') + main.id,
-        'eu-btn',
-      )
-      back.dataset.intent = 'commit'
-      back.onclick = () => open(main)
-      $('modalActions').append(back)
-    }
+    modal('Experiments')
+    const active = browsing ? undefined : levels[index]
+    showMap(active, (entry, restart) => selectLevel(entry.index, restart))
   }
   function nextLevel() {
     const next = currentMain()

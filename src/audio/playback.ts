@@ -1,5 +1,8 @@
 // Effect credits are in assets/audio/lab/sources.txt. Music is credited in the Guide.
 const clips: Record<string, number> = {
+  'station-on': 0.28,
+  'station-off': 0.25,
+  'drive-seek': 0.085,
   'carry-low': 0.08,
   'cockpit-ambient': 0.22,
   'enter-low': 0.17,
@@ -70,9 +73,10 @@ const gainFor = (value: number) => (muted ? 0 : (value / 100) ** 1.6)
 const level = () => gainFor(volume)
 
 // Seek once the browser knows the track length, without preloading a muted score.
+const musicTimeKey = () => 'spacetime.musicTime.' + score.currentSrc
 function restorePosition() {
   try {
-    const time = Number(sessionStorage.getItem('spacetime.musicTime'))
+    const time = Number(sessionStorage.getItem(musicTimeKey()))
     if (time > 0 && time < score.duration) score.currentTime = time
   } catch {}
 }
@@ -113,7 +117,8 @@ function fadeIn() {
   if (fade < 1) fadeFrame = requestAnimationFrame(fadeIn)
 }
 score.onplaying = () => {
-  musicSlider.title = 'Tears in Rain · Scott Buckley'
+  const track = [...score.querySelectorAll('source')].find((s) => s.src === score.currentSrc)
+  if (track) musicSlider.title = track.title
   if (!fadeFrame) fadeIn()
 }
 function syncScore() {
@@ -129,8 +134,7 @@ document.addEventListener('visibilitychange', syncScore)
 window.addEventListener('pagehide', () => {
   score.pause()
   try {
-    if (score.currentTime > 0)
-      sessionStorage.setItem('spacetime.musicTime', String(score.currentTime))
+    if (score.currentTime > 0) sessionStorage.setItem(musicTimeKey(), String(score.currentTime))
   } catch {}
 })
 window.addEventListener('pageshow', (event) => {
@@ -236,7 +240,7 @@ export function sound(
             : id.split('-')[0]
   if (id === 'wormhole' || id === 'annihilation' || id === 'extract') channels.get('edge')?.stop()
   const exclusive =
-    loop || ['spin', 'slide', 'contact', 'edge', 'release', 'wormhole'].includes(channel)
+    loop || ['station', 'spin', 'slide', 'contact', 'edge', 'release', 'wormhole'].includes(channel)
   if (exclusive) channels.get(channel)?.stop()
   let voice: Voice
   function ended() {

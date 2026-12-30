@@ -1,0 +1,185 @@
+.map-orbit {
+  position: absolute;
+  inset: calc((100% - var(--orbit-size)) / 2);
+  width: var(--orbit-size);
+  height: var(--orbit-size);
+  fill: none;
+  pointer-events: none;
+}
+
+.map-orbit .orbit-track {
+  color: #ac5620;
+  animation: orbit-track-on 380ms var(--eu-ease-out) both;
+}
+
+.map-orbit .orbit-seal {
+  color: #ad301c;
+  animation: orbit-track-on 380ms var(--eu-ease-out) both;
+}
+
+.map-orbit .orbit-seal text {
+  fill: #ff4429;
+  font:
+    800 18px/1 var(--eva-mincho),
+    serif;
+  letter-spacing: 1px;
+  text-shadow: 0 0 7px #ff271866;
+}
+
+.map-orbit :is(.map-sector, .orbit-rack) {
+  --contact: var(--amber);
+  color: #dd792c;
+  transition: color 150ms;
+}
+
+.map-orbit [data-status='complete'] {
+  --contact: var(--mint);
+}
+
+.map-orbit [data-status='current'] {
+  --contact: var(--operate);
+}
+
+.map-orbit [data-status='locked'] {
+  color: #80431e;
+  --contact: #ab7a56;
+}
+
+/* Keep hit areas stationary as the assembly lifts under the cursor. */
+.map-orbit .orbit-target {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.map-orbit .orbit-module {
+  animation: orbit-seat 300ms var(--delay) var(--eu-ease-out) both;
+}
+
+.map-orbit .orbit-lift {
+  transition: transform 210ms var(--eu-ease-out);
+}
+
+.map-orbit .orbit-seam {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.map-orbit .orbit-truss {
+  transition: opacity 150ms;
+}
+.map-orbit .orbit-rack:is(.highlight, .selected) .orbit-truss {
+  opacity: 1;
+}
+
+.map-orbit .orbit-signal {
+  color: var(--contact);
+  animation: orbit-track-on 180ms var(--delay) ease-out both;
+}
+
+.map-orbit [data-status='current'] .orbit-signal {
+  animation: orbit-standby 1.6s calc(var(--delay) + 200ms) ease-in-out infinite alternate;
+}
+
+.map-orbit [data-status='locked'] .orbit-signal {
+  display: none;
+}
+
+.map-orbit .orbit-badge {
+  scale: 0.78;
+  animation: orbit-tag-on 240ms calc(var(--delay) + 110ms) var(--eu-ease-out) both;
+}
+
+.map-orbit .orbit-plaque {
+  fill: #0b0705;
+  paint-order: stroke;
+  stroke: var(--contact);
+  stroke-width: 1.5;
+  transition: fill 130ms;
+}
+
+.map-orbit .orbit-index {
+  stroke: var(--contact);
+}
+
+.map-orbit .orbit-badge text {
+  font: 400 31px/1 var(--mono);
+  fill: var(--neutral);
+}
+
+.map-orbit .map-sector[data-status='locked'] text {
+  fill: #d5b49b;
+}
+
+.map-orbit .orbit-rack.selected {
+  color: #ffb147;
+}
+
+.map-orbit .orbit-rack.highlight:not(.selected) {
+  color: var(--muted);
+}
+
+.map-orbit .orbit-rack.highlight .orbit-lift {
+  transform: translateY(calc(var(--lift) * 11px));
+}
+
+.map-orbit .orbit-rack.selected .orbit-lift {
+  transform: translateY(calc(var(--lift) * 6px));
+}
+
+.map-orbit .map-sector[aria-pressed='false']:is(:hover, :focus-visible) .orbit-plaque {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.map-orbit .map-sector[aria-pressed='true'] .orbit-plaque {
+  stroke: var(--operate);
+  fill: var(--operate);
+}
+
+.map-orbit .map-sector[data-status='complete'][aria-pressed='true'] .orbit-plaque {
+  fill: var(--contact);
+  stroke: var(--contact);
+}
+
+.map-orbit .map-sector[aria-pressed='true'] text {
+  fill: #110700;
+}
+
+.map-orbit .map-sector[aria-pressed='true'] .orbit-index {
+  stroke: #110700;
+}
+
+.map-orbit .orbit-beam > g {
+  animation: orbit-turn 8s linear infinite;
+}
+
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-seat {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+
+@keyframes orbit-tag-on {
+  from {
+    opacity: 0;
+    transform: scale(0.75, 0.2);
+  }
+}
+
+@keyframes orbit-track-on {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes orbit-standby {
+  from {
+    opacity: 0.3;
+  }
+}

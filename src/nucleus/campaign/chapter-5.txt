@@ -10,21 +10,22 @@
 
 # Practice
 5.02 ; A ; B -> (A & B) ; after=5.01
-5.07 ; C ; A -> C ; after=5.06
-5.09 ; B & C, (C & B) -> A ; A
+5.07 ; C, (A -> C) -> B ; B ; after=5.06
+5.09 ; (B & A) -> C ; (A & B) -> C
 5.10 ; (A & B) -> C ; A -> (B -> C) ; after=5.06 ; shortcut=exportation
 5.B2 ; A -> (B -> C) ; (A & B) -> C ; after=5.06 ; shortcut=importation
 5.14 ; A -> (B -> C) ; B -> (A -> C) ; after=5.06 ; shortcut=permutation
+5.15 ; B -> C ; ~C -> ~B ; after=5.06 ; shortcut=contraposition
 5.11 ; A -> B ; (B -> C) -> (A -> C) ; after=5.06
 5.B1 ; A -> B, B -> C ; A -> (B & C) ; after=5.01
 5.B3 ; A -> B, A -> C ; A -> (B & C) ; after=5.01
 5.B6 ; (B -> B) -> C ; C ; after=5.05
-5.R1 ;  ; (((A & B) & C) -> (A & (B & C))) & ((A & (B & C)) -> ((A & B) & C))
+5.13 ; B -> C, C -> A ; B -> A ; requires=5.12
+5.B5 ; B ; (B -> C) -> C ; requires=5.B4
 
 # Challenges
 5.12 ;  ; (A -> B) -> ((B -> C) -> (A -> C)) ; star=t4
-5.13 ; B -> C, C -> A ; B -> A ; requires=5.12
 5.B4 ;  ; A -> ((A -> B) -> B) ; star=t3
-5.B5 ; B ; (B -> C) -> C ; requires=5.B4
+5.16 ;  ; (A -> B) -> (~B -> ~A) ; star=t13
 5.R2 ; A -> B ; (A -> (A & B)) & (A -> (B & A)) ; shortcut=absorption
 5.R3 ; A -> (B -> C), A -> B ; A -> C

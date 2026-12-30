@@ -59,13 +59,10 @@ body.eu-shell {
   );
   /* measure() updates these reference units together with the WebGL workbench. */
   --ui: 1px;
-  --side: calc(43 * var(--ui));
   --target-size: calc(148 * var(--ui));
   --help-y: calc(72 * var(--ui));
   --accent: var(--amber);
   --green: var(--mint);
-  --action-width: calc(206 * var(--ui));
-  --run-gap: calc(32 * var(--ui));
   --line: #26606c;
   --cyan: #6de4f3;
   --muted: #94a4b7;
@@ -79,6 +76,12 @@ body.eu-shell {
     500 13px/1.35 Space,
     system-ui,
     sans-serif;
+}
+body.eu-shell,
+.deck-switch {
+  --side: calc(43 * var(--ui));
+  --action-width: calc(206 * var(--ui));
+  --run-gap: calc(32 * var(--ui));
 }
 [data-intent='operate'] {
   --action: var(--operate);

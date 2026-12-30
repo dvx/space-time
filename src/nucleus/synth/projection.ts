@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { tubeDrive, warmupMs } from '../ui/crt'
+import { beamCycle, firmwareAddress, firmwareScroll } from '../ui/firmware'
 import interference from '../ui/interference.glsl?raw'
 import horizon from './orbis-horizon.glsl?raw'
 import type { ConsoleLayout } from './workbench'
@@ -7,29 +9,13 @@ const plateWidth = 560
 const plateHeight = 90
 const emblem = new T.Vector2(-86, 10)
 
-// A fictional control loop for the drawer display. Each instruction occupies
-// one four-byte slot, including the branch back to the first address.
 const firmware = [
-  ['10 00 A0 00', 'IN', 'R0, [BEAM.A]', 'A4C1 00FE', '11111110'],
-  ['10 01 A0 04', 'IN', 'R1, [BEAM.B]', '3B08 00FD', '11111101'],
-  ['21 00 F0 08', 'LD.V', 'V0, [FIELD + 0x08]', 'F017 310A', '00001010'],
-  ['21 01 F0 10', 'LD.V', 'V1, [FIELD + 0x10]', 'DA74 310B', '00001011'],
-  ['43 00 00 01', 'DOT', 'F0, V0, V1', 'C0DE 7140', '01000000'],
-  ['32 02 00 00', 'MOV', 'R2, F0', '008F 7000', '00000000'],
-  ['65 00 00 00', 'PHASE', 'R0, V0.x', '5E71 0208', '00001000'],
-  ['65 01 00 01', 'PHASE', 'R1, V0.y', 'B33C 0209', '00001001'],
-  ['39 02 00 01', 'ADD', 'R2, R2, 0x01', '0041 1801', '00000001'],
-  ['71 02 00 01', 'FUSE', 'R2, R0, R1', 'F2A9 FF0C', '00001100'],
-  ['42 03 0F FF', 'MASK', 'R3, R2, 0x0FFF', '0FFF 8003', '00000011'],
-  ['49 03 A4 C1', 'XOR', 'R3, R3, 0xA4C1', 'A4C1 040F', '00001111'],
-  ['24 02 B0 03', 'ST', '[LATTICE + R3], R2', 'BB32 2000', '00000000'],
-  ['0C 00 00 02', 'SYNC', 'CLK.02', '7C10 0002', '00000010'],
+  ...beamCycle,
   ['11 02 D0 00', 'OUT', '[DRAFT], R2', 'D0EA 0040', '01000000'],
-  ['80 00 7C 00', 'JMP', '0x7C00', '7C00 0000', '00000000'],
+  ['80 00 7C 00', 'JMP', firmwareAddress(0), '7C00 0000', '00000000'],
 ]
 
 const lineHeight = 12
-const secondsPerLine = 0.72
 const loopHeight = firmware.length * lineHeight
 
 // Paint the whole loop once. Linear texture sampling keeps the lettering
@@ -49,7 +35,6 @@ function firmwareDisplay(singularity: boolean) {
   ctx.strokeStyle = danger
   ctx.lineWidth = 0.32
   for (const [index, [bytes, opcode, operands, bus, flags]] of firmware.entries()) {
-    const address = (0x7c00 + index * 4).toString(16).toUpperCase()
     const y = 10 + index * lineHeight
     // Leave one instruction in four intact. The fault moves between data columns.
     const corrupt = singularity && index % 4 !== 1
@@ -61,7 +46,7 @@ function firmwareDisplay(singularity: boolean) {
       ctx.fillText(error ? '[ERROR]' : text, x, y)
     }
     column(20, bus, 0.42, failed === 0)
-    column(105, '0x' + address, 0.42)
+    column(105, firmwareAddress(index), 0.42)
     column(169, bytes, 0.42, failed === 1)
     column(267, opcode, 0.65, corrupt)
     column(325, operands, 0.55)
@@ -143,7 +128,7 @@ function orbisDisplay(plane: T.PlaneGeometry, frame: T.Mesh, core: T.Mesh) {
 function receiver(
   plane: T.PlaneGeometry,
   texture: T.Texture,
-  shared: Record<'time' | 'burst' | 'voltage' | 'pulse', T.IUniform<number>>,
+  shared: Record<'time' | 'burst' | 'pulse', T.IUniform<number>> & { drive: T.IUniform<T.Vector3> },
   display: 'firmware' | 'orbis',
   feed?: T.Texture,
 ) {
@@ -179,7 +164,8 @@ function receiver(
       ${interference}
       uniform sampler2D frame;
       uniform vec2 extent;
-      uniform float time, burst, voltage, scroll, shutdown, pulse;
+      uniform float time, burst, scroll, shutdown, pulse;
+      uniform vec3 drive;
       varying vec2 vUv;
       vec3 readFrame(vec2 uv, vec2 edge) {
         return vec3(texture2D(frame, uv + edge).r, texture2D(frame, uv).g,
@@ -197,8 +183,7 @@ function receiver(
         // The beam spreads into a line before the vertical deflection starts.
         // Compress the entire signal so the letters and the crystal fold together.
         vec2 d = abs(vUv - .5) * extent;
-        float span = smoothstep(.09, .47, voltage);
-        float raster = smoothstep(.41, 1., voltage);
+        float span = drive.x, raster = drive.y, voltage = drive.z;
         vec2 scale = mix(vec2(.012, .018), vec2(1.), vec2(span, raster));
         screen = .5 + (vUv - .5) / scale;
         #endif
@@ -278,7 +263,7 @@ export function synthProjection(plane: T.PlaneGeometry, singularity: boolean) {
   const shared = {
     time: { value: 0 },
     burst: { value: 0 },
-    voltage: { value: 0 },
+    drive: { value: tubeDrive(0) },
     pulse: { value: 1 },
   }
   const { mesh, uniforms, material } = receiver(plane, signal.texture, shared, 'firmware')
@@ -335,17 +320,13 @@ export function synthProjection(plane: T.PlaneGeometry, singularity: boolean) {
     start ||= now
     const t = (now - start) / 1000
     // A quick close during warmup must never brighten the tube back to full.
-    const voltage = Math.min(t / 0.36, 1 - shutdown)
-    // Ease the extra opening speed down to zero as the first rows fill the plate.
-    const fillTime = 0.246 // Match the first 42% of eased drawer travel on close.
-    const fill = Math.min(t / fillTime, 1)
-    const speed = lineHeight / secondsPerLine
-    const scroll = t * speed + (plateHeight - fillTime * speed) * fill * (2 - fill)
+    const voltage = Math.min((now - start) / warmupMs, 1 - shutdown)
+    const scroll = firmwareScroll(now - start, plateHeight, lineHeight)
     ink.offset.y = -(scroll / loopHeight) % 1
     uniforms.scroll.value = scroll
     uniforms.shutdown.value = shutdown
     shared.time.value = t
-    shared.voltage.value = voltage
+    tubeDrive(voltage, shared.drive.value)
     if (singularity) shared.pulse.value = 0.79 + 0.21 * Math.cos((2 * Math.PI * t) / 3.2)
     if (voltage === 1 && now >= nextBurst) {
       until = now + 240

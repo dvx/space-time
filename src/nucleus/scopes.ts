@@ -23,7 +23,6 @@ interface FrameInfo {
   depth: number
   returns: { node: Particle; end: number }[]
   samples: Collection
-  archived: boolean
   // Unwrapped degrees along the orbit.
   start: number
   head: number
@@ -48,12 +47,16 @@ export interface Change {
 
 export const bend = 4
 
-function subtree(top: Frame) {
-  const pending = [top]
-  for (const frame of pending) {
-    for (const child of frame.children) if (!child.archived) pending.push(child)
+// Natural pre-order tree order: EXP-0, EXP-1, EXP-1-1, EXP-2, ...
+export function subtree(top: Frame) {
+  const stack = [top]
+  const result: Frame[] = []
+  while (stack.length) {
+    const frame = stack.pop()!
+    result.push(frame)
+    for (let i = frame.children.length - 1; i >= 0; i--) stack.push(frame.children[i])
   }
-  return pending
+  return result
 }
 
 export function experiment(level: Level, lab: Lab, inventory: Collection) {
@@ -68,7 +71,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     start: 0,
     head: 0,
     end: null,
-    archived: false,
     samples: new Map(lab.starting.map((p) => [tag(p), p])),
   }
   const tracks: Frame[] = [root]
@@ -86,7 +88,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
   function focus(id: number): Change | null {
     if (!Number.isInteger(id)) return null
     const selected = tracks[id]
-    if (!selected || selected.archived) return null
+    if (!selected) return null
     frames.length = 0
     let frame = selected
     while (frame.parent !== null) {
@@ -121,7 +123,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
       start: parent.head,
       head: parent.head + bend + 1,
       end: null,
-      archived: false,
       samples: new Map(inventory),
     }
     parent.head = frame.head
@@ -226,9 +227,6 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     frame.end = Math.max(frame.head, parent.head) + bend
     parent.head = frame.end + 1
     frame.returns.push({ node, end: frame.end })
-    if (node.rule === 'id') {
-      for (const branch of subtree(frame)) branch.archived = true
-    }
     publish(node, parent)
     return { closed: frame, node }
   }
@@ -268,7 +266,7 @@ export function experiment(level: Level, lab: Lab, inventory: Collection) {
     frames,
     tracks,
     current,
-    children: () => current().children.filter((track) => !track.archived),
+    focus,
     complete,
     get cloud() {
       return canOpenCloud()

@@ -14,9 +14,11 @@ float burnAt(vec3 p){
 }
 `
 
-// Sample the existing cone walls and curved tracks in detector coordinates.
+type Band = T.InstancedMesh<T.BoxGeometry, T.MeshBasicMaterial>
+
+// Sample the existing cone walls, curved tracks and rings in detector coordinates.
 // Weight triangles by area so sampling doesn't pile up at the collision.
-function sampleSources(fan: T.Mesh, tracks: Track[]) {
+function sampleSources(fan: T.Mesh, tracks: Track[], bands: Band[]) {
   const positions: number[] = [],
     seeds: number[] = [],
     p = new T.Vector3(),
@@ -49,6 +51,14 @@ function sampleSources(fan: T.Mesh, tracks: Track[]) {
       add()
     }
   }
+  const cell = new T.Matrix4()
+  for (const band of bands) {
+    for (let i = 0; i < band.count; i++) {
+      band.getMatrixAt(i, cell)
+      p.setFromMatrixPosition(cell)
+      add()
+    }
+  }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('seed', new T.Float32BufferAttribute(seeds, 4))
@@ -62,11 +72,12 @@ export function dissolve(
   dots: T.Points<T.BufferGeometry, T.PointsMaterial>,
   ribbons: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>,
   tracks: Track[],
+  bands: Band[],
 ) {
   const time = { value: 0 },
     height = { value: 1 }
   // All outgoing geometry is debris. The center nucleus is a separate object.
-  for (const object of [fan, traces, dots, ribbons]) {
+  for (const object of [fan, traces, dots, ribbons, ...bands]) {
     object.material.onBeforeCompile = (shader) => {
       shader.uniforms.eventTime = time
       const vary = 'varying vec3 vSource;\n'
@@ -75,7 +86,11 @@ export function dissolve(
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-            vSource=position;`,
+            #ifdef USE_INSTANCING
+              vSource=(instanceMatrix*vec4(position,1.)).xyz;
+            #else
+              vSource=position;
+            #endif`,
         )
       shader.fragmentShader =
         vary +
@@ -94,7 +109,7 @@ export function dissolve(
     }
   }
   const sparks = new T.Points(
-    sampleSources(fan, tracks),
+    sampleSources(fan, tracks, bands),
     new T.ShaderMaterial({
       transparent: true,
       blending: T.AdditiveBlending,

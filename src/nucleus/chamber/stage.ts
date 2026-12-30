@@ -3,7 +3,7 @@ import { formulaOf, wrap } from '@game/reactions'
 import { pos, spacing, tint } from '@render/orbits'
 import { clamp } from '@ui/wheel'
 import { persist } from '../campaign/progress'
-import { bend, type Frame, type Step } from '../scopes'
+import { bend, type Frame } from '../scopes'
 import type { Session } from '../session'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
@@ -223,23 +223,22 @@ export function createChamberStage(s: Session, hud: Hud) {
   // Switching tracks changes which collection is active. The proof itself stays intact.
   function visit(id: number) {
     if (s.busy() || s.reading || s.look || s.drag || s.build || s.dialog.open) return
-    const next = s.proof.tracks[id]
-    if (!next) return
-    if (next.archived || s.state.solved || next === s.proof.current())
-      return face(trackAngle(next))
-    const step: Step = ['focus', id]
-    const change = s.proof.apply(step)
+    const current = s.proof.current()
+    if (id === current.id) return face(trackAngle(current))
+    const change = s.proof.focus(id)
     if (!change) return
     clearStage()
     s.transfer.clear()
     hud.dismiss()
     hud.hideNotice()
-    if (s.state.steps.at(-1)?.[0] === 'focus') s.state.steps.pop()
-    s.state.steps.push(step)
     s.hooks.drawProof(change)
     restoreStage()
-    face(trackAngle(next))
+    face(trackAngle(s.proof.current()))
     s.hooks.controls()
+    // Only an unfinished experiment needs a resume position.
+    if (s.state.solved) return
+    if (s.state.steps.at(-1)?.[0] === 'focus') s.state.steps.pop()
+    s.state.steps.push(['focus', id])
     persist()
     hud.teach('stage')
   }

@@ -156,7 +156,7 @@ export function renderControls(view: Controls) {
     $('warningText').textContent = reason ?? ''
   }
   for (const heading of document.querySelectorAll<HTMLButtonElement>('#palette .experimentHeading'))
-    heading.disabled = !inChamber || drag || done
+    heading.disabled = !inChamber || drag || busy
   for (const b of document.querySelectorAll<HTMLButtonElement>('#palette .tile,#target .tile')) {
     const id = b.dataset.key!
     const collapsed = !!b.closest('[inert]')

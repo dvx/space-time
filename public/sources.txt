@@ -92,6 +92,12 @@ https://gl-transitions.com/transition/ParallaxPush
 https://github.com/gl-transitions/gl-transitions/blob/master/transitions/ParallaxPush.glsl
 The BOOM and Singularity use the shader's soft foreground divider between inspection cameras.
 
+SlitScan — gre, GL Transitions 3.9.0, MIT
+https://gl-transitions.com/transition/SlitScan
+https://github.com/gl-transitions/gl-transitions/blob/master/transitions/SlitScan.glsl
+The Kepler map uses SlitScan for chapter, track and page changes.
+See licenses/gl-transitions.txt.
+
 PARTICLES AND REACTIONS
 
 Kenney Particle Pack — Kenney, CC0 1.0
@@ -149,17 +155,27 @@ https://www.ff.bio/ui/evangelion/components/dialog
 https://www.ff.bio/ui/evangelion/components/countdown
 https://www.ff.bio/ui/evangelion/components/alert
 https://www.ff.bio/ui/evangelion/components/button
+https://www.ff.bio/ui/evangelion/components/toggle-group
 https://www.ff.bio/ui/evangelion/components/phase-plot#ex-shared-model-with-a-tile-and-a-plate
 https://www.ff.bio/ui/evangelion/components/stat-tile
 https://www.ff.bio/r/eva-sync-styles.json
 https://www.ff.bio/ui/evangelion/components/tooltip
+https://www.ff.bio/r/eva-system-map.json
+https://www.ff.bio/ui/evangelion/components/system-map
+https://www.ff.bio/ui/evangelion/components/connectors
+https://www.ff.bio/r/eva-flow.json
+https://www.ff.bio/ui/evangelion/components/flow
+The Kepler map adapts System Map for its terminals, wiring and packet motion.
+Experiment cards adapt the Logic Flow register stacks and signal animation.
+Connectors inspired the staggered sweep.
 The inspection readouts use the Stat Tile and Phase Plot with styles from
 styles/evangelion-sync.css. Detector reactions use the EVA-UI Tooltip.
 The ATLAS warning and Extract button use the emergency alert and button variants.
 The particle collection uses EVA-UI’s check row layout and bilingual typography
 with the live particle in place of the checkbox.
-The clock adapts the segment profiles of the published EVA-UI countdown.
-The level and discovery menus use the dialog styles. See licenses/eva-ui.txt.
+The clock adapts the EVA-UI Countdown segment profiles. The experiment inspector
+uses its lamps.
+The discovery menu uses the dialog styles. See licenses/eva-ui.txt.
 
 Floating UI — Floating UI contributors, MIT
 https://floating-ui.com/
@@ -254,9 +270,11 @@ See assets/audio/lab/sources.txt for individual credits and the mix notes.
 
 Particle handling
 Kenney Sci-Fi Sounds, CC0. See assets/audio/lab/sources.txt for all layers.
-Volume and Volume Off icons by Paweł Kuna, Tabler Icons via Iconify.
+Volume, Volume Off, Star and Bolt icons by Paweł Kuna, Tabler Icons.
 https://tabler.io/icons/icon/volume
 https://tabler.io/icons/icon/volume-off
+https://github.com/tabler/tabler-icons/blob/main/icons/filled/star.svg
+https://github.com/tabler/tabler-icons/blob/main/icons/filled/bolt.svg
 MIT license in licenses/tabler.txt.
 
 Spiky eclipse by Lorc, via Game-icons.net and Iconify. White mask with in-game tint.
@@ -264,10 +282,15 @@ https://game-icons.net/1x1/lorc/spiky-eclipse.html
 Creative Commons Attribution 3.0 Unported https://creativecommons.org/licenses/by/3.0/
 
 Music
+Depth Of Focus by Shane Ivers - https://www.silvermansound.com
+© 2016 Shane Ivers, CC BY 4.0
+https://www.silvermansound.com/free-music/depth-of-focus
+'Luminance' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+https://www.scottbuckley.com.au/library/luminance/
 'Tears In Rain' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 https://www.scottbuckley.com.au/library/tears-in-rain/
 https://creativecommons.org/licenses/by/4.0/
-Original MP3, played on a loop with an initial volume fade.
+Original MP3s, each played on a loop with an initial volume fade.
 
 Wildcard particles
 The Spirit by Edan Kwan, MIT. See licenses/spirit.txt.
@@ -278,8 +301,17 @@ http://www.simppa.fi/blog/the-new-particle/
 Simplex noise by Ashima Arts and Stefan Gustavson, MIT. See licenses/phase.txt.
 
 Kepler-125b
+Nebularity by manthrax, based on work by wwwtyro, Unlicense.
+https://github.com/manthrax/space-nebula/blob/08299f71b143a89301669e1fa7cef63c7e24cc8f/src/Nebularity.js
+The intro adapts its domain warping to a flat sky texture shared by the glass panels.
+Simplex noise by Ashima Arts and Stefan Gustavson, MIT. See licenses/phase.txt.
+
 Atmosphere shader by Bobby Roe, threejs-earth, MIT. See licenses/threejs-earth.txt.
 https://github.com/bobbyroe/threejs-earth/blob/be941eec8a97e12aed470b88f99da79bf8e60276/src/getFresnelMat.js
+Sunlight and viewing-angle effects adapted from the Three.js r174 Earth example,
+MIT. See licenses/three.txt. The haze fades out above the sunlit horizon.
+https://github.com/mrdoob/three.js/blob/r174/examples/webgpu_tsl_earth.html
+
 Mercury, Earth Clouds and Stars with Milky Way textures by Solar System Scope.
 The scene tints the surface and layers clouds over it to depict a fictional planet.
 https://www.solarsystemscope.com/textures/

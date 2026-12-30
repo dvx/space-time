@@ -7,22 +7,16 @@
 #palette.byExperiment .experimentScope {
   display: flex;
   flex-direction: column;
-  transition: opacity 220ms ease-out;
 }
 #palette.byExperiment .experimentScope[data-depth]:not([data-depth='0']) {
   margin-top: calc(10 * var(--ui));
   margin-left: calc(4 * var(--ui));
   padding-left: calc(10 * var(--ui));
   border-left: calc(2 * var(--ui)) solid color-mix(in srgb, var(--scope-color) 42%, transparent);
-  transition:
-    border-color 240ms ease-out,
-    opacity 220ms ease-out;
+  transition: border-color 240ms ease-out;
 }
 #palette.byExperiment .experimentScope[data-active]:not([data-depth='0']) {
   border-left-color: color-mix(in srgb, var(--scope-color) 88%, transparent);
-}
-#palette.byExperiment .experimentScope[data-archived] {
-  opacity: 0.45;
 }
 #palette.byExperiment .scopeBody {
   display: grid;

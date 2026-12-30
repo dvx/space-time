@@ -1136,8 +1136,9 @@ SOFTWARE.
 
 ————  licenses/gl-transitions.txt  ————
 
-ParallaxPush by gre
+ParallaxPush and SlitScan by gre
 https://gl-transitions.com/transition/ParallaxPush
+https://gl-transitions.com/transition/SlitScan
 
 MIT License
 

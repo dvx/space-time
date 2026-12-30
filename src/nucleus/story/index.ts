@@ -26,7 +26,7 @@ for (const [path, source] of Object.entries(files)) {
     } else throw new Error('Expected a Markdown heading or paragraph in ' + path)
   }
   const translations = (resources[language] ??= {})
-  const namespace = file === 'titles.md' ? folder : file.slice(0, -3)
+  const namespace = file === 'chapter.md' ? folder : file.slice(0, -3)
   if (namespace in translations) throw new Error('Duplicate story namespace in ' + path)
   translations[namespace] = sections
 }

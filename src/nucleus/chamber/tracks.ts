@@ -2,7 +2,7 @@ import * as T from 'three'
 import { wrap } from '@game/reactions'
 import { beam } from './beam'
 import { trackLabel } from './track-label'
-import type { Experiment, Frame } from '../scopes'
+import { subtree, type Experiment, type Frame } from '../scopes'
 
 export function experimentId(frame: Pick<Frame, 'code'>) {
   return frame.code
@@ -34,18 +34,6 @@ interface Lane {
   dr: number
   closed: boolean
   returnAt?: number
-}
-
-// Natural pre-order tree order: EXP-0, EXP-1, EXP-1-1, EXP-2, ...
-export function trackRows(root: Frame) {
-  const stack = [root],
-    result: Frame[] = []
-  while (stack.length) {
-    const frame = stack.pop()!
-    result.push(frame)
-    for (let i = frame.children.length - 1; i >= 0; i--) stack.push(frame.children[i])
-  }
-  return result
 }
 
 export function makeTracks(scene: T.Scene, camera: T.PerspectiveCamera) {
@@ -121,7 +109,7 @@ export function makeTracks(scene: T.Scene, camera: T.PerspectiveCamera) {
     receiving = false,
     hovered?: number,
   ) {
-    const frames = trackRows(proof.tracks[0])
+    const frames = subtree(proof.tracks[0])
     const active = proof.current()
     if (focus !== active || lanes.size !== frames.length) layout(frames, active, now)
     const t = still ? 1 : T.MathUtils.smoothstep(now - moved, 0, 460)

@@ -23,7 +23,6 @@ import {
   rememberTool,
   resumeEntry,
 } from './campaign/progress'
-import { previewExperiment } from './dev/preview'
 import { byId, isExperiment, levels, preview } from './campaign/levels'
 import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
@@ -46,6 +45,10 @@ import { createHud } from './ui/hud'
 import { makePalette } from './ui/palette'
 import { createResultNav } from './ui/pick-arrows'
 import { reticle } from './ui/reticle'
+
+const requestedExperiment = new URLSearchParams(location.search).get('experiment')
+const restartRequested = history.state?.restart === requestedExperiment
+if (history.state?.restart) history.replaceState(null, '')
 
 let frame = 0
 let submitted: WebGLSync | null = null
@@ -313,7 +316,7 @@ function enterLevel(i: number, restart: boolean) {
     switchView('chamber')
     $('rail').hidden = $('deck').hidden = false
   }
-  if (previewExperiment) {
+  if (requestedExperiment) {
     const url = new URL(location.href)
     url.searchParams.set('experiment', level.id)
     history.replaceState(null, '', url)
@@ -569,10 +572,11 @@ async function boot() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button'))
     b.disabled = false
   if (s.view === 'chamber') {
-    const requested = previewExperiment && byId.get(previewExperiment)
+    const requested = requestedExperiment && byId.get(requestedExperiment)
     const direct = requested && !missing(requested).length
     const entry = direct ? requested : resumeEntry()
-    if (entry) selectLevel(entry.index, !!direct && campaign.states[entry.id]?.solved)
+    if (entry)
+      selectLevel(entry.index, !!direct && (restartRequested || campaign.states[entry.id]?.solved))
     else browseExperiments()
   } else openTool()
   new ResizeObserver(measure).observe(s.stage)

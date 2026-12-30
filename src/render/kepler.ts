@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { flybyBlur } from './flyby-blur'
 import { repairSwarm } from './repair-swarm'
+import { simplexNoise } from './phase'
+import nebulaFragment from './shaders/nebula.frag.glsl?raw'
 import shieldFragment from './shaders/impact-shield.frag.glsl?raw'
 import wakeVertex from './shaders/drive-wake.vert.glsl?raw'
 import wakeFragment from './shaders/drive-wake.frag.glsl?raw'
@@ -9,6 +11,8 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { CopyShader } from 'three/addons/shaders/CopyShader.js'
 import { Lensflare, LensflareElement } from 'three/addons/objects/Lensflare.js'
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js'
 import { getFresnelMat } from './getFresnelMat'
@@ -58,43 +62,26 @@ const station = new T.Vector3(460, -89, 4.36)
 const wide = new T.Vector3(325, -15, 2.4 * ringScale)
 const arrival = new T.Vector3(265, -30, 2.03 * ringScale)
 
-// Bake the distant dust once. Larger clouds break up the band, smaller ones
-// give it wispy edges without evaluating noise every frame.
-function stardust(noise: ImprovedNoise, background: T.Color) {
-  // Bake against the sky in sRGB. Additive blending otherwise lifts the
-  // faintest wisps when flight switches to the linear blur pass.
-  const sky = background.clone().convertLinearToSRGB().multiplyScalar(255)
-  const width = 4096
-  const height = width / 4
-  const scale = width / 1024
-  const pixels = new Uint8Array(width * height * 4)
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const u = x / (76 * scale)
-      const v = (y - height / 2) / (76 * scale)
-      const offset = v + 0.32 * noise.noise(u, 0, 3.7)
-      const cloud = noise.noise(u, v, 1.3)
-      const grain = noise.noise(u * 5, v * 5, 2.1)
-        + 0.55 * noise.noise(u * 23, v * 23, 4.6)
-        + 0.32 * noise.noise(u * 83, v * 83, 8.2)
-      const density = Math.max(0, 0.34 + cloud + grain * 0.48)
-      const fade = Math.exp(-3.8 * offset ** 2)
-      const i = (y * width + x) * 4
-      const wisp = Math.min(1, density * fade)
-      const violet = T.MathUtils.smoothstep(cloud - offset, -0.4, 0.55)
-      pixels[i] = Math.round(sky.r + (3 + 10 * violet) * wisp)
-      pixels[i + 1] = Math.round(sky.g + (9 - 5 * violet) * wisp)
-      pixels[i + 2] = Math.round(sky.b + 15 * wisp)
-      pixels[i + 3] = 255
-    }
+// The sky and the glass share one bake. The glass samples the softer mip levels.
+function bakeNebula(renderer: T.WebGLRenderer, target: T.WebGLRenderTarget, sky: T.Color) {
+  const material = new T.ShaderMaterial({
+    uniforms: { sky: { value: sky.clone().convertLinearToSRGB() } },
+    vertexShader: CopyShader.vertexShader,
+    fragmentShader: simplexNoise + nebulaFragment,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  })
+  const quad = new FullScreenQuad(material)
+  const previous = renderer.getRenderTarget()
+  try {
+    renderer.setRenderTarget(target)
+    quad.render(renderer)
+  } finally {
+    renderer.setRenderTarget(previous)
+    quad.dispose()
+    material.dispose()
   }
-  const map = new T.DataTexture(pixels, width, height)
-  map.colorSpace = T.SRGBColorSpace
-  map.generateMipmaps = true
-  map.minFilter = T.LinearMipmapLinearFilter
-  map.magFilter = T.LinearFilter
-  map.needsUpdate = true
-  return map
 }
 
 function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, sections: number,
@@ -259,13 +246,26 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   terrain.colorSpace = T.SRGBColorSpace
   scene.background = new T.Color(0x02060d)
   const noise = new ImprovedNoise()
-  const dust = stardust(noise, scene.background)
+  const dust = new T.WebGLRenderTarget(4096, 1024, {
+    colorSpace: T.SRGBColorSpace,
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  })
+  const bandOffset = new T.Vector3(0, -15, -70)
   const band = new T.Mesh(
     new T.PlaneGeometry(124, 31),
-    new T.MeshBasicMaterial({ map: dust, depthWrite: false, toneMapped: false }),
+    new T.MeshBasicMaterial({ map: dust.texture, depthWrite: false, toneMapped: false }),
   )
   band.rotation.z = -0.38
   scene.add(band)
+  // Map a reflected sky direction to the same camera-relative plane as the visible dust.
+  const dustProjection = new T.Matrix3()
+    .makeScale(-bandOffset.z, -bandOffset.z)
+    .translate(-bandOffset.x, -bandOffset.y)
+    .rotate(band.rotation.z)
+    .scale(1 / band.geometry.parameters.width, 1 / band.geometry.parameters.height)
+    .translate(0.5, 0.5)
   // Keep the sky steady through the flyby. The default star shader pulses if animated.
   const stars = new T.Group()
   scene.add(stars)
@@ -321,31 +321,29 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const ground = new T.Mesh(
     globe,
     new T.MeshPhongMaterial({
-      color: 0x6298b1,
+      color: 0x7997cc,
       map: terrain,
       bumpMap: terrain,
-      bumpScale: 0.007,
-      shininess: 6,
+      bumpScale: 0.003,
+      specular: 0x0a0c10,
+      shininess: 12,
     }),
   )
   const clouds = new T.Mesh(
     globe,
     new T.MeshLambertMaterial({
-      color: 0xb9e6f3,
+      color: 0xfff2ec,
       alphaMap: weather,
       transparent: true,
       depthWrite: false,
-      opacity: 0.85,
     }),
   )
   ground.castShadow = true
   clouds.scale.setScalar(1.005)
-  const rim = getFresnelMat({ rimHex: 0x70d9ff })
-  rim.depthWrite = false
-  rim.uniforms.fresnelBias.value = 0.025
-  rim.uniforms.fresnelPower.value = 4.3
+  const atmosphereRadius = 1.024
+  const rim = getFresnelMat(atmosphereRadius)
   const air = new T.Mesh(globe, rim)
-  air.scale.setScalar(1.007)
+  air.scale.setScalar(atmosphereRadius)
   air.renderOrder = 1
   // At the chase camera's near plane, the distant shells can round to the
   // same depth as the terrain. Bias both overlays forward by two depth units.
@@ -506,13 +504,12 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   })
 
   // Keep the planet opaque so it still hides the far rail in the schematic.
-  const schematic = { value: 0 }
+  const schematic = rim.uniforms.schematic
   const grid = new T.LineSegments(
     new T.EdgesGeometry(new T.SphereGeometry(1.003, 72, 36), 0.5),
     new T.LineBasicMaterial({ ...glow, color: 0xff5427 }),
   )
   ground.add(grid)
-  const skyBlue = rim.uniforms.color1.value.clone()
   const outline = new T.MeshBasicMaterial({
     ...glow, color: 0xff8b39, wireframe: true, side: T.FrontSide,
   })
@@ -885,6 +882,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   // along the cell edges without a second render of the station.
   cells.onBeforeCompile = (shader, renderer) => {
     shadeHull(shader, renderer)
+    shader.uniforms.dustMap = { value: dust.texture }
+    shader.uniforms.dustProjection = { value: dustProjection }
     shader.uniforms.mirrorImage = { value: mirrorTarget.texture }
     shader.uniforms.mirrorDepth = { value: mirrorTarget.depthTexture }
     shader.uniforms.mirrorInverse = { value: mirrorInverse }
@@ -908,6 +907,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         glassClip = (mirrorProjection * modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyw;
       `)
     shader.fragmentShader = `
+      uniform sampler2D dustMap;
+      uniform mat3 dustProjection;
       uniform sampler2D mirrorImage;
       uniform sampler2D mirrorDepth;
       uniform mat4 mirrorInverse;
@@ -937,12 +938,19 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         vec2 uv = 0.5 + 0.5 * glassClip.xy / glassClip.z;
         uv += (normal.xy - nonPerturbedNormal.xy) * 0.002;
         float bounds = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
+        float coverage = mirrorGain * smoothstep(0.0, 0.025, bounds);
         // The hull writes depth. Additive exhaust over empty space leaves the clear depth.
         float depth = texture2D(mirrorDepth, uv).r;
         vec4 hit = mirrorInverse * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
         float nearField = depth == 1.0 ? 1.0 : 1.0 - smoothstep(0.5, 2.0, -hit.z / hit.w);
         vec4 reflection = texture2D(mirrorImage, uv);
         if (depth == 1.0 && bounds > 0.0) {
+          // Soften the distant sky with the dust mipmaps, separate from the bright drive.
+          vec2 dustUv = (dustProjection * vec3(reflected.xy / max(-reflected.z, 0.001), 1.0)).xy;
+          vec2 edge = abs(dustUv - 0.5);
+          float fade = 1.0 - smoothstep(0.46, 0.5, max(edge.x, edge.y));
+          vec3 wisps = textureLod(dustMap, dustUv, 4.0 + 2.0 * roughnessFactor).rgb;
+          reflectedLight.indirectSpecular += wisps * (0.36 * glass * coverage * fade);
           // Filter the thin streaks, but keep empty sky texels dark so the
           // planet's limb can't bleed into the brighter exhaust pass.
           ivec2 texel = ivec2(uv * vec2(textureSize(mirrorImage, 0)));
@@ -959,7 +967,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
         // Blend to the average once several cells share a pixel.
         falloff = mix(falloff, 0.54, smoothstep(0.2, 1.0, fwidth(row)));
         float glassStrength = 0.26 * falloff * fresnel * (1.0 - roughnessFactor);
-        float strength = mirrorGain * smoothstep(0.0, 0.025, bounds) * mix(glassStrength, 0.58 + 0.32 * fresnel, nearField);
+        float strength = coverage * mix(glassStrength, 0.58 + 0.32 * fresnel, nearField);
         reflectedLight.indirectDiffuse *= 1.0 - reflection.a * strength;
         reflectedLight.indirectSpecular *= 1.0 - reflection.a * strength;
         // Preserve the blue drive's highlights through the fast foreground blur.
@@ -2082,8 +2090,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     const restore = T.MathUtils.smoothstep(page, 0.96, 0.981)
     const ink = T.MathUtils.smoothstep(page, 0.07, stops.beam) * (1 - restore)
     schematic.value = ink
-    clouds.material.opacity = 0.85 * (1 - ink)
-    rim.uniforms.color1.value.copy(skyBlue).lerp(grid.material.color, ink)
+    clouds.material.opacity = 1 - ink
     grid.visible = wires.visible = ink > 0
     grid.material.opacity = 0.66 * ink
     outline.opacity = 0.38 * ink
@@ -2191,8 +2198,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       exposure = light
       fill.intensity = 6 * exposure
       sky.intensity = T.MathUtils.lerp(0.012, 0.2, exposure)
-      rim.uniforms.fresnelScale.value = T.MathUtils.lerp(0.24, 1, exposure)
       sun.position.lerpVectors(dawn, daylight, exposure)
+      rim.uniforms.sunDirection.value.subVectors(sun.position, sun.target.position).normalize()
       sun.shadow.needsUpdate = true
     }
     // Move the shadow map from Kepler to the hull without changing the light direction.
@@ -2204,9 +2211,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       sun.shadow.radius = 2.5
       sun.shadow.needsUpdate = true
     }
-    band.position.copy(camera.position)
-    band.position.y -= 8
-    band.position.z -= 70
+    band.position.copy(camera.position).add(bandOffset)
     stars.position.copy(camera.position)
     ground.rotation.y += dt * 0.014
     clouds.rotation.y += dt * 0.019
@@ -2310,6 +2315,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   // The opaque letter covers the first draw. Include the far side of the
   // ring so the pullback doesn't need to upload those meshes mid-shot.
   function prepare(renderer: T.WebGLRenderer, w: number, h: number, now: number) {
+    bakeNebula(renderer, dust, scene.background as T.Color)
     const culled: T.Object3D[] = []
     track.traverse((part) => {
       if (part instanceof T.Mesh && part.frustumCulled) {

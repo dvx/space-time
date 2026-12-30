@@ -23,6 +23,7 @@ import { lawView } from './law-view'
 
 const SPREAD = 2.08
 const DISSOLVE_DURATION = 1.2
+const RETURN_PULSE = 0.52
 const RETURN_COLLAPSE = 0.75
 const RETURN_HOLD = 0.25
 
@@ -304,20 +305,24 @@ export function createBoomEvent(
     const r = s.reading?.returning
     if (!r) return
     s.hooks.invalidate()
-    // Let the camera clear the sample before the tracks burn away. Start
-    // closing the wormhole as the wave reaches the two Bond forks.
-    if (r.burn != null) {
+    if (r.burn != null && r.burn < 1) {
       if (s.look) return
       r.burn = Math.min(1, r.burn + dt / DISSOLVE_DURATION)
-      if (r.burn < 0.72) return
+      if (r.burn === 1) sound('wormhole')
+      return
     }
-    if (r.progress < 1) r.progress = Math.min(1, r.progress + dt / RETURN_COLLAPSE)
-    else r.hold = (r.hold ?? 0) + dt
-    if ((r.hold ?? 0) >= RETURN_HOLD) {
-      const { outcome } = r
-      chamber()
-      if (outcome.step) s.hooks.record(outcome.step)
+    // After a full burn only the center remains to tunnel home.
+    if (r.progress < 1) {
+      const duration = r.burn == null ? RETURN_COLLAPSE : RETURN_PULSE
+      r.progress = Math.min(1, r.progress + dt / duration)
+      return
     }
+    if (r.burn == null) {
+      r.hold = (r.hold ?? 0) + dt
+      if ((r.hold ?? 0) < RETURN_HOLD) return
+    }
+    chamber()
+    if (r.outcome.step) s.hooks.record(r.outcome.step)
   }
 
   function drawEvent(dt: number) {

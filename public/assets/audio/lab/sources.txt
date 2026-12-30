@@ -116,6 +116,23 @@ ui-close.ogg
   unfa, UI Close (CC0), trimmed and normalized
   https://freesound.org/people/unfa/sounds/584183/
 
+station-on.ogg, station-off.ogg
+  CRT switch, power tones and panel sweeps (CC0). Trimmed, filtered,
+  retimed, pitch shifted and mixed for the experiment selector.
+  TRP, TV, CRT, turning on off, static, click (2012).wav
+  https://freesound.org/people/TRP/sounds/616850/
+  Qvantor, Device Power On and Computer Shut Down
+  https://chisper.qvantor.org/packs/power-up-power-down-energy-sword-sfx/#sound-5
+  https://chisper.qvantor.org/packs/computer-radar-sonar-sfx/#sound-6
+  Qvantor, UI Panel Slide In and UI Panel Slide Out
+  https://freesound.org/people/Qvantor/sounds/878250/
+  https://freesound.org/people/Qvantor/sounds/878251/
+
+drive-seek.ogg
+  viertelnachvier, hard disk drive (Seagate, 1999) (CC0)
+  One seek, trimmed, filtered and faded. Playback speed varies per sector.
+  https://freesound.org/people/viertelnachvier/sounds/321503/
+
 ui-notify.ogg, ui-step.ogg
   Qvantor, Digital Notification Blips (CC0), full triad and single-blip trim
   https://freesound.org/people/Qvantor/sounds/879788/

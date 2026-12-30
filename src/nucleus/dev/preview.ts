@@ -7,7 +7,6 @@ import type { Progress } from '../campaign/progress'
 
 const params = import.meta.env.DEV ? new URLSearchParams(location.search) : null
 export const unlockAll = params?.get('unlock') === 'all'
-export const previewExperiment = params?.get('experiment')
 
 // Start mock runs by replaying any assumptions through the normal proof engine.
 const mockBranches: Record<string, string[]> = { 'M.01': ['D'] }
@@ -100,12 +99,12 @@ export function selectPreview(
 
   if (id === 'complex') {
     const chapter = route(storyText('preview', id), [
-      '5.R1',
       '8.R1',
       '8.02',
-      '7.B2',
+      '5.12',
+      '9.B3',
       '8.07',
-      '6.B1',
+      '8.10',
       '9.09',
       '7.08',
     ])
@@ -134,11 +133,15 @@ export function selectPreview(
   }
 
   if (id === 'stars') {
+    const stars = (rows: Assignment[]) =>
+      rows
+        .filter((row) => row.unlock || row.teaches === 'singularity' || row.limit)
+        .map((row) => row.id)
     const chapter = route(
       storyText('preview', id),
-      ['5.04', '5.05', '5.06', '5.08', '6.11', '7.07', '8.02', '8.07', '9.03', '9.09'],
-      [],
-      ['5.12', '5.B4', '6.07b', '6.09', '6.13', '8.10', '6.B1', '8.B5', '9.10', '9.B3'],
+      stars(chapters.flatMap((c) => c.required)),
+      stars(chapters.flatMap((c) => c.practice ?? [])),
+      stars(chapters.flatMap((c) => c.challenges ?? [])),
     )
     const drafts = ['A & B', 'A -> B', '(A -> B) -> A', 'A | B', 'C & A'].map(parse)
     return {

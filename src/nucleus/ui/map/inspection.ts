@@ -1,0 +1,175 @@
+import { sound } from '@audio/playback'
+import { Wheel } from '@ui/wheel'
+import { byId, type Entry } from '../../campaign/levels'
+import { campaign, missing } from '../../campaign/progress'
+import { element } from '../dom'
+import { addPickArrows } from '../pick-arrows'
+import { stateOf } from './circuit'
+import { logicFlow } from './logic-flow'
+import './inspection.css'
+
+function runStat(label: string, runs: number | undefined) {
+  const stat = element('span', label[0])
+  stat.append(element('span', runs == null ? '··' : String(runs).padStart(2, '0')))
+  stat.ariaLabel = label + ' ' + (runs == null ? 'unrecorded' : runs + ' runs')
+  return stat
+}
+
+const statusJP = { Complete: '完了', Locked: '閉鎖', 'In progress': '進行中', Ready: '待機' }
+
+export function createInspection(
+  map: HTMLElement,
+  step: (distance: number) => void,
+  locate: (entry: Entry) => void,
+  launch: (entry: Entry, restart: boolean) => void,
+) {
+  const get = (key: string) => map.querySelector<HTMLElement>('.map-' + key)!
+  const panel = get('inspection')
+  const [returnLabel, zoomLabel] = get('return').querySelectorAll('span')
+  const field = get('field')
+  const readout = get('readout')
+  const actions = get('actions')
+  const confirm = get('confirm')
+  const play = get('play')
+  const restart = get('restart')
+  const gates = get('conditions')
+  const stats = get('stats')
+  const lamps = get('lamps')
+  const wheel = new Wheel()
+  const updateArrows = addPickArrows(get('nav'), step, 'experiment')
+
+  function cancel() {
+    if (confirm.hidden) return false
+    confirm.hidden = true
+    actions.hidden = false
+    restart.focus({ preventScroll: true })
+    return true
+  }
+  get('cancel').onclick = cancel
+
+  function zoom(inside: boolean) {
+    panel.inert = !inside
+    field.inert = inside
+    returnLabel.hidden = inside
+    zoomLabel.hidden = !inside
+    sound(inside ? 'ui-step' : 'ui-close')
+    map.focus({ preventScroll: true })
+    wheel.hold()
+  }
+
+  // Keep the entire circuit in the same coordinate system. The selected slab
+  // stays on its lead while the field moves under the fixed inspection controls.
+  function focus(direction?: -1 | 1) {
+    const slab = field.querySelector<HTMLElement>('.eu-sm-slab[aria-pressed=true]')!
+    readout.dataset.cuts = slab.dataset.cuts!
+    const x = parseFloat(slab.style.left) - field.offsetWidth / 2
+    const y = parseFloat(slab.style.top) - field.offsetHeight / 2
+    field.style.setProperty('--focus-x', -x + 'px')
+    field.style.setProperty('--focus-y', -y + 'px')
+    if (!direction) return
+    sound('ui-step')
+    readout.getAnimations().forEach((a) => a.cancel())
+    const edge = direction > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)'
+    readout.animate([{ clipPath: edge }, { clipPath: 'inset(0)' }], {
+      duration: 145,
+      delay: 207,
+      fill: 'backwards',
+      easing: 'steps(8)',
+    })
+  }
+
+  function show(entry: Entry, group: Entry[], direction?: -1 | 1) {
+    const index = group.indexOf(entry)
+    const state = stateOf(entry)
+    const attempt = campaign.states[entry.id]
+    const unfinished = attempt?.solved === false
+    const best = campaign.best[entry.id]
+    const required = missing(entry)
+    focus(direction)
+    panel.dataset.status = state
+    panel.setAttribute('aria-label', entry.id + ' · ' + entry.title)
+    updateArrows(group.length)
+    get('id').textContent = entry.id
+    get('title').textContent = entry.title
+    get('status').textContent = state
+    get('status-jp').textContent = statusJP[state]
+    get('flow').innerHTML = logicFlow(entry.id)
+    lamps.replaceChildren(
+      ...group.map((e, i) => {
+        const lamp = element('button', e.id, 'eu-cd-lamp')
+        lamp.setAttribute('aria-label', e.id + ' ' + e.title)
+        lamp.setAttribute('aria-pressed', String(entry === e))
+        lamp.onclick = () => step(i - index)
+        lamp.dataset.status = stateOf(e)
+        lamp.append(element('i', null, 'eu-cd-lamp-bar'))
+        return lamp
+      }),
+    )
+    stats.replaceChildren()
+    if (!entry.workshop)
+      stats.append(
+        runStat('Attempt', unfinished ? attempt.runs : undefined),
+        ' - ',
+        runStat('Best', best),
+      )
+    get('detail').textContent = entry.restriction ?? ''
+    gates.replaceChildren(
+      ...required.map((id) => {
+        const target = byId.get(id)!
+        const gate = element('button', id)
+        gate.onclick = () => locate(target)
+        return gate
+      }),
+    )
+    confirm.hidden = true
+    actions.hidden = required.length > 0
+    const restartOnly = !unfinished && best != null
+    play.textContent = unfinished ? 'Continue' : restartOnly ? 'Restart' : 'Play'
+    play.toggleAttribute('data-hazard', restartOnly)
+    play.onclick = () => launch(entry, !unfinished)
+    restart.hidden = !unfinished
+    restart.onclick = () => {
+      const work =
+        unfinished &&
+        (attempt.runs ||
+          attempt.steps.length ||
+          attempt.draft ||
+          attempt.model ||
+          Object.values(attempt.staged ?? {}).some((items) => items.length))
+      if (!work) return launch(entry, true)
+      actions.hidden = true
+      confirm.hidden = false
+      get('cancel').focus({ preventScroll: true })
+    }
+    get('discard').onclick = () => launch(entry, true)
+    if (panel.inert) zoom(true)
+  }
+
+  map.onwheel = (e) => {
+    if (panel.inert || e.ctrlKey || e.metaKey || !confirm.hidden) return
+    e.preventDefault()
+    const direction = wheel.step(e)
+    if (direction) step(direction)
+  }
+  map.onclick = (e) => {
+    if (e.target === map || e.target === panel) dismiss()
+  }
+  function dismiss() {
+    if (panel.inert) return false
+    if (!cancel()) zoom(false)
+    return true
+  }
+  return {
+    show,
+    dismiss,
+    activate() {
+      if (!actions.hidden) play.click()
+    },
+    get visible() {
+      return !panel.inert
+    },
+    get confirming() {
+      return !confirm.hidden
+    },
+  }
+}

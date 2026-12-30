@@ -53,7 +53,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
   }
 
   function aimPart() {
-    if (!s.look || s.reading || s.state.solved || !s.resolved()) return null
+    if (!s.look || s.reading || !s.resolved()) return null
     const hit = s.look.model.pickPart(s.mouse.x, s.mouse.y, s.look.eye, s.w, s.h)
     if (!hit) return null
     // The first click on a complex nucleus selects all of it, including

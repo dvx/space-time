@@ -10,10 +10,6 @@ import { readLimit, restrictionText, type Limit } from './restrictions'
 export type Kind = 'required' | 'practice' | 'challenge'
 export type Tool = Rule | 'nested' | 'singularity'
 
-export function taughtRule(tool?: Tool) {
-  return tool === 'nested' || tool === 'singularity' ? undefined : tool
-}
-
 export interface Assignment {
   id: string
   after?: string
@@ -26,6 +22,11 @@ export interface Assignment {
   teaches?: Tool
   shortcut?: Shortcut
   unlock?: TheoremId
+}
+
+export function experimentLaw({ unlock, shortcut, teaches }: Assignment) {
+  const rule = teaches === 'nested' || teaches === 'singularity' ? undefined : teaches
+  return unlock ?? shortcut ?? rule
 }
 
 export interface Chapter {
@@ -169,16 +170,10 @@ export const byId = new Map<string, Entry>()
 export const route: Entry[] = []
 export const activeChapters = preview ? [preview.chapter] : chapters
 
-function experimentTitle(spec: Assignment, kind: Kind) {
-  const chapter = 'chapter-' + spec.id.split('.')[0]
-  const reward = spec.unlock ?? spec.shortcut
-  // Main story titles stay independent of any discovery earned along the way.
-  if (reward && (preview || kind !== 'required')) return lawName(reward)
+function experimentTitle(spec: Assignment) {
   if (hasStoryText(spec.id, 'title')) return storyText(spec.id, 'title')
-  if (hasStoryText(chapter, spec.id)) return storyText(chapter, spec.id)
-  const rule = reward ?? taughtRule(spec.teaches)
+  const rule = experimentLaw(spec)
   if (rule) return lawName(rule)
-  if (preview && hasStoryText('preview', spec.id)) return storyText('preview', spec.id)
   throw new Error('Missing experiment title for ' + spec.id)
 }
 
@@ -206,7 +201,7 @@ for (const [chapter, group] of activeChapters.entries()) {
       chapterTitle: group.title,
       restriction: restrictionText(spec.id, spec.limit),
       requires: [...requires],
-      title: experimentTitle(spec, kind),
+      title: experimentTitle(spec),
       quest: !preview && hasStoryText(spec.id, 'quest') ? storyText(spec.id, 'quest') : '',
       givens,
       goal,

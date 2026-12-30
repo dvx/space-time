@@ -6,9 +6,15 @@
 2. Use [triggers.ink](../src/nucleus/story/chapter-1/triggers.ink) to change speakers and line order. Use [guidance.ink](../src/nucleus/story/chapter-1/guidance.ink) to change [when hints and scenes play](#contextual-guidance). All languages share the same Ink scripts.
 3. To change the starting samples, target or unlocks, edit [campaign/chapter-1.txt](../src/nucleus/campaign/chapter-1.txt). The [experiment format](campaign.md#editing-experiments) explains the row settings.
 
-The first heading of `en/titles.md` names the chapter. Additional experiment titles appear under their IDs. An authored lesson can supply its own title in `en/ID.md`. Main story experiments keep their authored titles when they award a discovery. Side experiments with rewards, reward previews and Discoveries use the shared [law names](../src/nucleus/story/shared/en/laws.md).
+### Experiment titles
 
-In the chapter scripts, look for `MOCKUP COPY` comments next to experiment IDs. These describe the planned scene for the writer and never play as dialogue.
+Each experiment has one file at `chapter-N/en/ID.md`. The chapter name lives in [chapter.md](../src/nucleus/story/chapter-1/en/chapter.md). Campaign tracks and development previews use the same title lookup.
+
+- Use a single `# Title` to name an experiment. [2.02](../src/nucleus/story/chapter-2/en/2.02.md) displays **Rearrangement** and awards **Bond reversal**.
+- Omit the title to inherit the [law name](../src/nucleus/story/shared/en/laws.md) from the star, shortcut or taught reaction, in that order. The file can be empty, as in [8.10](../src/nucleus/story/chapter-8/en/8.10.md), or start with a passage such as `## quest`, as in [1.02](../src/nucleus/story/chapter-1/en/1.02.md).
+- Supply a title when there is no law to inherit. The game reports the experiment ID at startup if it cannot resolve a title.
+
+Keep author notes in the chapter’s `triggers.ink` next to the experiment ID. Use `//` comments, including `// MOCKUP COPY` for planned scenes.
 
 | What you want to change | Where to edit |
 | --- | --- |
@@ -21,8 +27,8 @@ In the chapter scripts, look for `MOCKUP COPY` comments next to experiment IDs. 
 | Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/shared/en/tracks.md) |
 | Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/shared/en/common.md) |
 | Reaction, shortcut and star names | [laws.md](../src/nucleus/story/shared/en/laws.md) using the [approved names](laws.md) |
-| Additional experiment titles | The chapter’s [titles.md](../src/nucleus/story/chapter-0/en/titles.md) |
-| Development preview titles | [preview.md](../src/nucleus/story/shared/en/preview.md) |
+| Chapter and experiment titles | [chapter.md](../src/nucleus/story/chapter-0/en/chapter.md) and the individual experiment file, such as [0.04.md](../src/nucleus/story/chapter-0/en/0.04.md) |
+| Development preview names and mock experiments | [preview.md](../src/nucleus/story/preview/en/preview.md) and [M.01.md](../src/nucleus/story/preview/en/M.01.md) through [M.05.md](../src/nucleus/story/preview/en/M.05.md) |
 | Challenge limits in the picker, Guide and target | [restrictions.md](../src/nucleus/story/shared/en/restrictions.md) |
 | Reference sections in the Guide | [guide.md](../src/nucleus/story/shared/en/guide.md) |
 

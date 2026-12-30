@@ -71,7 +71,7 @@
           <a href="?view=synth" data-reaction="combine">
             <b lang="ja">合成</b><span>Particle Synth</span>
           </a>
-          <a href="?view=experiments" data-reaction="split">
+          <a id="experiments" href="?view=experiments" data-reaction="split">
             <b lang="ja">実験</b><span>Experiments</span>
           </a>
           <a href="?view=discoveries" data-reaction="reveal">
@@ -185,16 +185,6 @@
           Synth
         </button>
       </footer>
-      <dialog id="dialog" class="eu-dialog" aria-labelledby="modalTitle">
-        <div class="eu-dialog-inner">
-          <div class="dialogHead">
-            <h2 id="modalTitle" class="eu-dialog-title"></h2>
-            <button id="close">Close</button>
-          </div>
-          <div id="modalBody"></div>
-          <div class="eu-dialog-actions" id="modalActions"></div>
-        </div>
-      </dialog>
       <aside id="lesson" class="eu-popover" hidden aria-live="polite">
         <button id="dismiss" aria-label="Dismiss">×</button>
         <strong class="eu-pop-title"></strong>
@@ -271,13 +261,13 @@
           </button>
         </nav>
       </header>
-      <div id="ignition" hidden>
+      <div id="ignition" class="deck-switch" hidden>
         <button id="clear" aria-haspopup="dialog" hidden>Clear</button>
         <div id="clock" aria-label="Experiment countdown">
           <div id="digits" aria-hidden="true"></div>
         </div>
         <button
-          class="primary"
+          class="primary deck-run"
           id="run"
           data-intent="operate"
           aria-label="Run experiment"
@@ -286,7 +276,14 @@
         >
           <span>Run<b lang="ja">実行</b><kbd>Space</kbd></span>
         </button>
-        <button id="exit" aria-label="Leave the BOOM" aria-keyshortcuts="Escape" inert disabled>
+        <button
+          id="exit"
+          class="deck-exit"
+          aria-label="Leave the BOOM"
+          aria-keyshortcuts="Escape"
+          inert
+          disabled
+        >
           <span>Leave the BOOM<b lang="ja">退出</b><kbd>Esc</kbd></span>
         </button>
       </div>
@@ -306,6 +303,16 @@
         </form>
       </dialog>
     </template>
+    <dialog id="dialog" class="eu-dialog" aria-labelledby="modalTitle">
+      <div class="eu-dialog-inner">
+        <div class="dialogHead">
+          <h2 id="modalTitle" class="eu-dialog-title"></h2>
+          <button id="close">Close</button>
+        </div>
+        <div id="modalBody"></div>
+        <div class="eu-dialog-actions" id="modalActions"></div>
+      </div>
+    </dialog>
     <dialog id="mixer" aria-label="Audio settings">
       <h2>Audio<span lang="ja">音響</span></h2>
       <div class="audioMix">
@@ -354,9 +361,33 @@
       </div>
       <button id="closeMixer">Close</button>
     </dialog>
-    <audio id="score" src="/assets/audio/music/sb_tearsinrain.mp3" preload="none" loop></audio>
+    <audio id="score" preload="none" loop>
+      <source src="/assets/audio/music/sb_tearsinrain.mp3" title="Tears in Rain · Scott Buckley" />
+      <source src="/assets/audio/music/depth-of-focus.mp3" title="Depth Of Focus · Shane Ivers" />
+      <source src="/assets/audio/music/sb_luminance.mp3" title="Luminance · Scott Buckley" />
+    </audio>
     <template id="musicCredit">
       <div class="count musicCredit">
+        <div>
+          <a
+            href="https://www.silvermansound.com/free-music/depth-of-focus"
+            target="_blank"
+            rel="noopener"
+            >Depth Of Focus</a
+          >
+          by Shane Ivers ·
+          <a href="https://www.silvermansound.com/" target="_blank" rel="noopener"
+            >silvermansound.com</a
+          >
+          ·
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+            >CC BY 4.0</a
+          >
+        </div>
+        <a href="https://www.scottbuckley.com.au/library/luminance/" target="_blank" rel="noopener"
+          >Luminance</a
+        >
+        and
         <a
           href="https://www.scottbuckley.com.au/library/tears-in-rain/"
           target="_blank"

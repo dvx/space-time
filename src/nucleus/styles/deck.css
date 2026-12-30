@@ -198,7 +198,7 @@ body.finished:not(.examining) #toolbar {
 }
 
 /* The launch switch floats above the foot controls and retains a stationary hitbox. */
-#ignition {
+.deck-switch {
   position: fixed;
   z-index: 2;
   bottom: calc(var(--deck-height) + var(--run-gap));
@@ -210,7 +210,12 @@ body.finished:not(.examining) #toolbar {
   place-items: center;
   pointer-events: none;
 }
-#ignition :is(#run, #exit) {
+/* Outside the scaled map frame, use the same reference units as the chamber. */
+.base-map > .deck-switch {
+  --ui: min(100vw / 1920, 100vh / 1080);
+  --deck-height: calc(62 * var(--ui));
+}
+.deck-switch :is(.deck-run, .deck-exit) {
   grid-area: 1/1;
   position: relative;
   width: 100%;
@@ -222,11 +227,7 @@ body.finished:not(.examining) #toolbar {
   color: #1b1002;
   transition: opacity 0.19s ease-out;
 }
-body #ignition :is(#run, #exit)[inert] {
-  pointer-events: none;
-  opacity: 0;
-}
-#ignition :is(#run, #exit) span {
+.deck-switch :is(.deck-run, .deck-exit) span {
   pointer-events: none;
   position: relative;
   display: flex;
@@ -247,23 +248,23 @@ body #ignition :is(#run, #exit)[inert] {
 #ignition #run[inert] span {
   transform: translateY(-9px);
 }
-#ignition #exit[inert] span {
+.deck-switch .deck-exit[inert] span {
   transform: translateY(9px);
 }
-#ignition :is(#run, #exit) span::before {
+.deck-switch :is(.deck-run, .deck-exit) span::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(14 * var(--ui));
   background: var(--stripes);
 }
-#ignition :is(#run, #exit) b {
+.deck-switch .deck-run b {
   font:
     800 calc(18 * var(--ui))/1 Shippori,
     serif;
   letter-spacing: 0;
 }
-#ignition :is(#run, #exit) kbd {
+.deck-switch :is(.deck-run, .deck-exit) kbd {
   font: calc(13 * var(--ui))/1 var(--mono);
   letter-spacing: 0.03em;
   border: 1px solid currentColor;
@@ -280,16 +281,20 @@ body #ignition :is(#run, #exit)[inert] {
     0 0 16px #ffb93899,
     0 0 44px #ff84054c;
 }
-#ignition :is(#run, #exit):active:enabled span {
+.deck-switch :is(.deck-run, .deck-exit):active:enabled span {
   scale: 0.97;
 }
-#ignition :is(#run, #exit):disabled {
+.deck-switch :is(.deck-run, .deck-exit):disabled {
   color: var(--action);
   opacity: 1;
 }
-#ignition :is(#run, #exit):disabled span {
+.deck-switch :is(.deck-run, .deck-exit):disabled span {
   background: #151519ea;
   border-color: #606066;
+}
+.deck-switch :is(.deck-run, .deck-exit)[inert] {
+  pointer-events: none;
+  opacity: 0;
 }
 @keyframes hotSwitch {
   0%,
@@ -313,11 +318,11 @@ body #ignition :is(#run, #exit)[inert] {
     background: color-mix(in srgb, var(--action) 90%, black);
   }
 }
-#ignition #exit {
+.deck-switch .deck-exit {
   justify-self: end;
   min-width: max-content;
 }
-#ignition #exit span {
+.deck-switch .deck-exit span {
   gap: calc(8 * var(--ui));
   font-size: calc(17 * var(--ui));
   letter-spacing: 0.025em;
@@ -326,18 +331,23 @@ body #ignition :is(#run, #exit)[inert] {
   background: #101013e8;
   border-width: 1px;
 }
-#ignition #exit span::before {
+.deck-switch .deck-exit span::before {
   display: none;
 }
-#ignition #exit:enabled:hover span {
+.deck-switch .deck-exit:enabled:hover span {
   background: var(--action);
   color: #111013;
   box-shadow: 0 0 16px #fff3dc44;
 }
-#ignition #exit b {
-  font-size: calc(14 * var(--ui));
+.deck-switch .deck-exit b,
+#dialog .deck-exit b {
+  color: inherit;
+  font:
+    800 calc(14 * var(--ui))/1 Shippori,
+    serif;
+  letter-spacing: 0;
 }
-#ignition #exit kbd {
+.deck-switch .deck-exit kbd {
   font-size: calc(12 * var(--ui));
   padding: calc(4 * var(--ui));
 }

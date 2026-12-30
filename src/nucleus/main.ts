@@ -12,13 +12,15 @@ window.addEventListener('pageshow', (event) => {
 document.addEventListener(
   'focus',
   (event) => {
-    if (event.target instanceof HTMLElement) event.target.blur()
+    if (event.target instanceof HTMLElement && !event.target.closest('.base-map'))
+      event.target.blur()
   },
   true,
 )
 document.addEventListener(
   'keydown',
   (event) => {
+    if (event.target instanceof Element && event.target.closest('.base-map')) return
     if (event.key === 'Tab') event.preventDefault()
     const dialog = document.querySelector('dialog:modal')
     if (dialog instanceof HTMLDialogElement) {
@@ -59,6 +61,20 @@ if (view === 'chamber' || view === 'synth' || view === 'experiments' || view ===
   void import('./title/pursuit')
     .then(({ followParticle }) => followParticle($('pursuit'), menu))
     .catch((error) => console.error('Cannot render the chamber', error))
+  $('experiments').onclick = async (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    const { showMap } = await import('./ui/map')
+    if (document.querySelector('dialog[open]')) return
+    showMap(undefined, (entry, restart) => {
+      const url = new URL(location.href)
+      url.searchParams.set('view', 'chamber')
+      url.searchParams.set('experiment', entry.id)
+      // Keep Start fresh out of URLs that can be bookmarked or shared.
+      history.pushState(restart ? { restart: entry.id } : null, '', url)
+      location.reload()
+    })
+  }
   $('preferences').onclick = settings
   if (Object.keys(campaign.states).length) {
     $('entry').textContent = 'Continue'

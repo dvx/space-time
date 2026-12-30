@@ -1,53 +1,50 @@
-// Bobby Roe, threejs-earth (MIT). Source and license in public/sources.txt.
+// Bobby Roe's threejs-earth shell with the sun and view weighting from the
+// Three.js r174 Earth example. Both MIT, see public/sources.txt.
 import * as THREE from 'three'
 
-function getFresnelMat({ rimHex = 0x0088ff, facingHex = 0x000000 } = {}) {
-  const uniforms = {
-    color1: { value: new THREE.Color(rimHex) },
-    color2: { value: new THREE.Color(facingHex) },
-    fresnelBias: { value: 0.1 },
-    fresnelScale: { value: 1.0 },
-    fresnelPower: { value: 4.0 },
-  }
-  const vs = `
-  uniform float fresnelBias;
-  uniform float fresnelScale;
-  uniform float fresnelPower;
-
-  varying float vReflectionFactor;
-
-  void main() {
-    vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
-    vec4 worldPosition = modelMatrix * vec4( position, 1.0 );
-
-    vec3 worldNormal = normalize( mat3( modelMatrix[0].xyz, modelMatrix[1].xyz, modelMatrix[2].xyz ) * normal );
-
-    vec3 I = worldPosition.xyz - cameraPosition;
-
-    vReflectionFactor = fresnelBias + fresnelScale * pow( 1.0 + dot( normalize( I ), worldNormal ), fresnelPower );
-
-    gl_Position = projectionMatrix * mvPosition;
-  }
-  `
-  const fs = `
-  uniform vec3 color1;
-  uniform vec3 color2;
-
-  varying float vReflectionFactor;
-
-  void main() {
-    float f = clamp( vReflectionFactor, 0.0, 1.0 );
-    gl_FragColor = vec4(mix(color2, color1, vec3(f)), f);
-  }
-  `
-  const fresnelMat = new THREE.ShaderMaterial({
-    uniforms: uniforms,
-    vertexShader: vs,
-    fragmentShader: fs,
+export function getFresnelMat(radius: number) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      sunDirection: { value: new THREE.Vector3() },
+      dayColor: { value: new THREE.Color(0xb6d5ff) },
+      twilightColor: { value: new THREE.Color(0x938ba8) },
+      // View cosine on the shell where the ray grazes the unit globe.
+      horizon: { value: Math.sqrt(1 - 1 / (radius * radius)) },
+      schematic: { value: 0 },
+    },
     transparent: true,
-    blending: THREE.AdditiveBlending,
-    // wireframe: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vNormalWorld;
+      varying vec3 vToEye;
+
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vNormalWorld = mat3(modelMatrix) * normal;
+        vToEye = cameraPosition - world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 sunDirection, dayColor, twilightColor;
+      uniform float horizon, schematic;
+      varying vec3 vNormalWorld;
+      varying vec3 vToEye;
+
+      void main() {
+        vec3 n = normalize(vNormalWorld);
+        float sun = dot(n, sunDirection);
+        float facing = clamp(dot(n, normalize(vToEye)), 0.0, 1.0);
+        float daylight = smoothstep(-0.28, 0.65, sun);
+        vec3 tint = mix(twilightColor, dayColor, smoothstep(-0.2, 0.75, sun));
+
+        // Haze grows across the dayside, then thins above the horizon.
+        float grazing = 1.0 - facing;
+        float haze = (0.07 + 0.48 * grazing * grazing) * daylight;
+        float falloff = pow(min(facing / horizon, 1.0), 4.0);
+        gl_FragColor = vec4(tint, haze * falloff * (1.0 - schematic));
+        #include <colorspace_fragment>
+      }
+    `,
   })
-  return fresnelMat
 }
-export { getFresnelMat }

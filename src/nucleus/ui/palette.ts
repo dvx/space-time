@@ -394,7 +394,6 @@ export function makePalette(
         if (codeEl) codeEl.textContent = code
       }
 
-      scope.toggleAttribute('data-archived', frame.archived)
       scope.toggleAttribute('data-active', active)
       scope.toggleAttribute('data-current', isCurrent)
 

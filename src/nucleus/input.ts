@@ -417,7 +417,8 @@ export function createInput(s: Session) {
       }
     } else {
       if (!s.reading && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-        const id = e.key === 'ArrowUp' ? s.proof.current().parent : s.proof.children()[0]?.id
+        const frame = s.proof.current()
+        const id = e.key === 'ArrowUp' ? frame.parent : frame.children[0]?.id
         if (id != null) {
           e.preventDefault()
           deps.chamberStage.visit(id)
@@ -457,8 +458,8 @@ export function createInput(s: Session) {
       )
         return
       coords(e)
-      // A drag may start on the impact flash before the BOOM scene is ready.
-      if (s.play) return grab(e, { type: 'rotate', awaitEvent: true })
+      // A drag can start during flight or spread, before a beam can be picked.
+      if (s.play || s.reading?.running) return grab(e, { type: 'rotate', awaitEvent: true })
       if (s.build) {
         if (s.benchUI.inert) return
         if (s.build.drawer.turning && s.mouse.y >= s.layout.top + s.layout.rim(s.mouse.x)) return

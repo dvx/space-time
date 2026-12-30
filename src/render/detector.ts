@@ -119,7 +119,9 @@ export function makeDetector(
     return i == null ? null : (emitters[i] ?? null)
   }
 
-  const burn = canAnnihilate ? dissolve(event, fanMesh, traces, dots, mesh, tracks) : null
+  const burn = canAnnihilate
+    ? dissolve(event, fanMesh, traces, dots, mesh, tracks, [readout, barrel])
+    : null
   const core = addSprite(event, fx.aura, 0xf4f8ff)
   const haze = addSprite(event, fx.aura, solo ? 0xff945b : 0x60aefd)
   const flash = addSprite(event, fx.glint, 0xecfcff)
@@ -182,8 +184,7 @@ export function makeDetector(
 
     const picking = isEndpoint(hover)
     bands.scale.setScalar(0.44 + 0.56 * smooth(t / 0.53))
-    const dim = 1 - 0.66 * smooth(((frame.burn ?? 0) - 0.22) / 0.54)
-    readout.material.opacity = (picking ? 0.61 : 0.91) * smooth((t - 0.145) / 0.38) * dim
+    readout.material.opacity = (picking ? 0.61 : 0.91) * smooth((t - 0.145) / 0.38)
     barrel.material.opacity *= picking ? 0.63 : 1
     jets.scale.setScalar(0.012 + 0.988 * smooth(t / 0.62))
     fanMesh.material.opacity =

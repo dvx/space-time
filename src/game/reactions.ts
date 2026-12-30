@@ -121,7 +121,7 @@ export function makeLab(level: LabLevel) {
   }
 
   function finish(products: Particle[]): ReactionResult {
-    if (!products.length) return miss('Inspect the particles to compare their inversions.')
+    if (!products.length) return miss('Try a different combination of particles.')
     const unique = new Map<string, Particle>()
     for (const sample of products) {
       const key = identity(sample)

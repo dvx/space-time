@@ -1,10 +1,10 @@
 import {
   basicTools,
   byId,
+  experimentLaw,
   levels,
   preview,
   route,
-  taughtRule,
   type Entry,
   type Level,
   type Tool,
@@ -17,9 +17,9 @@ import { shortcuts } from '@logic/shortcuts'
 import { theorems, type TheoremId } from '@logic/theorems'
 import { restrictTools } from './restrictions'
 
-// Unrestricted runs can include steps that a normal save cannot replay.
-const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign.v2'
-const saveName = unlockAll ? profile + '.unlocked' : profile
+// Revised experiments reuse IDs with different premises and targets.
+const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign'
+const saveName = profile + '.v3' + (unlockAll ? '.unlocked' : '')
 
 export interface Progress {
   runs: number
@@ -81,7 +81,7 @@ export function rememberEmptyRun(level: Level) {
 
 export const discoveryEntries = levels
   .flatMap((level) => {
-    const reward = level.unlock ?? level.shortcut ?? taughtRule(level.teaches)
+    const reward = experimentLaw(level)
     return reward ? [{ level, reward }] : []
   })
   .sort((a, b) => Number(!!a.level.unlock) - Number(!!b.level.unlock))

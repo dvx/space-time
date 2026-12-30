@@ -7,14 +7,12 @@
 2.05 ; A, B, (A & B) -> C ; C
 
 # Practice
-2.06 ; A, B ; (B & A) & B ; after=2.02
 2.03 ; (A & B) & C ; B ; after=2.01
-2.04 ; (A & B) & C ; A & (B & C) ; after=2.01
-2.04b ; A & (B & C) ; (A & B) & C ; after=2.01 ; requires=2.04 ; shortcut=association
-2.B1 ; A & (B & C) ; (B & A) & (A & C) ; after=2.02
+2.06 ; A & B, A -> C ; C & B ; after=2.02
+2.04 ; (A & B) & C ; A & (B & C) ; after=2.02
+2.04b ; A & (B & A), ((A & B) & A) -> C ; C ; requires=2.04 ; shortcut=association
 
 # Challenges
-2.B4 ; A, B ; (A & B) & (B & A)
-2.B5 ; A, B ; (A & (B & A)) & B
-2.B2 ; (A & B) & C ; C & ((B & C) & A)
-2.B3 ; A & (B & C) ; (B & A) & (C & (A & B))
+2.B4 ; A, (A & A) -> B, (B & A) -> C ; C
+2.B5 ; A & B, C -> ~(B & A) ; ~C
+2.B2 ; A & (A -> B), (B & (A -> B)) -> C ; C

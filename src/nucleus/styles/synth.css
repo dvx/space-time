@@ -355,10 +355,12 @@ body.building:not(.training) #tray[data-panning] {
 /* Both pickers are built by makePalette.picker. Their containers only position them. */
 :is(#rack, #builder) .particlePick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   position: relative;
   justify-items: center;
   align-content: start;
   width: var(--tray-pitch);
+  max-width: 100%;
   gap: calc(4 * var(--ui));
   padding: 0 0 calc(6 * var(--ui));
   pointer-events: auto;
@@ -383,6 +385,12 @@ body.building:not(.training) #tray[data-panning] {
 .particlePick canvas,
 .particlePick span {
   pointer-events: none;
+}
+.particlePick span {
+  max-width: calc(100% - 6 * var(--ui));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .particlePick canvas {
   width: var(--pick-size);
