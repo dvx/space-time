@@ -45,14 +45,6 @@
             stroke-width="2.5"
           />
         </symbol>
-        <symbol id="speaker" viewBox="0 0 24 24">
-          <path
-            d="M3 9v6h4l6 5V4L7 9zm13-1q4 4 0 8m3-11q7 7 0 14"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          />
-        </symbol>
       </defs>
     </svg>
     <template id="titleScreen">
@@ -157,22 +149,34 @@
         </button>
       </div>
       <footer id="deck">
-        <nav id="toolbar">
-          <button id="menu" popovertarget="gameMenu" title="Game menu" aria-label="Game menu">
-            <span aria-hidden="true"></span>
-          </button>
-          <div id="gameMenu" popover>
-            <button id="book">Discoveries</button>
-            <button id="guide">Guide</button>
-            <button id="restart">Restart level</button>
-            <a href="./">Main menu</a>
-          </div>
-          <button id="levels" title="Levels" aria-haspopup="dialog">
-            <span id="number"></span><span id="title"></span>
-          </button>
-        </nav>
+        <button
+          id="levels"
+          data-intent="operate"
+          title="Map"
+          aria-label="Map"
+          aria-describedby="number title"
+          aria-haspopup="dialog"
+          disabled
+        >
+          <span class="deck-key">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
+              <circle
+                cx="12"
+                cy="12"
+                r="9"
+                stroke-width="3"
+                stroke-dasharray="16 2 6 2 9 2 17.55 2"
+                transform="rotate(-72 12 12)"
+              />
+              <circle cx="12" cy="12" r="5.6" stroke-width="1.2" />
+              <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="level-display"> <span id="number"></span><span id="title"></span> </span>
+        </button>
         <button
           id="creator"
+          class="deck-key"
           data-intent="synth"
           aria-controls="builder"
           aria-expanded="false"
@@ -184,6 +188,51 @@
           </svg>
           Synth
         </button>
+        <nav id="instruments" aria-label="Instruments">
+          <button
+            id="hint"
+            class="deck-key"
+            disabled
+            title="Hint"
+            aria-label="Hint"
+            aria-controls="lesson"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9a3 3 0 1 1 5 2.2C12 12.4 12 12 12 14m0 2v1" />
+            </svg>
+          </button>
+          <button
+            id="guide"
+            class="deck-key"
+            title="Guide"
+            aria-label="Guide"
+            aria-haspopup="dialog"
+            disabled
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v16" />
+              <path
+                d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"
+              />
+            </svg>
+          </button>
+          <button
+            id="catalog"
+            class="deck-key"
+            title="Discoveries"
+            aria-label="Discoveries"
+            disabled
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="m12 7 6 10H6zM12 3v1M3 17l2-1m16 1-2-1" />
+              <circle cx="12" cy="6" r="2.6" />
+              <circle cx="6" cy="17" r="2.6" />
+              <circle cx="18" cy="17" r="2.6" />
+            </svg>
+          </button>
+        </nav>
       </footer>
       <aside id="lesson" class="eu-popover" hidden aria-live="polite">
         <button id="dismiss" aria-label="Dismiss">×</button>
@@ -216,14 +265,27 @@
         </aside>
         <div id="partName"></div>
         <div id="tray">
-          <svg class="eu-sync-svg" viewBox="0 0 1920 204" preserveAspectRatio="none" aria-hidden="true">
+          <svg
+            class="eu-sync-svg"
+            viewBox="0 0 1920 204"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
             <g class="eu-sync-axis"><path id="trayRim" fill="none" /></g>
             <path class="eu-sync-tick" />
             <path class="eu-sync-tick" data-zero />
-            <path class="eu-sync-tick" d="M0 45h8M0 90h16M0 135h8M1920 45h-8M1920 90h-16M1920 135h-8" />
+            <path
+              class="eu-sync-tick"
+              d="M0 45h8M0 90h16M0 135h8M1920 45h-8M1920 90h-16M1920 135h-8"
+            />
           </svg>
           <div id="trayCursor" aria-hidden="true"><span></span></div>
-          <div id="trayLabels" role="group" aria-label="Particle drawer" aria-keyshortcuts="ArrowLeft ArrowRight"></div>
+          <div
+            id="trayLabels"
+            role="group"
+            aria-label="Particle drawer"
+            aria-keyshortcuts="ArrowLeft ArrowRight"
+          ></div>
           <div id="trayGuides" aria-hidden="true" hidden>
             <svg viewBox="0 0 24 40"><path d="M20 3 4 20l16 17" /></svg>
             <svg viewBox="0 0 24 40"><path d="m4 3 16 17L4 37" /></svg>
@@ -231,38 +293,49 @@
         </div>
       </section>
       <header id="rail">
-        <a id="homeLink" class="brand" href="./" aria-label="Main menu" title="Main menu">
-          <svg><use href="#insignia" /></svg>
-        </a>
-        <nav aria-label="Instruments">
-          <button
-            id="hint"
-            disabled
-            title="Hint"
-            aria-label="Hint"
-            aria-controls="lesson"
-            aria-expanded="false"
-          >
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9 9a3 3 0 1 1 5 2.2C12 12.4 12 12 12 14m0 2v1" />
-            </svg>
-          </button>
-          <button id="catalog" title="Discoveries" aria-label="Discoveries" disabled>
-            <svg viewBox="0 0 24 24">
-              <path d="m12 7 6 10H6zM12 3v1M3 17l2-1m16 1-2-1" />
-              <circle cx="12" cy="6" r="2.6" />
-              <circle cx="6" cy="17" r="2.6" />
-              <circle cx="18" cy="17" r="2.6" />
-            </svg>
-          </button>
-          <button id="audioToggle" title="Audio settings" aria-label="Audio settings">
-            <svg><use href="#speaker" /></svg>
-          </button>
-        </nav>
+        <button
+          id="mainMenu"
+          title="Main menu"
+          aria-label="Main menu"
+          aria-haspopup="dialog"
+          disabled
+        >
+          <svg aria-hidden="true"><use href="#insignia" /></svg>
+        </button>
+        <div class="wordmark">
+          <svg viewBox="0 0 185 18" role="img" aria-label="Spacetime">
+            <g transform="translate(3 0) skewX(-10)">
+              <path
+                id="spacetime"
+                d="M16 2H6a3.5 3.5 0 0 0 0 7h7a3.5 3.5 0 0 1 0 7H1
+                   M22 17V2h11a4 4 0 1 1 0 8h-8
+                   M39 17l7-14q1-2 3 0l7 14
+                   M75 2h-8a7 7 0 0 0 0 14h8
+                   M95 2H80v14h15M84 9h10
+                   M99 2h18m-9 0v15
+                   M122 1v16
+                   M129 17V3q0-2 2-1l9 11 9-11q2-1 2 1v14
+                   M173 2h-15v14h15m-11-7h10"
+              />
+              <use href="#spacetime" />
+            </g>
+          </svg>
+          <span id="version"></span>
+        </div>
+        <button id="settings" title="Settings" aria-label="Settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+            />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
       </header>
       <div id="ignition" class="deck-switch" hidden>
-        <button id="clear" aria-haspopup="dialog" hidden>Clear</button>
+        <button id="restart" aria-haspopup="dialog" hidden>
+          <svg aria-hidden="true"><use href="#repeat" /></svg>
+          Restart
+        </button>
         <div id="clock" aria-label="Experiment countdown">
           <div id="digits" aria-hidden="true"></div>
         </div>
@@ -313,8 +386,8 @@
         <div class="eu-dialog-actions" id="modalActions"></div>
       </div>
     </dialog>
-    <dialog id="mixer" aria-label="Audio settings">
-      <h2>Audio<span lang="ja">音響</span></h2>
+    <dialog id="mixer" aria-label="Settings">
+      <h2>Settings<span lang="ja">設定</span></h2>
       <div class="audioMix">
         <label for="volume">Effects</label>
         <input

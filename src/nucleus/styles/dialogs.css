@@ -436,6 +436,7 @@
   text-transform: uppercase;
 }
 :is(#completion, #clearDialog) .eu-alert-jp {
+  white-space: nowrap;
   font:
     800 calc(21 * var(--ui))/1 Shippori,
     serif;
@@ -489,7 +490,7 @@
   --eu-alert: var(--danger);
   --eu-surface: #100b0a;
   grid-template-columns: calc(15 * var(--ui)) 1fr;
-  width: calc(345 * var(--ui));
+  width: calc(370 * var(--ui));
   border-width: 1px;
 }
 

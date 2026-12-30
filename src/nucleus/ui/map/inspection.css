@@ -77,15 +77,32 @@
 }
 .map-frame [data-status='Ready'] {
   --signal: var(--eu-accent);
+  --card-signal: #ffab0a;
+  --source: #57ffbf;
+  --route: #ff5736;
+  --result: #ffdf47;
 }
 .map-frame [data-status='Complete'] {
   --signal: #5ee39b;
+  --card-signal: #25fa90;
+  --source: #65e4ff;
+  --route: #baff43;
+  --result: #ffbd34;
 }
 .map-frame [data-status='In progress'] {
   --signal: #96c7f2;
+  --card-signal: #31bcff;
+  --source: #41ffdb;
+  --route: #ff9c26;
+  --result: #ffe551;
 }
 .map-frame [data-status='Locked'] {
-  --signal: #ff3526;
+  --card-signal: #ff3526;
+  --signal: var(--card-signal);
+}
+.map-frame .map-inspection,
+.map-field[inert] .eu-sm-slab[aria-pressed='true'] {
+  --signal: var(--card-signal);
 }
 
 /* Inside the slab, keep type and controls at screen resolution as the field pans. */
@@ -94,8 +111,12 @@
   width: calc((var(--slab-w) - 4px) * var(--slab-zoom));
   height: calc((var(--slab-h) - 4px) * var(--slab-zoom));
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   --bevel: calc(var(--slab-cut) * var(--slab-zoom));
+  border: 1px solid var(--signal);
+  border-radius: var(--tl, 0) var(--tr, 0) var(--br, 0) var(--bl, 0);
+  corner-shape: bevel;
+  overflow: clip;
   color: var(--signal);
 }
 .map-readout[data-cuts~='tl'] {
@@ -151,15 +172,24 @@
   color: var(--signal);
   outline: 1px solid var(--cream);
 }
+/* The circuit continues behind both plates and fades before it reaches the lettering. */
+.map-heading,
+.map-commands {
+  z-index: 1;
+  --plate: color-mix(in srgb, var(--signal) 10%, #070909);
+  background: linear-gradient(
+    var(--inward),
+    color-mix(in srgb, var(--plate) 72%, transparent),
+    var(--plate) 34px
+  );
+}
 .map-heading {
+  --inward: to top;
   display: flex;
   gap: 16px;
   align-items: center;
   height: 66px;
-  background: color-mix(in srgb, var(--signal) 6%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--signal) 24%, transparent);
-  border-radius: var(--tl, 0) var(--tr, 0) 0 0;
-  corner-shape: bevel;
+  border-bottom: 1px solid color-mix(in srgb, var(--signal) 18%, transparent);
   padding: 0 max(28px, var(--tr, 0px)) 0 max(28px, var(--tl, 0px));
 }
 /* Center the visible capitals and digits across both typefaces. */
@@ -198,9 +228,16 @@
 .map-record {
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  margin-inline: 1px;
-  overflow: hidden;
+  isolation: isolate;
+}
+.map-readout:has(.map-detail:not(:empty)) .map-record {
+  padding-bottom: 34px;
+}
+.map-record > .map-log {
+  grid-area: 1 / 1;
+  z-index: 1;
 }
 .map-log {
   position: relative;
@@ -221,11 +258,19 @@
   letter-spacing: 0.1em;
   padding: 4px 10px;
 }
+.map-commands {
+  --inward: to bottom;
+  position: relative;
+}
 .map-detail,
-.map-confirm span {
-  display: block;
-  padding: 12px 30px;
+.map-confirm [role='alert'] {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: 0;
+  padding: 8px 12px;
   border-top: 1px solid color-mix(in srgb, var(--signal) 24%, transparent);
+  text-align: center;
+  background: rgb(0 0 0 / 86%);
   color: color-mix(in srgb, var(--signal) 60%, var(--cream));
   font: 600 16px/1.1 var(--condensed);
   letter-spacing: 0.03em;
@@ -237,13 +282,10 @@
 }
 
 .map-commands .eu-toggle-group {
-  gap: 1px;
+  --divider: 1px solid color-mix(in srgb, var(--signal) 40%, transparent);
+  gap: 0;
   height: 56px;
-  background: color-mix(in srgb, var(--signal) 66%, #080808);
-  border: 1px solid transparent;
-  border-radius: 0 0 var(--br, 0) var(--bl, 0);
-  corner-shape: bevel;
-  overflow: hidden;
+  border-top: var(--divider);
 }
 .map-commands .eu-toggle {
   position: relative;
@@ -254,11 +296,17 @@
   flex: 1;
   padding: 0;
   border: none;
-  background: color-mix(in srgb, var(--signal) 10%, #070909);
+  background: transparent;
   color: var(--signal);
   font-size: 17px;
   text-transform: uppercase;
-  transition: color 140ms ease-out;
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out,
+    padding-top 100ms ease-out;
+}
+.map-commands .eu-toggle + .eu-toggle {
+  border-left: var(--divider);
 }
 .map-inspection[data-status='Ready'] .map-play::after {
   content: attr(data-jp) / '';
@@ -282,6 +330,13 @@
 }
 .map-commands .eu-toggle:is(:hover, :focus-visible) {
   color: color-mix(in srgb, var(--signal) 22%, white);
+}
+/* Depress the label, keeping the bevel and divider flush. */
+.map-commands .eu-toggle:enabled:active {
+  scale: none;
+  padding-top: 4px;
+  background-color: color-mix(in srgb, var(--signal) 32%, #070909);
+  transition: none;
 }
 .map-commands .eu-toggle:focus-visible {
   outline: 2px solid currentColor;

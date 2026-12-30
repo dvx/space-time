@@ -174,7 +174,6 @@ function display() {
   control.title = muted ? 'Unmute all audio' : 'Mute all audio'
   control.setAttribute('aria-pressed', String(muted))
   if (muteLabel) muteLabel.textContent = muted ? 'Unmute' : 'Mute'
-  document.body.classList.toggle('silent', muted)
   for (const [input, value] of [
     [slider, volume],
     [musicSlider, musicVolume],

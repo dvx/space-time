@@ -216,6 +216,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
       // A previous modal can queue its close before this one takes its place.
       if (dialog.open && map.isConnected) return
       events.abort()
+      inspection.dispose()
       transition?.dispose()
       orbit.dispose()
       planet()

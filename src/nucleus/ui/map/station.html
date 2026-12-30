@@ -27,6 +27,36 @@
           yChannelSelector="G"
         />
       </filter>
+      <filter
+        id="tube-glass"
+        filterUnits="userSpaceOnUse"
+        color-interpolation-filters="sRGB"
+        x="45"
+        y="25"
+        width="960"
+        height="260"
+      >
+        <feImage
+          id="tube-map"
+          x="45"
+          y="25"
+          width="960"
+          height="260"
+          preserveAspectRatio="none"
+          result="map"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="map"
+          xChannelSelector="R"
+          yChannelSelector="G"
+          scale="64"
+          result="signal"
+        />
+        <feOffset in="signal" dx="-3.5" dy="1" />
+        <feGaussianBlur stdDeviation="1.7 0.7" result="echo" />
+        <feComposite in="signal" in2="echo" operator="arithmetic" k2="1" k3="0.115" />
+      </filter>
     </defs>
   </svg>
   <div class="map-frame">
@@ -71,12 +101,6 @@
           <span class="map-stats"></span>
         </header>
         <div class="map-record">
-          <svg
-            class="map-flow eu-flow"
-            viewBox="128 23 880 204"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-          ></svg>
           <div class="map-log">
             <span class="map-status-jp" lang="ja"></span>
             <span class="map-status"></span>
@@ -90,7 +114,7 @@
             <button class="map-restart eu-toggle" data-hazard type="button">Restart</button>
           </div>
           <div class="map-confirm" hidden>
-            <span role="alert">Discard this unfinished attempt? Your best and unlocks stay.</span>
+            <span role="alert">Discard this unfinished attempt?</span>
             <div class="eu-toggle-group">
               <button class="map-discard eu-toggle" data-hazard type="button">
                 Discard &amp; restart

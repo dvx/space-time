@@ -1,4 +1,5 @@
 import '@audio/playback'
+import { version } from '../../package.json'
 import { campaign } from './campaign/progress'
 import { unlockAll } from './dev/preview'
 import { $ } from './ui/dom'
@@ -8,7 +9,17 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload()
 })
 
-// Native dialogs and pointer clicks can select a control and steal the next shortcut.
+// Prevent mouse focus before it happens. Blurring a held button cancels :active in Chromium.
+document.addEventListener(
+  'mousedown',
+  (event) => {
+    if (event.button !== 0 || !(event.target instanceof Element)) return
+    if (event.target.closest('button, a[href]')) event.preventDefault()
+  },
+  true,
+)
+
+// Native dialogs can still focus a control and steal the next shortcut.
 document.addEventListener(
   'focus',
   (event) => {
@@ -51,7 +62,8 @@ mixer.onclick = (event) => {
 const view = new URLSearchParams(location.search).get('view') ?? (unlockAll ? 'experiments' : null)
 if (view === 'chamber' || view === 'synth' || view === 'experiments' || view === 'discoveries') {
   document.body.append($('gameScreen').content)
-  $('audioToggle').onclick = settings
+  $('version').textContent = 'v' + version
+  $('settings').onclick = settings
   const { startGame } = await import('./study')
   startGame(view)
 } else {

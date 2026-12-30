@@ -5,7 +5,7 @@ import { campaign, missing } from '../../campaign/progress'
 import { element } from '../dom'
 import { addPickArrows } from '../pick-arrows'
 import { stateOf } from './circuit'
-import { logicFlow } from './logic-flow'
+import { createMatrix } from './matrix'
 import './inspection.css'
 
 function runStat(label: string, runs: number | undefined) {
@@ -25,6 +25,7 @@ export function createInspection(
 ) {
   const get = (key: string) => map.querySelector<HTMLElement>('.map-' + key)!
   const panel = get('inspection')
+  const matrix = createMatrix(map)
   const [returnLabel, zoomLabel] = get('return').querySelectorAll('span')
   const field = get('field')
   const readout = get('readout')
@@ -48,6 +49,7 @@ export function createInspection(
   get('cancel').onclick = cancel
 
   function zoom(inside: boolean) {
+    if (!inside) matrix.clear()
     panel.inert = !inside
     field.inert = inside
     returnLabel.hidden = inside
@@ -93,7 +95,7 @@ export function createInspection(
     get('title').textContent = entry.title
     get('status').textContent = state
     get('status-jp').textContent = statusJP[state]
-    get('flow').innerHTML = logicFlow(entry.id)
+    matrix.show(entry)
     lamps.replaceChildren(
       ...group.map((e, i) => {
         const lamp = element('button', e.id, 'eu-cd-lamp')
@@ -162,6 +164,7 @@ export function createInspection(
   return {
     show,
     dismiss,
+    dispose: matrix.clear,
     activate() {
       if (!actions.hidden) play.click()
     },

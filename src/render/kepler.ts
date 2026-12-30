@@ -100,13 +100,17 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
     finish: number, angle = 0, marking?: 'collar' | 'rail') {
     const part = new T.BoxGeometry(width, length, depth)
     const paint = addPart(part, finish)
+    const { color, normal, uv } = part.attributes
     // Match the feed's tile density across each pair of box faces.
     const tile = 2 * Math.PI * pipeRadius
-    const uv = part.attributes.uv
     for (let i = 0; i < uv.count; i++) {
+      // The open frame screens the faces inside the bore from the sky.
+      // Store their exposure once, before instancing the eight flats.
+      const exposure = 0.62 + 0.38 * normal.getZ(i)
+      color.setXYZ(i, color.getX(i) * exposure, color.getY(i) * exposure, color.getZ(i) * exposure)
       // The top of the stencil holds the collar stripes, the bottom the
       // dashed line along the rail. Only coat the outward face of each.
-      if (part.attributes.normal.getZ(i) > 0) {
+      if (normal.getZ(i) > 0) {
         if (marking === 'collar') paint.setXY(i, uv.getX(i), (96 + 160 * uv.getY(i)) / 256)
         if (marking === 'rail') paint.setXY(i, uv.getY(i), (32 + 12 * uv.getX(i)) / 256)
       }
@@ -124,7 +128,7 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
     part.setAttribute('color', colors)
     // Unmarked fittings sample the transparent corner of the stencil.
     const paint = new T.BufferAttribute(new Float32Array(colors.count * 2), 2)
-    part.setAttribute('uv1', paint)
+    part.setAttribute('stencilUv', paint)
     parts.push(part)
     return paint
   }
@@ -160,7 +164,8 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
       plate(0, tray + i * 0.125, face + 0.04, 0.68, 0.045, 0.055, i === 0 ? edge : steel)
     }
     const run = Math.abs(end - hub)
-    plate(0, (end + hub) / 2, face - 0.14, 0.055, Math.hypot(run, 2 * halfWidth), 0.06,
+    // Seat the diagonal just inside the corner rails and the split collars.
+    plate(0, (end + hub) / 2, face - 0.075, 0.055, Math.hypot(run, 2 * halfWidth), 0.06,
       steel, side * Math.atan2(2 * halfWidth, run))
     plate(0, side * 1.03, face + 0.13, 2 * halfWidth, 0.04, 0.04, edge)
     plate(halfWidth, side * 1.03, face + 0.06, 0.07, 0.08, 0.18, graphite)
@@ -184,8 +189,8 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
   }
 
   const frameMetal = housing.clone()
+  frameMetal.color.setHex(0xabc0d5)
   frameMetal.vertexColors = true
-  frameMetal.onBeforeCompile = housing.onBeforeCompile
   const cage = new T.InstancedMesh(mergeGeometries(parts), frameMetal, sides * sections)
   // Each module follows a chord so the end collars meet along the curve.
   const center = bendRadius * Math.cos(halfStep)
@@ -202,13 +207,14 @@ function serviceCage(pipeRadius: number, bendRadius: number, halfStep: number, s
   return cage
 }
 
-// Lensflare draws square quads. Bake the thin horizontal bands into the map
-// so the engine streaks share the core's visibility through the hull.
-function anamorphicFlare() {
+// Lensflare requires square maps for the engines. Crop the empty space
+// above and below the two beam streaks.
+function anamorphicFlare(source: 'engine' | 'beam' | 'counter') {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 512
+  canvas.width = 512
+  canvas.height = source === 'engine' ? 512 : 128
   const ctx = canvas.getContext('2d')!
-  ctx.translate(256, 256)
+  ctx.translate(canvas.width / 2, canvas.height / 2)
   ctx.globalCompositeOperation = 'lighter'
   function band(y: number, width: number, height: number, color: string) {
     ctx.save()
@@ -221,17 +227,34 @@ function anamorphicFlare() {
     ctx.fillRect(-1, -1, 2, 2)
     ctx.restore()
   }
-  band(0, 190, 38, '#215aff50')
-  band(0, 244, 8, '#337bff66')
-  band(0, 256, 1.6, '#65caffff')
-  band(0, 88, 2, '#edffff')
+  if (source === 'counter') {
+    band(0, 256, 4, '#ffe278d6')
+    band(0, 128, 9, '#ffca40a6')
+    band(0, 62, 25, '#ffb23872')
+    band(0, 36, 5, '#fff3c6')
+  } else if (source === 'beam') {
+    band(0, 64, 64, '#ff412375')
+    band(0, 28, 28, '#ff4123d0')
+    band(0, 216, 9, '#ff2a1675')
+    band(0, 256, 2, '#ff4123')
+    band(0, 110, 2, '#ff6746')
+    band(0, 19, 19, '#ff6945ab')
+    band(0, 14, 14, '#fff0dc')
+    band(0, 8, 8, '#ffffff')
+    band(0, 23, 2, '#ffffff')
+  } else {
+    band(0, 190, 38, '#215aff50')
+    band(0, 244, 8, '#337bff66')
+    band(0, 256, 1.6, '#65caffff')
+    band(0, 88, 2, '#edffff')
+  }
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   return map
 }
 
 export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () => void) {
-  const bands = anamorphicFlare()
+  const bands = anamorphicFlare('engine')
   const scene = new T.Scene()
   const openingFov = 35
   const wideNear = 0.04
@@ -310,6 +333,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   const world = new T.Group()
   world.rotation.set(-0.31, 0, 0.445, 'ZXY')
+  const panelUp = new T.Vector3(0, 1, 0).applyQuaternion(world.quaternion)
   // Light the station's front while keeping a crescent of Kepler in shadow.
   const daylight = new T.Vector3(1, -0.02, 0.88).applyQuaternion(world.quaternion).setLength(5)
   scene.add(world)
@@ -385,21 +409,21 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const solar = surface('SolarPanel003_1K-JPG', '.jpg')
   const studio = new RGBELoader(manager).load('/assets/studio_small_08_1k.hdr')
   studio.mapping = T.EquirectangularReflectionMapping
-  // Stagger the larger access plates against the individual riveted panels.
+  // Sample the larger plates separately to vary the finish across groups of bays.
   const patina = loader.load('MetalPlates008_1K-JPG_Color.jpg')
   patina.wrapS = patina.wrapT = T.RepeatWrapping
-  patina.offset.set(0.25, 0.5)
   patina.anisotropy = plating.map.anisotropy
-  const housing = new T.MeshStandardMaterial({
-    aoMap: patina,
-    aoMapIntensity: 1.35,
-    ...plating,
-    normalScale: new T.Vector2(1.4, 1.4),
-    color: 0x647890,
-    metalness: 0.64,
-    roughness: 0.68,
+  const satin = {
     envMap: studio,
-    envMapIntensity: 0.03,
+    envMapIntensity: 0.045,
+    normalScale: new T.Vector2(0.76, 0.76),
+    roughness: 0.56,
+  }
+  const housing = new T.MeshStandardMaterial({
+    ...plating,
+    ...satin,
+    color: 0x809cb9,
+    metalness: 0.8,
   })
   const track = new T.Group()
   track.rotation.x = Math.PI / 2
@@ -426,10 +450,9 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   for (const map of Object.values(pipes)) map.rotation = Math.PI / 2
   const copper = new T.MeshStandardMaterial({
     ...pipes,
-    emissiveMap: pipes.map,
-    color: 0xd9905c,
-    emissive: 0x98451d,
-    roughness: 0.74,
+    ...satin,
+    color: 0xffaa67,
+    metalness: 0.58,
   })
   const conduitRadius = 0.0009
   const conduit = rail(radius + tube, conduitRadius, copper.clone())
@@ -443,11 +466,11 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const unit = new T.Object3D()
   const collar = new T.MeshStandardMaterial({
     ...vents,
+    ...satin,
     emissiveMap: lights,
     emissive: 0x6bc3e3,
-    color: 0x51667e,
-    metalness: 0.58,
-    roughness: 0.68,
+    color: 0x657e99,
+    metalness: 0.78,
   })
   // Turn the vent sleeve back into the pressure hull at both ends. The
   // shallow bevel catches a highlight on each side of the recessed grille.
@@ -525,20 +548,86 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   // The studio reflection and panel glow would otherwise fill the eclipse.
   // Use the same shadow map as the direct light, leaving the beacons independent.
-  for (const material of [ground.material, housing, collar, cells, shell, truss, copper, conduit.material]) {
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.schematic = schematic
-      shader.fragmentShader = 'uniform float schematic;\n' + shader.fragmentShader
-        .replace('#include <shadowmap_pars_fragment>', '$&\n#include <shadowmask_pars_fragment>')
-        .replace('#include <opaque_fragment>', `
-          outgoingLight *= mix(0.06, 1.0, getShadowMask());
-          outgoingLight = mix(outgoingLight, vec3(0.008, 0.002, 0.002), schematic);
+  const shadeHull: T.Material['onBeforeCompile'] = (shader) => {
+    shader.uniforms.schematic = schematic
+    shader.fragmentShader = 'uniform float schematic;\n' + shader.fragmentShader
+      .replace('#include <shadowmap_pars_fragment>', '$&\n#include <shadowmask_pars_fragment>')
+      .replace('#include <opaque_fragment>', `
+        outgoingLight *= mix(0.06, 1.0, getShadowMask());
+        outgoingLight = mix(outgoingLight, vec3(0.008, 0.002, 0.002), schematic);
+        $&
+      `)
+  }
+  for (const material of [ground.material, shell, truss]) material.onBeforeCompile = shadeHull
+
+  // The three pipes share one front, peak and trailing edge in station coordinates.
+  const beamSweep = new T.Vector3(0, 1, 2)
+  const signalRed = new T.Color(0xff4123) // Gammatomics insignia on the title screen.
+  const beamColor = new T.Color(0)
+  const counterBeam = new T.Vector2()
+  const beamLight = `
+    uniform vec3 beamSweep;
+    uniform vec3 beamColor;
+    uniform vec2 counterBeam;
+    vec3 beamAt(float station) {
+      float rise = smoothstep(beamSweep.x, beamSweep.y, station);
+      float fade = smoothstep(beamSweep.y, beamSweep.z, station);
+      return beamColor * rise * (1.0 - fade);
+    }
+  `
+
+  // Keep the texture's local variation above a satin roughness floor. Feed
+  // Kepler's cool bounce into the standard material's indirect lighting.
+  const shadeMetal: T.Material['onBeforeCompile'] = (shader, renderer) => {
+    shadeHull(shader, renderer)
+    shader.uniforms.arrayNormal = { value: panelUp }
+    shader.uniforms.beamSweep = { value: beamSweep }
+    shader.uniforms.beamColor = { value: beamColor }
+    shader.uniforms.counterBeam = { value: counterBeam }
+    shader.fragmentShader = beamLight + 'uniform vec3 arrayNormal;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `
+        $&
+        roughnessFactor = clamp(roughnessFactor + 0.25, 0.34, 0.74);
+      `)
+      .replace('#include <lights_fragment_maps>', `
+        $&
+        vec3 toKepler = normalize(viewMatrix[3].xyz + vViewPosition);
+        vec3 planetLight = vec3(0.07, 0.13, 0.23);
+        iblIrradiance += planetLight * saturate(dot(normal, toKepler));
+        vec3 reflected = reflect(-geometryViewDir, normal);
+        radiance += planetLight * smoothstep(0.55, 1.0, dot(reflected, toKepler));
+        // Approximate the bank as a broad light that spreads on rougher plates.
+        vec3 up = mat3(viewMatrix) * arrayNormal;
+        float bank = pow(saturate(dot(reflected, up)), mix(24.0, 4.0, material.roughness));
+        radiance += vec3(3.6, 5.2, 7.4) * bank * pow2(1.0 - material.roughness);
+      `)
+  }
+  // The quarter-turn on the pipe maps puts distance around the ring on -V.
+  // Convert each pipe's tile spacing back to the common collar spacing.
+  const sideTiles = Math.round(radius / pipeRadius)
+  const crownTiles = Math.round((radius + tube) / conduitRadius)
+  for (const [material, tiles] of [
+    [copper, sideTiles],
+    [conduit.material, crownTiles],
+  ] as const) {
+    material.onBeforeCompile = (shader, renderer) => {
+      shadeMetal(shader, renderer)
+      shader.uniforms.baysPerTile = { value: stations.count / tiles }
+      shader.fragmentShader = 'uniform float baysPerTile;\n' + shader.fragmentShader
+        .replace('#include <map_fragment>', `
           $&
+          vec3 pipe = sampledDiffuseColor.rgb;
+          diffuseColor.rgb = diffuse * mix(vec3(luminance(pipe)), pipe, 0.52);
+          // Only the paired orange bands carry the signal. Retain their
+          // fractional coverage when the texture recedes into its mipmaps.
+          float notch = saturate(1.5 * (pipe.r - pipe.g));
+          vec3 signal = beamAt(-vMapUv.y * baysPerTile);
+          // Heat the centers to near white only at the crest, leaving a red wake.
+          float heat = pow2(pow2(pow2(signal.r)) * notch);
+          totalEmissiveRadiance += 2.2 * signal * notch + vec3(1.0, 0.74, 0.62) * heat;
         `)
     }
   }
-
-  const shadeHull = housing.onBeforeCompile
 
   // The landing signal runs through the existing illuminated vent slats.
   // One reflection shared by every glass instance.
@@ -575,6 +664,85 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const sector = (2 * Math.PI) / stations.count
   const stride = stations.count / bayRows.length
 
+  // Crossfade between the notch pairs nearest the crest. Anchor the core
+  // to the leading strip of paint, since the gap resolves on the close pass.
+  const beamBands = anamorphicFlare('beam')
+  const notchCenter = 0.52
+  function beamFlares(r: number, z: number, tiles: number, width: number) {
+    const streaks = [0, 1].map(() => {
+      const streak = mist(track, beamBands, 0xffffff, 1, 0)
+      streak.material.sizeAttenuation = false
+      streak.material.depthTest = false
+      streak.frustumCulled = false
+      return streak
+    })
+    return (size: number) => {
+      const peak = beamSweep.y * tiles / stations.count - notchCenter
+      const first = Math.floor(peak)
+      const blend = T.MathUtils.smoothstep(peak - first, 0, 1)
+      const span = width * size / ringScale
+      for (let i = 0; i < streaks.length; i++) {
+        const streak = streaks[i]
+        streak.material.opacity = beamColor.r * (i ? blend : 1 - blend)
+        streak.visible = streak.material.opacity > 0
+        if (!streak.visible) continue
+        const angle = (first + i + notchCenter) * (2 * Math.PI / tiles)
+        streak.position.set(r * Math.cos(angle), r * Math.sin(angle), z)
+        streak.scale.set(span, span * beamBands.image.height / beamBands.image.width, 1)
+      }
+    }
+  }
+  // The side pipes are half buried in the hull. Aim at the exposed quadrant.
+  const beamRows = [
+    beamFlares(radius + tube + conduitRadius, 0, crownTiles, 1),
+    beamFlares(radius + pipeRadius * 0.5, tube + pipeRadius * 0.86, sideTiles, 0.6),
+    beamFlares(radius + pipeRadius * 0.5, -tube - pipeRadius * 0.86, sideTiles, 0.6),
+  ]
+
+  // The lens sees the whole streak whenever it can see the source. Draw
+  // it over the atmosphere and leave depth testing to the physical rail.
+  const goldBands = anamorphicFlare('counter')
+  const goldStreak = mist(track, goldBands, 0xffffff, 0.16, 0)
+  goldStreak.scale.y *= goldBands.image.height / goldBands.image.width
+  goldStreak.material.depthTest = false
+  goldStreak.renderOrder = air.renderOrder + 1
+  const goldSight = new T.Line3(camera.position)
+  const limbPoint = new T.Vector3()
+  const projectedGold = new T.Vector3()
+
+  function sweepBeams(ms: number) {
+    // Give red a head start without changing its speed through the flyover.
+    const redMs = ms - 1000
+    const bend = 22
+    const spacing = stations.count / 6
+    const travel = (bend + spacing) * redMs / beamMs
+    const crest = collarStation + bend - travel + (travel > bend + 8 ? spacing : 0)
+    const strength = T.MathUtils.smoothstep(ms, 0, 280)
+      * (1 - T.MathUtils.smoothstep(ms, beamMs + 300, beamMs + 1500))
+    beamSweep.set(crest - 0.68, crest, crest + 4.8)
+    beamColor.copy(signalRed).multiplyScalar(strength)
+    const streakSize = T.MathUtils.lerp(0.15, 0.42, T.MathUtils.smoothstep(redMs, 3500, 18000))
+      + 0.4 * T.MathUtils.smoothstep(redMs, beamMs - 1600, beamMs)
+    for (const row of beamRows) row(streakSize)
+
+    // Time the clockwise pass separately. The gold light emerges from
+    // behind Kepler between the lettering sweep and the ship crossing.
+    counterBeam.set(88 + 1.7 * ms / 1000, strength)
+    goldStreak.visible = strength > 0
+    if (!goldStreak.visible) return
+    const angle = counterBeam.x * sector
+    goldStreak.position.set(outerRadius * Math.cos(angle), outerRadius * Math.sin(angle), 0)
+    goldStreak.getWorldPosition(goldSight.end)
+
+    // Fade across the thin air outside Kepler's solid limb. Once the
+    // camera-to-tip segment touches the globe the entire flare is gone.
+    const distance = goldSight.closestPointToPoint(origin, true, limbPoint).length()
+    const transmission = T.MathUtils.smoothstep(distance, globe.parameters.radius, atmosphereRadius)
+    const { x, y, z } = projectedGold.copy(goldSight.end).project(camera)
+    goldStreak.visible = transmission > 0 && Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) <= 1
+    goldStreak.material.opacity = 0.68 * strength * transmission
+  }
+
   // Align the flyover with the deepest array bank.
   const bankAngle = (7 * stride + 2.5) * sector
 
@@ -586,8 +754,30 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 16
     map.premultiplyAlpha = true
-    map.channel = 1
     return map
+  }
+
+  // Premultiplied enamel covers the metal where the stencil survives. Keep the
+  // normal map and let a little of the plate's recess shading show through.
+  const enamel = `
+    float relief = 0.54 + 0.46 * smoothstep(0.025, 0.18, sampledDiffuseColor.g);
+    diffuseColor.rgb = diffuseColor.rgb * (1.0 - pigment.a) + pigment.rgb * (0.35 * relief);
+    metalnessFactor *= 1.0 - pigment.a;
+    roughnessFactor = mix(roughnessFactor, 0.64, pigment.a);
+  `
+  function coat(material: T.MeshStandardMaterial, map: T.CanvasTexture) {
+    material.onBeforeCompile = (shader, renderer) => {
+      shadeMetal(shader, renderer)
+      shader.uniforms.stencil = { value: map }
+      shader.vertexShader = 'attribute vec2 stencilUv; varying vec2 vStencilUv;\n' + shader.vertexShader
+        .replace('#include <begin_vertex>', '$&\nvStencilUv = stencilUv;')
+      shader.fragmentShader = 'uniform sampler2D stencil; varying vec2 vStencilUv;\n' + shader.fragmentShader
+        .replace('#include <metalnessmap_fragment>', `
+          $&
+          vec4 pigment = texture2D(stencil, vStencilUv);
+          ${enamel}
+        `)
+    }
   }
 
   // Register each stencil in station coordinates, independent of the metal
@@ -597,7 +787,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     center: number,
     bays: number,
     width: number,
-    intensity: number,
     height = width / 4,
   ) {
     const map = stencilMap(width, height)
@@ -609,19 +798,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       const station = uv.getX(i) * stations.count / repeats
       uv.setXY(i, 0.5 + (center - station) / bays, 1.5 - uv.getY(i))
     }
-    hoop.geometry.setAttribute('uv1', uv)
-    const material = hoop.material
-    material.emissiveMap = map
-    material.emissive.setScalar(intensity)
-    // Pick up the grime and recesses of the metal under the paint.
-    material.onBeforeCompile = (shader, renderer) => {
-      shadeHull(shader, renderer)
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-        $&
-        float plate = texture2D(map, vMapUv).g;
-        totalEmissiveRadiance *= 0.24 + 0.76 * smoothstep(0.04, 0.36, plate);
-      `)
-    }
+    hoop.geometry.setAttribute('stencilUv', uv)
+    coat(hoop.material, map)
     // Compensate for the different scales along the ring and around the tube.
     const { radius, tube } = hoop.geometry.parameters
     const aspect = (canvas.width * tube * stations.count) / (canvas.height * radius * bays)
@@ -655,17 +833,75 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   feed.receiveShadow = true
   // Leave room to the left for the insignia and the start of the wordmark.
   const stencilBays = 3.75
-  const { map: stencil, ink, frame } = paint(hull, collarStation + 0.875, stencilBays, 6144, 0.31, 1024)
+  const { map: stencil, ink, frame } = paint(hull, collarStation + 0.875, stencilBays, 6144, 1024)
   const letterU = 0.5 + 0.875 / stencilBays
   const letterCenter = stencil.image.width * letterU
-  const { map: markings, ink: power, frame: powerFrame } = paint(feed,
-    0.14, 0.75, 2048, 0.68)
+  const { map: markings, ink: power, frame: powerFrame } = paint(feed, 0.14, 0.75, 2048)
+
+  // Run the white core and cooling filament along the thin feed itself.
+  // Its UV seam moved with the opening in the service cage.
+  const paintedFeed = feed.material.onBeforeCompile
+  feed.material.onBeforeCompile = (shader, renderer) => {
+    paintedFeed(shader, renderer)
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      $&
+      float bay = vMapUv.x * ${stations.count / Math.round(outerRadius / skin)} + ${(repairAngle + halfGap) / sector};
+      float behind = counterBeam.x - bay;
+      float core = exp2(-pow2(behind / max(0.065, 1.5 * fwidth(bay))));
+      float tail = smoothstep(-0.14, 0.0, behind) * exp2(-2.7 * max(behind, 0.0));
+      totalEmissiveRadiance += counterBeam.y * (vec3(2.2, 1.8, 1.2) * core + vec3(1.4, 0.72, 0.05) * tail);
+    `)
+  }
+
+  // Both surfaces follow the same pipes. Measure their clearance in pipe
+  // radii, fading out below pixel size. Keep the direct contact shadow
+  // tighter than the occlusion of reflected light and leave the lamps alone.
+  const fittingAO = `
+    float crown = turn * ${2 * Math.PI * tube / conduitRadius};
+    float side = abs(turn - 0.25) * ${2 * Math.PI * tube / pipeRadius};
+    float pipes = (1.0 - smoothstep(1.0, 2.4, min(crown, side)))
+      * (1.0 - smoothstep(0.02, 0.08, fwidth(turn)));
+    float contact = max(pipes, joint);
+    float visibility = 1.0 - 0.88 * contact;
+    reflectedLight.indirectDiffuse *= visibility;
+    reflectedLight.indirectSpecular *= computeSpecularOcclusion(
+      saturate(dot(geometryNormal, geometryViewDir)), visibility, material.roughness);
+    float shadow = 1.0 - 0.78 * contact * contact;
+    reflectedLight.directDiffuse *= shadow;
+    reflectedLight.directSpecular *= shadow;
+    reflectedLight.indirectDiffuse += beamAt(bay) * 0.13 * exp2(-0.62 * min(crown, side));
+    // The feed briefly lights the inward-facing plates and collar ridges.
+    float behind = counterBeam.x - bay;
+    float spill = smoothstep(-0.42, 0.0, behind) * (1.0 - smoothstep(0.0, 1.25, behind));
+    spill *= smoothstep(0.28, 0.48, turn) * visibility * (0.5 + sampledDiffuseColor.g);
+    reflectedLight.indirectDiffuse += vec3(0.62, 0.28, 0.02) * counterBeam.y * spill;
+  `
+
+  const paintedHull = housing.onBeforeCompile
+  housing.onBeforeCompile = (shader, renderer) => {
+    paintedHull(shader, renderer)
+    shader.uniforms.patina = { value: patina }
+    shader.fragmentShader = 'uniform sampler2D patina;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `
+        $&
+        float wear = clamp(texture2D(patina, vMapUv * vec2(0.2, 1.0)).r - 0.54, -0.18, 0.18);
+        roughnessFactor -= wear;
+        diffuseColor.rgb *= 1.0 + wear * vec3(2.1, 1.7, 1.3);
+      `)
+      .replace('#include <aomap_fragment>', `
+        float turn = min(vMapUv.y, 1.0 - vMapUv.y);
+        float bay = vMapUv.x * ${stations.count / Math.round(radius / tube)};
+        float seam = abs(fract(bay + 0.5) - 0.5);
+        float joint = 0.9 * (1.0 - smoothstep(0.055, 0.112, seam))
+          * (1.0 - smoothstep(0.03, 0.12, fwidth(bay)));
+        ${fittingAO}
+      `)
+  }
 
   // The fittings are modeled in thousandths of a ring unit.
   const repair = serviceCage(1000 * skin, 1000 * outerRadius, halfStep, sections, housing)
   const safety = stencilMap(1024, 256)
-  repair.material.emissiveMap = safety
-  repair.material.emissive.setScalar(0.65)
+  coat(repair.material, safety)
   repair.rotateZ(repairAngle)
   repair.translateX(outerRadius)
   repair.scale.setScalar(0.001)
@@ -699,7 +935,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
 
   // Carry the hull lettering across the raised collars in station coordinates.
   collar.onBeforeCompile = (shader, renderer) => {
-    shadeHull(shader, renderer)
+    shadeMetal(shader, renderer)
     shader.uniforms.stencil = { value: stencil }
     shader.vertexShader = 'attribute float beacon; varying float boost; varying vec3 platePosition;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', `
@@ -713,11 +949,19 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       .replace('#include <emissivemap_fragment>', `
         $&
         totalEmissiveRadiance *= 1.0 + 3.0 * boost;
+        float turnAngle = atan(platePosition.z, platePosition.y) / ${2 * Math.PI};
         if (abs(platePosition.x) < 0.5) {
-          float v = 0.5 - atan(platePosition.z, platePosition.y) / ${2 * Math.PI};
-          vec4 pigment = texture2D(stencil, vec2(${letterU} + platePosition.x, v));
-          totalEmissiveRadiance += pigment.rgb * 0.31;
+          vec4 pigment = texture2D(stencil, vec2(${letterU} + platePosition.x, 0.5 - turnAngle));
+          ${enamel}
         }
+      `)
+      .replace('#include <aomap_fragment>', `
+        float turn = abs(turnAngle);
+        float bay = ${collarStation}.0 - platePosition.x * ${stencilBays};
+        // The recessed vent occupies the middle three quarters of the sleeve UVs.
+        float lip = abs(vMapUv.y - 0.5);
+        float joint = 0.72 * smoothstep(0.27, 0.375, lip) * (1.0 - smoothstep(0.375, 0.42, lip));
+        ${fittingAO}
       `)
   }
 
@@ -727,7 +971,7 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     ink.resetTransform()
     ink.globalCompositeOperation = 'destination-out'
     const pattern = ink.createPattern(wear, 'repeat')!
-    for (const [size, opacity] of [[160, 0.94], [64, 0.48]]) {
+    for (const [size, opacity] of [[160, 0.52], [64, 0.28]]) {
       ink.globalAlpha = opacity
       pattern.setTransform(new DOMMatrix().scale(size / wear.width, size / wear.height))
       ink.fillStyle = pattern
@@ -1348,7 +1592,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   track.add(workLight, workLight.target)
   const localEye = new T.Vector3()
   function serviceBays(time: number, audioMs: number) {
-    track.worldToLocal(localEye.copy(camera.position))
     const bayAngle = stride * sector
     const bearing = Math.atan2(localEye.y, localEye.x)
     const bay = Math.round(bearing / bayAngle)
@@ -1478,7 +1721,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
   const railClearance = (tube + pipeRadius) * ringScale + 0.0018
   const levelOutDistance = 0.76
   const grade = 0.095
-  const panelUp = new T.Vector3(0, 1, 0).applyQuaternion(world.quaternion)
   lane.applyQuaternion(world.quaternion)
   // Join the straight approach from port, tangent to the lane at the exit.
   const inbound = lane.clone().addScaledVector(panelUp, -grade)
@@ -2202,22 +2444,32 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       rim.uniforms.sunDirection.value.subVectors(sun.position, sun.target.position).normalize()
       sun.shadow.needsUpdate = true
     }
-    // Move the shadow map from Kepler to the hull without changing the light direction.
+    // Anchor the flyover to takeoff regardless of time spent on the letter.
+    track.rotation.z = approachPhase + orbitRate * flightMs / 1000
+
+    // While the open truss passes the lens, frame all four sections in the
+    // existing sun map. The first pipe hides the handoff from the ship.
     if (flightMs >= approachMs.crossing) {
-      sun.target.position.copy(ship.position)
-      sun.position.copy(daylight).add(ship.position)
-      sun.shadow.camera.zoom = 14 / flightScale
+      const overTruss = audioMs >= beamMs - 1000 && audioMs < welcomeMs
+      repair.castShadow = overTruss
+      if (overTruss) repair.getWorldPosition(sun.target.position)
+      else sun.target.position.copy(ship.position)
+      sun.position.addVectors(daylight, sun.target.position)
+      sun.shadow.camera.zoom = overTruss ? 5 : 14 / flightScale
+      // Limit the truss shadow to the depth of the cage, clear of the glass.
+      sun.shadow.camera.far = overTruss ? daylight.length() + 0.24 : 2 * ringScale
       sun.shadow.camera.updateProjectionMatrix()
-      sun.shadow.radius = 2.5
+      sun.shadow.radius = overTruss ? 1 : 2.5
+      sun.shadow.intensity = overTruss ? 0.66 : 1
       sun.shadow.needsUpdate = true
     }
     band.position.copy(camera.position).add(bandOffset)
     stars.position.copy(camera.position)
     ground.rotation.y += dt * 0.014
     clouds.rotation.y += dt * 0.019
-    // Anchor the flyover to takeoff regardless of time spent on the letter.
-    track.rotation.z = approachPhase + orbitRate * flightMs / 1000
     motion.clearContacts()
+    track.worldToLocal(localEye.copy(camera.position))
+    sweepBeams(audioMs)
     serviceBays(elapsed, audioMs)
     workOnCage((audioMs - beamMs) / 1000)
     const charge = T.MathUtils.smoothstep(flightMs, 7600, 8600) * (1 - T.MathUtils.smoothstep(flightMs, 9900, 10400))
@@ -2341,6 +2593,8 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     sun.shadow.dispose()
     release(engineFlares)
     bands.dispose()
+    beamBands.dispose()
+    goldBands.dispose()
     release(scene)
     for (const map of [studio, terrain, weather, patina, lights, dust]) map.dispose()
   }

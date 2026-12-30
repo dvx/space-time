@@ -218,7 +218,6 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
   $('guide').onclick = showGuide
   $('levels').onclick = catalog.showLevels
-  $('book').onclick = () => catalog.showBook()
   $('catalog').onclick = () => {
     if (!newDiscovery) return catalog.showBook()
     catalog.showLaw(newDiscovery, true)

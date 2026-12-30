@@ -6,7 +6,6 @@ import type { Flight, Reading } from '../session'
 import type { makePalette } from './palette'
 import type { Experiment, Change } from '../scopes'
 import { isExperiment, type Level } from '../campaign/levels'
-import { discoveryCount } from './discoveries'
 import { $, bindMagneticPull, element } from './dom'
 import { storyText } from '../story'
 
@@ -94,8 +93,6 @@ export function renderControls(view: Controls) {
   const done = state.solved
   document.body.classList.toggle('finished', done)
   document.body.classList.toggle('examining', look || !!reading)
-  $('homeLink').hidden = look || (build && !level?.workshop)
-  $('hint').disabled = busy || drag
   $('chamber').inert = placement && inChamber
   $('rack').hidden = placement
   $('goal').hidden = !level || done || placement
@@ -110,12 +107,12 @@ export function renderControls(view: Controls) {
   const synthLabel = storyText('common', build ? 'synth-close-label' : 'synth-open-label')
   creator.setAttribute('aria-label', synthLabel)
   creator.setAttribute('aria-expanded', String(build))
-  $('book').title = discoveryCount()
-  $('levels').title = !level ? 'Experiments' : level.chapterTitle + ' · ' + level.title
-  $('menu').disabled = $('guide').disabled = busy || drag
-  $('catalog').disabled = $('book').disabled = (freeze && !done) || drag
-  $('levels').disabled = $('restart').disabled = busy || drag || look
-  $('restart').hidden = !level
+  $('levels').title = level ? level.chapterTitle + ' · ' + level.title : 'Map'
+  $('mainMenu').disabled = $('guide').disabled = $('hint').disabled = busy || drag
+  $('catalog').disabled = (freeze && !done) || drag
+  $('levels').disabled = busy || drag || look
+  $('restart').hidden = !inChamber || !experiment || done
+  $('restart').disabled = busy || drag
   // Esc backs out one layer at a time.
   const exit = $('exit')
   $('ignition').hidden = build || (!look && (!experiment || done))
@@ -144,8 +141,6 @@ export function renderControls(view: Controls) {
   $('advance').setAttribute('aria-label', next.label)
   $('advance').firstChild!.textContent = next.short
   $('advance').title = next.label
-  $('clear').hidden = !inChamber || state.solved || !staged.length
-  $('clear').disabled = busy || drag
   const empty = reading && !freeze && !reading.outcomes.length && !reading.laws
   $('warning').hidden = !empty
   exit.classList.toggle('primary', !!empty)

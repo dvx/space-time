@@ -28,6 +28,11 @@ https://fontsource.org/fonts/league-gothic
 Share Tech Mono — Carrois Type Design, Ralph du Carrois, SIL OFL 1.1
 https://fontsource.org/fonts/share-tech-mono
 
+Doto 800 — The Doto Project Authors, SIL OFL 1.1 (see doto-LICENSE.txt)
+https://fontsource.org/fonts/doto
+https://cdn.jsdelivr.net/npm/@fontsource/doto@5/files/doto-latin-800-normal.woff2
+https://cdn.jsdelivr.net/npm/@fontsource/doto@5/LICENSE
+
 Shippori Mincho B1 — The Shippori Mincho Project Authors, SIL OFL 1.1
 https://fonts.google.com/specimen/Shippori+Mincho+B1
 
@@ -42,6 +47,10 @@ https://registry.npmjs.org/lucide-static/-/lucide-static-0.468.0.tgz
 https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js
 https://lucide.dev/license
 https://raw.githubusercontent.com/feathericons/feather/main/LICENSE
+
+Lucide Settings and Book Open — Lucide Contributors and Cole Bemis, ISC and MIT (see lucide-LICENSE.txt and feather-LICENSE.txt)
+https://lucide.dev/icons/settings
+https://lucide.dev/icons/book-open
 
 Space Grotesk — The Space Grotesk Project Authors, SIL OFL 1.1 (see space-grotesk-LICENSE.txt)
 https://fontsource.org/fonts/space-grotesk

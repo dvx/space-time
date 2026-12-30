@@ -12,7 +12,7 @@ import type { makePalette } from './palette'
 import { $, element, type DialogAction } from './dom'
 import { lawName, storyMarkup } from '../story'
 
-export const discoveryCount = () =>
+const discoveryCount = () =>
   discoveryEntries.filter(discovered).length + ' of ' + discoveryEntries.length + ' discoveries'
 
 interface Discoveries {

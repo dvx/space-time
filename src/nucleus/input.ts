@@ -146,13 +146,7 @@ export function createInput(s: Session) {
   }
 
   function wheelInput(e: WheelEvent) {
-    if (
-      e.ctrlKey ||
-      e.defaultPrevented ||
-      document.querySelector('dialog:modal') ||
-      $('gameMenu').matches(':popover-open')
-    )
-      return
+    if (e.ctrlKey || e.defaultPrevented || document.querySelector('dialog:modal')) return
     if (s.build) return deps.synth.wheelDrawer(e)
     if (!s.ready || s.drag || s.slide || deps.boomEvent.pickCount() < 2) return
     // Let the inventory handle native scrolling whenever it overflows.
@@ -359,8 +353,7 @@ export function createInput(s: Session) {
   }
 
   function keyDown(e: KeyboardEvent) {
-    if (!s.ready || s.canvas.inert || s.dialog.open || $('gameMenu').matches(':popover-open'))
-      return
+    if (!s.ready || s.canvas.inert || s.dialog.open) return
     if (s.busy()) {
       if (e.key === 'Escape' && !e.repeat && s.reading?.running) {
         e.preventDefault()
@@ -406,7 +399,6 @@ export function createInput(s: Session) {
       e.preventDefault()
       if (s.drag) cancelDrag()
       else if (s.look || (s.reading && !s.state.solved)) $('exit').click()
-      else if (s.actors.length) $('clear').click()
       return
     }
     if (s.drag || (e.target instanceof Element && e.target.closest('input'))) return

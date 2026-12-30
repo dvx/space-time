@@ -459,7 +459,7 @@ function paint(now: number) {
   submitFrame(gl, now)
 }
 
-// Dialog, menu, and footer button bindings.
+// Dialog and footer button bindings.
 $('close').onclick = () => s.dialog.close()
 s.dialog.onclose = () => {
   if (!s.dialog.open && (s.view === 'experiments' || s.view === 'discoveries'))
@@ -475,15 +475,7 @@ s.dialog.onclick = (e) => {
 $('advance').onclick = hud.nextLevel
 $('retry').onclick = () => selectLevel(s.index, true)
 $('run').onclick = () => boomEvent.start()
-$('clear').onclick = () => {
-  if ($('clear').hidden) return
-  confirmDiscard('chamber', () => {
-    chamberStage.clearStage()
-    chamberStage.saveStage()
-    controls()
-    chamberStage.updateStagingHint()
-  })
-}
+$('restart').onclick = () => confirmDiscard('restart', () => selectLevel(s.index, true))
 $('exit').onclick = () => {
   if (s.look) return lens.depth(0)
   if (s.reading?.laws?.active) return boomEvent.toggleLaws()
@@ -491,35 +483,11 @@ $('exit').onclick = () => {
   chamberStage.updateStagingHint()
 }
 $('collect').onclick = boomEvent.collect
-$('gameMenu').querySelector('a')!.onclick = (event) => {
-  if (!synth.draftWarning() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-    return
-  event.preventDefault()
-  $('gameMenu').hidePopover()
-  synth.requestExit(() => {
+$('mainMenu').onclick = () => {
+  confirmDiscard(synth.draftWarning() ? 'menuDraft' : 'menu', () => {
     window.removeEventListener('beforeunload', synth.warnOnUnload)
     location.assign('./')
   })
-}
-$('gameMenu').addEventListener(
-  'click',
-  (e) => {
-    if (e.target instanceof Element && e.target.closest('button')) $('gameMenu').hidePopover()
-  },
-  true,
-)
-$('restart').onclick = () => {
-  if (!s.level) return
-  if (s.level.workshop || !s.state.steps.length || s.state.solved) return selectLevel(s.index, true)
-  hud
-    .modal('Restart ' + s.level.title + '?')
-    .append(
-      element(
-        'p',
-        'Reset this level’s particles and run count. Your discoveries and best scores stay unlocked.',
-      ),
-    )
-  hud.action('Restart level', () => selectLevel(s.index, true), 'danger')
 }
 
 async function boot() {
@@ -569,8 +537,6 @@ async function boot() {
     )
       invalidate()
   })
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button'))
-    b.disabled = false
   if (s.view === 'chamber') {
     const requested = requestedExperiment && byId.get(requestedExperiment)
     const direct = requested && !missing(requested).length
@@ -583,7 +549,6 @@ async function boot() {
   s.loading.hidden = true
 }
 
-for (const b of document.querySelectorAll<HTMLButtonElement>('#toolbar button')) b.disabled = true
 s.time(FLIGHT_DURATION, -1)
 
 export function startGame(initial: GameView) {

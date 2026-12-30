@@ -5,24 +5,45 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: calc(10 * var(--ui));
   pointer-events: none;
 }
-#rail :is(button, a) {
+#rail :is(button, .wordmark) {
   pointer-events: auto;
 }
-#rail .brand {
-  font-size: calc(18 * var(--ui));
-  opacity: 0.84;
-}
-#rail .brand:hover {
-  opacity: 1;
-  filter: drop-shadow(0 0 6px #ff67358c);
-}
-#rail nav {
+.wordmark {
   display: flex;
-  margin-left: auto;
-  gap: calc(7 * var(--ui));
+  align-items: center;
+  gap: calc(8 * var(--ui));
+  color: #dddcd6;
+  cursor: default;
+}
+.wordmark svg {
+  width: calc(160 * var(--ui));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.25;
+  opacity: 0.85;
+}
+.wordmark use {
+  stroke: var(--operate);
+  opacity: 0;
+}
+.wordmark:hover use {
+  opacity: 1;
+  animation: wordmark-scan 680ms ease-in-out both;
+}
+@keyframes wordmark-scan {
+  from {
+    clip-path: inset(0 100% 0 -25%);
+  }
+  to {
+    clip-path: inset(0 -25% 0 100%);
+  }
+}
+#version {
+  font: 400 calc(13 * var(--ui))/1 var(--mono);
+  color: #aaa8a3;
 }
 #rail button {
   display: grid;
@@ -32,37 +53,35 @@
   color: var(--action);
   opacity: 0.76;
 }
-#rail nav svg {
+#rail button:enabled:hover {
+  opacity: 1;
+}
+#rail button:enabled:active {
+  translate: 0 1px;
+}
+#mainMenu:enabled {
+  --action: var(--orange);
+}
+#mainMenu svg {
+  width: calc(30 * var(--ui));
+  height: calc(25 * var(--ui));
+}
+#settings {
+  margin-left: auto;
+}
+#settings svg,
+#instruments svg {
   width: calc(20 * var(--ui));
   height: calc(20 * var(--ui));
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.7;
 }
-#rail button:hover:enabled,
-#rail button[aria-expanded='true'] {
-  color: var(--action);
-  opacity: 1;
-  filter: drop-shadow(0 0 5px #fffa);
+#settings svg {
+  transition: rotate 200ms;
 }
-#rail button:disabled {
-  opacity: 0.32;
-}
-#rail #catalog[data-new] {
-  color: var(--commit);
-  opacity: 1;
-  filter: drop-shadow(0 0 5px currentColor);
-}
-.silent #audioToggle {
-  position: relative;
-}
-.silent #audioToggle::after {
-  content: '';
-  position: absolute;
-  width: calc(22 * var(--ui));
-  height: 1.5px;
-  background: var(--orange);
-  transform: rotate(-45deg);
+#settings:hover svg {
+  rotate: 30deg;
 }
 
 /* Sample rack */

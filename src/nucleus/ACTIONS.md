@@ -4,11 +4,11 @@ Choose the color from what happens **on this click**. The same action keeps its 
 
 | Intent | Color | When to use it | Examples |
 | --- | --- | --- | --- |
-| `neutral` (default) | Ivory `--neutral` | Navigate, inspect, undo or open a confirmation | Undo, Menu, Back, Replay, Leave BOOM, Clear |
-| `operate` | Amber `--operate` | Start the accelerator | Run, including an empty run |
+| `neutral` (default) | Ivory `--neutral` | Navigate, inspect, undo or open a confirmation | Undo, Back, Replay, Leave BOOM, Restart |
+| `operate` | Amber `--operate` | Start the accelerator or open the station map | Run, Map |
 | `synth` | Cyan `--synth` | Open, edit or close a draft | Synth, editable clouds |
 | `commit` | Mint `--commit` | Keep a result, record a proof step, save or advance | Extract, Save draft, Inject, Lock in, Next |
-| `danger` | Red `--danger` | Clear a draft, delete an item or confirm a discard | Reset, Confirm Clear, Discard, Confirm Restart, remove saved draft |
+| `danger` | Red `--danger` | Clear a draft, delete an item or confirm a discard | Reset, Discard, Confirm Restart, remove saved draft |
 | Disabled | Grey `--unavailable` | Set the native `disabled` property. Keep the button visible and still. | Synth on a read-only result, Extract before a draft is ready, Run during acceleration |
 
 ## Adding a control
@@ -18,14 +18,15 @@ Choose the color from what happens **on this click**. The same action keeps its 
 - Give the primary action a solid face. Keep Extract beside the inspected result, grey until a valid result is ready and mint when available.
 - Stripes are opt-in. Use `data-hazard` on Reset (clears the draft), Inject and Lock in (apply an edit), and Extract (records the result). The Run switch has its own striped edge.
 - Put Japanese text in a `lang="ja"` element or a `data-jp` attribute on the control. For changing labels, read the attribute with CSS `attr(data-jp)` to avoid relying on stylesheet encoding.
-- Keep the physical footer keys and chapter selector unchanged on hover. Raised keys travel 2px when pressed. Keep keyboard focus visible.
+- Keep the physical footer keys and experiment display unchanged on hover. Raised keys travel 2px when pressed.
 - Hover strengthens the existing color on floating controls and in popovers. The title menu’s vermilion selection, particle colors and track colors have separate meanings.
 
 ## Placement and type
 
-- Keep Back at top left. Keep Run and Leave BOOM together above the right edge of the footer.
+- Put the Gammatomics logo beside the non-clickable SPACETIME wordmark and version at top left. Confirm before returning to the main menu. Keep Settings at top right.
+- The amber Map icon and recessed Doto display share one button at bottom left.
 - Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. Use the normal matte key in the story. Reserve its glow for hovering over an external control that opens the Synth, such as an editable cloud or draft in BOOM. In BOOM enable the key only to close the Synth.
-- The right side of the footer stays empty. Keep Replay and Next in the centered completion panel. Run, Leave BOOM and Clear float above the footer.
+- Put Hint, Guide and Discoveries at bottom right. Run and Leave BOOM float above them. Restart sits above Run and requires confirmation. Keep Replay and Next in the centered completion panel.
 - Only Synth drafts have Undo, including Ctrl/Cmd+Z. Place Undo above Reset to the right of the draft. Save draft, Inject and Lock in share the left position and Run’s pointer pull.
 - In the chamber, center the transparent premise palette vertically in two columns. In the Synth, hide both side panels and move their contents into the drawer.
 - Use Barlow Condensed 700 (`--condensed`) for controls, headings and particle names. Use 16 px for particle names on both the palette and Synth shelf. Use Share (`--mono`) for experiment codes, numbers, keyboard shortcuts and formulas, Shippori for Japanese and Space Grotesk for paragraphs.
@@ -46,7 +47,7 @@ A **draft** is a particle structure built in the Synth. **Save draft** keeps tha
 
 In the free Synth, check the whole draft against the entire drawer, including offscreen columns and the target, even when the player is editing one part. Skip the warning for any exact match or an empty workbench. Lessons track their own progress.
 
-For a new draft, use the same [warning](./ui/discard.ts) as Clear chamber. Ask **Discard draft?** with **Stay** focused and **Leave the Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
+For a new draft, use the shared [warning](./ui/discard.ts). Ask **Discard draft?** with **Stay** and **Leave the Synth** in danger red. Escape keeps the draft. Saving stays on the workbench.
 
 ## Editing a BOOM cloud
 

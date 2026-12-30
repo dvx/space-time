@@ -329,7 +329,6 @@ export function createChamberStage(s: Session, hud: Hud) {
     updateStagingHint,
     stageItem,
     unstage,
-    saveStage,
     restoreStage,
     visit,
     trackPoint,

@@ -2,7 +2,7 @@
 
 ## 8.B5
 
-Direct reactions only. No branches or stars.
+Singularity and virutal particles disabled.
 
 ## 9.10
 

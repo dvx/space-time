@@ -1,7 +1,9 @@
 import { $ } from './dom'
 
 const warnings = {
-  chamber: { title: 'Clear chamber?', mark: '消去', cancel: 'Cancel', confirm: 'Clear' },
+  restart: { title: 'Restart level?', mark: '再試行', cancel: 'Cancel', confirm: 'Restart' },
+  menu: { title: 'Main menu?', mark: '退出', cancel: 'Stay', confirm: 'Leave' },
+  menuDraft: { title: 'Discard draft?', mark: '破棄', cancel: 'Stay', confirm: 'Main menu' },
   synth: { title: 'Discard draft?', mark: '破棄', cancel: 'Stay', confirm: 'Leave the Synth' },
   boom: { title: 'Discard draft?', mark: '破棄', cancel: 'Cancel', confirm: 'Discard' },
 }
