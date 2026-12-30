@@ -19,13 +19,14 @@ import { setChamberCamera, type Actor, type Inspection, type Point } from './cha
 import type { makeTracks } from './chamber/tracks'
 import type { makeVictory } from './chamber/victory'
 import type { Collection, Experiment, Frame, Run, RunMode, Step, Change } from './scopes'
-import type { SynthItem, SynthProposal } from './synth/construction'
+import type { SynthItem } from './synth/construction'
 import type { Builder } from './synth/synth-panel'
 import type { transfers } from './synth/transfers'
 import { consoleLayout, type WorkbenchTextures } from './synth/workbench'
 import type { showBerkeley } from './ui/berkeley'
 import { clock } from './ui/dial'
 import { $ } from './ui/dom'
+import { createPanels } from './ui/panels'
 import type { makePalette } from './ui/palette'
 
 export type GameView = 'chamber' | 'synth' | 'experiments' | 'discoveries'
@@ -121,7 +122,6 @@ export function createSession(hooks: SessionHooks) {
   const extract = $('resultActions')
   const creator = $('creator')
   const panel = $('phasePanel')
-  const dialog = $('dialog')
   const rack = $('rack')
   const strip = $('palette')
   const benchUI = $('builder')
@@ -133,7 +133,7 @@ export function createSession(hooks: SessionHooks) {
     extract,
     creator,
     panel,
-    dialog,
+    panels: createPanels(),
     rack,
     strip,
     benchUI,
@@ -192,7 +192,6 @@ export function createSession(hooks: SessionHooks) {
     turn: null as { from: number; by: number; start: number } | null,
     build: null as Builder | null,
     slide: null as BenchSlide | null,
-    picking: null as SynthProposal | null,
     suspended: null as SuspendedCloud | null,
 
     hooks,

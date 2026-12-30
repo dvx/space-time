@@ -9,7 +9,7 @@ import type { Session, Reading } from '../session'
 import { storyText } from '../story'
 import { forkCloudScale, synthRadius } from '../synth/material-field'
 import { confirmDiscard } from '../ui/discard'
-import { $ } from '../ui/dom'
+import { $, activeModal } from '../ui/dom'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
 import {
@@ -45,7 +45,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
   function overCloud() {
     const draft = s.reading?.selection?.outcome.edit
     if (s.look?.source !== 'result' || !s.resolved() || s.slide) return false
-    if (s.creator.hidden || s.dialog.open || $('clearDialog').open) return false
+    if (s.creator.hidden || activeModal()) return false
     if (s.reading?.laws?.active) return s.reading.laws.point(s.mouse, s.look.eye, s.w, s.h)
     if (!draft) return false
     const hit = s.look.model.pickPart(s.mouse.x, s.mouse.y, s.look.eye, s.w, s.h)
@@ -372,7 +372,7 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
       h: s.h,
       unit: s.layout.unit,
       mouse: s.mouse,
-      still: s.dialog.open || !!s.drag || !look.item.key,
+      still: !!activeModal() || !!s.drag || !look.item.key,
       resolved: s.resolved(),
       panel: s.panel,
       extract: s.extract,

@@ -7,45 +7,45 @@
   transform: scale(1) translate(0, 0);
   transition: transform 340ms cubic-bezier(0.25, 0.8, 0.2, 1);
 }
-.map-field[inert] {
+.map-field[data-zoomed] {
   transform: scale(var(--field-zoom)) translate(var(--focus-x), var(--focus-y));
 }
-.map-field .map-circuit {
-  z-index: 4;
-}
-.map-field :is(.map-orbit, .eu-sysmap > svg, .eu-sm-core, .map-modes, .map-pages) {
+.map-field :is(.map-orbit, .eu-sysmap > svg, .eu-sm-core, .map-modes) {
   transition: opacity 240ms ease-out;
 }
-.map-field[inert] :is(.map-modes, .map-pages) {
+.map-field[data-zoomed] .map-modes {
   opacity: 0;
 }
-.map-field[inert] :is(.map-orbit, .eu-sysmap > svg) {
+.map-field[data-zoomed] :is(.map-orbit, .eu-sysmap > svg) {
   opacity: 0.06;
   filter: url(#station-pixels);
 }
-.map-field[inert] .map-planet {
+.map-field[data-zoomed] .map-planet {
   filter: url(#station-pixels) brightness(0.22);
 }
-.map-field[inert] .eu-sm-core {
+.map-field[data-zoomed] .eu-sm-core {
   filter: url(#station-pixels) brightness(0.055);
 }
 .map-field .eu-sm-slab {
   transition:
     transform 210ms ease-in-out,
+    height 210ms ease-in-out,
     filter 180ms ease;
 }
-.map-field[inert] .eu-sm-slab:not([aria-pressed='true']) {
+.map-field[data-zoomed] .eu-sm-slab:not([aria-pressed='true']) {
   filter: url(#station-pixels) brightness(0.04);
 }
-.map-field[inert] .eu-sm-slab[aria-pressed='true'] {
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] {
   z-index: 5;
   color: var(--signal);
+  height: var(--slab-h);
   transform: translate(-50%, -50%) scale(calc(var(--slab-zoom) / var(--field-zoom)));
   transition:
     transform 320ms cubic-bezier(0.2, 0.7, 0.17, 1),
+    height 320ms ease,
     filter 100ms ease;
 }
-.map-field[inert] .eu-sm-slab[aria-pressed='true'] polygon {
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] polygon {
   stroke-width: 0.4;
   stroke: var(--signal);
   fill: color-mix(in srgb, var(--signal) 4%, #060505);
@@ -59,10 +59,10 @@
 .eu-sm-face {
   transition: opacity 100ms;
 }
-.map-field[inert] .eu-sm-slab[aria-pressed='true'] .eu-sm-face {
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] .eu-sm-face {
   opacity: 0;
 }
-.map-field[inert] .eu-sm-slab[aria-pressed='true'] .map-mark {
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] .map-mark {
   width: calc(36px / var(--slab-zoom));
 }
 .map-inspection {
@@ -71,9 +71,6 @@
   z-index: 3;
   display: grid;
   place-items: center;
-}
-.map-inspection[inert] {
-  visibility: hidden;
 }
 .map-frame [data-status='Ready'] {
   --signal: var(--eu-accent);
@@ -101,7 +98,7 @@
   --signal: var(--card-signal);
 }
 .map-frame .map-inspection,
-.map-field[inert] .eu-sm-slab[aria-pressed='true'] {
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] {
   --signal: var(--card-signal);
 }
 
@@ -138,7 +135,7 @@
   display: grid;
   grid-template-columns: 54px auto 54px;
 }
-.map-inspection:not([inert]) :is(.map-nav, .map-readout) {
+.map-inspection:not([hidden]) :is(.map-nav, .map-readout) {
   animation: map-in 135ms 200ms backwards;
 }
 .map-nav .pickArrow {
@@ -328,7 +325,7 @@
   width: calc(12px + var(--bl, 0px));
   clip-path: polygon(0 0, 12px 0, 100% 100%, 0 100%);
 }
-.map-commands .eu-toggle:is(:hover, :focus-visible) {
+.map-commands .eu-toggle:hover {
   color: color-mix(in srgb, var(--signal) 22%, white);
 }
 /* Depress the label, keeping the bevel and divider flush. */
@@ -337,10 +334,6 @@
   padding-top: 4px;
   background-color: color-mix(in srgb, var(--signal) 32%, #070909);
   transition: none;
-}
-.map-commands .eu-toggle:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -5px;
 }
 
 .map-conditions {
@@ -376,7 +369,7 @@
   background: var(--signal);
   pointer-events: none;
 }
-.map-conditions button:is(:hover, :focus-visible) {
+.map-conditions button:hover {
   color: color-mix(in srgb, var(--signal) 22%, white);
   text-decoration: underline;
   text-underline-offset: 3px;

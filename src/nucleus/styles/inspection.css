@@ -152,7 +152,7 @@ body:has(#resultNav:not([hidden])) #lesson {
   border-width: 0 0 calc(2 * var(--ui)) calc(2 * var(--ui));
   rotate: 45deg;
 }
-.pickArrow:is(:hover, :focus-visible) {
+.pickArrow:hover {
   opacity: 1;
 }
 .pickArrow:disabled,

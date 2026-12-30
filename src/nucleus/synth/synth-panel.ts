@@ -101,13 +101,6 @@ export function renderEditorControls({
   const editing = !!build.material
   const saved = !training && !!f && modelSaved(f)
   const complete = training && state.solved
-  const titles: Record<EditorPurpose, string> = {
-    materialize: 'Cloud in the BOOM',
-    shape: 'Singularity',
-    lesson: level?.chapterTitle ?? '',
-    model: 'Particle draft',
-  }
-  $('synthPurpose').textContent = titles[build.purpose]
   $('emptyField').hidden = editing || !!f
   $('emptyField').textContent = level?.workshop === 'place'
     ? storyText(level.id, 'drop-target')

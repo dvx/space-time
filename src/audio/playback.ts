@@ -1,3 +1,6 @@
+import '@ui-sdk/web/slider'
+import '@ui-sdk/web/toggle'
+
 // Effect credits are in assets/audio/lab/sources.txt. Music is credited in the Guide.
 const clips: Record<string, number> = {
   'station-on': 0.28,
@@ -47,16 +50,17 @@ const buffers = new Map<string, AudioBuffer>(),
   voices = new Set<Voice>()
 const url = (id: string) =>
   '/assets/audio/lab/' + id + (id === 'victory' || id === 'kepler-approach' ? '.mp3' : '.ogg')
-const control = document.querySelector<HTMLButtonElement>('#sound')!,
-  muteLabel = document.getElementById('muteLabel'),
-  slider = document.querySelector<HTMLInputElement>('#volume')!
-const score = document.querySelector<HTMLAudioElement>('#score')!,
-  musicSlider = document.querySelector<HTMLInputElement>('#musicVolume')!
+const score = document.querySelector<HTMLAudioElement>('#score')!
+const control = document.querySelector<HTMLButtonElement>('#sound')!
+const mute = control.closest('ui-toggle')!
+const muteLabel = document.getElementById('muteLabel')!
+const slider = document.querySelector<HTMLElementTagNameMap['ui-slider']>('#volume')!
+const musicSlider = document.querySelector<HTMLElementTagNameMap['ui-slider']>('#musicVolume')!
 let audio: AudioContext,
   effects: GainNode,
   muted = false
-let volume = slider.valueAsNumber,
-  musicVolume = musicSlider.valueAsNumber
+let volume = Number(slider.value),
+  musicVolume = Number(musicSlider.value)
 function savedVolume(key: string, fallback: number) {
   const value = localStorage.getItem(key)
   return value !== null && Number(value) >= 0 && Number(value) <= 100 ? Number(value) : fallback
@@ -67,6 +71,10 @@ function restorePreferences() {
     musicVolume = savedVolume('spacetime.musicVolume', musicVolume)
     muted = localStorage.getItem('spacetime.muted') === 'true'
   } catch {}
+  slider.value = volume
+  musicSlider.value = musicVolume
+  mute.pressed = muted
+  displayMute()
 }
 restorePreferences()
 const gainFor = (value: number) => (muted ? 0 : (value / 100) ** 1.6)
@@ -142,7 +150,6 @@ window.addEventListener('pageshow', (event) => {
     restorePreferences()
     restorePosition()
     if (effects) effects.gain.setTargetAtTime(level(), audio.currentTime, 0.008)
-    display()
   }
   syncScore()
 })
@@ -170,18 +177,9 @@ function unlock() {
 }
 document.addEventListener('pointerdown', unlock, true)
 document.addEventListener('keydown', unlock, true)
-function display() {
+function displayMute() {
   control.title = muted ? 'Unmute all audio' : 'Mute all audio'
-  control.setAttribute('aria-pressed', String(muted))
-  if (muteLabel) muteLabel.textContent = muted ? 'Unmute' : 'Mute'
-  for (const [input, value] of [
-    [slider, volume],
-    [musicSlider, musicVolume],
-  ] as const) {
-    input.value = String(value)
-    input.style.setProperty('--fill', value + '%')
-    input.setAttribute('aria-valuetext', value + '%' + (muted ? ', muted' : ''))
-  }
+  muteLabel.textContent = muted ? 'Unmute' : 'Mute'
 }
 function setLevel() {
   prepare()
@@ -191,30 +189,35 @@ function setLevel() {
     if (muted) voice.stop()
     else voice.adjust?.()
   }
-  display()
+}
+function saveVolumes() {
   try {
     localStorage.setItem('spacetime.volume', String(volume))
     localStorage.setItem('spacetime.musicVolume', String(musicVolume))
   } catch {}
 }
-control.onclick = () => {
-  muted = !muted
+mute.addEventListener('pressedchange', ({ detail }) => {
+  muted = detail.value
+  displayMute()
   try {
     localStorage.setItem('spacetime.muted', String(muted))
   } catch {}
   setLevel()
   if (!muted) dropParticle(true)
+})
+for (const input of [slider, musicSlider]) {
+  input.format = (value) => value + '%'
+  input.addEventListener('valuecommit', saveVolumes)
 }
-slider.oninput = () => {
-  volume = slider.valueAsNumber
+slider.addEventListener('valuechange', ({ detail }) => {
+  volume = Number(detail.value)
   setLevel()
-}
-musicSlider.oninput = () => {
-  musicVolume = musicSlider.valueAsNumber
+})
+musicSlider.addEventListener('valuechange', ({ detail }) => {
+  musicVolume = Number(detail.value)
   setLevel()
-}
-slider.onchange = () => dropParticle(true)
-display()
+})
+slider.addEventListener('valuecommit', () => dropParticle(true))
 export function sound(
   id: string,
   gain = clips[id],

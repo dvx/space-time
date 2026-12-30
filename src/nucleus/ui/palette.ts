@@ -12,7 +12,7 @@ import { experimentId, trackColor } from '../chamber/tracks'
 import type { TrayItem } from '../synth/carousel'
 import type { ConsoleLayout } from '../synth/workbench'
 import { createModelView, particleFit, placeModel } from '../synth/model-view'
-import { element } from './dom'
+import { activeModal, element } from './dom'
 import { storyText } from '../story'
 import './palette.css'
 
@@ -191,7 +191,9 @@ export function makePalette(
   })
 
   function draw(t: number) {
-    const dialog = document.querySelector('dialog[open]:not(.dialogue)')
+    // The dialogue strip leaves the inventory visible.
+    const modal = activeModal()
+    const dialog = modal?.classList.contains('dialogue') ? null : modal
     const groups = new Map<string, HTMLCanvasElement[]>()
     for (const [canvas, visible] of icons) {
       if (!canvas.isConnected) {
@@ -297,7 +299,6 @@ export function makePalette(
     grouped: boolean,
     change: Change | undefined,
     visit: (id: number) => void,
-    nextTrack?: number,
   ) {
     const old = new Map(
       [...strip.querySelectorAll<HTMLButtonElement>('button[data-sample]')].map((b) => [
@@ -398,7 +399,6 @@ export function makePalette(
       scope.toggleAttribute('data-current', isCurrent)
 
       heading.onclick = () => visit(frame.id)
-      heading.toggleAttribute('data-next', frame.id === nextTrack)
       heading.title = frame.assumption
         ? code + ' · ' + storyText('tracks', 'virtual', { particle: particleName(frame.assumption.f) })
         : code + ' · ' + name

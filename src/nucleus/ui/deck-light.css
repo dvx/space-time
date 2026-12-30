@@ -1,0 +1,60 @@
+/* Project one overhead light onto each surface, behind the labels. */
+#deck {
+  --light-x: -100vw;
+  --light-strength: 1;
+  --spread: calc(2 * var(--ui));
+}
+
+#deck :is(.deck-key, .level-display) {
+  position: relative;
+  isolation: isolate;
+}
+#deck::before,
+#deck :is(.deck-key, .level-display)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  --x: calc(var(--light-x) - var(--face-left, 0px) + var(--offset, 0) * var(--ui));
+  opacity: var(--light-strength);
+  --y: calc(50% - 100vh / 3);
+  --wash: radial-gradient(calc(820 * var(--spread)) 55vh at var(--x) var(--y), #bedcff1b, transparent);
+  --rim: radial-gradient(calc(520 * var(--spread)) 49vh at var(--x) var(--y), #dcefff48, transparent);
+}
+
+/* Matte panel and the thin lip along its upper edge. */
+#deck::before {
+  top: -1px;
+  background: var(--rim) 0 0 / 100% 1px no-repeat, var(--wash);
+}
+
+/* Raised faces catch a tighter highlight. The black seams stay unlit. */
+#deck .deck-key {
+  --offset: 7;
+}
+#deck .deck-key::before {
+  background:
+    var(--rim) 0 0 / 100% 1px no-repeat,
+    radial-gradient(calc(380 * var(--spread)) 45vh at var(--x) var(--y), #e6f6ff22, transparent),
+    var(--wash);
+}
+#deck .deck-key:enabled:active,
+#deck #creator[aria-expanded='true'] {
+  --offset: 1;
+}
+#deck #creator[aria-expanded='true']::before {
+  box-shadow: 0 0 calc(15 * var(--ui)) #57e6ff2b;
+}
+
+/* The reflection runs behind the dot matrix on the recessed glass. */
+#deck .level-display::before {
+  --offset: -12;
+  opacity: var(--glass-strength, 0);
+  background:
+    linear-gradient(112deg, transparent 20%, #d0edff10 38%, #e0f5ff2e 49%, transparent 75%)
+      calc(var(--x) - 85 * var(--ui)) 0 / calc(170 * var(--ui)) 100% no-repeat,
+    #b2daff10;
+  mask: radial-gradient(calc(325 * var(--ui)) 52vh at var(--x) var(--y), black, transparent);
+}

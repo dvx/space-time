@@ -9,7 +9,8 @@ import { levels } from '../campaign/levels'
 import { showMap } from './map'
 import { discoveryDetails, illustrations } from './guide'
 import type { makePalette } from './palette'
-import { $, element, type DialogAction } from './dom'
+import { $, element } from './dom'
+import type { Panels } from './panels'
 import { lawName, storyMarkup } from '../story'
 
 const discoveryCount = () =>
@@ -23,14 +24,13 @@ interface Discoveries {
     inspecting: boolean
   }
   modal(title: string): HTMLElement
-  action: DialogAction
+  action: Panels['action']
   selectLevel(index: number, restart?: boolean): void
 }
 
 export function discoveries({ current, modal, action, selectLevel }: Discoveries) {
   function showLevels() {
     const { index, browsing } = current()
-    modal('Experiments')
     const active = browsing ? undefined : levels[index]
     showMap(active, (entry, restart) => selectLevel(entry.index, restart))
   }
@@ -53,7 +53,7 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
         body.append(element('h3', group, 'act'))
         heading = group
       }
-      const row = element('button', null, 'level lawRow')
+      const row = element('button', null, 'level')
       const required = missing(level)
       if (found) row.dataset.complete = 'true'
       row.append(
@@ -83,16 +83,17 @@ export function discoveries({ current, modal, action, selectLevel }: Discoveries
       element('h3', d.name, 'lawName'),
     )
     banner.append(palette.icon(shape), name)
-    const panel = element('div', null, 'lawText')
+    const panel = element('div')
     body.append(banner, panel)
     panel.append(storyMarkup(d.discovery))
     if (d.pattern.length > 1) diagram(panel, d.pattern, true)
     panel.append(storyMarkup(d.use))
     if (earned) {
-      action(nextAction(index).label, nextLevel, !currentMain() ? 'neutral' : 'commit')
+      action(nextAction(index).label, nextLevel, currentMain() ? 'nominal' : 'primary')
       return
     }
-    const back = element('button', 'All discoveries')
+    const back = element('button', 'All discoveries', 'eu-btn')
+    back.dataset.variant = 'primary'
     back.onclick = showBook
     $('modalActions').prepend(back)
   }

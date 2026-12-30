@@ -134,6 +134,8 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   }
   function step(delta: number) {
     if (page === 0 && delta < 0) return
+    // Keep page controls working when the new page hides the button just clicked.
+    scene.focus({ preventScroll: true })
     sound('ui-step')
     if (page + delta === pages.length) {
       view = 'flight'

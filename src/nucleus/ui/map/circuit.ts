@@ -3,7 +3,6 @@ import { campaign, completed, missing } from '../../campaign/progress'
 import { element } from '../dom'
 import { cable, facing, ring, slabPoints } from './system-map'
 
-export const pageSize = 8
 export const available = (e: Entry) => !missing(e).length
 export function stateOf(e: Entry) {
   if (completed(e.id)) return 'Complete'
@@ -23,7 +22,12 @@ export function drawCircuit(host: HTMLElement, entries: Entry[], inspect: Pick, 
   const plate = element('div', entries[0].chapterTitle, 'eu-sm-core')
   plate.style.cssText = `width:${hub.w}px;height:${hub.h}px`
   layer.append(leads, plate)
-  const points = ring(hub, slabSize, entries.length, entries[0].index)
+  const { points, height } = ring(hub, slabSize, entries.length, entries[0].index)
+  const compact = height < slabSize.h
+  layer.style.setProperty('--terminal-height', height + 'px')
+  layer.toggleAttribute('data-compact', compact)
+  // Aim at the inner bevel when a wire to the center would cross the next label.
+  const inset = compact ? slabSize.w / 2 - slabSize.cut : 0
   leads.innerHTML = entries
     .map((e, i) => {
       const { x, y } = points[i]
@@ -47,7 +51,7 @@ export function drawCircuit(host: HTMLElement, entries: Entry[], inspect: Pick, 
       button.setAttribute('aria-label', `${e.id} · ${e.title} · ${state}`)
       button.setAttribute('aria-controls', 'experiment-inspection')
       button.style.cssText = `left:${x}px;top:${y}px;--order:${i}`
-      button.innerHTML = `<svg viewBox="0 0 ${slabSize.w} ${slabSize.h}" aria-hidden="true"><polygon class="eu-sm-slab-shape" points="${shape}"/></svg>`
+      button.innerHTML = `<svg viewBox="0 0 ${slabSize.w} ${slabSize.h}" preserveAspectRatio="none" aria-hidden="true"><polygon class="eu-sm-slab-shape" points="${shape}"/></svg>`
       const id = element('span', e.id, 'eu-sm-slab-id')
       const face = element('span', null, 'eu-sm-face')
       face.append(element('span', e.title, 'eu-sm-slab-label'), id)
@@ -62,8 +66,14 @@ export function drawCircuit(host: HTMLElement, entries: Entry[], inspect: Pick, 
       }
       button.onclick = () => inspect(e)
       layer.append(button)
+      const socket = {
+        x: x + Math.sign(hub.x - x) * inset,
+        y,
+        w: slabSize.w - 2 * inset,
+        h: height,
+      }
       return `<g class="eu-sm-bar" data-id="${e.id}" data-state="${wire}" style="--order:${i}">
-      ${cable(hub, { x, y, ...slabSize }, wire, i)}
+      ${cable(hub, socket, wire, i)}
     </g>`
     })
     .join('')

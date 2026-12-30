@@ -8,7 +8,9 @@ import type { Lens } from './chamber/lens'
 import type { ChamberStage } from './chamber/stage'
 import type { Drag, DragSource, Session } from './session'
 import type { SynthController } from './synth/controller'
-import { $ } from './ui/dom'
+import { createDeckLight } from './ui/deck-light'
+import { discardDialog } from './ui/discard'
+import { $, activeModal } from './ui/dom'
 import type { Hud } from './ui/hud'
 
 export interface InputDeps {
@@ -21,6 +23,7 @@ export interface InputDeps {
 
 export function createInput(s: Session) {
   let deps!: InputDeps
+  const deckLight = createDeckLight($('deck'))
   const v = new T.Vector3()
 
   // Pointer capture keeps the drop target stable across the canvas and rack.
@@ -131,7 +134,7 @@ export function createInput(s: Session) {
 
   function bindTile(b: HTMLButtonElement, key: string, target: boolean) {
     b.onpointerdown = (e) => {
-      if (s.play || s.reading || e.button !== 0 || s.drag || s.dialog.open) return
+      if (s.play || s.reading || e.button !== 0 || s.drag || activeModal()) return
       if (s.build) return
       if (!target && !s.look) e.preventDefault()
       if (s.look) return
@@ -146,7 +149,7 @@ export function createInput(s: Session) {
   }
 
   function wheelInput(e: WheelEvent) {
-    if (e.ctrlKey || e.defaultPrevented || document.querySelector('dialog:modal')) return
+    if (e.ctrlKey || e.defaultPrevented || activeModal()) return
     if (s.build) return deps.synth.wheelDrawer(e)
     if (!s.ready || s.drag || s.slide || deps.boomEvent.pickCount() < 2) return
     // Let the inventory handle native scrolling whenever it overflows.
@@ -162,7 +165,8 @@ export function createInput(s: Session) {
   }
 
   function pointerMove(e: PointerEvent) {
-    if (!s.ready || s.dialog.open) return
+    if (!s.ready || activeModal()) return deckLight.clear()
+    deckLight.move(e, s.layout)
     if (s.play) {
       if (s.drag?.type === 'rotate' && s.drag.awaitEvent && s.drag.id === e.pointerId) {
         s.drag.x = e.clientX
@@ -353,7 +357,7 @@ export function createInput(s: Session) {
   }
 
   function keyDown(e: KeyboardEvent) {
-    if (!s.ready || s.canvas.inert || s.dialog.open) return
+    if (!s.ready || s.canvas.inert || e.defaultPrevented || activeModal()) return
     if (s.busy()) {
       if (e.key === 'Escape' && !e.repeat && s.reading?.running) {
         e.preventDefault()
@@ -365,13 +369,11 @@ export function createInput(s: Session) {
     const step = horizontal && !e.altKey && !e.metaKey && !e.ctrlKey
     const direction = e.key === 'ArrowLeft' ? -1 : 1
     if (s.build) {
-      if (s.picking) {
-        if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
-          e.preventDefault()
-          deps.synth.closeForms()
-        }
-        return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        return deps.synth.undo()
       }
+      if (deps.synth.formMenu.open) return
       if (!s.inLesson() && step) {
         e.preventDefault()
         if (!e.repeat) deps.synth.turnDrawer(direction)
@@ -384,13 +386,6 @@ export function createInput(s: Session) {
           s.build.up()
           deps.synth.refreshBuilder()
         } else deps.synth.finishBuilder()
-      }
-      if (!s.drag && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault()
-        if (!$('editUndo').disabled) {
-          s.build.undo()
-          deps.synth.refreshBuilder()
-        }
       }
       return
     }
@@ -435,8 +430,11 @@ export function createInput(s: Session) {
     deps = nextDeps
 
     window.addEventListener('wheel', wheelInput, { passive: false })
-    for (const dialog of [s.dialog, $('clearDialog'), $('mixer')])
-      dialog.addEventListener('close', () => s.wheel.hold())
+    for (const dialog of [$('mixer'), discardDialog]) {
+      dialog.addEventListener('openchangecomplete', () => {
+        if (!dialog.open) s.wheel.hold()
+      })
+    }
 
     s.canvas.addEventListener('pointerdown', (e) => {
       if (
@@ -501,6 +499,7 @@ export function createInput(s: Session) {
       if (s.drag?.id === e.pointerId) cancelDrag()
     }
     const cancelHold = () => {
+      deckLight.clear()
       if (s.drag) cancelDrag()
       if (s.reading && !s.look) deps.boomEvent.readTrack(null)
       if (s.look || s.reading?.laws?.active) {
@@ -518,7 +517,7 @@ export function createInput(s: Session) {
 
     s.canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault()
-      if (s.look || s.busy() || s.reading || !s.ready || s.drag || s.dialog.open) return
+      if (s.look || s.busy() || s.reading || !s.ready || s.drag || activeModal()) return
       coords(e)
       if (s.build) {
         const pair = s.build.pairAt(s.mouse.x, s.mouse.y)

@@ -44,7 +44,7 @@
   background: linear-gradient(90deg, #03070c 4%, #03070cec 37%, transparent 66%);
   transition: opacity 900ms;
 }
-body:has(.berkeley[open]) > :not(#stage, dialog, svg),
+body:has(.berkeley[open]) #screen > :not(#stage),
 body:has(.berkeley[open]) #stage > :not(#chamber) {
   visibility: hidden;
 }

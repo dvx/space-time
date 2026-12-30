@@ -17,7 +17,7 @@
 .targetFrame[data-state='drop'] {
   --frame-color: var(--commit);
 }
-body:has(dialog[open], :popover-open) .targetFrame,
+body:has(dialog:modal, [aria-modal='true'][data-open]) .targetFrame,
 body.movingBench .targetFrame {
   display: none;
 }

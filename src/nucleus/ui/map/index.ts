@@ -1,21 +1,17 @@
+import '@ui-sdk/web/radio'
 import { sound } from '@audio/playback'
 import { activeChapters, byId, levels, route, type Entry, type Kind } from '../../campaign/levels'
 import { campaign, completed, currentMain, resumeEntry } from '../../campaign/progress'
 import { createInspection } from './inspection'
-import { $, element } from '../dom'
+import { $ } from '../dom'
 import { mountFirmware } from './telemetry'
 import { createOrbit } from './orbit'
 import { createPlanet } from './planet'
 import { createTransition } from './transition'
-import { available, drawCircuit, pageSize, slabSize } from './circuit'
+import { available, drawCircuit, slabSize } from './circuit'
 import template from './station.html?raw'
 import './station.css'
 
-const modes = [
-  { kind: 'required', name: 'Main' },
-  { kind: 'practice', name: 'Research' },
-  { kind: 'challenge', name: 'Challenge' },
-] as const
 const pad = (n: number) => String(n).padStart(2, '0')
 const done = (e: Entry) => completed(e.id)
 const branches = activeChapters.map((chapter, i) => {
@@ -30,12 +26,13 @@ const branches = activeChapters.map((chapter, i) => {
 })
 
 export function showMap(active: Entry | undefined, enter: (e: Entry, restart: boolean) => void) {
-  const dialog = $('dialog')
+  const dialog = $('mapDialog')
+  const panel = $('mapPanel')
+  if (!panel.hidden) return
   const main = currentMain()
   const initial = active ?? resumeEntry() ?? byId.get(campaign.selected ?? '') ?? route[0]
-  $('modalTitle').textContent = 'Experiments'
-  $('modalBody').innerHTML = template
-  const map = dialog.querySelector<HTMLElement>('.base-map')!
+  panel.innerHTML = template
+  const map = panel.querySelector<HTMLElement>('.base-map')!
   map.style.setProperty('--slab-w', slabSize.w + 'px')
   map.style.setProperty('--slab-h', slabSize.h + 'px')
   map.style.setProperty('--slab-cut', slabSize.cut + 'px')
@@ -45,6 +42,26 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
   const field = get('field')
   const events = new AbortController()
   const { signal } = events
+
+  // Project the current assignment once. Map selection is independent of the deck.
+  if (document.querySelector('#deck:not([hidden])')) {
+    get('projection').hidden = false
+    get('number').textContent = $('number').textContent
+    get('name').textContent = $('title').textContent
+    btn('key').onclick = () => dialog.api.close()
+  }
+
+  // A panel opened from the rail returns keyboard navigation to this map.
+  for (const popup of [$('mixer'), document.querySelector('ui-alert-dialog')]) {
+    popup?.addEventListener(
+      'openchangecomplete',
+      () => {
+        if (!popup.open && dialog.open) map.focus({ preventScroll: true })
+      },
+      { signal },
+    )
+  }
+
   const scale = () =>
     get('frame').style.setProperty(
       '--map-scale',
@@ -71,9 +88,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
   let transition: ReturnType<typeof createTransition> | undefined
   let selection: Entry
   let highlight: (e: Entry) => void
-  let page = 0
   let group: Entry[] = []
-  let closing = false
   const inspection = createInspection(
     map,
     step,
@@ -83,14 +98,10 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     },
     open,
   )
-  const pager = get('pages')
-  const [back, forward] = pager.querySelectorAll('button')
-  const trackButtons = modes.map(({ kind, name }) => {
-    const b = element('button', name, 'eu-seg-item')
-    b.setAttribute('role', 'radio')
-    b.onclick = () => go(preferred(branches[selection.chapter][kind]))
-    get('modes').append(b)
-    return b
+  const tracks = map.querySelector('ui-radio-group')!
+  const options = [...tracks.querySelectorAll('ui-radio')]
+  tracks.addEventListener('valuechange', ({ detail }) => {
+    go(preferred(branches[selection.chapter][detail.value as Kind]))
   })
   function preferred(rows: Entry[]) {
     return rows.includes(initial)
@@ -106,37 +117,25 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     inspection.show(entry, group, direction)
   }
   function seek() {
-    if (!closing) sound('drive-seek', undefined, 0.86 + Math.random() * 0.22)
+    if (dialog.open) sound('drive-seek', undefined, 0.86 + Math.random() * 0.22)
   }
   function seekOnReveal(selector: string) {
     for (const item of map.querySelectorAll(selector))
       item.addEventListener('animationstart', seek, { once: true })
   }
   function go(entry: Entry) {
-    if (selection === entry || closing) return
+    if (selection === entry) return
     const { kind, chapter } = entry
     const branch = branches[chapter]
     group = branch[kind]
-    page = Math.floor(group.indexOf(entry) / pageSize)
-    const end = Math.ceil(group.length / pageSize)
     orbit.select(chapter)
-    for (const [i, mode] of modes.entries()) {
-      const b = trackButtons[i],
-        rows = branch[mode.kind]
-      b.disabled = !rows.length
-      b.setAttribute('aria-checked', String(kind === mode.kind))
-      b.title = mode.name + ' · ' + pad(rows.filter(done).length) + ' / ' + pad(rows.length)
+    for (const option of options) {
+      const rows = branch[option.value as Kind]
+      option.disabled = !rows.length
+      option.title = `${option.textContent} · ${pad(rows.filter(done).length)} / ${pad(rows.length)}`
     }
-    pager.hidden = end === 1
-    back.disabled = page === 0
-    forward.disabled = page === end - 1
-    pager.querySelector('span')!.textContent = pad(page + 1) + ' / ' + pad(end)
-    highlight = drawCircuit(
-      get('circuit'),
-      group.slice(page * pageSize, (page + 1) * pageSize),
-      inspect,
-      active,
-    )
+    tracks.value = kind
+    highlight = drawCircuit(get('circuit'), group, inspect, active)
     if (selection && !inspection.visible) {
       transition ??= createTransition(get('effects'), get<HTMLCanvasElement>('planet'))
       transition.play()
@@ -150,83 +149,70 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     if (inspection.visible) index = (index + group.length) % group.length
     const next = group[index]
     if (!next) return
-    if (Math.floor(index / pageSize) !== page) go(next)
     if (inspection.visible) inspect(next, direction > 0 ? 1 : -1)
-    else if (selection !== next) select(next)
+    else select(next)
     map.focus({ preventScroll: true })
   }
-  back.onclick = () => go(group[(page - 1) * pageSize])
-  forward.onclick = () => go(group[(page + 1) * pageSize])
   function open(e: Entry, restart: boolean) {
-    if (closing || !available(e)) return
-    if (e === active && !restart) return close()
-    close(() => enter(e, restart))
+    if (!dialog.open || !available(e)) return
+    dialog.api.close()
+    if (e !== active || restart) enter(e, restart)
   }
-  function close(launch?: () => void) {
-    if (closing) return
-    closing = true
-    sound('station-off')
-    const duration = 231 // First 42% of the Synth drawer's 550 ms close.
-    shutdownFirmware(duration)
-    // Keep the previous screen covered until the next experiment takes over.
-    const fade = launch
-      ? { filter: ['brightness(1)', 'brightness(0)'] }
-      : { opacity: [getComputedStyle(map).opacity, '0'] }
-    map.animate(fade, { duration, easing: 'ease-in', fill: 'forwards' }).onfinish =
-      launch ?? (() => dialog.close())
+  btn('return').onclick = () => {
+    if (!inspection.dismiss()) dialog.api.close()
   }
-  function backOut() {
-    if (!inspection.dismiss()) close()
-  }
-  btn('return').onclick = backOut
   dialog.addEventListener(
-    'cancel',
+    'openchange',
     (e) => {
-      e.preventDefault()
-      backOut()
+      const { value, reason } = e.detail
+      if (value) return
+      if ((reason === 'escape-key' || reason === 'back') && inspection.dismiss())
+        return e.preventDefault()
+      sound('station-off')
     },
     { signal },
   )
   dialog.addEventListener(
     'keydown',
     (e) => {
-      e.stopPropagation()
-      if (e.altKey || e.ctrlKey || e.metaKey || closing) return
+      if (e.altKey || e.ctrlKey || e.metaKey || !dialog.open) return
+      // Map arrows take precedence over radio navigation even after clicking a track.
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault()
         if (!e.repeat) step(e.key === 'ArrowRight' ? 1 : -1)
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault()
         if (inspection.visible) return
-        const tracks = trackButtons.filter((b) => !b.disabled)
-        const i = tracks.findIndex((b) => b.getAttribute('aria-checked') === 'true')
-        tracks[(i + (e.key === 'ArrowUp' ? -1 : 1) + tracks.length) % tracks.length].click()
+        const enabled = options.filter((option) => !option.disabled)
+        const i = enabled.findIndex((option) => option.value === tracks.value)
+        const next = (i + (e.key === 'ArrowUp' ? -1 : 1) + enabled.length) % enabled.length
+        tracks.api.setValue(enabled[next].value!)
         map.focus({ preventScroll: true })
-      } else if (e.key === 'Enter' && e.target === map && !e.repeat) {
+      } else if (e.key === 'Enter' && !e.repeat) {
+        if (e.target !== map && !tracks.contains(e.target as Node)) return
         e.preventDefault()
         if (inspection.visible) inspection.activate()
         else inspect(selection)
       }
     },
-    { signal },
+    { capture: true, signal },
   )
   dialog.addEventListener(
-    'close',
-    () => {
-      // A previous modal can queue its close before this one takes its place.
-      if (dialog.open && map.isConnected) return
+    'openchangecomplete',
+    (event) => {
+      if (event.detail.value) return
       events.abort()
       inspection.dispose()
       transition?.dispose()
       orbit.dispose()
       planet()
-      map.remove()
+      panel.replaceChildren()
     },
     { signal },
   )
   go(initial)
-  if (!dialog.open) dialog.showModal()
-  const shutdownFirmware = mountFirmware(get('firmware'))
+  dialog.open = true
+  mountFirmware(get('firmware'))
   sound('station-on')
   seekOnReveal('.orbit-badge')
   map.focus({ preventScroll: true })

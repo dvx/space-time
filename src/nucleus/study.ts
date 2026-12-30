@@ -40,7 +40,7 @@ import { consoleLayout } from './synth/workbench'
 import { showBerkeley } from './ui/berkeley'
 import { renderControls, renderInventory } from './ui/controls'
 import { confirmDiscard } from './ui/discard'
-import { $, element } from './ui/dom'
+import { $, activeModal, element } from './ui/dom'
 import { createHud } from './ui/hud'
 import { makePalette } from './ui/palette'
 import { createResultNav } from './ui/pick-arrows'
@@ -272,7 +272,9 @@ function openTool() {
       synth.refreshBuilder()
     }
   } else {
-    $('rail').hidden = $('deck').hidden = true
+    $('deck').hidden = true
+    $('rail').hidden = s.view === 'discoveries'
+    $('mainMenu').disabled = false
     if (s.view === 'experiments') hud.showLevels()
     else hud.showBook()
   }
@@ -306,8 +308,8 @@ function enterLevel(i: number, restart: boolean) {
   if (!Array.isArray(state.steps) || !state.steps.every((step) => proof.apply(step))) {
     if (!s.proof) browseExperiments()
     hud.modal('Could not resume').append(element('p', 'Restart this experiment or choose another.'))
-    hud.action('Experiments', hud.showLevels, 'neutral')
-    hud.action('Restart level', () => selectLevel(i, true), 'danger')
+    hud.action('Experiments', hud.showLevels)
+    hud.action('Restart level', () => selectLevel(i, true), 'emergency')
     return
   }
   s.victory.clear()
@@ -336,7 +338,7 @@ function enterLevel(i: number, restart: boolean) {
     s.reading.det.dispose()
     s.reading = null
   }
-  s.dialog.close()
+  s.panels.close()
   hud.dismiss()
   s.transfer.clear()
   chamberStage.clearStage()
@@ -438,8 +440,7 @@ function paint(now: number) {
       boomEvent.drawEvent(dt),
     )
     if (active && !s.reading.laws.active) s.reading.hit = null
-    if (active && !s.drag && !s.slide && !s.dialog.open && !$('clearDialog').open)
-      boomEvent.readTrack(boomEvent.overEvent())
+    if (active && !s.drag && !s.slide && !activeModal()) boomEvent.readTrack(boomEvent.overEvent())
     request()
   } else if (s.reading && !s.build) boomEvent.drawEvent(dt)
   else if (s.slide && s.suspended) {
@@ -460,18 +461,11 @@ function paint(now: number) {
 }
 
 // Dialog and footer button bindings.
-$('close').onclick = () => s.dialog.close()
-s.dialog.onclose = () => {
-  if (!s.dialog.open && (s.view === 'experiments' || s.view === 'discoveries'))
+s.panels.onClose(() => {
+  s.wheel.hold()
+  if (!s.panels.open && (s.view === 'experiments' || s.view === 'discoveries'))
     location.replace('./')
-}
-s.dialog.onclick = (e) => {
-  if (e.target === s.dialog) {
-    const r = s.dialog.getBoundingClientRect()
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-      s.dialog.close()
-  }
-}
+})
 $('advance').onclick = hud.nextLevel
 $('retry').onclick = () => selectLevel(s.index, true)
 $('run').onclick = () => boomEvent.start()
@@ -484,6 +478,7 @@ $('exit').onclick = () => {
 }
 $('collect').onclick = boomEvent.collect
 $('mainMenu').onclick = () => {
+  if (s.view === 'experiments') return $('mapDialog').api.close()
   confirmDiscard(synth.draftWarning() ? 'menuDraft' : 'menu', () => {
     window.removeEventListener('beforeunload', synth.warnOnUnload)
     location.assign('./')
@@ -524,13 +519,13 @@ async function boot() {
   s.ready = true
   watchPhases((now) => {
     if (s.letter) return
-    if (s.dialog.open || (!s.build && !s.slide && !s.play && !s.reading?.running))
+    if (s.panels.open || (!s.build && !s.slide && !s.play && !s.reading?.running))
       s.palette.animate(now, s.softNow && !!submitted)
     if (
       !s.play &&
       !s.look &&
       !s.build &&
-      !s.dialog.open &&
+      !s.panels.open &&
       !s.reading?.running &&
       (!s.reading || s.reading.det.animated) &&
       now - submittedAt > (s.softNow ? 125 : 30)

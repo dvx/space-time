@@ -125,7 +125,7 @@
   transform: translateY(calc(var(--lift) * 6px));
 }
 
-.map-orbit .map-sector[aria-pressed='false']:is(:hover, :focus-visible) .orbit-plaque {
+.map-orbit .map-sector[aria-pressed='false']:hover .orbit-plaque {
   stroke: var(--muted);
   stroke-width: 2;
 }

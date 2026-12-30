@@ -2,6 +2,7 @@ import * as T from 'three'
 import { assets, pos } from '@render/orbits'
 import { focusPass } from '@render/focus'
 import { installVessel } from '@render/vessel'
+import { $ } from '../ui/dom'
 import { menuReactions } from './reactions'
 
 const turn = Math.PI * 2
@@ -117,7 +118,7 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
   let frame = 0,
     elapsed = 0,
     previous = 0
-  const dialog = document.querySelector<HTMLDialogElement>('#dialog')!
+  const dialog = $('mapDialog')
   function animate(now: number) {
     const delta = previous ? (now - previous) / 1000 : 0
     previous = now

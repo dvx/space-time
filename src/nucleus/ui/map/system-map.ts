@@ -1,6 +1,6 @@
 // Geometry from Soham Waychal's EVA-UI System Map (MIT, public/licenses/eva-ui.txt).
 // https://www.ff.bio/r/eva-system-map.json
-import { MathUtils } from 'three'
+import { MathUtils, Vector2 } from 'three'
 
 export type Pt = { x: number; y: number }
 type Corner = 'tl' | 'tr' | 'br' | 'bl'
@@ -67,7 +67,7 @@ const lerp = (s: Seg, t: number): Pt => ({
   y: s.a.y + (s.b.y - s.a.y) * t,
 })
 
-// Seed each page independently of progress. Vary each spoke within its clockwise
+// Seed each track independently of progress. Vary each spoke within its clockwise
 // slot, easing back toward the original ellipse if two terminals crowd each other.
 export function ring(hub: Pt, size: { w: number; h: number }, count: number, seed: number) {
   const random = MathUtils.seededRandom
@@ -84,16 +84,50 @@ export function ring(hub: Pt, size: { w: number; h: number }, count: number, see
       return { x: hub.x + x, y: hub.y + y }
     })
   }
+  const crowded = (p: Pt, q: Pt) =>
+    Math.abs(p.x - q.x) < size.w + 16 && Math.abs(p.y - q.y) < size.h + 16
   for (let attempt = 0; attempt < 32; attempt++) {
     const points = layout(1 - attempt / 32)
-    const crowded = points.some((p, i) =>
-      points
-        .slice(0, i)
-        .some((q) => Math.abs(p.x - q.x) < size.w + 16 && Math.abs(p.y - q.y) < size.h + 16),
-    )
-    if (!crowded) return points
+    if (!points.some((p, i) => points.slice(0, i).some((q) => crowded(p, q))))
+      return { points, height: size.h }
   }
-  return layout(0)
+
+  // Wide labels bunch up at the poles. Space the two sides by height instead,
+  // leaving room under the track switch and a central top slot on odd tracks.
+  const rows = Math.floor(count / 2)
+  const odd = count % 2 === 1
+  const radius = 276
+  const topSlot = -220
+  const pitch = size.w + 32
+  const extent = (offset: number) => Math.sqrt(radius ** 2 - offset ** 2)
+  const top = odd ? -extent(pitch) : topSlot
+  const bottom = extent(pitch / 2)
+  const spacing = (bottom - top) / (rows - 1)
+  const side = Array.from({ length: rows }, (_, i) => {
+    const y = top + spacing * i
+    return new Vector2(extent(y), y)
+  })
+  const left = side.map(({ x, y }) => new Vector2(-x, y)).reverse()
+  const slots = side.concat(left)
+  if (odd) slots.unshift(new Vector2(0, topSlot))
+
+  // Vary one spoke at a time so moving it never crowds a neighboring label.
+  // Keep the outer marks clear of the station and the top slot below the tabs.
+  const height = Math.min(size.h, spacing - 5)
+  if (height === size.h) {
+    for (const slot of slots) {
+      for (let attempt = 0; attempt < 32; attempt++) {
+        const next = new Vector2(
+          slot.x + (random() - 0.5) * 96,
+          Math.max(topSlot, slot.y + (random() - 0.5) * 72),
+        ).clampLength(0, 290)
+        if (slots.some((q) => q !== slot && crowded(next, q))) continue
+        slot.copy(next)
+        break
+      }
+    }
+  }
+  return { points: slots.map((p) => p.add(hub)), height }
 }
 
 // EVA-UI System Map advances one packet every two 70 ms ticks. Park it
@@ -115,7 +149,7 @@ function packet(hub: Pt, vis: Seg, order: number) {
 
 // Cut the visible portion between the plates, even on short, steep links.
 export function cable(a: Placed, b: Placed, state: 'severed' | 'idle' | 'live', order: number) {
-  const hw = 4
+  const hw = Math.min(4, b.h / 16)
   const vis = { a: exitPoint(a, b), b: exitPoint(b, a) }
   if (state !== 'severed') {
     const motion = state === 'live' ? packet(a, vis, order) : ''

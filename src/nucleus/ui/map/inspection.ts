@@ -50,8 +50,9 @@ export function createInspection(
 
   function zoom(inside: boolean) {
     if (!inside) matrix.clear()
-    panel.inert = !inside
+    panel.hidden = !inside
     field.inert = inside
+    field.toggleAttribute('data-zoomed', inside)
     returnLabel.hidden = inside
     zoomLabel.hidden = !inside
     sound(inside ? 'ui-step' : 'ui-close')
@@ -144,11 +145,11 @@ export function createInspection(
       get('cancel').focus({ preventScroll: true })
     }
     get('discard').onclick = () => launch(entry, true)
-    if (panel.inert) zoom(true)
+    if (panel.hidden) zoom(true)
   }
 
   map.onwheel = (e) => {
-    if (panel.inert || e.ctrlKey || e.metaKey || !confirm.hidden) return
+    if (panel.hidden || e.ctrlKey || e.metaKey || !confirm.hidden) return
     e.preventDefault()
     const direction = wheel.step(e)
     if (direction) step(direction)
@@ -157,7 +158,7 @@ export function createInspection(
     if (e.target === map || e.target === panel) dismiss()
   }
   function dismiss() {
-    if (panel.inert) return false
+    if (panel.hidden) return false
     if (!cancel()) zoom(false)
     return true
   }
@@ -169,7 +170,7 @@ export function createInspection(
       if (!actions.hidden) play.click()
     },
     get visible() {
-      return !panel.inert
+      return !panel.hidden
     },
     get confirming() {
       return !confirm.hidden

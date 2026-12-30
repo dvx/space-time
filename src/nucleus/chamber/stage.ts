@@ -5,6 +5,7 @@ import { clamp } from '@ui/wheel'
 import { persist } from '../campaign/progress'
 import { bend, type Frame } from '../scopes'
 import type { Session } from '../session'
+import { activeModal } from '../ui/dom'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
 import type { Placement } from './guides'
@@ -222,7 +223,7 @@ export function createChamberStage(s: Session, hud: Hud) {
 
   // Switching tracks changes which collection is active. The proof itself stays intact.
   function visit(id: number) {
-    if (s.busy() || s.reading || s.look || s.drag || s.build || s.dialog.open) return
+    if (s.busy() || s.reading || s.look || s.drag || s.build || activeModal()) return
     const current = s.proof.current()
     if (id === current.id) return face(trackAngle(current))
     const change = s.proof.focus(id)

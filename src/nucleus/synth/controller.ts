@@ -1,3 +1,4 @@
+import '@ui-sdk/web/menu'
 import * as T from 'three'
 import { dropParticle, sound } from '@audio/playback'
 import { clamp } from '@ui/wheel'
@@ -84,90 +85,47 @@ export function createSynthController(
     const warning = draftWarning()
     if (!warning) return leave()
     // Changing experiments can start in the picker. Stay returns to the draft.
-    if (s.dialog.open) s.dialog.close()
+    if (s.panels.open) s.panels.close()
     confirmDiscard(warning, leave)
   }
 
-  const chooser = $('arrange')
-  const choices = $('arrangeChoices')
-  const cue = $('formCue')
+  const choices = $('arrange')
+  const formMenu = choices.closest('ui-menu')!
+  choices.oncontextmenu = (e) => e.preventDefault()
 
-  function closeForms(cancel = true) {
-    if (!s.picking) return
-    s.picking = null
-    chooser.hidden = true
-    if (cancel) s.build?.cancelPreview()
-    s.hooks.invalidate()
-  }
-
-  function commitForm(p: SynthProposal) {
-    if (!p || !s.build) return
-    closeForms(false)
-    if (s.build.accept(p)) {
-      if (p.edit) sound('contact', 0.095)
-      else dropParticle(true)
-      if (!s.inLesson()) hud.dismiss()
-      refreshBuilder()
-    } else s.hooks.invalidate()
-  }
-
-  function showForms({ target, path, piece }: SynthProposal) {
-    if (!s.build || !target || path === undefined || (s.inLesson() && s.state.solved)) return
+  async function showForms({ target, path, piece }: SynthProposal) {
+    const build = s.build
+    if (!build || !target || path === undefined || (s.inLesson() && s.state.solved)) return
     if (!s.inLesson()) hud.dismiss()
-    const selected = piece ? '' : s.build.link(target)
+    const selected = piece ? '' : build.link(target)
     const anchor = { target, path, piece, stationary: true }
-    s.picking = anchor
-    cue.hidden = true
-    chooser.setAttribute('aria-label', piece ? 'Choose form' : 'Change form')
+    $('formCue').hidden = true
+    choices.setAttribute('aria-label', piece ? 'Choose form' : 'Change form')
     const rows: HTMLElement[] = []
     function option(name: string, choice: SynthProposal | null, current = false) {
       if (!choice || choice.error) return
-      const button = element('button', name)
-      button.type = 'button'
-      if (current) button.setAttribute('aria-current', 'true')
-      // Only the real model is previewed. The selected occurrence never
-      // follows the pointer into the popup or across another nucleus.
-      const preview = () => {
-        if (!s.build || s.picking !== anchor) return
-        s.build.propose(current ? anchor : choice)
-        s.hooks.invalidate()
+      const item = element('ui-menu-item', name)
+      if (current) item.setAttribute('aria-current', 'true')
+      item.onfocus = () => s.build?.propose(current ? anchor : choice)
+      // Accept before the menu closes so the model keeps its preview animation.
+      item.onselect = () => {
+        if (!s.build?.accept(choice)) return
+        if (choice.edit) sound('contact', 0.095)
+        else dropParticle(true)
+        refreshBuilder()
       }
-      button.onpointerenter = preview
-      button.onclick = () => {
-        if (s.picking === anchor) commitForm(choice)
-      }
-      rows.push(button)
+      rows.push(item)
     }
-    if (selected) option('Swap', s.build.swapEnds(path))
-    if (rows.length) rows.push(element('hr'))
+    if (selected) option('Swap', build.swapEnds(path))
+    if (rows.length) rows.push(element('ui-menu-separator'))
     for (const [op, name] of Object.entries(forms))
-      option(name, s.build.form(path, op, piece), selected === op)
+      option(name, build.form(path, op, piece), selected === op)
     choices.replaceChildren(...rows)
-    s.build.propose(anchor)
-    chooser.hidden = false
-    s.hooks.invalidate()
+    choices.onfocus = () => s.build?.propose(anchor)
+    build.propose(anchor)
+    await formMenu.api.open({ focus: 'popup' })
+    build.cancelPreview()
   }
-
-  function unpreview() {
-    if (!s.build || !s.picking) return
-    s.build.propose(s.picking)
-    s.hooks.invalidate()
-  }
-  choices.onpointerleave = unpreview
-  chooser.oncontextmenu = (e) => e.preventDefault()
-  // Cancel without detaching or drilling into whatever lies behind the popup.
-  document.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (!s.picking || (e.target instanceof Node && chooser.contains(e.target))) return
-      closeForms()
-      if (e.target === s.canvas && e.button === 0) {
-        e.stopPropagation()
-        e.preventDefault()
-      }
-    },
-    true,
-  )
 
   function explainPart(p: SynthItem) {
     if (!s.build) return
@@ -196,7 +154,7 @@ export function createSynthController(
   }
 
   function turnDrawer(direction: number) {
-    if (!s.build || s.drag || s.picking || s.inLesson() || s.benchUI.inert) return
+    if (!s.build || s.drag || formMenu.open || s.inLesson() || s.benchUI.inert) return
     s.build.drawer.turn(direction)
     s.hooks.invalidate()
   }
@@ -204,10 +162,8 @@ export function createSynthController(
   function wheelDrawer(e: WheelEvent) {
     if (
       !s.build ||
-      e.ctrlKey ||
       s.drag ||
-      s.picking ||
-      s.dialog.open ||
+      formMenu.open ||
       s.benchUI.inert ||
       s.inLesson() ||
       !(e.target instanceof Node) ||
@@ -274,7 +230,7 @@ export function createSynthController(
       renderPreview({
         build: instrument,
         mouse: s.mouse,
-        picking: !!s.picking,
+        picking: formMenu.open,
         complete,
         dragging,
         draggablePart,
@@ -310,7 +266,6 @@ export function createSynthController(
   function refreshBuilder(submit = false) {
     if (!s.build) return
     s.hooks.measure()
-    closeForms()
     if (s.level?.workshop && !s.state.solved) {
       const key = s.build.key()
       if (key === s.level.goal && (!s.build.saveRequired || submit)) {
@@ -355,7 +310,7 @@ export function createSynthController(
   function closeEditor() {
     if (!s.build) return
     window.removeEventListener('beforeunload', warnOnUnload)
-    closeForms()
+    formMenu.api.close()
     moveBench(false)
     s.build = null
     document.body.classList.remove('building', 'training')
@@ -451,7 +406,7 @@ export function createSynthController(
     if (
       !s.build ||
       s.drag ||
-      s.picking ||
+      formMenu.open ||
       e.button !== 0 ||
       s.inLesson() ||
       s.benchUI.inert
@@ -465,7 +420,7 @@ export function createSynthController(
     s.hooks.invalidate()
   }
   $('trayLabels').onpointerdown = (e) => {
-    if (!s.build || e.button !== 0 || s.drag || s.picking || s.build.drawer.turning) return
+    if (!s.build || e.button !== 0 || s.drag || formMenu.open || s.build.drawer.turning) return
     if (!(e.target instanceof HTMLButtonElement) || e.target.disabled) return
     const part = s.build.drawer.visible[Number(e.target.dataset.index)]
     if (part) grab(e, { type: 'build', part })
@@ -474,7 +429,7 @@ export function createSynthController(
     if (
       !s.build ||
       s.drag ||
-      s.picking ||
+      formMenu.open ||
       s.build.drawer.turning ||
       !(e.target instanceof HTMLButtonElement)
     )
@@ -510,10 +465,14 @@ export function createSynthController(
     s.build?.focus('')
     refreshBuilder()
   }
-  $('editUndo').onclick = () => {
-    s.build?.undo()
+  const undoButton = $('editUndo')
+  function undo() {
+    if (formMenu.open) return formMenu.api.close()
+    if (!s.build || s.drag || undoButton.disabled) return
+    s.build.undo()
     refreshBuilder()
   }
+  undoButton.onclick = undo
   $('editClear').onclick = () => {
     if (!s.build || s.drag) return
     if (s.inLesson() && s.state.solved) return s.hooks.selectLevel(s.index, true)
@@ -526,7 +485,8 @@ export function createSynthController(
     draftWarning,
     warnOnUnload,
     requestExit,
-    closeForms,
+    undo,
+    formMenu,
     showForms,
     explainPart,
     previewDrag,

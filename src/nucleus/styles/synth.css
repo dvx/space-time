@@ -7,14 +7,8 @@
   z-index: 1;
   text-align: center;
 }
-#builder[inert] {
-  pointer-events: none;
-}
 #builder > :not(#tray) {
   opacity: var(--reveal, 1);
-}
-#synthHead {
-  display: none;
 }
 body.movingBench :is(#phasePanel, #resultActions, #ignition) {
   visibility: hidden;
@@ -72,7 +66,7 @@ body.training.finished :is(#buildActions, #trayLabels) {
 
 #builder :is(#chooseShape, #partName, #emptyField),
 #builder button,
-#builder #arrangeChoices button,
+#builder #arrange,
 #builder #formCue {
   font: 700 calc(16 * var(--ui))/1.2 var(--condensed);
   letter-spacing: 0.035em;
@@ -84,8 +78,7 @@ body.training.finished :is(#buildActions, #trayLabels) {
   border: 1px solid #af663e8a;
   color: #ffbe8a;
 }
-#builder button:hover:enabled,
-#builder button[aria-pressed='true'] {
+#builder button:hover:enabled {
   border-color: #8aedc5;
   color: #95edce;
   background: #051d17;
@@ -453,11 +446,17 @@ body.building:not(.training) #tray[data-panning] {
 
 /* The model itself previews each form. Keep the type just outside its field. */
 #formCue,
-#arrange {
+#formMenu {
   position: absolute;
   top: 39.1vh;
   translate: 0 -50%;
   left: calc(50% + min(21vh, 15.7vw) + 22px);
+}
+#formMenu {
+  display: block;
+}
+#formCue,
+#arrange {
   text-align: left;
   white-space: nowrap;
   text-shadow:
@@ -480,42 +479,36 @@ body.building:not(.training) #tray[data-panning] {
 }
 #builder #arrange {
   pointer-events: auto;
-  outline: 0;
-  z-index: 3;
   padding: calc(5 * var(--ui)) 0 calc(6 * var(--ui));
   background: #080f13f7;
+  border: none;
   border-left: 1px solid var(--synth);
 }
-#arrangeChoices hr {
+#arrange ui-menu-separator {
   margin: calc(4 * var(--ui)) calc(12 * var(--ui));
   border: 0;
   border-top: 1px solid #a1d7d340;
 }
-#builder #arrangeChoices button {
-  display: block;
-  text-align: left;
-  width: 100%;
+#arrange ui-menu-item {
+  cursor: pointer;
   min-width: calc(146 * var(--ui));
   margin-left: -1px;
   padding: calc(8 * var(--ui)) calc(24 * var(--ui)) calc(8 * var(--ui)) calc(13 * var(--ui));
   color: #c2cfce;
-  border: none;
   border-left: 1px solid transparent;
-  background: none;
   transition:
     color 0.1s,
     border-color 0.1s;
 }
-#builder #arrangeChoices button[aria-current='true'] {
+#arrange [aria-current='true'] {
   color: #89d7c1;
 }
-#builder #arrangeChoices button:hover {
+#arrange [data-highlighted] {
   color: #effffc;
   border-color: #99e8cf;
-  outline: 0;
   background: linear-gradient(90deg, #69efcf1a, transparent);
 }
-#builder #arrangeChoices button:active {
+#arrange ui-menu-item:active {
   color: #9fe5d0;
 }
 @keyframes formIn {

@@ -82,7 +82,4 @@ export function mountFirmware(host: HTMLElement) {
       iterations: Infinity,
     },
   )
-
-  return (duration: number) =>
-    feed.animate({ maskPosition: ['0 0%', '0 100%'] }, { duration, fill: 'forwards' })
 }

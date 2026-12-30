@@ -1,5 +1,6 @@
 import { sound } from '@audio/playback'
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
+import { toast } from '@ui-sdk/web/toast'
 import { identity as tag } from '@game/reactions'
 import { campaign, persist } from '../campaign/progress'
 import { discoveries } from './discoveries'
@@ -13,11 +14,10 @@ import type { Change } from '../scopes'
 import { DETECTOR_MARGIN, type Session } from '../session'
 import { storyMarkup, storyText } from '../story'
 import { scene as dialogueScene, speak } from './dialogue'
-import { $, element, type DialogAction } from './dom'
+import { $ } from './dom'
 
 export function createHud(s: Session, cancelDrag: () => void) {
   let newDiscovery: string | undefined
-  let noticeTimer: number | undefined
   const tipLabel = $('reactionTip')
   const pointer = new DOMRect()
   const anchor = { getBoundingClientRect: () => pointer, contextElement: s.canvas }
@@ -31,8 +31,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function hideNotice() {
-    clearTimeout(noticeTimer)
-    $('notice').hidden = true
+    toast.dismiss('hud')
     tipLabel.hidden = true
   }
 
@@ -57,31 +56,16 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function notify(message: string) {
-    hideNotice()
-    $('notice').firstElementChild!.textContent = message
-    $('notice').hidden = false
-    noticeTimer = setTimeout(hideNotice, 2300)
+    tipLabel.hidden = true
+    toast(message, { id: 'hud', duration: 2300, dismissible: false })
   }
 
   function modal(title: string) {
     if (s.drag) cancelDrag()
-    $('modalTitle').textContent = title
-    $('modalActions').replaceChildren()
-    $('modalBody').replaceChildren()
-    if (!s.dialog.open) s.dialog.showModal()
-    return $('modalBody')
+    return s.panels.show(title)
   }
 
-  const action: DialogAction = (text, fn, intent) => {
-    const b = element('button', text, 'eu-btn')
-    b.dataset.variant = 'primary'
-    b.dataset.intent = intent
-    b.onclick = () => {
-      s.dialog.close()
-      fn()
-    }
-    $('modalActions').append(b)
-  }
+  const { action } = s.panels
 
   // Hints read the live experiment but never supply proof steps.
   const callout = $('lesson')
@@ -152,7 +136,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
       diagram: catalog.diagram,
     })
     if (intro.letter.some((id) => id === s.level?.id))
-      action(storyText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide), 'neutral')
+      action(storyText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide))
   }
 
   function center(node: Element) {
@@ -217,7 +201,10 @@ export function createHud(s: Session, cancelDrag: () => void) {
     persist()
   }
   $('guide').onclick = showGuide
-  $('levels').onclick = catalog.showLevels
+  $('levels').onclick = () => {
+    if (s.drag) cancelDrag()
+    catalog.showLevels()
+  }
   $('catalog').onclick = () => {
     if (!newDiscovery) return catalog.showBook()
     catalog.showLaw(newDiscovery, true)
@@ -235,7 +222,6 @@ export function createHud(s: Session, cancelDrag: () => void) {
     dialogue,
     previewReading,
     teach,
-    showGuide,
     showLevels: catalog.showLevels,
     showBook: catalog.showBook,
     nextLevel: catalog.nextLevel,

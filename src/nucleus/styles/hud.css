@@ -2,50 +2,16 @@
 #rail {
   position: fixed;
   inset: calc(15 * var(--ui)) var(--side) auto;
-  z-index: 3;
-  display: flex;
+  z-index: 11;
+  display: none;
   align-items: center;
-  gap: calc(10 * var(--ui));
   pointer-events: none;
 }
-#rail :is(button, .wordmark) {
-  pointer-events: auto;
-}
-.wordmark {
+body:has(#stage, #mapPanel:not([hidden])) #rail {
   display: flex;
-  align-items: center;
-  gap: calc(8 * var(--ui));
-  color: #dddcd6;
-  cursor: default;
-}
-.wordmark svg {
-  width: calc(160 * var(--ui));
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3.25;
-  opacity: 0.85;
-}
-.wordmark use {
-  stroke: var(--operate);
-  opacity: 0;
-}
-.wordmark:hover use {
-  opacity: 1;
-  animation: wordmark-scan 680ms ease-in-out both;
-}
-@keyframes wordmark-scan {
-  from {
-    clip-path: inset(0 100% 0 -25%);
-  }
-  to {
-    clip-path: inset(0 -25% 0 100%);
-  }
-}
-#version {
-  font: 400 calc(13 * var(--ui))/1 var(--mono);
-  color: #aaa8a3;
 }
 #rail button {
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: calc(34 * var(--ui));
@@ -59,12 +25,21 @@
 #rail button:enabled:active {
   translate: 0 1px;
 }
-#mainMenu:enabled {
-  --action: var(--orange);
+#rail #mainMenu {
+  width: calc(42 * var(--ui));
 }
-#mainMenu svg {
-  width: calc(30 * var(--ui));
-  height: calc(25 * var(--ui));
+#mainMenu:enabled {
+  opacity: 1;
+}
+#mainMenu img {
+  width: 100%;
+  pointer-events: none;
+}
+#mainMenu:enabled:hover img {
+  filter: brightness(1.2);
+}
+#mainMenu:disabled img {
+  filter: grayscale(1);
 }
 #settings {
   margin-left: auto;
@@ -129,15 +104,8 @@
     border-color: #95ffc8;
   }
 }
-#palette .tile:disabled {
-  cursor: default;
-}
 #palette .tile:disabled:not(.chosen) {
   opacity: 0.67;
-}
-#owned {
-  color: var(--muted);
-  font: 400 13px Share;
 }
 
 /* The drawer takes over both roles until it has retracted. Keep the
@@ -231,31 +199,15 @@ body:is(.building, .movingBench) #goal {
     0 0 2px #000,
     0 0 6px #000;
 }
-.routeHome {
-  display: block;
-  text-align: center;
-  font: calc(18 * var(--ui))/1.4 var(--mono);
-  color: var(--original);
-  text-shadow: 0 1px 4px #000;
-}
 
-/* Notices and completion overlay */
-#notice,
-#completion {
-  position: absolute;
-  left: 50%;
-  pointer-events: none;
-  grid-template-columns: auto;
-  border-width: 1px;
-}
+/* Notices and reaction tooltip */
 #notice {
-  translate: -50% 0;
   top: 10%;
-  border-color: var(--amber);
+  pointer-events: none;
 }
-body.building #notice {
-  top: auto;
-  bottom: 8vh;
+#notice .eu-toast {
+  grid-template-columns: auto;
+  border: 1px solid var(--amber);
 }
 /* Keep notices above the story. */
 body.examining #notice,
@@ -286,6 +238,8 @@ body.training #stage #completion {
   z-index: 5;
 }
 #stage #completion {
+  position: absolute;
+  left: 50%;
   top: 50%;
   translate: -50% -50%;
   --eu-alert: var(--commit);

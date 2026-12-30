@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -35 100 70">
+  <title>Spacetime</title>
+  <g fill="#ffe000" transform="rotate(-9.1) skewX(-7)">
+    <path id="half" d="M-43 -3 C-39 -23 -20 -31 0 -31 S39 -23 43 -3 H26 Q8 -3 0 -23 Q-8 -3 -26 -3Z"/>
+    <use href="#half" transform="rotate(180)"/>
+  </g>
+</svg>

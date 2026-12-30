@@ -77,19 +77,18 @@
     </aside>
     <div class="map-field">
       <div class="map-effects"></div>
-      <nav class="map-modes eu-seg" role="radiogroup" aria-label="Experiment tracks"></nav>
+      <ui-radio-group class="map-modes eu-seg" aria-label="Experiment tracks">
+        <ui-radio class="eu-seg-item" value="required">Main</ui-radio>
+        <ui-radio class="eu-seg-item" value="practice">Research</ui-radio>
+        <ui-radio class="eu-seg-item" value="challenge">Challenge</ui-radio>
+      </ui-radio-group>
       <div class="map-circuit"></div>
-      <div class="map-pages" hidden>
-        <button type="button" aria-label="Previous page">◀</button>
-        <span></span>
-        <button type="button" aria-label="Next page">▶</button>
-      </div>
     </div>
     <section
       id="experiment-inspection"
       class="map-inspection"
       aria-label="Experiment inspection"
-      inert
+      hidden
     >
       <nav class="map-nav" aria-label="Browse experiments">
         <div class="map-lamps eu-cd-lamps" role="group" aria-label="Track experiments"></div>
@@ -125,6 +124,12 @@
         </div>
       </div>
     </section>
+  </div>
+  <div class="map-projection deck-row" hidden>
+    <button class="map-key" data-intent="operate" type="button" aria-label="Close map">
+      <svg aria-hidden="true"><use href="#mapKey" /></svg>
+    </button>
+    <div class="level-display"><span class="map-number"></span><span class="map-name"></span></div>
   </div>
   <div class="deck-switch">
     <button

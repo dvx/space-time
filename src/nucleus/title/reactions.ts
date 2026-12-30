@@ -82,7 +82,7 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
   const hotColor = new T.Color(0xffe3b8)
 
   function respond(delta: number) {
-    const next = menu.querySelector<HTMLElement>(':scope > :hover')?.dataset.reaction ?? ''
+    const next = menu.querySelector<HTMLElement>('[data-reaction]:hover')?.dataset.reaction ?? ''
     // Ignore gaps and keys crossed on the way to a different destination.
     if (pending !== next) {
       pending = next

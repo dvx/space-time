@@ -9,6 +9,7 @@ import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
 import { DETECTOR_MARGIN, FLIGHT_DURATION, type Flight, type Session } from '../session'
 import { confirmDiscard } from '../ui/discard'
+import { activeModal } from '../ui/dom'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
 import {
@@ -151,7 +152,7 @@ export function createBoomEvent(
     const count = pickCount()
     const selection = s.reading?.selection
     const look = s.look
-    if (count < 2 || !selection || !look || s.slide || s.drag || s.dialog.open) return
+    if (count < 2 || !selection || !look || s.slide || s.drag || activeModal()) return
     const index = (selection.index + direction + count) % count
     const switchPick = () => {
       if (s.look !== look || s.reading?.selection !== selection) return

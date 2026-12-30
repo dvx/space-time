@@ -30,9 +30,13 @@
 }
 * {
   box-sizing: border-box;
-  outline: none;
   -webkit-user-select: none;
   user-select: none;
+}
+/* Keep SDK focus management separate from hover and press feedback. */
+body.eu-shell :focus,
+body.eu-shell [tabindex]:focus-visible {
+  outline: none;
 }
 [hidden] {
   display: none !important;
@@ -57,8 +61,9 @@ body.eu-shell {
     currentColor 0 calc(5 * var(--ui)),
     transparent calc(5 * var(--ui)) calc(10 * var(--ui))
   );
-  /* measure() updates these reference units together with the WebGL workbench. */
-  --ui: 1px;
+  /* The title screen uses the same reference scale as the WebGL workbench. */
+  --ui: min(100vw / 1920, 100vh / 1080);
+  --deck-height: calc(62 * var(--ui));
   --target-size: calc(148 * var(--ui));
   --help-y: calc(72 * var(--ui));
   --accent: var(--amber);
