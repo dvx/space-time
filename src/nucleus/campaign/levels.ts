@@ -59,6 +59,7 @@ export interface Entry extends Omit<Assignment, 'goal'> {
 // player actually knows on this visit, including discoveries made on detours.
 export interface Level extends Entry {
   goal: Formula
+  replay: boolean
   workshop?: 'place' | 'save'
   rules: ReadonlySet<Rule>
   laws: ReadonlySet<TheoremId>

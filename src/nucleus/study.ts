@@ -192,7 +192,6 @@ function controls() {
     level: s.level,
     state: s.state,
     reading: s.reading,
-    index: s.index,
     staged,
     build: !!s.build,
     drag: !!s.drag,

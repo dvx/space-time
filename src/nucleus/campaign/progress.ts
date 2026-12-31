@@ -120,15 +120,14 @@ export function resumeEntry() {
   return currentMain()
 }
 
-export function nextAction(index: number) {
-  const next = currentMain()
-  if (!next) return { label: 'Experiments', short: 'Experiments' }
-  const entry = levels[index]
-  if (entry.kind !== 'required' || route.indexOf(entry) + 1 !== route.indexOf(next))
-    return { label: 'Return to campaign', short: 'Return' }
+export function nextAction(level?: Level) {
+  const labs = { label: 'Labs', short: 'Labs', target: undefined }
+  if (!level || level.replay || level.kind !== 'required') return labs
+  const next = route[route.indexOf(levels[level.index]) + 1]
+  if (!next || completed(next.id) || missing(next).length) return labs
   if (campaign.pendingChapter === next.id)
-    return { label: 'Begin ' + next.chapterTitle, short: 'Next' }
-  return { label: entry.lesson ? 'Next' : 'Next experiment', short: 'Next' }
+    return { label: 'Begin ' + next.chapterTitle, short: 'Next', target: next }
+  return { label: level.lesson ? 'Next' : 'Next experiment', short: 'Next', target: next }
 }
 
 // Rebuild availability on each visit. An extracted reaction can precede
@@ -165,11 +164,13 @@ export function prepareLevel(entry: Entry): Level {
   // Challenge limits apply even on replay and with the development unlock.
   restrictTools(entry.limit, rules, laws)
   const cloud = experiment && rules.has('cd')
+  const replay = completed(entry.id)
   return {
     ...entry,
+    replay,
     goal: entry.goal,
     workshop: workshop(entry.lesson),
-    capacity: experiment && (unlockAll || completed(entry.id)) ? undefined : entry.capacity,
+    capacity: experiment && (unlockAll || replay) ? undefined : entry.capacity,
     rules,
     laws,
     cloud,

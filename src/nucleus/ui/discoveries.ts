@@ -1,11 +1,10 @@
 import {
-  currentMain,
   discovered,
   discoveryEntries,
   missing,
   nextAction,
 } from '../campaign/progress'
-import type { Entry } from '../campaign/levels'
+import type { Entry, Level } from '../campaign/levels'
 import { showMap } from './map'
 import { discoveryDetails, illustrations } from './guide'
 import type { makePalette } from './palette'
@@ -18,7 +17,7 @@ const discoveryCount = () =>
 
 interface Discoveries {
   current(): {
-    index: number
+    level?: Level
     assignment?: Entry
     inQuarters: boolean
     palette: ReturnType<typeof makePalette>
@@ -36,7 +35,7 @@ export function discoveries({ current, modal, action, selectLevel, visitQuarters
     showMap(assignment, (entry, restart) => selectLevel(entry.index, restart), visitQuarters, inQuarters)
   }
   function nextLevel() {
-    const next = currentMain()
+    const next = nextAction(current().level).target
     if (next) selectLevel(next.index)
     else showLevels()
   }
@@ -71,7 +70,7 @@ export function discoveries({ current, modal, action, selectLevel, visitQuarters
     }
   }
   function showLaw(id: string, earned = false) {
-    const { index, palette } = current()
+    const { level, palette } = current()
     const entry = discoveryEntries.find(({ level }) => level.id === id)!
     const d = discoveryDetails(entry)
     const theorem = !!entry.level.unlock
@@ -90,7 +89,8 @@ export function discoveries({ current, modal, action, selectLevel, visitQuarters
     if (d.pattern.length > 1) diagram(panel, d.pattern, true)
     panel.append(storyMarkup(d.use))
     if (earned) {
-      action(nextAction(index).label, nextLevel, currentMain() ? 'nominal' : 'primary')
+      const next = nextAction(level)
+      action(next.label, nextLevel, next.target ? 'nominal' : 'primary')
       return
     }
     const back = element('button', 'All discoveries', 'eu-btn')

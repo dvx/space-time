@@ -120,7 +120,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
     selectLevel: s.hooks.selectLevel,
     visitQuarters: s.hooks.visitQuarters,
     current: () => ({
-      index: s.index,
+      level: s.level,
       assignment: s.assignment,
       inQuarters: s.view === 'quarters',
       palette: s.palette,

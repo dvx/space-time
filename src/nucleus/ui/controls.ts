@@ -55,7 +55,6 @@ interface Controls {
   state: Progress
   reading: Reading | null
   level?: Level
-  index: number
   staged: Actor[]
   build: boolean
   drag: boolean
@@ -89,7 +88,7 @@ function chamberDescription({ level, build, look, reading }: Controls, canAnnihi
 }
 
 export function renderControls(view: Controls) {
-  const { level, state, reading, index, staged, build, drag, look, play, busy } = view
+  const { level, state, reading, staged, build, drag, look, play, busy } = view
   const freeze = busy || build,
     inChamber = !build && !look && !reading && !play
   const placement = level?.workshop === 'place'
@@ -141,7 +140,7 @@ export function renderControls(view: Controls) {
   $('resultTitle').textContent = level?.lesson
     ? storyText('tracks', 'lesson-complete')
     : storyText('common', 'experiment-complete')
-  const next = nextAction(index)
+  const next = nextAction(level)
   $('advance').setAttribute('aria-label', next.label)
   $('advance').firstChild!.textContent = next.short
   $('advance').title = next.label
