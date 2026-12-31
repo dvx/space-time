@@ -50,6 +50,8 @@ export function renderInventory(view: InventoryView, change?: Change) {
 }
 
 interface Controls {
+  mapLocked: boolean
+  synthLocked: boolean
   state: Progress
   reading: Reading | null
   level?: Level
@@ -71,6 +73,7 @@ function chamberDescription({ level, build, look, reading }: Controls, canAnnihi
   if (level?.workshop === 'place')
     return build ? storyText(level.id, 'drop-target') : storyText('common', 'synth-open-label')
   if (build) return 'Synth. Drag to connect particles. Right-click a pair to change its form.'
+  if (!level) return 'Quarters'
   if (look)
     return reading
       ? 'Inspect result. Browse with the mouse wheel or left and right arrows. Click outside to return.'
@@ -95,7 +98,7 @@ export function renderControls(view: Controls) {
   document.body.classList.toggle('finished', done)
   document.body.classList.toggle('examining', look || !!reading)
   $('chamber').inert = placement && inChamber
-  $('rack').hidden = placement
+  $('rack').hidden = !level || placement
   $('goal').hidden = !level || done || placement
   const canAnnihilate = !!reading?.outcomes.some((o) => o.node?.rule === 'id')
   document.body.classList.toggle('derivation', !!level?.virtuals && !build && !reading && !look)
@@ -104,14 +107,14 @@ export function renderControls(view: Controls) {
   creator.setAttribute('aria-pressed', String(build))
   const canOpenSynth = !done && inChamber
   creator.disabled =
-    (!!level?.workshop && (!placement || done)) || busy || drag || (!build && !canOpenSynth)
+    view.synthLocked || (!!level?.workshop && (!placement || done)) || busy || drag || (!build && !canOpenSynth)
   const synthLabel = storyText('common', build ? 'synth-close-label' : 'synth-open-label')
   creator.setAttribute('aria-label', synthLabel)
   creator.setAttribute('aria-expanded', String(build))
   $('levels').title = level ? level.chapterTitle + ' · ' + level.title : 'Map'
   $('mainMenu').disabled = $('guide').disabled = $('hint').disabled = busy || drag
   $('catalog').disabled = (freeze && !done) || drag
-  $('levels').disabled = busy || drag || look
+  $('levels').disabled = view.mapLocked || busy || drag || look
   $('restart').hidden = !inChamber || !track || done
   $('restart').disabled = busy || drag
   // Esc backs out one layer at a time.

@@ -2,17 +2,11 @@
 
 **Phases 1–6 complete · 7 in progress · 8 started · 9–13 pending.** This is the revised roadmap agreed after the map and UI work. The current campaign has **135 assignments** across ten chapters.
 
-## Where to pick up
+## Quarters and the Lab
 
-**Discuss the default scene before implementing it.** A dark room, a softly blurred window and the distant planet encircled by Kepler. Occasional particles pass the window. A muffled collision briefly shakes the camera. Keep the bottom deck visible. A notebook or book on the desk could open for story beats such as [Interlude VII](campaign.md#interlude-vii--the-berkeley-control).
+[Orientation](../src/nucleus/study.ts) starts in [Quarters](../src/nucleus/quarters/view.ts). Each assignment owns its dialogue and Guide hints. The existing Guide prompt follows Fuller’s opening lines. The first Lab visit loads the chamber and enables the portable Synth. Returning to Quarters through the map preserves Lab progress.
 
-Two decisions are open. Does the player carry the Synth between locations? Should this room be a reusable setting for both playable assignments and interludes?
-
-**Open issue — Orientation lacks a Guide hint.** Fuller’s map dialogue responds to clicks and Space. The display correctly reads **0.00 Orientation**.
-
-- [Orientation](../src/nucleus/study.ts) puts the chamber on standby and clears the active chamber level. The [hint code](../src/nucleus/ui/hud.ts) requires that level. The [entry cue](../src/nucleus/story/chapter-0/triggers.ink) also has no Guide prompt.
-- Proposed for Phases 8–9 — let every assignment own dialogue, hints, progress and completion. Make the chamber optional. Show the existing Guide popup after Fuller finishes. Keep objectives out of the level display.
-- The game currently initializes the 3D vessel even for Orientation. Deciding when to load it is separate from making hints work.
+The notebook is a 3D prop. Reading it during story beats such as [Interlude VII](campaign.md#interlude-vii--the-berkeley-control) remains future work.
 
 ## Completed phases
 
@@ -77,6 +71,6 @@ Phases 4–6 cover the inference engine and unlocks, the full campaign, and navi
 
 ## Working references
 
-- [Campaign entry](http://localhost:5173/?view=chamber) uses `spacetime.campaign.v4`. [All unlocks](http://localhost:5173/?view=experiments&unlock=all) uses a separate development save. Use normal progression for difficulty reviews.
+- [Campaign entry](http://localhost:5173/?view=chamber) uses `spacetime.campaign.v5`. [All unlocks](http://localhost:5173/?view=experiments&unlock=all) uses a separate development save. Use normal progression for difficulty reviews.
 - [Lesson rules](../src/nucleus/campaign/tour.ts) cover map entry, placement, unloading and saving. The current 135 assignments comprise seven action lessons and 128 proof puzzles. [Progress](../src/nucleus/campaign/progress.ts) owns saves and unlocks.
 - Follow [AGENTS.md](../AGENTS.md). Reuse existing components, keep proof checks internal, and review the muted game manually in landscape at 1920 × 1080 or higher.

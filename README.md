@@ -4,15 +4,17 @@ Spacetime is a 3D puzzle game about discovering natural deduction through partic
 
 The [campaign](docs/campaign.md#required-route) has **135 experiments in ten chapters**. The 54 required experiments lead to 9.09. There are also 48 practice assignments and 33 challenges, including 9.10.
 
-After the opening letter and flight, Fuller guides you through **0.00 · Orientation** on the station map. Choose **Welcome** in Sector Zero, open **0.01 · The Synth** and select **Enter** to finish Orientation. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
+After the opening letter and flight, Fuller welcomes you to **0.00 · Orientation** in Quarters. Open the station map, choose **Welcome** in Sector Zero, open **0.01 · The Synth** and select **Enter** to reach the Lab. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
 
 In **0.02 · The Collider**, Voss runs a safety check. Drag Rho onto the dotted track and back off with **Run** disabled. **1.01 · Recirculation** is the first run. Recover Rho unchanged in the **Branching Outcome Observation Matrix (BOOM)**. **1.02 · Bond** is the first two-sample collision. Press Space to advance dialogue or Esc to skip the exchange.
 
 In [Chapter 5](src/nucleus/campaign/chapter-5.txt), 5.01 introduces empty runs, the white cloud, branching tracks and wormhole returns. Complete 5.04 to earn **Echo symmetry**, then run empty in 5.05 to open the **Singularity**. Nested tracks become available in 5.06. See [unlocks](docs/unlocks.md) for the full sequence.
 
-**Continue** resumes the last unfinished experiment. Open **Experiments** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts.
+**Continue** returns to your last location. Open the **Map** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts. Restarting **0.00** also replays the opening letter and flight.
 
-The [campaign map](docs/campaign.md#campaign-map) opens from **Experiments** on the title screen or the **Map** key next to the experiment display in the chamber. Pick a sector, then choose **Main**, **Research** or **Challenge**. Research uses the practice rows in the chapter files. In the overview, left/right select experiments and up/down switch tracks.
+Use the **Map** key in Quarters or the Lab to open the [campaign map](docs/campaign.md#campaign-map). Pick a sector, then choose **Main**, **Research** or **Challenge**. Research uses the practice rows in the chapter files. In the overview, left/right select experiments and up/down switch tracks.
+
+**Particle Synth** on the title screen opens a standalone workbench. It shares saved drafts with the campaign. The Map key stays disabled here, and saving a draft leaves assignment progress untouched.
 
 Click a puzzle or press Enter to inspect it. Use the mouse wheel, left/right arrows or the numbered strip to browse the track. **Continue** resumes unfinished work, including replays. **Restart** clears the attempt and keeps your best and unlocks. Click outside the instruments or press Esc to zoom out. Esc from the overview closes the map.
 
@@ -37,7 +39,7 @@ Open the address Vite prints. These links use the default development port.
 | [/?view=experiments](http://localhost:5173/?view=experiments) | Choose an experiment                        |
 | [/?view=discoveries](http://localhost:5173/?view=discoveries) | Review discoveries                          |
 
-The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The revised campaign starts a fresh `spacetime.campaign.v4` save. Earlier saves remain in local storage.
+The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The revised campaign starts a fresh `spacetime.campaign.v5` save. Earlier saves remain in local storage.
 
 ### Unrestricted play
 

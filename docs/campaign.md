@@ -56,10 +56,12 @@ For each new row, create `story/chapter-N/en/ID.md` for the [experiment title an
 
 ## Campaign map
 
-**Orientation** opens the station map. In **Welcome**, select **Enter** on The Synth to finish Orientation. Inspecting its card alone leaves the tour in progress. After that, **Next** follows the required route. Reopen the map from **Experiments** on the title screen or the **Map** key in the chamber.
+Starting or restarting **Orientation** plays the letter and flight, then opens Quarters with the Synth disabled. Continue skips the opening. Use the **Map** key to open the station map and enter The Synth in **Welcome** to reach the Lab and finish Orientation. Inspecting its card alone leaves the tour in progress. After that, **Next** follows the required route.
+
+The unnumbered **Quarters** card beside Sector Zero stays available on every track. Select it to zoom in, then select **Enter** to go home. A visit preserves the current assignment and staged particles. Once the Lab has powered up, the Synth is also available in Quarters.
 
 - **Station.** Numbered sectors follow the ring clockwise. Long sections can split into inner and outer lanes. Red hazard bays are sealed scenery. Chapter completion counts required work only.
-- **Entry.** The title opens the overview. The chamber opens the active experiment's chapter and track. The projected display keeps showing the active experiment while you browse. Press the Map key again to close from either the overview or inspection. **Return** closes the overview.
+- **Entry.** The Map key opens the station map from Quarters or the Lab. The projected display keeps showing the active assignment while you browse. Press the Map key again to close from either the overview or inspection. The title screen's standalone Particle Synth shares saved drafts with the campaign and keeps the Map key disabled.
 - **Tracks.** All experiments in the selected track appear together around the chapter name. Main follows the required route clockwise. Research and Challenge show optional work. The chapter files use `# Practice` for Research.
 - **Connections.** Each terminal shows the experiment name and ID. Solid amber leads indicate playable experiments. Broken red leads indicate missing prerequisites. Completed experiments stay green with particles moving along their leads, including during unfinished replays.
 - **Inspection.** Click a terminal to expand it on its wire. Keep the surrounding station aligned. Show the experiment ID, title, progress, best run count, rewards, missing prerequisites and [challenge limits](unlocks.md#restricted-challenges) where applicable. Keep the target and starting samples in the chamber. Use the wheel or left/right arrows to cycle through the current track. **Zoom Out** returns to the inspected terminal. Selecting a prerequisite opens its location on the map.

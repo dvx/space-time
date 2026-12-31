@@ -5,7 +5,7 @@ import {
   missing,
   nextAction,
 } from '../campaign/progress'
-import { levels } from '../campaign/levels'
+import type { Entry } from '../campaign/levels'
 import { showMap } from './map'
 import { discoveryDetails, illustrations } from './guide'
 import type { makePalette } from './palette'
@@ -19,20 +19,21 @@ const discoveryCount = () =>
 interface Discoveries {
   current(): {
     index: number
-    browsing: boolean
+    assignment?: Entry
+    inQuarters: boolean
     palette: ReturnType<typeof makePalette>
     inspecting: boolean
   }
   modal(title: string): HTMLElement
   action: Panels['action']
   selectLevel(index: number, restart?: boolean): void
+  visitQuarters(): void
 }
 
-export function discoveries({ current, modal, action, selectLevel }: Discoveries) {
+export function discoveries({ current, modal, action, selectLevel, visitQuarters }: Discoveries) {
   function showLevels() {
-    const { index, browsing } = current()
-    const active = browsing ? undefined : levels[index]
-    showMap(active, (entry, restart) => selectLevel(entry.index, restart))
+    const { assignment, inQuarters } = current()
+    showMap(assignment, (entry, restart) => selectLevel(entry.index, restart), visitQuarters, inQuarters)
   }
   function nextLevel() {
     const next = currentMain()

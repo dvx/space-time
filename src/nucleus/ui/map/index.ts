@@ -33,7 +33,12 @@ const branches = activeChapters.map((chapter, i) => {
   }
 })
 
-export function showMap(active: Entry | undefined, enter: (e: Entry, restart: boolean) => void) {
+export function showMap(
+  active: Entry | undefined,
+  enter: (e: Entry, restart: boolean) => void,
+  visitQuarters: () => void,
+  inQuarters = false,
+) {
   const dialog = $('mapDialog')
   const panel = $('mapPanel')
   if (!panel.hidden) return
@@ -51,21 +56,27 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
   const btn = (key: string) => get<HTMLButtonElement>(key)
   const field = get('field')
   const frame = get('frame')
+  if (inQuarters) btn('quarters').setAttribute('aria-current', 'location')
   const consolePanel = get('console')
   const events = new AbortController()
   const { signal } = events
   const terminal = createConsole(consolePanel, signal, seek)
 
-  btn('brand').onclick = (event) => {
+  const insignia = btn('insignia')
+  insignia.onclick = (event) => {
+    insignia.animate([{ color: 'var(--pressed)' }, {}], {
+      duration: 160,
+      easing: 'ease-out',
+    })
     terminal.fact()
     if (event.detail) map.focus({ preventScroll: true })
   }
   btn('key').onclick = () => dialog.api.close()
   // Project the current assignment once. Map selection is independent of the deck.
-  if (active) {
+  if (active || inQuarters) {
     get('assignment').hidden = false
-    get('number').textContent = active.id
-    get('name').textContent = active.title
+    get('number').textContent = active?.id ?? ''
+    get('name').textContent = active?.title ?? 'Quarters'
   }
 
   // A panel opened from the rail returns keyboard navigation to this map.
@@ -111,6 +122,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
       inspection.dismiss()
     },
     open,
+    () => leave(inQuarters ? undefined : visitQuarters),
   )
   const tracks = map.querySelector('ui-radio-group')!
   const options = [...tracks.querySelectorAll('ui-radio')]
@@ -154,7 +166,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     select(entry)
   }
   function step(direction: number) {
-    if (inspection.confirming || group.length < 2 || direction === 0) return
+    if (!inspection.canStep || group.length < 2 || direction === 0) return
     let index = group.indexOf(selection) + direction
     if (inspection.visible) index = (index + group.length) % group.length
     const next = group[index]
@@ -164,6 +176,12 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     map.focus({ preventScroll: true })
   }
   let launch: (() => void) | undefined
+  function leave(next?: () => void) {
+    if (!dialog.open) return
+    if (next) map.dataset.launching = ''
+    launch = next
+    dialog.api.close()
+  }
   function open(e: Entry, restart: boolean) {
     if (!dialog.open || !available(e)) return
     if (destination && e === active && !restart) {
@@ -171,11 +189,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
       go(initial)
       return
     }
-    if (e !== active || restart) {
-      map.dataset.launching = ''
-      launch = () => enter(e, restart)
-    }
-    dialog.api.close()
+    leave(e !== active || restart ? () => enter(e, restart) : undefined)
   }
   consolePanel.addEventListener(
     'animationstart',

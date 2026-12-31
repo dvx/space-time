@@ -13,7 +13,7 @@ import { zoomPlot } from '@ui/zoom-plot'
 import type { EventRow, Material, Outcome } from './boom/boom'
 import type { lawView } from './boom/law-view'
 import type { Progress } from './campaign/progress'
-import type { Level } from './campaign/levels'
+import type { Entry, Level } from './campaign/levels'
 import { isExperiment, usesTrack } from './campaign/tour'
 import type { Placement, makeGuides } from './chamber/guides'
 import { setChamberCamera, type Actor, type Inspection, type Point } from './chamber/inspection'
@@ -30,7 +30,7 @@ import { $ } from './ui/dom'
 import { createPanels } from './ui/panels'
 import type { makePalette } from './ui/palette'
 
-export type GameView = 'chamber' | 'synth' | 'experiments' | 'discoveries'
+export type GameView = 'chamber' | 'quarters' | 'synth' | 'experiments' | 'discoveries'
 
 export interface Reading {
   det: ReturnType<typeof makeDetector>
@@ -111,6 +111,7 @@ export interface SessionHooks {
   record(step: Step, origin?: Point): boolean
   finish(change?: Change): void
   selectLevel(i: number, restart?: boolean): void
+  visitQuarters(): void
   openLetter(done: () => void): void
   bindTile(b: HTMLButtonElement, key: string, target: boolean): void
 }
@@ -118,7 +119,6 @@ export interface SessionHooks {
 export function createSession(hooks: SessionHooks) {
   const canvas = $('chamber')
   const stage = $('stage')
-  const loading = $('loading')
   const extract = $('resultActions')
   const creator = $('creator')
   const panel = $('phasePanel')
@@ -129,7 +129,6 @@ export function createSession(hooks: SessionHooks) {
   const session = {
     canvas,
     stage,
-    loading,
     extract,
     creator,
     panel,
@@ -142,10 +141,14 @@ export function createSession(hooks: SessionHooks) {
     time: clock(),
 
     view: 'chamber' as GameView,
+    // Only assignments in the Lab have a prepared level. A visit home has neither.
+    assignment: undefined as Entry | undefined,
     level: undefined as Level | undefined,
     lab: undefined as unknown as Lab,
     state: undefined as unknown as Progress,
-    index: 0,
+    get index() {
+      return session.assignment?.index ?? 0
+    },
     proof: undefined as unknown as Experiment,
     inventory: new Map() as Collection,
 

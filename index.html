@@ -21,7 +21,6 @@
     <link rel="stylesheet" href="/src/nucleus/styles/inspection.css" />
     <link rel="stylesheet" href="/src/nucleus/styles/synth.css" />
     <link rel="stylesheet" href="/src/nucleus/styles/dialogs.css" />
-    <link rel="preload" href="/assets/paramak.glb" as="fetch" crossorigin />
     <link rel="preload" href="/assets/studio_small_08_1k.hdr" as="fetch" crossorigin />
   </head>
   <body class="eu-shell" data-theme="amber">
@@ -59,6 +58,14 @@
         </symbol>
       </defs>
     </svg>
+    <div id="loading" role="status" hidden>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" stroke-dasharray="1 3" />
+        <circle cx="50" cy="50" r="40" stroke-dasharray="95 12 12 132.33" />
+        <image href="/assets/spacetime-icon.svg" x="19" y="28" width="62" height="44" />
+      </svg>
+      <span></span>
+    </div>
     <div id="screen">
       <header id="rail">
         <button
@@ -91,13 +98,10 @@
         </header>
         <nav class="titleMenu" aria-label="Main menu">
           <a href="?view=chamber" data-reaction="accelerate">
-            <b lang="ja" id="entryJP">入室</b><span id="entry">Enter chamber</span>
+            <b lang="ja" id="entryJP">開始</b><span id="entry">Start</span>
           </a>
           <a href="?view=synth" data-reaction="combine">
             <b lang="ja">合成</b><span>Particle Synth</span>
-          </a>
-          <a id="experiments" href="?view=experiments" data-reaction="split">
-            <b lang="ja">実験</b><span>Experiments</span>
           </a>
           <a href="?view=discoveries" data-reaction="reveal">
             <b lang="ja">発見</b><span>Discoveries</span>
@@ -171,7 +175,6 @@
             <p id="warningText" class="eu-alert-desc"></p>
           </div>
         </section>
-        <div id="loading" role="status">Loading chamber</div>
       </main>
       <div id="goal">
         <span id="targetLabel">Target</span>

@@ -60,10 +60,6 @@ Back
 
 Next
 
-## enter
-
-Enter chamber
-
 ## pilot-id
 
 This is, uh… Aegis-November 402.

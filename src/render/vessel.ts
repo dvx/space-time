@@ -17,17 +17,36 @@ function slowLighting(renderer: T.WebGLRenderer) {
   )
 }
 
+// The workbench and the orbital station use the same finish, even before
+// the player's first visit to the tokamak.
+export function loadSteel(manager?: T.LoadingManager) {
+  const reader = new T.TextureLoader(manager).setPath('/assets/Metal059A_1K-JPG_')
+  const steel = reader.load('Color.jpg')
+  steel.colorSpace = T.SRGBColorSpace
+  const steelNormal = reader.load('NormalGL.jpg')
+  for (const map of [steel, steelNormal]) map.wrapS = map.wrapT = T.RepeatWrapping
+  return { steel, steelNormal }
+}
+
 // The central column occludes circulating beams through depth testing.
-export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
+export async function installVessel(
+  scene: T.Scene,
+  renderer: T.WebGLRenderer,
+  shared?: { steel?: T.Texture; steelNormal?: T.Texture },
+) {
   const reader = new T.TextureLoader()
   const files = Promise.all([
     new GLTFLoader().loadAsync('/assets/paramak.glb'),
     new RGBELoader().loadAsync('/assets/studio_small_08_1k.hdr'),
     reader.loadAsync('/assets/fx/circle_05.png'),
     ...['MetalPlates003', 'MetalPlates002', 'Metal051A', 'Metal059A'].flatMap((n) =>
-      ['Color', 'NormalGL', 'Roughness'].map((t) =>
-        reader.loadAsync('/assets/' + n + '_1K-JPG_' + t + '.jpg'),
-      ),
+      ['Color', 'NormalGL', 'Roughness'].map((t) => {
+        if (n === 'Metal059A') {
+          if (t === 'Color' && shared?.steel) return shared.steel
+          if (t === 'NormalGL' && shared?.steelNormal) return shared.steelNormal
+        }
+        return reader.loadAsync('/assets/' + n + '_1K-JPG_' + t + '.jpg')
+      }),
     ),
   ] as const)
   const [file, environment, falloff, ...textures] = await files
@@ -310,8 +329,6 @@ export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
     soft,
     steelwork: rig,
     power,
-    steel: textures[9],
-    steelNormal: textures[10],
     setMode,
     updateMode,
     scan(on: boolean) {
@@ -332,7 +349,9 @@ export async function installVessel(scene: T.Scene, renderer: T.WebGLRenderer) {
           m.material.dispose()
         }
       }
-      textures.forEach((t) => t.dispose())
+      for (const t of textures) {
+        if (t !== shared?.steel && t !== shared?.steelNormal) t.dispose()
+      }
       if (scene.environment === environment) scene.environment = null
       falloff.dispose()
       environment.dispose()

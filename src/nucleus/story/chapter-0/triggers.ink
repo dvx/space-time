@@ -1,6 +1,7 @@
 === lesson_0_00 ===
 = entry
 welcome # Fuller
+transponder # Fuller
 directions # Fuller
 -> DONE
 
@@ -23,7 +24,6 @@ draft # Fuller
 === lesson_0_02 ===
 = entry
 greeting # Voss
-safety # Voss
 chamber # Voss
 controls # Voss
 load # AI

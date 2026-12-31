@@ -1,5 +1,6 @@
 ﻿import { createTimeline, utils } from 'animejs'
 import type { Entry, Kind } from '../../campaign/levels'
+import { storyMarkup } from '../../story'
 import { element } from '../dom'
 import { iconOf, stateOf } from './circuit'
 import { nextFact, nextTransmission, type Transmission } from './station-feed'
@@ -32,8 +33,9 @@ export function createConsole(panel: HTMLElement, signal: AbortSignal, seek: () 
   let idle: number | undefined
   let sequence = createTimeline({ autoplay: false })
 
-  function print(text: string, cls?: string) {
-    const line = element('div', text, cls)
+  function print(content: string | DocumentFragment, cls?: string) {
+    const line = element('div', null, cls)
+    line.append(content)
     output.insertBefore(line, prompt)
     if (output.childElementCount > 52) output.firstElementChild!.remove()
     seek()
@@ -75,15 +77,17 @@ export function createConsole(panel: HTMLElement, signal: AbortSignal, seek: () 
     const input = command(text, 180)
     if (interrupted) input.classList.add('map-interrupted')
     printingFact = kind === 'fact'
+    const fact = kind === 'fact' ? lines.map(storyMarkup) : undefined
+    const spoken = fact?.map((line) => line.textContent?.trim()).join(' ')
     sequence = createTimeline({
       autoplay: false,
       onComplete() {
-        if (kind === 'fact') announcement.textContent = lines.join(' ')
+        if (spoken) announcement.textContent = spoken
         ready()
       },
     })
     let t = 240
-    for (const line of lines) {
+    for (const line of fact ?? lines) {
       sequence.call(() => print(line, 'map-' + kind), t)
       t += kind === 'radio' ? utils.random(630, 1080) : utils.random(75, 160)
     }

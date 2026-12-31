@@ -7,11 +7,18 @@ export type Transmission = { command: string; lines: string[]; kind?: 'fact' | '
 // Only the insignia advances this list. Ambient transmissions have their own queue.
 const facts = ['clearance', 'light', 'walk', 'laser', 'commute']
 let factIndex = 0
-export function nextFact(): Transmission {
+function factKey() {
+  // Special replies occupy disjoint ranges and leave the regular rotation intact.
+  const roll = utils.random(1, 100)
+  if (roll <= 4) return 'signal'
+  if (roll <= 14) return 'restricted'
   const key = facts[factIndex]
   factIndex = (factIndex + 1) % facts.length
-  const lines = storyText('station-facts', key).split('\n')
-  lines[0] = storyText('station-facts', 'title') + ' ' + lines[0]
+  return key
+}
+
+export function nextFact(): Transmission {
+  const lines = storyText('station-facts', factKey()).split('\n')
   return { command: 'FACT', kind: 'fact', lines }
 }
 

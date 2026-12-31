@@ -1,5 +1,5 @@
 import { fadeMusicForFlight, sound } from '@audio/playback'
-import { approachMs, approachTime, kepler, type KeplerView } from '@render/kepler'
+import { approachMs, approachTime, kepler, type KeplerView } from '@render/kepler-flight'
 import type { WorkbenchTextures } from '../synth/workbench'
 import { MathUtils, type WebGLRenderer } from 'three'
 import { element } from './dom'
@@ -127,10 +127,8 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     previous.hidden = page === 0
     article.replaceChildren(storyMarkup(storyText('intro', shot)))
     folio.textContent = `0${page + 1} / 0${pages.length}`
-    forward.querySelector('span')!.textContent = storyText(
-      'intro',
-      page === pages.length - 1 ? 'enter' : 'next',
-    )
+    forward.querySelector('span')!.textContent =
+      page === pages.length - 1 ? storyText('common', 'continue') : storyText('intro', 'next')
   }
   function step(delta: number) {
     if (page === 0 && delta < 0) return

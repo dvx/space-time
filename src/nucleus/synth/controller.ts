@@ -370,7 +370,7 @@ export function createSynthController(
       s.build = Object.assign(
         construction({
           level: s.level,
-          proof: s.proof,
+          proof: s.level ? s.proof : undefined,
           palette: s.palette,
           fx: s.fx,
           purpose,

@@ -1,0 +1,83 @@
+Spacetime · Quarters
+
+The source models and textures below are dedicated to the public domain
+under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Desk models
+
+projector.glb
+Sci-Fi Hologram Projector by Mint, generated with Mint Modeler
+https://mint.gg/free-3d-models/sci-fi-hologram-projector
+https://mint.gg/free-3d-models/download/sci-fi-hologram-projector.glb?direct=1
+The original model and its PBR maps are scaled and lit in the room.
+
+haworthia.glb
+Potted Plant 04 by James Ray Cock for Poly Haven
+https://polyhaven.com/a/potted_plant_04
+https://polyhaven.com/license
+https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/potted_plant_04/potted_plant_04_1k.gltf
+The pot and soil share one mesh, with vertex shading at the foot.
+The leaves reuse the diffuse map for soft backlighting. The origin is
+at the base of the pot and the 1K material maps are downsampled to 768 px.
+
+vine.glb
+Short Hanging Vine, version 1, by tevy
+https://tevy.dev/models/short-hanging-vine
+https://tevy.dev/models/short-hanging-vine/v1/lod0.glb
+The stems drape over a second instance of the haworthia pot and hang
+down the window side of the desk. The leaves keep their cutouts and
+vertex shading, with a darker, glossier finish.
+
+notebook.glb
+Open Book, version 1, by tevy
+https://tevy.dev/models/open-book
+https://tevy.dev/models/open-book/v1/lod0.glb
+The model is rescaled, with the raised leaf omitted. The cover, paper edges
+and open spread have separate materials. The spread has new UV coordinates
+so the game can place notes across the facing pages.
+
+mug.glb
+Blue Enamel Mug, version 1, by tevy
+https://tevy.dev/models/blue-enamel-mug
+https://tevy.dev/models/blue-enamel-mug/v1/lod0.glb
+The mug is reoriented and rescaled, with a new ivory glaze and cylindrical
+UV coordinates. Both tevy models retain the original vertex shading.
+
+pen.glb
+Stationery Supplies by Mateusz Sadek for Poly Haven
+https://polyhaven.com/a/stationery_supplies
+https://polyhaven.com/license
+https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/stationery_supplies/stationery_supplies_1k.gltf
+https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/stationery_supplies/stationery_supplies.bin
+https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stationery_supplies/stationery_supplies_diff_1k.jpg
+The fancy pen is extracted from the set and centered. Vertex colors sampled
+from the diffuse map replace the shared texture atlas.
+
+Surface textures
+
+dark_wood_diff_1k.jpg
+Dark Wood by Dario Barresi, Dimitrios Savva and Rico Cilliers for Poly Haven
+https://polyhaven.com/a/dark_wood
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_wood/dark_wood_diff_1k.jpg
+Cabin light inlays, writing desk leg trim and curved wooden rails.
+
+Original 1K JPEG maps from ambientCG
+https://docs.ambientcg.com/license/
+
+Metal 029 · hull plates and flanges
+https://ambientcg.com/view?id=Metal029
+https://ambientcg.com/get?file=Metal029_1K-JPG.zip
+Color, NormalGL and Roughness
+
+Metal 050 B · aluminum trim and desk
+https://ambientcg.com/view?id=Metal050B
+https://ambientcg.com/get?file=Metal050B_1K-JPG.zip
+Color, NormalGL and Roughness
+
+Smear 005 · window glass
+https://ambientcg.com/view?id=Smear005
+https://ambientcg.com/get?file=Smear005_1K-JPG.zip
+Opacity
+
+The orbital station uses Studio Small 08. See ../../sources.txt for details.

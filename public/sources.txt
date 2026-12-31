@@ -1,5 +1,8 @@
 Spacetime · Experiments
 
+Quarters models and materials
+See assets/quarters/sources.txt.
+
 forallx: Calgary, Open Logic Project
 https://forallx.openlogicproject.org/html/Ch1.html
 https://forallx.openlogicproject.org/html/Ch4.html

@@ -7,7 +7,7 @@ import { discoveries } from './discoveries'
 import { renderGuide } from './guide'
 import { createLessons } from './lessons'
 import { intro } from '../story/intro/sequence'
-import { levels, preview } from '../campaign/levels'
+import { preview } from '../campaign/levels'
 import type { Point } from '../chamber/inspection'
 import { trackColor } from '../chamber/tracks'
 import type { Change } from '../scopes'
@@ -73,7 +73,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
 
   function markHintSeen() {
     const id = callout.dataset.hint
-    if (!id || s.view !== 'chamber' || campaign.seen?.[id]) return
+    if (!id || !s.assignment || campaign.seen?.[id]) return
     ;(campaign.seen ??= {})[id] = true
     persist()
   }
@@ -90,21 +90,21 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function tip(id: string, body: string | string[], again = false) {
-    if (!s.level) return false
-    id = s.level.id + '-' + id
+    if (!s.assignment) return false
+    id = s.assignment.id + '-' + id
     if (campaign.seen?.[id] && !again) return false
     callout.dataset.hint = id
     callout.querySelector('strong')!.textContent = storyText('common', 'guide-name')
     const message = callout.querySelector('div')!
     message.replaceChildren(...[body].flat().map(storyMarkup))
     callout.hidden = false
-    showHint((!!s.level.workshop || !s.state.solved) && !s.state.tipsOff)
+    showHint((!!s.level?.workshop || !s.state.solved) && !s.state.tipsOff)
     return true
   }
 
   function dialogue(beat: string, onDone?: () => void, values?: Record<string, string>) {
-    if (s.view !== 'chamber' || preview) return onDone?.()
-    const scene = dialogueScene(levels[s.index].id, beat, values)
+    if (!s.assignment || preview) return onDone?.()
+    const scene = dialogueScene(s.assignment.id, beat, values)
     if (scene?.prompt) tip(beat, scene.prompt, true)
     if (!scene?.lines.length || s.state.dialogue?.includes(beat)) return onDone?.()
     ;(s.state.dialogue ??= []).push(beat)
@@ -118,15 +118,21 @@ export function createHud(s: Session, cancelDrag: () => void) {
     modal,
     action,
     selectLevel: s.hooks.selectLevel,
+    visitQuarters: s.hooks.visitQuarters,
     current: () => ({
       index: s.index,
-      browsing: s.view !== 'chamber',
+      assignment: s.assignment,
+      inQuarters: s.view === 'quarters',
       palette: s.palette,
       inspecting: !!s.look,
     }),
   })
 
   function showGuide() {
+    if (s.assignment?.lesson === 'map') {
+      modal(s.assignment.title).append(storyMarkup(s.assignment.quest))
+      return
+    }
     renderGuide({
       body: modal(s.level?.title ?? 'Particle Synth'),
       level: s.level,
@@ -219,6 +225,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
     modal,
     action,
     dismiss,
+    tip,
     dialogue,
     previewReading,
     teach,

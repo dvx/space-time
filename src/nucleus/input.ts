@@ -175,6 +175,7 @@ export function createInput(s: Session) {
       return
     }
     coords(e)
+    if (!s.level && !s.build) return
     if (!s.drag) {
       const overTray = s.build && e.target instanceof Node && $('tray').contains(e.target)
       if (e.target !== s.canvas && !overTray) {
@@ -439,6 +440,7 @@ export function createInput(s: Session) {
     s.canvas.addEventListener('pointerdown', (e) => {
       if (
         e.button !== 0 ||
+        (!s.level && !s.build) ||
         !s.ready ||
         s.panning ||
         s.drag ||
@@ -524,6 +526,7 @@ export function createInput(s: Session) {
         if (pair) deps.synth.showForms(pair)
         return
       }
+      if (!s.level) return
       const item = deps.chamberStage.locate()
       if (item) {
         dropParticle(false)

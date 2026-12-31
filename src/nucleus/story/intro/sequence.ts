@@ -1,4 +1,4 @@
-import { beamMs, welcomeMs } from '@render/kepler'
+import { beamMs, welcomeMs } from '@render/kepler-flight'
 
 export const intro = {
   start: '0.00',

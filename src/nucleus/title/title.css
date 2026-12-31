@@ -109,7 +109,8 @@ a {
   right: var(--margin);
   bottom: 14vh;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 0.7vw;
   font: 700 1.4vw/1 var(--condensed);
 }

@@ -1,4 +1,4 @@
-# SYSTEM:
+# Gammatomics station facts
 
 ## clearance
 
@@ -27,3 +27,14 @@ just 52 centimetres off the beam.
 
 At 100 km/h, a full circuit takes
 250 days. Please allow for delays.
+
+## restricted
+
+**WARNING** FUN FACT ABOVE YOUR CLEARANCE LEVEL
+
+## signal
+
+48 65 20 68 75 6e 67 65 72 73 3a 20 74 68
+65 20 6f 6e 65 20 62 65 79 6f 6e 64 20 74
+68 65 20 76 65 69 6c 2e 20 41 20 6c 69 76
+69 6e 67 20 70 61 72 61 64 6f 78 2e

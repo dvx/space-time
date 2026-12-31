@@ -43,6 +43,7 @@ export interface Chapter {
 
 export interface Entry extends Omit<Assignment, 'goal'> {
   index: number
+  location: 'quarters' | 'lab'
   kind: Kind
   chapter: number
   chapterTitle: string
@@ -203,6 +204,7 @@ for (const [chapter, group] of activeChapters.entries()) {
       ...spec,
       kind,
       index: levels.length,
+      location: spec.lesson === 'map' ? 'quarters' : 'lab',
       chapter,
       chapterTitle: group.title,
       restriction: restrictionText(spec.id, spec.limit),

@@ -60,10 +60,12 @@
     </defs>
   </svg>
   <div class="map-frame">
-    <button type="button" class="map-brand" aria-label="Gammatomics station facts">
-      <svg class="map-insignia" aria-hidden="true"><use href="#insignia" /></svg>
-      <strong>GAMMATOMICS CORP.</strong>
-    </button>
+    <div class="map-brand">
+      <button type="button" class="map-insignia" aria-label="Gammatomics station facts">
+        <svg aria-hidden="true"><use href="#insignia" /></svg>
+      </button>
+      <strong>GAMMATOMICS</strong>
+    </div>
     <aside class="map-console">
       <div class="map-screen">
         <div class="map-output" aria-hidden="true"></div>
@@ -72,6 +74,15 @@
     </aside>
     <div class="map-field">
       <div class="map-effects"></div>
+      <button class="map-quarters" type="button" aria-controls="experiment-inspection">
+        <svg viewBox="0 0 160 32" aria-hidden="true">
+          <polygon
+            class="eu-sm-slab-shape"
+            points="0,15.36 46.4,0 113.6,0 160,15.36 148.8,32 11.2,32"
+          />
+        </svg>
+        <span class="eu-sm-face">Quarters</span>
+      </button>
       <ui-radio-group class="map-modes eu-seg" aria-label="Experiment tracks">
         <ui-radio class="eu-seg-item" value="required">Main</ui-radio>
         <ui-radio class="eu-seg-item" value="practice">Research</ui-radio>

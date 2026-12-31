@@ -1,0 +1,88 @@
+import * as T from 'three'
+import { particleTint } from '@render/nucleus'
+
+// A stylized cloud-chamber exposure on the glass. Only the two incoming
+// tracks identify particles; the curling paths are decorative.
+export function cloudChamber(ink: CanvasRenderingContext2D) {
+  ink.translate(112, 112)
+  ink.scale(2, 2)
+  ink.lineCap = 'round'
+  const tracks: { path: Path2D; curl: boolean }[] = []
+  let colors: string[] = []
+  let complete = false
+
+  // Shorter radii on successive half-turns give each trail a tight curl.
+  function trail(angle: number, reach: number, radius = 0) {
+    const curl = radius > 0
+    const winding = curl && Math.random() < 0.5 ? -1 : 1
+    const shrink = curl ? T.MathUtils.randFloat(0.6, 0.77) : 0
+    // Aim the center of the curl into its sector, whichever way it winds.
+    const heading = angle + winding * T.MathUtils.radToDeg(Math.atan2(radius, reach))
+    const path = new Path2D()
+    path.moveTo(0, 0)
+    path.lineTo(reach, 0)
+    let y = 0
+    let side = -1
+    while (radius > 0.9) {
+      const start = (-side * Math.PI) / 2
+      path.arc(reach, y + side * radius, radius, start, -start, true)
+      y += 2 * side * radius
+      radius *= shrink
+      side = -side
+    }
+    const rotated = new Path2D()
+    rotated.addPath(path, new DOMMatrix().rotate(heading).scale(1, winding))
+    tracks.push({ path: rotated, curl })
+  }
+
+  function expose(samples: readonly string[]) {
+    colors = samples.map((key) => particleTint(key).getStyle())
+    complete = false
+    tracks.length = 0
+    const rand = T.MathUtils.randFloat
+    const angle = rand(0, 360)
+    const curls = T.MathUtils.randInt(3, 6)
+    const step = 360 / curls
+    for (let i = 0; i < curls; i++) {
+      const bearing = angle + step * (i + rand(-0.15, 0.15))
+      const radius = i === 0 ? rand(14, 19) : rand(4, 13)
+      trail(bearing, rand(13, 45 - radius), radius)
+    }
+    const fragments = T.MathUtils.randInt(12, 26)
+    for (let i = 0; i < fragments; i++) trail(rand(0, 360), rand(9, 51))
+  }
+
+  // Reveal the paths once, then hold the finished plate until it fades.
+  function draw(age: number) {
+    if (complete) return false
+    ink.clearRect(-56, -56, 112, 112)
+    const gap = 47 * (1 - T.MathUtils.smoothstep(age, 0.15, 0.33))
+    for (const side of [-1, 1]) {
+      ink.strokeStyle = colors[side < 0 ? 1 : 0]
+      ink.lineWidth = 1.55
+      ink.beginPath()
+      ink.moveTo(side * 51, 0)
+      ink.lineTo(side * gap, 0)
+      ink.stroke()
+    }
+
+    const progress = T.MathUtils.smoothstep(age, 0.32, 1.05)
+    if (progress > 0) {
+      ink.save()
+      ink.strokeStyle = 'white'
+      for (const { path, curl } of tracks) {
+        ink.lineWidth = curl ? 1.15 : 0.72
+        ink.globalAlpha = curl ? 0.97 : 0.42
+        ink.setLineDash([progress * (curl ? 300 : 120), 300])
+        ink.stroke(path)
+      }
+      ink.restore()
+      ink.beginPath()
+      ink.arc(0, 0, 2.2, 0, 2 * Math.PI)
+      ink.fill()
+    }
+    complete = progress === 1
+    return true
+  }
+  return { expose, draw }
+}

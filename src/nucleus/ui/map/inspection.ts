@@ -23,6 +23,7 @@ export function createInspection(
   step: (distance: number) => void,
   locate: (entry: Entry) => void,
   launch: (entry: Entry, restart: boolean) => void,
+  visitQuarters: () => void,
 ) {
   const get = (key: string) => map.querySelector<HTMLElement>('.map-' + key)!
   const panel = get('inspection')
@@ -30,6 +31,7 @@ export function createInspection(
   const mapKey = get('key')
   const zoomOut = get('zoom-out')
   const field = get('field')
+  const quarters = get('quarters')
   const readout = get('readout')
   const actions = get('actions')
   const confirm = get('confirm')
@@ -50,11 +52,13 @@ export function createInspection(
   }
   get('cancel').onclick = cancel
 
-  function zoom(inside: boolean) {
+  function zoom(target: 'experiment' | 'quarters' | null) {
+    const inside = !!target
     if (!inside) matrix.clear()
     panel.hidden = !inside
     field.inert = inside
     field.toggleAttribute('data-zoomed', inside)
+    map.toggleAttribute('data-quarters', target === 'quarters')
     zoomOut.hidden = !inside
     mapKey.ariaKeyShortcuts = inside ? null : 'Escape'
     mapKey.title = inside ? 'Close map' : 'Close map (Esc)'
@@ -63,15 +67,31 @@ export function createInspection(
     wheel.hold()
   }
 
+  function center(x: number, y: number) {
+    field.style.setProperty('--focus-x', field.offsetWidth / 2 - x + 'px')
+    field.style.setProperty('--focus-y', field.offsetHeight / 2 - y + 'px')
+  }
+
+  // A room is always available and leaves the selected experiment undisturbed.
+  quarters.onclick = () => {
+    center(quarters.offsetLeft, quarters.offsetTop)
+    delete readout.dataset.cuts
+    delete panel.dataset.status
+    panel.setAttribute('aria-label', 'Quarters')
+    actions.hidden = false
+    restart.hidden = true
+    play.textContent = 'Enter'
+    play.removeAttribute('data-hazard')
+    play.onclick = visitQuarters
+    zoom('quarters')
+  }
+
   // Keep the entire circuit in the same coordinate system. The selected slab
   // stays on its lead while the field moves under the fixed inspection controls.
   function focus(direction?: -1 | 1) {
     const slab = field.querySelector<HTMLElement>('.eu-sm-slab[aria-pressed=true]')!
     readout.dataset.cuts = slab.dataset.cuts!
-    const x = parseFloat(slab.style.left) - field.offsetWidth / 2
-    const y = parseFloat(slab.style.top) - field.offsetHeight / 2
-    field.style.setProperty('--focus-x', -x + 'px')
-    field.style.setProperty('--focus-y', -y + 'px')
+    center(parseFloat(slab.style.left), parseFloat(slab.style.top))
     if (!direction) return
     sound('ui-step')
     readout.getAnimations().forEach((a) => a.cancel())
@@ -148,7 +168,7 @@ export function createInspection(
       get('cancel').focus({ preventScroll: true })
     }
     get('discard').onclick = () => launch(entry, true)
-    if (panel.hidden) zoom(true)
+    if (panel.hidden) zoom('experiment')
   }
 
   map.onwheel = (e) => {
@@ -163,7 +183,7 @@ export function createInspection(
   }
   function dismiss() {
     if (panel.hidden) return false
-    if (!cancel()) zoom(false)
+    if (!cancel()) zoom(null)
     return true
   }
   return {
@@ -176,8 +196,8 @@ export function createInspection(
     get visible() {
       return !panel.hidden
     },
-    get confirming() {
-      return !confirm.hidden
+    get canStep() {
+      return confirm.hidden && !map.hasAttribute('data-quarters')
     },
   }
 }

@@ -2,11 +2,9 @@
 import * as T from 'three'
 import { sound } from '@audio/playback'
 import { makeLab } from '@game/reactions'
-import { staticDepth } from '@render/depth'
-import { focusPass } from '@render/focus'
 import { assets } from '@render/orbits'
 import { watchPhases } from '@render/phase'
-import { installVessel } from '@render/vessel'
+import { loadSteel } from '@render/vessel'
 import { zeroPoint } from '@render/zero-point'
 import { clamp } from '@ui/wheel'
 
@@ -22,18 +20,18 @@ import {
   prepareLevel,
   rememberTool,
   resumeEntry,
-  type Progress,
 } from './campaign/progress'
 import { byId, levels, preview, type Entry } from './campaign/levels'
 import { isExperiment, usesTrack } from './campaign/tour'
-import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
 import { createChamberStage } from './chamber/stage'
 import { intro } from './story/intro/sequence'
-import { makeTracks, trackColor } from './chamber/tracks'
+import { trackColor } from './chamber/tracks'
 import { makeVictory } from './chamber/victory'
 import { createInput } from './input'
+import { locations } from './locations'
+import { loadScene, loading } from './ui/loading'
 import { experiment, type Change, type Collection, type Step } from './scopes'
 import { createSession, FLIGHT_DURATION, type GameView } from './session'
 import { createSynthController } from './synth/controller'
@@ -49,8 +47,6 @@ import { createResultNav } from './ui/pick-arrows'
 import { reticle } from './ui/reticle'
 
 const requestedExperiment = new URLSearchParams(location.search).get('experiment')
-const restartRequested = history.state?.restart === requestedExperiment
-if (history.state?.restart) history.replaceState(null, '')
 
 let frame = 0
 let submitted: WebGLSync | null = null
@@ -105,10 +101,12 @@ const s = createSession({
   record,
   finish,
   selectLevel,
+  visitQuarters,
   openLetter,
   bindTile: (b, key, target) => input.bindTile(b, key, target),
 })
 
+const rooms = locations(s)
 const input = createInput(s)
 const hud = createHud(s, input.cancelDrag)
 const chamberStage = createChamberStage(s, hud)
@@ -187,6 +185,8 @@ function controls() {
   const staged = s.actors.filter((o) => !o.temp)
   showResultNav(s.reading?.selection, boomEvent.pickCount())
   renderControls({
+    mapLocked: s.view === 'synth',
+    synthLocked: s.view === 'quarters' && (!campaign.chamberLit || s.assignment?.lesson === 'map'),
     level: s.level,
     state: s.state,
     reading: s.reading,
@@ -199,7 +199,13 @@ function controls() {
     busy: s.busy(),
     runMode: s.runMode(),
   })
-  if (s.level?.workshop) $('completion').hidden = !s.state.solved || s.victory.active
+  if (!s.level) {
+    s.canvas.style.cursor = 'default'
+    measure()
+    invalidate()
+    return
+  }
+  if (s.level.workshop) $('completion').hidden = !s.state.solved || s.victory.active
   s.tracks.root.visible = !!s.level?.virtuals && !s.look && !s.reading && !s.build
   if (s.look || s.reading || !usesTrack(s.level)) s.cues.hide()
   else if (s.play) s.cues.launch()
@@ -255,21 +261,9 @@ function finish(change?: Change) {
   }
 }
 
-function standby() {
-  s.level = undefined
-  measure()
-  s.tracks.root.visible = false
-  s.cues.hide()
-  s.vessel.power('standby')
-  $('goal').hidden = true
-  $('completion').hidden = true
-}
-
-// The menu tools need a chamber and a palette, but don't start a lesson.
 function openTool() {
-  s.index = resumeEntry()?.index ?? levels.length - 1
   s.state = fresh()
-  standby()
+  $('goal').hidden = $('completion').hidden = true
   if (s.view === 'synth') {
     $('title').textContent = 'Particle Synth'
     document.title = 'Spacetime · Particle Synth'
@@ -289,14 +283,39 @@ function openTool() {
 }
 
 function selectLevel(i: number, restart = false) {
-  if (s.look || !levels[i] || s.busy() || missing(levels[i]).length) return
-  synth.requestExit(() => enterLevel(i, restart))
+  const entry = levels[i]
+  if (loading() || s.look || !entry || s.busy() || missing(entry).length) return
+  synth.requestExit(() => assignmentScene(entry, restart).launch())
 }
 
-function switchView(view: GameView) {
+// The opening belongs to the assignment. Both startup and the map use the
+// same decision, and the room is built only after the flight ends or is skipped.
+function assignmentScene(entry: Entry, restart = false) {
+  const quarters = entry.location === 'quarters'
+  const prepare = () => (quarters ? enterQuarters(entry, restart) : enterLab(entry, restart))
+  const load = () => loadScene(quarters ? 'Quarters' : 'Lab', prepare)
+  if (entry.id === intro.start && (restart || !campaign.states[entry.id])) {
+    const playIntro = () => openLetter(load)
+    return { prepare: () => playIntro, launch: playIntro }
+  }
+  function launch() {
+    if (quarters || s.view !== 'chamber') void load()
+    else void prepare().then((activate) => activate?.())
+  }
+  return { prepare, launch }
+}
+
+function visitQuarters() {
+  if (loading() || s.look || s.busy()) return
+  synth.requestExit(() => void loadScene('Quarters', () => enterQuarters()))
+}
+
+function switchView(view: GameView, entry?: Entry) {
   s.view = view
   const url = new URL(location.href)
   url.searchParams.set('view', view)
+  if (entry && requestedExperiment) url.searchParams.set('experiment', entry.id)
+  else url.searchParams.delete('experiment')
   url.hash = ''
   history.replaceState(null, '', url)
 }
@@ -306,16 +325,10 @@ function browseExperiments() {
   openTool()
 }
 
-function switchAssignment(entry: Entry, state: Progress, restart: boolean) {
+function leaveAssignment() {
   s.victory.clear()
   reticle.clear()
-  if (s.view !== 'chamber') switchView('chamber')
-  $('rail').hidden = false
-  if (requestedExperiment) {
-    const url = new URL(location.href)
-    url.searchParams.set('experiment', entry.id)
-    history.replaceState(null, '', url)
-  }
+  $('rail').hidden = $('deck').hidden = false
   hud.markDiscovery()
   if (s.suspended) {
     lens.releaseInspection(s.suspended.inspection, s.suspended.event)
@@ -339,30 +352,40 @@ function switchAssignment(entry: Entry, state: Progress, restart: boolean) {
   s.mouse.x = -1000
   s.wheel.clear()
   s.az = 0
-  s.tracks.reset()
-  s.index = entry.index
-  s.state = beginLevel(entry, state, restart)
-  document.title = 'Spacetime · ' + entry.title
+  if (s.level) s.tracks.reset()
+  s.assignment = undefined
+  s.level = undefined
+  s.last = performance.now()
+  s.needPick = false
+  s.strip.replaceChildren()
+  $('completion').hidden = true
 }
 
-function openOrientation() {
-  hud.showLevels()
-  hud.dialogue('entry')
+async function enterQuarters(entry?: Entry, restart = false) {
+  await rooms.home()
+  switchView('quarters', entry)
+  leaveAssignment()
+  // Travel alone must never start or complete a campaign assignment.
+  if (entry) {
+    s.assignment = entry
+    const saved = !restart && campaign.states[entry.id]
+    s.state = beginLevel(entry, saved || fresh(entry), restart)
+  } else {
+    s.state = fresh()
+    campaign.location = 'quarters'
+    persist()
+  }
+  $('number').textContent = entry?.id ?? ''
+  $('title').textContent = entry?.title ?? 'Quarters'
+  document.title = 'Spacetime · ' + $('title').textContent
+  document.body.classList.remove('tips')
+  controls()
+  if (entry) return () => hud.dialogue('entry', () => hud.tip('map', entry.quest, true))
 }
 
-function enterLevel(i: number, restart: boolean) {
-  const entry = levels[i]
+async function enterLab(entry: Entry, restart: boolean) {
   const saved = !restart && campaign.states[entry.id]
   const state = saved || fresh(entry)
-  if (entry.lesson === 'map') {
-    switchAssignment(entry, state, restart)
-    standby()
-    $('deck').hidden = $('rack').hidden = $('ignition').hidden = true
-    $('mainMenu').disabled = false
-    if (entry.id === intro.start && !saved) openLetter(openOrientation)
-    else openOrientation()
-    return
-  }
   // Verify the whole attempt before replacing the active chamber or save.
   const level = prepareLevel(entry)
   const lab = makeLab(level)
@@ -372,12 +395,17 @@ function enterLevel(i: number, restart: boolean) {
     if (!s.proof) browseExperiments()
     hud.modal('Could not resume').append(element('p', 'Restart this experiment or choose another.'))
     hud.action('Experiments', hud.showLevels)
-    hud.action('Restart level', () => selectLevel(i, true), 'emergency')
+    hud.action('Restart level', () => selectLevel(entry.index, true), 'emergency')
     return
   }
-  switchAssignment(entry, state, restart)
-  $('deck').hidden = false
+  if (!s.level) await rooms.lab()
+  switchView('chamber', entry)
+  leaveAssignment()
+  document.title = 'Spacetime · ' + entry.title
+  s.assignment = entry
+  s.state = beginLevel(entry, state, restart)
   s.level = level
+  s.canvas.style.cursor = 'grab'
   s.lab = lab
   s.inventory = inventory
   s.proof = proof
@@ -385,7 +413,6 @@ function enterLevel(i: number, restart: boolean) {
   s.w = 0
   measure()
   if (s.level.virtuals) s.ignition ??= zeroPoint(s.renderer, s.camera, s.vessel.steelwork, s.fx)
-  s.strip.replaceChildren()
   s.az = chamberStage.trackAngle(s.proof.current())
   s.tracks.draw(s.proof, s.az, 0, true)
   s.state.solved = s.objectivesMet()
@@ -403,9 +430,9 @@ function enterLevel(i: number, restart: boolean) {
     sound('spin-up', 0.195)
     persist()
   }
-  if (level.workshop === 'save' || (level.workshop && state.solved)) synth.openEditor('lesson')
-  else hud.teach('enter')
   invalidate()
+  if (level.workshop === 'save' || (level.workshop && state.solved)) synth.openEditor('lesson')
+  else return () => hud.teach('enter')
 }
 
 function submitFrame(gl: WebGL2RenderingContext, now: number) {
@@ -434,10 +461,21 @@ function paint(now: number) {
     request()
     return
   }
-  if (s.slide && (s.play || (s.look && !s.reading))) synth.settleBench()
-  if (s.look && !s.slide) lens.focusFrame(now)
   const dt = clamp((now - s.last) / 1000, 0, 0.42)
   s.last = now
+  if (!s.level) {
+    if (s.panels.open) return
+    if (s.build && !s.slide) synth.paintBuilder(now, s.build)
+    else if (s.view === 'quarters') {
+      rooms.drawHome(dt)
+      request()
+    } else s.renderer.clear()
+    if (s.slide) synth.travel(now)
+    submitFrame(gl, now)
+    return
+  }
+  if (s.slide && (s.play || (s.look && !s.reading))) synth.settleBench()
+  if (s.look && !s.slide) lens.focusFrame(now)
   boomEvent.stepReturn(dt)
   if (s.vessel.updateMode(now)) invalidate()
   if (!s.reading && !s.look && !s.play && !s.build && s.cues.animate(now, false)) invalidate()
@@ -486,7 +524,9 @@ function paint(now: number) {
 // Dialog and footer button bindings.
 s.panels.onClose(() => {
   s.wheel.hold()
-  if (!s.panels.open && !s.letter && !s.level && s.view !== 'synth') location.replace('./')
+  if (loading() || s.panels.open || s.letter) return
+  if (s.view === 'experiments' || s.view === 'discoveries') location.replace('./')
+  else invalidate()
 })
 $('advance').onclick = hud.nextLevel
 $('retry').onclick = () => selectLevel(s.index, true)
@@ -507,7 +547,7 @@ $('mainMenu').onclick = () => {
   })
 }
 
-async function boot() {
+export async function initializeGame() {
   s.renderer = new T.WebGLRenderer({
     canvas: s.canvas,
     antialias: true,
@@ -520,27 +560,19 @@ async function boot() {
   s.scene.add(...s.lights, s.fill)
   const manager = new T.LoadingManager()
   const textures = new Promise<void>((resolve) => (manager.onLoad = resolve))
-  s.fx = assets(invalidate, manager)
-  ;[s.vessel] = await Promise.all([
-    installVessel(s.scene, s.renderer),
+  s.fx = { ...assets(invalidate, manager), ...loadSteel(manager) }
+  await Promise.all([
     textures,
     document.fonts.load('600 18px Space'),
     // Track IDs are painted once into WebGL textures.
     document.fonts.load('64px Share').catch(() => null),
   ])
-  s.fx.steel = s.vessel.steel
-  s.fx.steelNormal = s.vessel.steelNormal
-  s.softNow = s.vessel.soft
-  s.cache = staticDepth(s.renderer, s.scene, s.camera)
-  s.focus = focusPass(s.renderer, s.scene, s.camera)
   s.transfer = transfers(s.fx)
   s.victory = makeVictory(s.fx)
   s.palette = makePalette(s.fx, input.bindTile)
-  s.cues = makeGuides(s.scene, s.fx)
-  s.tracks = makeTracks(s.scene, s.camera)
   s.ready = true
   watchPhases((now) => {
-    if (s.letter) return
+    if (s.letter || (s.view === 'quarters' && !s.build)) return
     if (s.panels.open || (!s.build && !s.slide && !s.play && !s.reading?.running))
       s.palette.animate(now, s.softNow && !!submitted)
     if (
@@ -554,24 +586,23 @@ async function boot() {
     )
       invalidate()
   })
-  if (s.view === 'chamber') {
-    const requested = requestedExperiment && byId.get(requestedExperiment)
-    const direct = requested && !missing(requested).length
-    const entry = direct ? requested : resumeEntry()
-    if (entry)
-      selectLevel(entry.index, !!direct && (restartRequested || campaign.states[entry.id]?.solved))
-    else browseExperiments()
-  } else openTool()
+  s.time(FLIGHT_DURATION, -1)
   new ResizeObserver(measure).observe(s.stage)
-  s.loading.hidden = true
+  measure()
 }
 
-s.time(FLIGHT_DURATION, -1)
-
-export function startGame(initial: GameView) {
+export function openView(initial: GameView) {
   s.view = initial
-  boot().catch((e) => {
-    console.error(e)
-    s.loading.textContent = 'The chamber could not open. ' + e.message
-  })
+  if (initial !== 'chamber' && initial !== 'quarters') return openTool
+
+  const requested = requestedExperiment && byId.get(requestedExperiment)
+  if (requested && !missing(requested).length)
+    return assignmentScene(requested, campaign.states[requested.id]?.solved).prepare()
+
+  const entry = resumeEntry()
+  // A visit home can resume an existing assignment there, never start a new one.
+  if (initial === 'quarters' || (campaign.selected && campaign.location === 'quarters')) {
+    if (entry?.location !== 'quarters' || !campaign.states[entry.id]) return enterQuarters()
+  }
+  return entry ? assignmentScene(entry).prepare() : browseExperiments
 }

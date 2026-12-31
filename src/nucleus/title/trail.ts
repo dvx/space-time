@@ -94,7 +94,6 @@ export function ionTrail(parent: T.Group, fx: Textures, color: 'red' | 'blue' | 
   return (
     seconds: number,
     head: T.Vector3,
-    orbit: T.Vector3,
     opacity: number,
     drive: number,
     projection: T.Matrix4,
@@ -102,25 +101,18 @@ export function ionTrail(parent: T.Group, fx: Textures, color: 'red' | 'blue' | 
   ) => {
     group.visible = opacity > 0.002
     if (!group.visible) return
-    // Set the pitch by projected distance and taper by depth, so the coils
-    // don't fold back over the heads as the camera approaches the track.
+    // Fade the head offset along the rail by projected distance and depth.
     const m = projection.elements
     for (let j = 0; j <= segments; j++) {
       const { x, z } = rail[j]
       const depth = m[3] * x + m[11] * z + m[15]
       const projected = (m[0] * x + m[8] * z + m[12]) / Math.max(0.001, depth)
       const distance = T.MathUtils.clamp(((m[12] / m[15] - projected) * aspect) / 2, 0, 2)
-      const s = Math.sin(9.5 * distance),
-        c = Math.cos(9.5 * distance)
       spine[j]
-        .set(
-          head.x,
-          head.y + orbit.y * (c - 1) + orbit.z * s * 1.6,
-          head.z + orbit.z * (c - 1) - (orbit.y * s) / 1.6,
-        )
+        .copy(head)
         .multiplyScalar(Math.max(0, depth / m[15]) * Math.exp(-0.94 * distance))
     }
-    const width = 1 - drive * 0.66 - Math.min(0.5, (orbit.length() / m[15]) * 6)
+    const width = 1 - drive * 0.66
     for (let i = 0; i < scatter.length; i++) {
       const j = i % spine.length
       const taper = 0.25 + 0.75 * Math.min(1, j / 21)

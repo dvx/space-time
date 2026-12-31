@@ -8,7 +8,7 @@ import fieldShader from './field.glsl?raw'
 const { damp, smoothstep } = T.MathUtils
 
 // A single set of charges lives through every transition, including a change
-// of selection partway through a split or capture.
+// of selection partway through a capture.
 export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
   const beam = new T.Group()
   const face = new T.Group()
@@ -63,19 +63,13 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
   beam.traverse((node) => node.layers.set(1))
 
   let drive = 0,
-    split = 0,
     bind = 0,
     reveal = 0,
     pulse = 0
-  let rotation = 0,
-    arrival = 0,
-    blueArrival = 0,
+  let arrival = 0,
     previous = '',
     pending = '',
     delay = 0
-  const orbit = new T.Vector3()
-  const inverse = new T.Vector3()
-  const center = new T.Vector3()
   const point = new T.Vector3()
   const projection = new T.Matrix4()
   const lightColor = new T.Color(0xff3525)
@@ -90,25 +84,18 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
     }
     delay += delta
     if (delay > 0.065 && next !== previous) {
-      // Resume interrupted captures in place. Only launch a new satellite
-      // when its previous one has finished merging into the core.
-      if (next === 'combine' && bind < 0.025) {
-        arrival = 1
-        blueArrival = split > 0.02 ? 0 : 1
-      }
+      // Resume interrupted captures in place.
+      if (next === 'combine' && bind < 0.025) arrival = 1
       previous = next
     }
     const follow = (amount: number, name: string) =>
       damp(amount, previous === name ? 1 : 0, 5.2, delta)
     drive = follow(drive, 'accelerate')
-    split = follow(split, 'split')
     bind = follow(bind, 'combine')
     reveal = follow(reveal, 'reveal')
     pulse = follow(pulse, 'resonate')
-    rotation += delta * 1.65 * split
     const pull = delta * (previous === 'combine' ? 0.84 : 2.5)
     arrival = Math.max(0, arrival - pull)
-    blueArrival = Math.max(0, blueArrival - pull)
   }
 
   function draw(
@@ -126,14 +113,10 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
     const depth = -point.copy(anchor).applyMatrix4(camera.matrixWorldInverse).z
     const h = (2 * depth) / camera.projectionMatrix.elements[5]
     const beat = Math.sin(seconds * 5.4)
-    const spin = rotation + 0.55 * seconds
+    const spin = 0.55 * seconds
     const captured = bind * (1 - smoothstep(arrival, 0, 0.78))
-    const orbitRadius = h * 0.11 * split
-    orbit.set(0, Math.cos(rotation) * orbitRadius, (Math.sin(rotation) * orbitRadius) / 1.6)
-    inverse.copy(orbit).negate()
 
-    // The blue half of an existing split falls into the same shell as the red.
-    // New arrivals start behind the pair and spiral onto their binding sites.
+    // New arrivals start behind the core and spiral onto their binding sites.
     function site(ball: T.Group, offset: number, radius: number, incoming: number) {
       const approach = smoothstep(incoming, 0, 1)
       const phase = spin + offset - 4.8 * approach
@@ -146,10 +129,9 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
       ball.position.z -= approach * h * 0.12
     }
     site(red, 0, 0.043, 0)
-    site(blue, 2.25, 0.071, blueArrival)
+    site(blue, 2.25, 0.071, arrival)
     site(gold, 4.36, 0.069, arrival)
-    red.position.add(orbit)
-    blue.position.add(inverse)
+
     function charge(ball: T.Group, size: number, offset: number) {
       ball.visible = size > 0.001
       if (!ball.visible) return
@@ -157,40 +139,20 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
       ball.quaternion.copy(face.quaternion)
       ball.userData.animate(camera, seconds * 0.385 + offset)
     }
-    const ordinary = Math.max(0, 1 - drive - split - bind - reveal - pulse)
+    const ordinary = Math.max(0, 1 - drive - bind - reveal - pulse)
     const core =
       0.229 * ordinary +
-      h *
-        (0.057 * drive +
-          0.068 * split +
-          0.055 * bind +
-          0.028 * reveal +
-          (0.083 + 0.017 * beat) * pulse)
+      h * (0.057 * drive + 0.055 * bind + 0.028 * reveal + (0.083 + 0.017 * beat) * pulse)
     charge(red, core, 0)
-    charge(blue, h * (0.068 * split + 0.043 * bind), 2.8)
+    charge(blue, h * 0.043 * bind, 2.8)
     charge(gold, h * 0.037 * bind, 5.2)
     projection
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(beam.matrixWorld)
-    wake(seconds, red.position, orbit, 1 - 0.45 * reveal, drive, projection, camera.aspect)
-    twin(
-      seconds,
-      blue.position,
-      inverse,
-      split + 0.5 * bind * smoothstep(blueArrival, 0, 0.78),
-      0,
-      projection,
-      camera.aspect,
-    )
-    captureTrail(
-      seconds,
-      gold.position,
-      center,
-      0.5 * (bind - captured),
-      0,
-      projection,
-      camera.aspect,
-    )
+    const trailOpacity = 0.5 * (bind - captured)
+    wake(seconds, red.position, 1 - 0.45 * reveal, drive, projection, camera.aspect)
+    twin(seconds, blue.position, trailOpacity, 0, projection, camera.aspect)
+    captureTrail(seconds, gold.position, trailOpacity, 0, projection, camera.aspect)
 
     shell.visible = captured > 0.01
     shell.scale.setScalar(h * 0.142 * captured)
@@ -217,16 +179,15 @@ export function menuReactions(menu: HTMLElement, scene: T.Scene, fx: Textures) {
     flare.scale.set(h * 0.49, h * 0.095, 1)
     flare.material.opacity = drive
     flash.scale.setScalar(h * 0.19)
-    const merge = previous === 'split' ? 0 : 5 * split * (1 - split) ** 4
-    flash.material.opacity = 0.95 * drive + 1.4 * captured * (1 - captured) + merge
+    flash.material.opacity = 0.95 * drive + 1.4 * captured * (1 - captured)
 
     lamp.position.copy(red.position).applyQuaternion(beam.quaternion).add(anchor)
     lamp.color.copy(lightColor).lerp(hotColor, drive)
     lamp.intensity =
       (1.48 + 0.25 * Math.sin(seconds * 1.74)) *
-      (1 - 0.87 * reveal - 0.45 * split + 0.85 * drive + 0.4 * pulse * beat)
+      (1 - 0.87 * reveal + 0.85 * drive + 0.4 * pulse * beat)
     cold.position.copy(blue.position).applyQuaternion(beam.quaternion).add(anchor)
-    cold.intensity = 1.2 * split + 0.5 * bind + 1.9 * reveal
+    cold.intensity = 0.5 * bind + 1.9 * reveal
   }
 
   function dispose() {

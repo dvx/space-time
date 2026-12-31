@@ -135,24 +135,45 @@ button:disabled {
   isolation: isolate;
   background: #000204;
 }
-#chamber,
-#loading {
+#chamber {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-}
-#chamber {
   cursor: grab;
 }
 #loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   display: grid;
-  place-items: center;
-  background: #03070b;
-  color: var(--cyan);
-  font: 700 calc(17 * var(--ui))/1.15 var(--condensed);
-  letter-spacing: 0.04em;
+  place-content: center;
+  justify-items: center;
+  gap: calc(22 * var(--ui));
+  background: #060506;
+  color: #ffe000;
+  cursor: wait;
+  font: 700 calc(19 * var(--ui))/1 var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#loading svg {
+  width: calc(96 * var(--ui));
+  fill: none;
+}
+#loading circle {
+  stroke: currentColor;
+  opacity: 0.42;
+}
+#loading circle + circle {
+  opacity: 1;
+  stroke-width: 2;
+  transform-origin: center;
+  animation: loading-orbit 1.5s linear infinite;
+}
+@keyframes loading-orbit {
+  to { transform: rotate(1turn); }
 }
 body.carrying,
 body.carrying *,

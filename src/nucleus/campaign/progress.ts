@@ -21,7 +21,7 @@ import { isExperiment, workshop } from './tour'
 
 // Revised experiments reuse IDs with different premises and targets.
 const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign'
-const saveName = profile + '.v4' + (unlockAll ? '.unlocked' : '')
+const saveName = profile + '.v5' + (unlockAll ? '.unlocked' : '')
 
 export interface Progress {
   runs: number
@@ -42,6 +42,7 @@ export function fresh(entry?: Entry): Progress {
 
 interface Campaign {
   selected?: string
+  location?: Entry['location']
   pendingChapter?: string
   states: Record<string, Progress>
   best: Record<string, number>
@@ -182,6 +183,7 @@ export function beginLevel(entry: Entry, state: Progress, restart: boolean) {
   const tour = orientation.pending(entry, campaign.states)
   if (tour) completeLevel(tour.index)
   campaign.selected = entry.id
+  campaign.location = entry.location
   if (campaign.pendingChapter === entry.id) delete campaign.pendingChapter
   campaign.states[entry.id] = state
   if (restart && campaign.seen) {

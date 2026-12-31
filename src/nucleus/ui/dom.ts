@@ -36,7 +36,7 @@ export function $<Id extends string>(id: Id): Control<Id> {
 
 // Native scenes and UI SDK dialogs both block input to the game underneath.
 export function activeModal() {
-  return document.querySelector<HTMLElement>('dialog:modal, [aria-modal="true"][data-open]')
+  return document.querySelector<HTMLElement>('#loading:not([hidden]), dialog:modal, [aria-modal="true"][data-open]')
 }
 
 // Move only the button face so the hit area stays fixed.
