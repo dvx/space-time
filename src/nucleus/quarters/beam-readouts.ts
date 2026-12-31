@@ -3,10 +3,12 @@ import * as T from 'three'
 // import { particleTint } from '@render/nucleus'
 import { glow } from '@render/plasma'
 import { cloudChamber } from './cloud-chamber'
+import { glassInk } from './window'
 
-const inkColor = 0xd0efff
-const overlayOpacity = 0.75
-export const glassOpacity = 0.63 * overlayOpacity
+const inkColor = new T.Color()
+  .setRGB(glassInk.x, glassInk.y, glassInk.z, T.SRGBColorSpace)
+  .getStyle()
+const glassOpacity = glassInk.w
 
 // One drawing unit is a millimetre on the pane. Keep the lettering sharp
 // when the cabin camera looks across the glass at an angle.
@@ -20,8 +22,9 @@ function glassLabel(
   sheet.height = 2 * height
   const ink = sheet.getContext('2d')!
   ink.scale(2, 2)
-  ink.fillStyle = ink.strokeStyle = 'white'
+  ink.fillStyle = ink.strokeStyle = inkColor
   const map = new T.CanvasTexture(sheet)
+  map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   const material = new T.MeshBasicMaterial({ ...glow, map, color: inkColor })
   material.onBeforeCompile = glassGlow
@@ -37,9 +40,9 @@ function glassGlow(shader: T.WebGLProgramParametersWithUniforms) {
     '#include <map_fragment>',
     `
       vec4 ink = texture2D(map, vMapUv);
-      float halo = .45 * textureLod(map, vMapUv, 3.5).a;
+      float halo = .5 * textureLod(map, vMapUv, 3.5).a;
       float coverage = ink.a + halo;
-      diffuseColor.rgb *= (ink.rgb * ink.a + vec3(.14, .65, 1.) * halo) / max(coverage, .0001);
+      diffuseColor.rgb = (ink.rgb * ink.a + diffuseColor.rgb * halo) / max(coverage, .0001);
       diffuseColor.a *= coverage;
     `,
   )
@@ -130,8 +133,7 @@ export interface Impact {
 function impactCallout(height: number, rule: number, scale: number) {
   const group = new T.Group()
   const { label, ink, map } = glassLabel(176, height)
-  label.position.y = ((rule - height / 2) * scale) / 1000
-  label.scale.y = scale
+  const offsetY = ((rule - height / 2) * scale) / 1000
   const line = new T.Mesh(
     new T.PlaneGeometry(1, 0.0007).translate(0.5, 0, 0),
     new T.MeshBasicMaterial({ ...glow, color: inkColor }),
@@ -166,10 +168,9 @@ function impactCallout(height: number, rule: number, scale: number) {
       direction = extendRight ? 1 : -1
       x = target.x + direction * rand(16, Math.min(100, extendRight ? right : left))
     }
-    group.position.set(x / 1000, cy / 1000 - label.position.y, 0)
+    group.position.set(x / 1000, cy / 1000 - offsetY, 0)
     dot.position.set(target.x / 1000, target.y / 1000, 0).sub(group.position)
     line.rotation.z = Math.atan2(dot.position.y, dot.position.x)
-    line.scale.x = dot.position.length()
     return target
   }
 
@@ -180,15 +181,21 @@ function impactCallout(height: number, rule: number, scale: number) {
     ink.globalAlpha = 1
   }
 
-  function show(progress: number, fade: number) {
-    group.visible = progress > 0
-    // Reveal the texture outward from whichever end meets the pointer.
-    map.offset.x = direction > 0 ? 0 : 1 - progress
-    map.repeat.x = progress
-    label.position.x = (direction * (88 * progress - 8) * scale) / 1000
-    label.scale.x = scale * progress
-    label.material.opacity = glassOpacity * fade
-    line.material.opacity = 0.8 * label.material.opacity
+  function show(width: number, opening: number, pointer: number) {
+    group.visible = pointer > 0
+    if (!group.visible) return
+    // Retract the line into the track tip as the readout closes.
+    line.position.copy(dot.position).multiplyScalar(1 - pointer)
+    line.scale.x = dot.position.length() * pointer
+    line.material.opacity = 0.8 * glassOpacity * pointer
+
+    // Wipe from the free edge and fold vertically around the horizontal rule.
+    label.visible = width > 0 && opening > 0
+    map.offset.x = direction > 0 ? 0 : 1 - width
+    map.repeat.x = width
+    label.position.set((direction * (88 * width - 8) * scale) / 1000, offsetY * opening, 0)
+    label.scale.set(scale * width, scale * opening, 1)
+    label.material.opacity = glassOpacity * T.MathUtils.smoothstep(opening, 0, 0.35)
   }
   return { group, ink, map, place, clear, show }
 }
@@ -215,13 +222,16 @@ function impactScope() {
     ink.fillRect(160 * impact.soundDelay, 5, 1, 40)
     ink.globalAlpha = 1
     trace(impact.flash, '#86deff')
-    trace(impact.shake, 'white')
+    trace(impact.shake, inkColor)
     ink.restore()
     map.needsUpdate = true
   }
 
-  function update(age: number, fade: number) {
-    show(T.MathUtils.clamp(age - 0.52, 0, 1), fade)
+  function update(age: number, timeLeft: number) {
+    const reveal = T.MathUtils.clamp(age - 0.52, 0, 1)
+    const wipe = T.MathUtils.smoothstep(timeLeft, 1.15, 1.65)
+    const pointer = T.MathUtils.smoothstep(timeLeft, 1, 1.17)
+    show(reveal * wipe, 1, reveal > 0 ? pointer : 0)
   }
   return { group, place, record, update }
 }
@@ -291,7 +301,7 @@ function impactTable() {
             ink.globalAlpha = flash * 0.55
             ink.fillStyle = '#68d4ff'
             ink.fillRect(left + 0.5, top + 0.5, 35, 16)
-            ink.fillStyle = 'white'
+            ink.fillStyle = inkColor
           }
           ink.globalAlpha = i ? 0.95 : 0.75
           const x = j ? left + (36 - ink.measureText(text).width) / 2 : 0
@@ -305,9 +315,11 @@ function impactTable() {
     return remaining >= 0
   }
 
-  function update(age: number, fade: number) {
-    show(age >= delay ? 1 : 0, fade)
-    if (age < nextPaint) return
+  function update(age: number, timeLeft: number) {
+    const opening = T.MathUtils.smoothstep(timeLeft, 1.65, 2.1)
+    const pointer = T.MathUtils.smoothstep(timeLeft, 1.5, 1.67)
+    show(1, opening, age >= delay ? pointer : 0)
+    if (age < nextPaint || opening < 1) return
     if (age >= nextSample) {
       sample()
       changedAt = age
@@ -410,22 +422,26 @@ export function collisionReport() {
     const bands = [-1, 0, 1]
     const pickBand = () => bands.splice(T.MathUtils.randInt(0, bands.length - 1), 1)[0]
     const target = scope.place(tips, pickBand())
-    table.place(tips.filter((tip) => tip !== target), pickBand())
+    table.place(
+      tips.filter((tip) => tip !== target),
+      pickBand(),
+    )
     scope.record(impact)
     table.record()
     // recordPlot(impact)
   }
 
-  function update(age: number, fade: number) {
-    const exposure = T.MathUtils.smoothstep(age, 0.14, 0.26) * fade
-    // const progress = Math.min(1, age)
-    // plot.map.repeat.x = plot.label.scale.x = progress
-    // plot.label.material.opacity = label.material.opacity = 0.91 * glassOpacity * exposure
-    event.label.material.opacity = 0.88 * glassOpacity * exposure
-    marker.material.opacity = overlayOpacity * T.MathUtils.smoothstep(age, 0.18, 0.27) * fade
-    scope.update(age, fade)
-    table.update(age, fade)
-    if (tracks.draw(age)) event.map.needsUpdate = true
+  function update(age: number, timeLeft: number) {
+    table.update(age, timeLeft)
+    scope.update(age, timeLeft)
+    // Run the same exposure backwards after the callouts have withdrawn.
+    const exposure = Math.min(age, timeLeft)
+    event.label.material.opacity = glassOpacity * T.MathUtils.smoothstep(exposure, 0.14, 0.26)
+    marker.material.opacity =
+      glassOpacity *
+      T.MathUtils.smoothstep(age, 0.18, 0.27) *
+      T.MathUtils.smoothstep(timeLeft, 0, 0.28)
+    if (tracks.draw(exposure)) event.map.needsUpdate = true
   }
   return { group, record, update }
 }

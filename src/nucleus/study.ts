@@ -188,7 +188,7 @@ function controls() {
   showResultNav(s.reading?.selection, boomEvent.pickCount())
   renderControls({
     mapLocked: s.view === 'synth',
-    synthLocked: s.view === 'quarters' && (!campaign.chamberLit || s.assignment?.lesson === 'map'),
+    synthLocked: s.view === 'quarters' && !campaign.chamberLit,
     level: s.level,
     state: s.state,
     reading: s.reading,

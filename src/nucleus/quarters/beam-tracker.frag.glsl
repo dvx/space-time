@@ -1,5 +1,6 @@
 uniform float age;
-uniform float opacity;
+uniform vec4 ink;
+uniform float visibility;
 varying vec2 offset;
 
 void main() {
@@ -12,8 +13,7 @@ void main() {
   float d = max(abs(edge) - .95, tip);
   float aa = max(.25, .55 * fwidth(d));
   float corners = 1. - smoothstep(-aa, aa, d);
-  vec3 glow = vec3(.37, .83, 1.) * .16 * exp(-.5 * max(d, 0.));
+  float glow = .16 * exp(-.5 * max(d, 0.));
   float strength = .84 * (1. - smoothstep(.2, .82, age));
-  vec3 brackets = (vec3(.82, .94, 1.) * corners + glow) * strength;
-  gl_FragColor = vec4(brackets, opacity);
+  gl_FragColor = vec4(ink.rgb, ink.a * visibility * (corners + glow) * strength);
 }

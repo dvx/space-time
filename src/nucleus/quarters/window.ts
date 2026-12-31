@@ -9,6 +9,8 @@ const paneRadius = 0.648
 const frameDepth = 0.017
 const bevel = 0.0015
 export const glassDepth = -0.042
+// Display-space tint and base opacity of the markings on the glass.
+export const glassInk = new T.Vector4(0.37, 0.83, 1, 0.37)
 
 function corner(r: number, index: number, inset = 0) {
   const angle = index * step

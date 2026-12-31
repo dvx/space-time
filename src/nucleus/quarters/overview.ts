@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { glassDepth } from './window'
+import { glassDepth, glassInk } from './window'
 import overviewFragment from './overview.frag.glsl?raw'
 
 const panelSize = 0.71
@@ -95,6 +95,7 @@ export function createOverview() {
   const scale = bearingScale()
   const readout = scanReadout()
   const uniforms = {
+    ink: { value: glassInk },
     scaleMap: { value: scale },
     scanMap: { value: readout.map },
     zoom: { value: 1 },

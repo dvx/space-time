@@ -7,11 +7,11 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
   ink.translate(112, 112)
   ink.scale(2, 2)
   ink.lineCap = 'round'
-  const tracks: { path: Path2D; curl: boolean }[] = []
+  const tracks: { path: Path2D; curl: boolean; length: number }[] = []
   const beamReach = 51
   const tips: T.Vector2[] = []
   let colors: string[] = []
-  let complete = false
+  let lastAge = -1
 
   // Shorter radii on successive half-turns give each trail a tight curl.
   function trail(angle: number, reach: number, outer = 0, winding = 1) {
@@ -23,11 +23,13 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
     const path = new Path2D()
     path.moveTo(0, 0)
     path.lineTo(reach, 0)
+    let length = reach
     let y = 0
     let side = -1
     while (radius > 0.9) {
       const start = (-side * Math.PI) / 2
       path.arc(reach, y + side * radius, radius, start, -start, true)
+      length += Math.PI * radius
       y += 2 * side * radius
       radius *= shrink
       side = -side
@@ -35,7 +37,7 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
     const rotated = new Path2D()
     const transform = new DOMMatrix().rotate(heading).scale(1, winding)
     rotated.addPath(path, transform)
-    tracks.push({ path: rotated, curl })
+    tracks.push({ path: rotated, curl, length })
     // A fragment ends at reach. For a spiral, mark the outside of its first turn.
     const tip = transform.transformPoint({ x: reach + outer, y: -outer })
     tips.push(new T.Vector2(2 * tip.x, -2 * tip.y))
@@ -43,7 +45,7 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
 
   function expose(samples: readonly string[]) {
     colors = samples.map((key) => particleTint(key).getStyle())
-    complete = false
+    lastAge = -1
     tracks.length = 0
     tips.length = 0
     for (const side of [-1, 1]) tips.push(new T.Vector2(side * 2 * beamReach, 0))
@@ -64,11 +66,15 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
     return tips
   }
 
-  // Reveal the paths once, then hold the finished plate until it fades.
+  // Reuse the finished plate until the clock starts running backwards.
   function draw(age: number) {
-    if (complete) return false
+    age = T.MathUtils.clamp(age, 0.15, 1.05)
+    if (age === lastAge) return false
+    lastAge = age
     ink.clearRect(-56, -56, 112, 112)
-    const gap = 47 * (1 - T.MathUtils.smoothstep(age, 0.15, 0.33))
+    if (age === 0.15) return true
+    const gap = beamReach * (1 - T.MathUtils.smoothstep(age, 0.15, 0.33))
+    ink.save()
     for (const side of [-1, 1]) {
       ink.strokeStyle = colors[side < 0 ? 1 : 0]
       ink.lineWidth = 1.55
@@ -77,20 +83,19 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
       ink.lineTo(side * gap, 0)
       ink.stroke()
     }
+    ink.restore()
 
     const progress = T.MathUtils.smoothstep(age, 0.32, 1.05)
     if (progress > 0) {
       ink.save()
-      ink.strokeStyle = 'white'
-      for (const { path, curl } of tracks) {
+      for (const { path, curl, length } of tracks) {
         ink.lineWidth = curl ? 1.15 : 0.72
         ink.globalAlpha = curl ? 0.97 : 0.42
-        ink.setLineDash([progress * (curl ? 300 : 120), 300])
+        ink.setLineDash([progress * length, length])
         ink.stroke(path)
       }
       ink.restore()
     }
-    complete = progress === 1
     return true
   }
   return { expose, draw }

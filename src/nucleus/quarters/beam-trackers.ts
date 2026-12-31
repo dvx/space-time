@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { glassDepth } from './window'
-import { collisionReport, glassOpacity, stationLabel, type Impact } from './beam-readouts'
+import { glassDepth, glassInk } from './window'
+import { collisionReport, stationLabel, type Impact } from './beam-readouts'
 import trackerFragment from './beam-tracker.frag.glsl?raw'
 
 export const reportDuration = 15
@@ -25,8 +25,9 @@ export function beamTrackers(scene: T.Scene, camera: T.PerspectiveCamera) {
 
   function tracker(direction: number) {
     const uniforms = {
+      ink: { value: glassInk },
       age: { value: 0 },
-      opacity: { value: 0 },
+      visibility: { value: 0 },
     }
     const surface = new T.ShaderMaterial({
       uniforms,
@@ -59,9 +60,8 @@ export function beamTrackers(scene: T.Scene, camera: T.PerspectiveCamera) {
       onGlass(frame.position, screen)
       frame.scale.setScalar(trackerScale)
       uniforms.age.value = age
-      const opacity = glassOpacity * visibility
-      uniforms.opacity.value = opacity * (direction < 0 ? 1 - merge : 1)
-      caption.update(station, 0.88 * opacity * (1 - merge), age)
+      uniforms.visibility.value = visibility * (direction < 0 ? 1 - merge : 1)
+      caption.update(station, glassInk.w * visibility * (1 - merge), age)
     }
     return { frame, uniforms, caption, follow }
   }
@@ -94,9 +94,8 @@ export function beamTrackers(scene: T.Scene, camera: T.PerspectiveCamera) {
     // Restore the shared frame to full size before the impact marker appears.
     a.frame.scale.setScalar(T.MathUtils.lerp(trackerScale, 1, T.MathUtils.smoothstep(age, 0, 0.1)))
     a.uniforms.age.value = age
-    const fade = 1 - T.MathUtils.smoothstep(age, reportDuration - 0.9, reportDuration)
-    a.uniforms.opacity.value = glassOpacity * fade
-    report.update(age, fade)
+    a.uniforms.visibility.value = 1
+    report.update(age, reportDuration - age)
   }
   return { update, record }
 }
