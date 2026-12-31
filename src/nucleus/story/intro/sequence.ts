@@ -1,11 +1,12 @@
-import { beamMs, welcomeMs } from '@render/kepler-flight'
-
 export const intro = {
   start: '0.00',
   letter: ['0.01', '0.02', '1.01'],
   pages: ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'],
-  // Audio cues in milliseconds, before the camera's time remap.
-  calls: [
+} as const
+
+// Audio cues in milliseconds, before the camera's time remap.
+export function flightCalls(beamMs: number, welcomeMs: number) {
+  return [
     [570, 7300, 'pilot-id'],
     [7760, 9250, 'pilot-approach'],
     [9250, 10750, 'pilot-clearance'],
@@ -19,5 +20,5 @@ export const intro = {
     [welcomeMs + 6300, welcomeMs + 8100, 'ja-stay'],
     [welcomeMs + 8650, welcomeMs + 11950, 'en-welcome'],
     [welcomeMs + 12250, welcomeMs + 13650, 'en-stay'],
-  ],
-} as const
+  ] as const
+}

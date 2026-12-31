@@ -24,7 +24,7 @@ import type { SynthItem } from './synth/construction'
 import type { Builder } from './synth/synth-panel'
 import type { transfers } from './synth/transfers'
 import { consoleLayout, type WorkbenchTextures } from './synth/workbench'
-import type { showBerkeley } from './ui/berkeley'
+import type { CinematicFrame } from './cinematic'
 import { clock } from './ui/dial'
 import { $ } from './ui/dom'
 import { createPanels } from './ui/panels'
@@ -112,6 +112,7 @@ export interface SessionHooks {
   finish(change?: Change): void
   selectLevel(i: number, restart?: boolean): void
   visitQuarters(): void
+  mainMenu(): void
   openLetter(done: () => void): void
   bindTile(b: HTMLButtonElement, key: string, target: boolean): void
 }
@@ -162,7 +163,7 @@ export function createSession(hooks: SessionHooks) {
     fx: undefined as unknown as WorkbenchTextures,
     lights: [] as T.PointLight[],
     fill: undefined as unknown as T.PointLight,
-    letter: undefined as ReturnType<typeof showBerkeley> | undefined,
+    cinematic: undefined as CinematicFrame | undefined,
     tracks: undefined as unknown as ReturnType<typeof makeTracks>,
     victory: undefined as unknown as ReturnType<typeof makeVictory>,
     palette: undefined as unknown as ReturnType<typeof makePalette>,

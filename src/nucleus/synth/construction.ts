@@ -63,6 +63,15 @@ interface ConstructionOptions {
   purpose?: import('./synth-panel').EditorPurpose
   material?: import('../boom/boom').Material
   templates?: string[]
+  instrument?: ReturnType<typeof createInstrument>
+}
+
+// The GPU resources can be prepared before the player chooses an assignment.
+export function createInstrument(fx: WorkbenchTextures, singularity = false) {
+  return {
+    bench: workbench(fx, singularity),
+    strip: new T.WebGLRenderTarget(1, 1, { depthBuffer: false }),
+  }
 }
 
 export function construction({
@@ -73,9 +82,10 @@ export function construction({
   purpose,
   material,
   templates = [],
+  instrument = createInstrument(fx, purpose === 'shape'),
 }: ConstructionOptions) {
-  const bench = workbench(fx, purpose === 'shape'),
-    scene = bench.scene
+  const { bench, strip } = instrument
+  const scene = bench.scene
   const frame = material && materialField(scene, fx, material)
   const center = { x: 0, y: 0 }
   let bedRadius = 0
@@ -84,7 +94,6 @@ export function construction({
   const saveRequired = level?.workshop === 'save'
   let fieldRadius = 0
   const drawer = carousel(training)
-  const strip = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   let lastStrip = -Infinity
   let stripLayout: ConsoleLayout | undefined
   let stripItems: typeof drawer.visible | undefined

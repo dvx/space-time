@@ -183,10 +183,27 @@ export function createInterior(manager: T.LoadingManager, renderer: T.WebGLRende
   })
   scene.add(desk.group)
 
+  // Both the lighting probe and the window render into linear targets. Use
+  // the glass buffer for compilation so neither pass gets the screen shaders.
+  function compileOffscreen(view: T.Camera) {
+    const previous = renderer.getRenderTarget()
+    try {
+      renderer.setRenderTarget(glass.getRenderTarget())
+      return renderer.compileAsync(scene, view)
+    } finally {
+      renderer.setRenderTarget(previous)
+    }
+  }
+
+  function compileReflection() {
+    return compileOffscreen(glass.camera)
+  }
+
   // Capture the lit cabin once from the desk. Three filters this probe
   // for rough and polished surfaces. Direct light and glass stay live.
   let probe: T.WebGLRenderTarget
-  function bakeLighting() {
+  async function bakeLighting() {
+    await compileOffscreen(camera)
     const generator = new T.PMREMGenerator(renderer)
     glass.visible = false
     scene.background = new T.Color(0x0a1223)
@@ -244,5 +261,5 @@ export function createInterior(manager: T.LoadingManager, renderer: T.WebGLRende
     maps.forEach((map) => map.dispose())
   }
 
-  return { scene, camera, flareVisibility, bakeLighting, update, dispose }
+  return { scene, camera, flareVisibility, bakeLighting, compileReflection, update, dispose }
 }

@@ -31,6 +31,10 @@ a {
   height: 1.5em;
   color: var(--orange);
 }
+/* Keep the game canvas measurable while the menu owns the screen. */
+#screen:has(> #home:not([hidden])) > :not(#home) {
+  visibility: hidden;
+}
 #home {
   --signal: #ff4123;
   --margin: 8vw;

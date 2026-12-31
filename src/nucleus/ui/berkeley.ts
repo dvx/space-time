@@ -1,17 +1,40 @@
-import { fadeMusicForFlight, sound } from '@audio/playback'
-import { approachMs, approachTime, kepler, type KeplerView } from '@render/kepler-flight'
-import type { WorkbenchTextures } from '../synth/workbench'
+import { fadeMusicForFlight, loadCinematicAudio, sound } from '@audio/playback'
+import { approachMs, approachTime, beamMs, kepler, welcomeMs, type KeplerView } from '@render/kepler-flight'
 import { MathUtils, type WebGLRenderer } from 'three'
+import type { Cinematic, CinematicFrame } from '../cinematic'
+import type { WorkbenchTextures } from '../synth/workbench'
 import { element } from './dom'
 import { storyMarkup, storyText } from '../story'
-import { intro } from '../story/intro/sequence'
+import { flightCalls, intro } from '../story/intro/sequence'
+import { loadingStage } from './loading'
 import { transmission } from './transmission'
 import './berkeley.css'
 
-const { pages, calls } = intro
+const { pages } = intro
+const calls = flightCalls(beamMs, welcomeMs)
 const engineGain = { offer: 0.19, beam: 0.22, planet: 0.33, flight: 0.19 }
 
-export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFinish: () => void) {
+export async function loadCinematic(fx: WorkbenchTextures): Promise<Cinematic> {
+  await loadingStage('Loading flight models and audio')
+  const [orbit, releaseAudio] = await Promise.all([
+    kepler(fx, fx.steel),
+    loadCinematicAudio('cockpit-ambient', 'kepler-approach'),
+  ])
+  return {
+    prepare: orbit.prepare,
+    start: (invalidate, finish) => showBerkeley(orbit, invalidate, finish),
+    dispose() {
+      orbit.dispose()
+      releaseAudio()
+    },
+  }
+}
+
+function showBerkeley(
+  orbit: Awaited<ReturnType<typeof kepler>>,
+  invalidate: () => void,
+  onFinish: () => void,
+): CinematicFrame {
   const scene = element('dialog', null, 'berkeley')
   scene.setAttribute('aria-label', storyText('intro', 'title'))
   scene.innerHTML = `
@@ -98,13 +121,6 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   let engine: ReturnType<typeof sound>
   let approach: ReturnType<typeof sound>
   let closing = false
-  let loaded = false
-  let prepared = false
-  // Load during the opening pages. Fast readers can skip at any time.
-  const orbit = kepler(fx, fx.steel, () => {
-    loaded = true
-    invalidate()
-  })
   function finish() {
     closing = true
     invalidate()
@@ -170,7 +186,7 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
   scene.showModal()
 
   return (renderer: WebGLRenderer, w: number, h: number, now: number) => {
-    if (view === 'flight' && loaded && !closing && takeoff == null) {
+    if (view === 'flight' && !closing && takeoff == null) {
       scene.dataset.shot = view
       takeoff = now
       engine?.fadeTo?.(engineGain.flight, 1.2)
@@ -178,25 +194,18 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
     }
     const audioMs = takeoff == null ? 0 : Math.max(0, now - takeoff)
     const flightMs = approachTime(audioMs)
-    // Uncover the canvas on the frame that draws the lab, including on Skip.
+    // Return to the destination on this frame, including on Skip.
     if (closing || flightMs >= approachMs.end) {
       fadeMusicForFlight(false)
       engine?.stop()
       approach?.stop()
       signal?.dispose()
-      orbit.dispose()
       scene.close()
       scene.remove()
       onFinish()
       return
     }
-    if (!loaded) return 'page'
-    if (!prepared) {
-      orbit.prepare(renderer, w, h, now)
-      prepared = true
-    }
-    if (!view) return 'page'
-    // Start with the first visible space frame, even if the reader advanced while loading.
+    if (!view) return 'idle'
     if (!engine) engine = sound('cockpit-ambient', engineGain[view], 1, 1.2)
     const glare = orbit.draw(renderer, w, h, now, view, flightMs, audioMs)
     if (view === 'flight') {
@@ -208,6 +217,6 @@ export function showBerkeley(fx: WorkbenchTextures, invalidate: () => void, onFi
       const fade = MathUtils.smoothstep(flightMs, approachMs.fade, approachMs.end)
       scene.style.backgroundColor = 'rgb(0 0 0 / ' + fade + ')'
     }
-    return 'space'
+    return 'drawn'
   }
 }

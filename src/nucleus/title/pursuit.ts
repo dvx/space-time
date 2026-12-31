@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { assets, pos } from '@render/orbits'
 import { focusPass } from '@render/focus'
+import { assetBatch } from '@render/loading'
 import { installVessel } from '@render/vessel'
 import { menuReactions } from './reactions'
 
@@ -78,12 +79,9 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
   const renderer = new T.WebGLRenderer({ canvas, antialias: true })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(55, 1, 0.002, 32)
-  const manager = new T.LoadingManager()
-  const ready = new Promise<void>((resolve) => {
-    manager.onLoad = () => resolve()
-  })
+  const { manager, loaded } = assetBatch()
   const fx = assets(() => {}, manager)
-  const [vessel] = await Promise.all([installVessel(scene, renderer), ready])
+  const [vessel] = await Promise.all([installVessel(scene, renderer), loaded])
   vessel.setMode('normal', 0, true)
   mountRails(scene)
 
@@ -144,19 +142,15 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
   document.addEventListener('visibilitychange', resume, { signal })
   window.addEventListener('resize', resume, { signal })
   window.addEventListener('pageshow', resume, { signal })
-  window.addEventListener(
-    'pagehide',
-    (event) => {
-      pause()
-      if (event.persisted) return
-      events.abort()
-      reactions.dispose()
-      vessel.dispose()
-      for (const texture of Object.values(fx)) texture.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
-    },
-    { signal },
-  )
-  resume()
+  function dispose() {
+    pause()
+    events.abort()
+    reactions.dispose()
+    vessel.dispose()
+    for (const texture of Object.values(fx)) texture.dispose()
+    renderer.dispose()
+    renderer.forceContextLoss()
+  }
+  window.addEventListener('pagehide', (event) => event.persisted ? pause() : dispose(), { signal })
+  return { pause, resume }
 }

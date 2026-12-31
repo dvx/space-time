@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { flybyBlur } from './flyby-blur'
+import { assetBatch } from './loading'
 import shieldFragment from './shaders/impact-shield.frag.glsl?raw'
 import wakeVertex from './shaders/drive-wake.vert.glsl?raw'
 import wakeFragment from './shaders/drive-wake.frag.glsl?raw'
@@ -49,14 +50,11 @@ const station = new T.Vector3(460, -89, 4.36)
 const wide = new T.Vector3(325, -15, 2.4 * ringScale)
 const arrival = new T.Vector3(265, -30, 2.03 * ringScale)
 
-export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () => void) {
+export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
   const openingFov = 35
   const wideNear = 0.04
   const camera = new T.PerspectiveCamera(openingFov, 1, wideNear, 120)
-  let disposed = false
-  const manager = new T.LoadingManager(() => {
-    if (!disposed) ready()
-  })
+  const { manager, loaded } = assetBatch()
   const noise = new ImprovedNoise()
   const motion = flybyBlur(maxArcContacts)
   const keplerWorld = createKeplerWorld(fx, steelMap, manager, camera, { onContact: motion.arcContact })
@@ -521,7 +519,6 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     }
   `
   new GLTFLoader(manager).load('/assets/kepler/Insurgent-Gunmetal.glb', ({ scene: hull }) => {
-    if (disposed) return release(hull)
     hull.traverse((part) => {
       if (part instanceof T.Mesh && part.material instanceof T.MeshStandardMaterial) {
         if (part.material.map) part.material.map.anisotropy = 16
@@ -867,10 +864,25 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
     const sunlight = 1 - T.MathUtils.smoothstep(sunEdge, 0.7, 1.2)
     return Math.max(boost * ignitionFade, 0.5 * sunlight) * T.MathUtils.smoothstep(flightMs, 0, 900)
   }
-  // The opaque letter covers the first draw. Include the far side of the
-  // ring so the pullback doesn't need to upload those meshes mid-shot.
-  function prepare(renderer: T.WebGLRenderer, w: number, h: number, now: number) {
+  async function prepare(renderer: T.WebGLRenderer, w: number, h: number) {
+    // Three specializes materials for the output and shadows. Restore the
+    // shared renderer as soon as compilation is queued, before yielding.
+    function compile(target: T.WebGLRenderTarget | null) {
+      const output = renderer.getRenderTarget()
+      const shadows = renderer.shadowMap.enabled
+      try {
+        renderer.shadowMap.enabled = true
+        renderer.setRenderTarget(target)
+        return renderer.compileAsync(scene, camera)
+      } finally {
+        renderer.setRenderTarget(output)
+        renderer.shadowMap.enabled = shadows
+      }
+    }
+
     keplerWorld.prepareSky(renderer)
+    await compile(null)
+    // Include the wireframe and far side of the ring in the first upload.
     const culled: T.Object3D[] = []
     track.traverse((part) => {
       if (part instanceof T.Mesh && part.frustumCulled) {
@@ -879,17 +891,31 @@ export function kepler(fx: Textures, steelMap: T.Texture | undefined, ready: () 
       }
     })
     try {
-      draw(renderer, w, h, now, 'offer', 0, 0)
+      lead = pull = stops.beam
+      draw(renderer, w, h, 0, 'beam', 0, 0)
     } finally {
       for (const part of culled) part.frustumCulled = true
     }
+
+    // Sample the first shield hit with the beams lit. This runs the real
+    // reflection, motion blur and lens passes before the flight clock starts.
+    await compile(motion.target(renderer))
+    await keplerWorld.compileReflections(renderer, ship)
+    lead = pull = stops.planet
+    draw(renderer, w, h, 0, 'flight', impactTime * 1000, beamMs)
+    motion.reset()
+    flashStart = undefined
+    overhead.shadow.intensity = 0
+    keplerWorld.reflectPanels(renderer, ship, 0)
+    lead = pull = stops.offer
+    draw(renderer, w, h, 0, 'offer', 0, 0)
   }
   function dispose() {
-    disposed = true
     motion.dispose()
     overhead.shadow.dispose()
     release(engineFlares)
     keplerWorld.dispose()
   }
+  await loaded
   return { prepare, draw, dispose }
 }

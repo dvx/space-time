@@ -16,7 +16,7 @@ function receiver() {
     reveal: { value: null as T.DataTexture | null },
     visible: { value: 0 },
     locked: { value: false },
-    extent: { value: new T.Vector2() },
+    extent: { value: new T.Vector2(1, 1) },
     portrait: { value: 0 },
     tint: { value: new T.Color() },
     time: { value: 0 },
@@ -73,6 +73,12 @@ function receiver() {
 }
 
 let channel: ReturnType<typeof receiver> | undefined
+
+export async function prepareTransmission() {
+  const { renderer, quad } = (channel ??= receiver())
+  quad.render(renderer)
+  await import('html-to-image')
+}
 
 export function transmission(panel: HTMLElement) {
   const { renderer, canvas, quad, uniforms } = (channel ??= receiver())

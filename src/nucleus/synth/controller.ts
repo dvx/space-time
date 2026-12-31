@@ -14,7 +14,8 @@ import { confirmDiscard } from '../ui/discard'
 import { $, bindMagneticPull, element } from '../ui/dom'
 import type { Hud } from '../ui/hud'
 import { reticle } from '../ui/reticle'
-import { construction, type SynthItem, type SynthProposal } from './construction'
+import { construction, createInstrument, type SynthItem, type SynthProposal } from './construction'
+import { consoleLayout } from './workbench'
 import { forms } from './model-edit'
 import {
   explainModelPart,
@@ -50,6 +51,19 @@ export function createSynthController(
 
   function templates() {
     return s.level?.workshop ? [] : savedModels()
+  }
+
+  let prepared: ReturnType<typeof createInstrument> | undefined
+  function prepare() {
+    prepared = createInstrument(s.fx)
+    const preview = construction({ palette: s.palette, fx: s.fx, instrument: prepared })
+    const layout = consoleLayout(s.w, s.h, true)
+    // Draw the moving doors and the open console at time zero. The first
+    // editor takes ownership of the workbench and its drawer texture.
+    for (const progress of [0.4, 1]) {
+      preview.draw(s.camera, layout, 0, 0, s.mouse, true, progress)
+      preview.render(s.renderer, s.camera, layout, 0, true, undefined, false, progress)
+    }
   }
 
   function draggablePart(p?: SynthItem | null) {
@@ -187,7 +201,7 @@ export function createSynthController(
       instrument.dispose()
       s.benchUI.hidden = true
       $('trayLabels').replaceChildren()
-      if (s.view === 'synth') location.assign('./')
+      if (s.view === 'synth') s.hooks.mainMenu()
     }
     s.benchUI.style.removeProperty('--reveal')
     s.benchUI.inert = false
@@ -376,9 +390,11 @@ export function createSynthController(
           purpose,
           material,
           templates: templates(),
+          instrument: purpose === 'shape' ? undefined : prepared,
         }),
         { purpose, material, help: '' },
       )
+      if (purpose !== 'shape') prepared = undefined
       s.build.reset()
       if (s.level?.workshop && s.state.solved) s.build.set(s.state.model!, false)
       else if (s.level?.workshop && s.state.draft !== undefined) s.build.set(s.state.draft)
@@ -482,6 +498,7 @@ export function createSynthController(
   }
 
   return {
+    prepare,
     draggablePart,
     draftWarning,
     warnOnUnload,

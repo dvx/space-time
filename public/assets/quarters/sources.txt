@@ -56,6 +56,11 @@ from the diffuse map replace the shared texture atlas.
 
 Surface textures
 
+coffee-ring.png
+Cafe Table Coffee Cup Ring by Free Game 3D Assets
+https://3d.freegameui.net/en/decals/cafe-table-coffee-cup-ring
+The original transparent PNG is blended into the top sheet of the plans.
+
 dark_wood_diff_1k.jpg
 Dark Wood by Dario Barresi, Dimitrios Savva and Rico Cilliers for Poly Haven
 https://polyhaven.com/a/dark_wood

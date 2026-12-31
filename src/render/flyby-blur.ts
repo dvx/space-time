@@ -46,6 +46,16 @@ export function flybyBlur(maxContacts: number) {
     contacts[uniforms.contactCount.value++].set(0.5 + point.x * 0.5, 0.5 + point.y * 0.5, power)
   }
   let ready = false
+  function reset() {
+    ready = false
+    previous.identity()
+    clearContacts()
+  }
+  function target(renderer: T.WebGLRenderer) {
+    renderer.getDrawingBufferSize(size)
+    frame.setSize(size.x, size.y)
+    return frame
+  }
   function draw(
     renderer: T.WebGLRenderer,
     scene: T.Scene,
@@ -54,11 +64,9 @@ export function flybyBlur(maxContacts: number) {
     dt: number,
     skim: number,
   ) {
-    renderer.getDrawingBufferSize(size)
-    frame.setSize(size.x, size.y)
     const output = renderer.getRenderTarget()
     try {
-      renderer.setRenderTarget(frame)
+      renderer.setRenderTarget(target(renderer))
       renderer.render(scene, camera)
     } finally {
       renderer.setRenderTarget(output)
@@ -80,5 +88,5 @@ export function flybyBlur(maxContacts: number) {
     material.dispose()
     quad.dispose()
   }
-  return { draw, dispose, clearContacts, arcContact }
+  return { target, draw, reset, dispose, clearContacts, arcContact }
 }

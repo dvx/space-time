@@ -1,10 +1,9 @@
 import * as T from 'three'
 import { glassDepth } from './window'
-import { collisionReport, stationLabel } from './beam-readouts'
+import { collisionReport, glassOpacity, stationLabel, type Impact } from './beam-readouts'
 import trackerFragment from './beam-tracker.frag.glsl?raw'
 
-export const reportDuration = 12
-const glassOpacity = 0.63
+export const reportDuration = 15
 const trackerScale = 0.75
 
 interface BeamReading {
@@ -71,8 +70,18 @@ export function beamTrackers(scene: T.Scene, camera: T.PerspectiveCamera) {
   const b = tracker(-1)
   const report = collisionReport()
   a.frame.add(report.group)
+  const alongRail = new T.Vector3()
 
-  function update(age: number, first: BeamReading, second: BeamReading, strike: T.Vector3) {
+  // Fix the exposure to the pane at impact. From here on it shares the
+  // window's parallax as the player looks around the cabin.
+  function record(impact: Impact, strike: T.Vector3, rail: T.Vector3) {
+    onGlass(a.frame.position, strike)
+    onGlass(alongRail, rail)
+    alongRail.sub(a.frame.position)
+    report.record(impact, Math.atan2(alongRail.y, alongRail.x))
+  }
+
+  function update(age: number, first: BeamReading, second: BeamReading) {
     report.group.visible = age >= 0
     if (age < 0) {
       a.follow(first, age)
@@ -82,14 +91,12 @@ export function beamTrackers(scene: T.Scene, camera: T.PerspectiveCamera) {
     b.frame.visible = false
     a.caption.group.visible = false
     a.frame.visible = true
-    onGlass(a.frame.position, strike)
     // Restore the shared frame to full size before the impact marker appears.
     a.frame.scale.setScalar(T.MathUtils.lerp(trackerScale, 1, T.MathUtils.smoothstep(age, 0, 0.1)))
     a.uniforms.age.value = age
-    const opacity =
-      glassOpacity * (1 - T.MathUtils.smoothstep(age, reportDuration - 0.9, reportDuration))
-    a.uniforms.opacity.value = opacity
-    report.update(age, opacity)
+    const fade = 1 - T.MathUtils.smoothstep(age, reportDuration - 0.9, reportDuration)
+    a.uniforms.opacity.value = glassOpacity * fade
+    report.update(age, fade)
   }
-  return { update, record: report.record }
+  return { update, record }
 }

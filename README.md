@@ -107,6 +107,19 @@ Hover over a star to see its law. Click the star to inspect it. Click each disti
 
 Once you fill a cloud or a law slot, switching results or zooming out asks **Discard draft?** Choose **Cancel** to keep working or **Discard** to leave and clear the draft. Saved shapes stay in the Synth drawer.
 
+## Loading a cinematic
+
+Launch prepares the shared textures, Lab, Quarters, Particle Synth and transmissions. The game keeps the rooms ready while you switch views. A page reload creates a new graphics context and repeats that work.
+
+Use [playCinematic](src/nucleus/cinematic.ts) at the point where a scene begins. The intro uses `playCinematic(s, 'intro', () => import('./ui/berkeley'), done)` for both first play and replay. Keep the scene's imports inside that module so Continue can skip its downloads.
+
+1. Export `loadCinematic(fx)` from the scene module. Await the scene's assets and audio, then return a `Cinematic`. Use `loadingStage` to name work under Pulse.
+2. For a 3D scene, implement `prepare` to compile shaders and draw representative passes at time zero. The loader waits for the GPU before revealing the scene.
+3. Open the scene and start its clock in `start`. The frame callback returns `'drawn'` for continuous playback or `'idle'` to wait for an event. Call `invalidate()` to request a new frame.
+4. Call `finish()` on completion or Skip. The loader calls `dispose()` before handing control to the destination. Release resources owned by the cinematic and keep shared textures intact.
+
+See the [opening scene](src/nucleus/ui/berkeley.ts) and its [flight renderer](src/render/kepler-flight.ts).
+
 ## Code
 
 | Directory               | Responsibility                                                                         |

@@ -885,6 +885,9 @@ export function createKeplerWorld(
     ink.restore()
   }
 
+  // Include the font-dependent canvas textures in the world's loading barrier.
+  const stencils = 'Kepler markings'
+  manager.itemStart(stencils)
   const wear = new T.ImageLoader(manager).setPath('/assets/kepler/').loadAsync('stencil-wear.png')
   Promise.all([
     wear,
@@ -992,7 +995,7 @@ export function createKeplerWorld(
     stripes(power, 5260, 896, 3)
     power.restore()
     weatherStencil(markings, scratches)
-  })
+  }).catch(() => manager.itemError(stencils)).finally(() => manager.itemEnd(stencils))
 
   // A virtual blue horizon in the cover glass. Reflect the eye ray using
   // the cell normal map, so the sheen travels with the camera and breaks
@@ -1574,6 +1577,21 @@ export function createKeplerWorld(
 
   const mirrorNormal = new T.Vector3()
   const mirrorAxis = new T.Vector3(0, 0, 1)
+  // The hull enters the mirror much later than the chase camera. The mirror's
+  // layer excludes the overhead light and renders without shadows.
+  function compileReflections(renderer: T.WebGLRenderer, ship: T.Group) {
+    const target = renderer.getRenderTarget()
+    const shadows = renderer.shadowMap.enabled
+    try {
+      renderer.shadowMap.enabled = false
+      renderer.setRenderTarget(mirrorTarget)
+      return Promise.all([planet, ship].map((object) => renderer.compileAsync(object, mirror.camera, scene)))
+    } finally {
+      renderer.setRenderTarget(target)
+      renderer.shadowMap.enabled = shadows
+    }
+  }
+
   function reflectPanels(renderer: T.WebGLRenderer, ship: T.Group, gain: number) {
     // Anchor the mirror to the glass under the camera as the ship pulls away.
     // Project each glass face into it so the reflection breaks at the row seams.
@@ -1716,6 +1734,6 @@ export function createKeplerWorld(
     scene, world, track, panelUp, sun, sky, fill, rim, daylight, studio, bands,
     geometry: { radius, ringScale, sector, tube, pipeRadius, bankAngle, labAngle, labWindow, collarStation, count: stations.count },
     prepareSky, animate, createBeams: beamLights.createBeams, wireframe, chargeRail, workOnCage, dockLights,
-    reflectPanels, followShip, repair, release, dispose,
+    compileReflections, reflectPanels, followShip, repair, release, dispose,
   }
 }

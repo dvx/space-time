@@ -8,13 +8,15 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
   ink.scale(2, 2)
   ink.lineCap = 'round'
   const tracks: { path: Path2D; curl: boolean }[] = []
+  const beamReach = 51
+  const tips: T.Vector2[] = []
   let colors: string[] = []
   let complete = false
 
   // Shorter radii on successive half-turns give each trail a tight curl.
-  function trail(angle: number, reach: number, radius = 0) {
+  function trail(angle: number, reach: number, outer = 0, winding = 1) {
+    let radius = outer
     const curl = radius > 0
-    const winding = curl && Math.random() < 0.5 ? -1 : 1
     const shrink = curl ? T.MathUtils.randFloat(0.6, 0.77) : 0
     // Aim the center of the curl into its sector, whichever way it winds.
     const heading = angle + winding * T.MathUtils.radToDeg(Math.atan2(radius, reach))
@@ -31,25 +33,35 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
       side = -side
     }
     const rotated = new Path2D()
-    rotated.addPath(path, new DOMMatrix().rotate(heading).scale(1, winding))
+    const transform = new DOMMatrix().rotate(heading).scale(1, winding)
+    rotated.addPath(path, transform)
     tracks.push({ path: rotated, curl })
+    // A fragment ends at reach. For a spiral, mark the outside of its first turn.
+    const tip = transform.transformPoint({ x: reach + outer, y: -outer })
+    tips.push(new T.Vector2(2 * tip.x, -2 * tip.y))
   }
 
   function expose(samples: readonly string[]) {
     colors = samples.map((key) => particleTint(key).getStyle())
     complete = false
     tracks.length = 0
+    tips.length = 0
+    for (const side of [-1, 1]) tips.push(new T.Vector2(side * 2 * beamReach, 0))
     const rand = T.MathUtils.randFloat
     const angle = rand(0, 360)
     const curls = T.MathUtils.randInt(3, 6)
     const step = 360 / curls
+    // Pair the largest spiral with a random one winding the other way.
+    const windings: number[] = Array.from({ length: curls }, () => (Math.random() < 0.5 ? -1 : 1))
+    windings[T.MathUtils.randInt(1, curls - 1)] = -windings[0]
     for (let i = 0; i < curls; i++) {
       const bearing = angle + step * (i + rand(-0.15, 0.15))
       const radius = i === 0 ? rand(14, 19) : rand(4, 13)
-      trail(bearing, rand(13, 45 - radius), radius)
+      trail(bearing, rand(13, 45 - radius), radius, windings[i])
     }
     const fragments = T.MathUtils.randInt(12, 26)
     for (let i = 0; i < fragments; i++) trail(rand(0, 360), rand(9, 51))
+    return tips
   }
 
   // Reveal the paths once, then hold the finished plate until it fades.
@@ -61,7 +73,7 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
       ink.strokeStyle = colors[side < 0 ? 1 : 0]
       ink.lineWidth = 1.55
       ink.beginPath()
-      ink.moveTo(side * 51, 0)
+      ink.moveTo(side * beamReach, 0)
       ink.lineTo(side * gap, 0)
       ink.stroke()
     }
@@ -77,9 +89,6 @@ export function cloudChamber(ink: CanvasRenderingContext2D) {
         ink.stroke(path)
       }
       ink.restore()
-      ink.beginPath()
-      ink.arc(0, 0, 2.2, 0, 2 * Math.PI)
-      ink.fill()
     }
     complete = progress === 1
     return true

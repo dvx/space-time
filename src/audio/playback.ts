@@ -2,14 +2,13 @@ import '@ui-sdk/web/slider'
 import '@ui-sdk/web/toggle'
 
 // Effect credits are in assets/audio/lab/sources.txt. Music is credited in the Guide.
-const clips: Record<string, number> = {
+const sharedClips = {
   'station-on': 0.28,
   'station-off': 0.25,
   'station-neon': 0.25,
   'ballast-hum': 0.095,
   'drive-seek': 0.085,
   'carry-low': 0.08,
-  'cockpit-ambient': 0.22,
   'enter-low': 0.17,
   'leave-low': 0.156,
   'cloud-in': 0.145,
@@ -22,7 +21,6 @@ const clips: Record<string, number> = {
   'orbit-hum': 0.052,
   'settle-low': 0.25,
   'drift-low': 0.21,
-  'kepler-approach': 0.85,
   contact: 0.21,
   launch: 0.37,
   blackout: 0.56,
@@ -40,6 +38,11 @@ const clips: Record<string, number> = {
   'type-blip': 0.085,
   'ui-close': 0.16,
   'ui-step': 0.11,
+}
+const clips: Record<string, number> = {
+  ...sharedClips,
+  'cockpit-ambient': 0.22,
+  'kepler-approach': 0.85,
 }
 interface Voice {
   detune?: AudioParam
@@ -155,6 +158,28 @@ window.addEventListener('pageshow', (event) => {
   }
   syncScore()
 })
+async function loadClip(context: BaseAudioContext, id: string) {
+  try {
+    const response = await fetch(url(id))
+    buffers.set(id, await context.decodeAudioData(await response.arrayBuffer()))
+    if (id === 'ballast-hum') syncBallast()
+  } catch {
+    // sound() can still use the native audio element if decoding failed.
+  }
+}
+
+// A direct link can enter a cinematic before a gesture unlocks playback.
+// Decode without starting audio and release the long recordings on exit.
+export async function loadCinematicAudio(...ids: string[]) {
+  if (!muted && window.AudioContext) {
+    const context = audio ?? new OfflineAudioContext(2, 1, 44100)
+    await Promise.all(ids.map((id) => loadClip(context, id)))
+  }
+  return () => {
+    for (const id of ids) buffers.delete(id)
+  }
+}
+
 function prepare() {
   if (muted) return
   if (!audio) {
@@ -163,16 +188,7 @@ function prepare() {
     effects = audio.createGain()
     effects.gain.value = level()
     effects.connect(audio.destination)
-    for (const id of Object.keys(clips)) {
-      fetch(url(id))
-        .then((r) => r.arrayBuffer())
-        .then((b) => audio.decodeAudioData(b))
-        .then((b) => {
-          buffers.set(id, b)
-          if (id === 'ballast-hum') syncBallast()
-        })
-        .catch(() => {})
-    }
+    for (const id of Object.keys(sharedClips)) void loadClip(audio, id)
   }
   if (audio.state === 'suspended') audio.resume().catch(() => {})
 }
@@ -255,7 +271,7 @@ export function sound(
     voices.delete(voice)
     if (channels.get(channel) === voice) channels.delete(channel)
   }
-  if (buffers.has(id)) {
+  if (audio && buffers.has(id)) {
     const player = audio.createBufferSource(),
       mix = audio.createGain()
     player.buffer = buffers.get(id)!

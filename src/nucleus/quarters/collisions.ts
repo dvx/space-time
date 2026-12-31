@@ -11,8 +11,7 @@ import type { createInterior } from './interior'
 
 const soundDelay = 0.32
 
-// Choose the response once per collision so the room and the plotted traces
-// follow the same flash and hull vibration, independent of frame rate.
+// Choose the flash and hull vibration once per collision, independent of frame rate.
 function chooseCollision() {
   const count = playableAtoms.length
   const first = T.MathUtils.randInt(0, count - 1)
@@ -99,14 +98,19 @@ export function createCollisions(
   burst.renderOrder = 3
   outside.track.add(burst)
   const strike = new T.Vector3()
+  const nextStation = burst.position.clone().applyAxisAngle(new T.Vector3(0, 0, 1), sector)
+  const rail = new T.Vector3()
 
   let age = -flight
+  let justHit = false
   function advance(dt: number) {
     const previous = age
     // Always draw the peak once, even when a frame straddles the collision.
     age = previous < 0 ? Math.min(previous + dt, 0) : previous + dt
+    justHit = previous < 0 && age === 0
     if (age > reportDuration) {
-      age -= T.MathUtils.randFloat(32, 58)
+      // Leave the full approach for the next pair after this exposure clears.
+      age -= T.MathUtils.randFloat(reportDuration + flight, 58)
       collision = chooseCollision()
       a.color.copy(particleTint(collision.samples[0]))
       b.color.copy(particleTint(collision.samples[1]))
@@ -122,9 +126,12 @@ export function createCollisions(
     for (const trace of traces) trace(elapsed, strength, aspect)
     burst.visible = age >= 0 && age < 1.6
     burst.material.uniforms.age.value = age
-    if (age === 0) trackers.record({ station: a.station, flight, soundDelay, ...collision })
-    if (age >= 0) burst.getWorldPosition(strike).project(eye)
-    trackers.update(age, a, b, strike)
+    if (justHit) {
+      burst.getWorldPosition(strike).project(eye)
+      outside.track.localToWorld(rail.copy(nextStation)).project(eye)
+      trackers.record({ station: a.station, flight, soundDelay, ...collision }, strike, rail)
+    }
+    trackers.update(age, a, b)
   }
 
   return { advance, illuminate }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -54 108 108">
+  <title>Pulse</title>
+  <g fill="#ffe000" transform="rotate(-9.1) skewX(-7)">
+    <path id="half" d="M-43 -3 C-39 -23 -20 -31 0 -31 S39 -23 43 -3 H26 Q8 -3 0 -23 Q-8 -3 -26 -3Z"/>
+    <use href="#half" transform="rotate(180)"/>
+    <path fill="#ff4123">
+      <animate attributeName="d" dur="1.2s" repeatCount="indefinite"
+        keyTimes="0;.12;.26;.46;.66;.8;.92;1" calcMode="spline"
+        keySplines=".2 0 .65 .6;.3 .4 .6 1;.24 .1 .32 1;.68 0 .76 .9;.4 0 .7 .6;.35 .4 .8 1;0 0 1 1"
+        values="
+          M-54 0 Q-54 0 -54 0 Q-54 0 -54 0 Q-54 0 -54 0 Q-54 0 -54 0Z;
+          M-48 0 Q-47 -1.4 -31 -1.4 Q-15 -1.4 -14 0 Q-15 1.4 -31 1.4 Q-47 1.4 -48 0Z;
+          M-37 0 Q-18 -1.4 0 -1.4 Q8 -1.4 12 0 Q8 1.4 0 1.4 Q-18 1.4 -37 0Z;
+          M-26 0 Q-6 -2 0 -18 Q6 -2 26 0 Q6 2 0 18 Q-6 2 -26 0Z;
+          M-12 0 Q-8 -1.4 0 -1.4 Q18 -1.4 37 0 Q18 1.4 0 1.4 Q-8 1.4 -12 0Z;
+          M14 0 Q15 -1.4 31 -1.4 Q47 -1.4 48 0 Q47 1.4 31 1.4 Q15 1.4 14 0Z;
+          M54 0 Q54 0 54 0 Q54 0 54 0 Q54 0 54 0 Q54 0 54 0Z;
+          M54 0 Q54 0 54 0 Q54 0 54 0 Q54 0 54 0 Q54 0 54 0Z"/>
+    </path>
+  </g>
+</svg>

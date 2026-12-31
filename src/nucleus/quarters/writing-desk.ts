@@ -90,7 +90,7 @@ function projectorLights(projector: T.Group, active: keyof typeof indicatorColor
 
 // The loose plan shows the whole array. Two observing runs occupy the
 // facing pages of the notebook, leaving the outer margin for the pen.
-function drawing(bound: boolean) {
+function drawing(bound: boolean, stain?: HTMLImageElement) {
   const page = document.createElement('canvas')
   page.width = 1024
   page.height = 720
@@ -159,6 +159,14 @@ function drawing(bound: boolean) {
         line(x + i, baseline + curl * 3, 4 + curl, -5 - 5 * curl)
       }
     }
+  }
+  if (stain) {
+    // The ring fills about a third of the PNG. Match the mug's 71 mm foot
+    // and let the upper and right edges of the sheet clip the stain.
+    ink.translate(925, 101)
+    ink.rotate(0.94)
+    ink.globalAlpha = 0.64
+    ink.drawImage(stain, -370, -370, 740, 740)
   }
   const map = new T.CanvasTexture(page)
   map.colorSpace = T.SRGBColorSpace
@@ -336,6 +344,7 @@ export function writingDesk(
   pad.rotation.y = -0.18
   group.add(pad)
 
+  let disposed = false
   const plans = drawing(false)
   const sheets = [
     [-0.256, 0.274, -0.15],
@@ -361,6 +370,11 @@ export function writingDesk(
     )
     sheet.rotation.y = yaw
     sheet.position.set(x, 0.0006 + i * 0.0008, z)
+    if (i === 2) {
+      new T.ImageLoader(manager).load('/assets/quarters/coffee-ring.png', (stain) => {
+        if (!disposed) sheet.material.map = drawing(false, stain)
+      })
+    }
     group.add(sheet)
   }
   const book = new T.Group()
@@ -408,7 +422,6 @@ export function writingDesk(
       { object: succulent, radius: 0.0558, height: 0.155 },
     ],
   )
-  let disposed = false
   const models = new GLTFLoader(manager).setPath('/assets/quarters/')
   function load(name: string, parent: T.Group) {
     models.load(name + '.glb', ({ scene }) => {

@@ -107,6 +107,7 @@ export function workbench(fx: WorkbenchTextures, singularity = false) {
   }
   const square = stock(new T.PlaneGeometry())
   let projection: ReturnType<typeof synthProjection> | undefined
+  let powered = false
   function finish(color: number, map?: T.Texture, other: T.MeshBasicMaterialParameters = {}) {
     const m = new T.MeshBasicMaterial({ color, map: map || null, ...other })
     materials.add(m)
@@ -574,13 +575,16 @@ export function workbench(fx: WorkbenchTextures, singularity = false) {
     const { width: w, height: h } = layout
     const boundary = shelfPosition(layout.top, h, progress)
     // The receiver only powers up once the table has reached its stop.
-    if (strip && opening && progress === 1 && !projection) {
-      projection = synthProjection(square, singularity)
-      scene.add(projection.mesh)
+    if (strip && opening && progress === 1) {
+      powered = !still
+      if (!projection) {
+        projection = synthProjection(square, singularity)
+        scene.add(projection.mesh)
+      }
     }
     const shutdown = (1 - progress) / 0.42
     logoLight.y = 0
-    if (projection && strip && shutdown < 1) {
+    if (projection && strip && shutdown < 1 && (powered || still)) {
       projection.mesh.visible = true
       const { centerY, power } = projection.draw(renderer, layout, now, shutdown)
       logoLight.set(centerY, power)
