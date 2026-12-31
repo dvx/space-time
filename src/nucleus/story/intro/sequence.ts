@@ -1,8 +1,8 @@
 import { beamMs, welcomeMs } from '@render/kepler'
 
 export const intro = {
-  start: '0.01',
-  letter: ['0.01', '0.02'],
+  start: '0.00',
+  letter: ['0.01', '0.02', '1.01'],
   pages: ['letter', 'signed', 'scan', 'offer', 'beam', 'planet'],
   // Audio cues in milliseconds, before the camera's time remap.
   calls: [

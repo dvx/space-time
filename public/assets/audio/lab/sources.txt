@@ -128,6 +128,16 @@ station-on.ogg, station-off.ogg
   https://freesound.org/people/Qvantor/sounds/878250/
   https://freesound.org/people/Qvantor/sounds/878251/
 
+station-neon.ogg
+  Kinoton, Neon Lamp, Switch On, Hum (Freesound, CC0)
+  https://freesound.org/people/Kinoton/sounds/351430/
+  Switch-on trimmed to the 760 ms console sweep and faded at the edges.
+
+ballast-hum.ogg
+  EverydaySounds, Faulty Fluorescent Light Starter & Hum.wav (Freesound, CC0)
+  https://freesound.org/people/EverydaySounds/sounds/125064/
+  Steady hum after ignition, gain adjusted and crossfaded for continuous playback.
+
 drive-seek.ogg
   viertelnachvier, hard disk drive (Seagate, 1999) (CC0)
   One seek, trimmed, filtered and faded. Playback speed varies per sector.

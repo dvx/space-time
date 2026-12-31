@@ -1,6 +1,6 @@
 import { sound } from '@audio/playback'
 import { animate, splitText } from 'animejs'
-import { element } from './dom'
+import { $, element } from './dom'
 import { transmission } from './transmission'
 import { storyMarkup, storyText } from '../story'
 import { notationText } from '../story/notation'
@@ -205,6 +205,6 @@ export function speak(lines: Line[], onDone?: () => void): void {
     sound('ui-close')
     onDone?.()
   }
-  document.body.append(panel)
+  $('dialogueHost').append(panel)
   show(lines[0])
 }

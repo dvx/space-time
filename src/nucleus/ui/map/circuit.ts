@@ -9,17 +9,27 @@ export function stateOf(e: Entry) {
   if (!available(e)) return 'Locked'
   return campaign.states[e.id]?.solved === false ? 'In progress' : 'Ready'
 }
+export function iconOf(e: Entry) {
+  return e.unlock ? 'star' : e.shortcut ? 'bolt' : undefined
+}
 type Pick = (entry: Entry) => void
 
 const hub = { x: 500, y: 500, w: 182, h: 52 }
 export const slabSize = { w: 158, h: 64, cut: 11 }
 
-export function drawCircuit(host: HTMLElement, entries: Entry[], inspect: Pick, active?: Entry) {
+export function drawCircuit(
+  host: HTMLElement,
+  entries: Entry[],
+  inspect: Pick,
+  active?: Entry,
+  reveal?: () => void,
+) {
   const layer = element('div', null, 'eu-sysmap')
   const leads = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   leads.setAttribute('viewBox', '0 0 1000 1000')
   leads.setAttribute('aria-hidden', 'true')
-  const plate = element('div', entries[0].chapterTitle, 'eu-sm-core')
+  const plate = element('div', null, 'eu-sm-core')
+  plate.append(element('span', entries[0].chapterTitle))
   plate.style.cssText = `width:${hub.w}px;height:${hub.h}px`
   layer.append(leads, plate)
   const { points, height } = ring(hub, slabSize, entries.length, entries[0].index)
@@ -56,14 +66,16 @@ export function drawCircuit(host: HTMLElement, entries: Entry[], inspect: Pick, 
       const face = element('span', null, 'eu-sm-face')
       face.append(element('span', e.title, 'eu-sm-slab-label'), id)
       button.append(face)
-      if (e.unlock || e.shortcut) {
+      const icon = iconOf(e)
+      if (icon) {
         const mark = element('span', null, 'map-mark')
-        mark.dataset.icon = e.unlock ? 'star' : 'bolt'
+        mark.dataset.icon = icon
         // Keep the reward on the outer edge, clear of the wire to the hub.
         mark.style[x < hub.x ? 'right' : 'left'] = '100%'
         button.append(mark)
         button.ariaLabel += e.unlock ? ' · Singularity star' : ' · BOOM shortcut'
       }
+      if (reveal) button.addEventListener('animationstart', reveal, { once: true })
       button.onclick = () => inspect(e)
       layer.append(button)
       const socket = {

@@ -1,4 +1,4 @@
-/* EVA-UI Logic Flow · register stacks and link packets, tinted by the card. */
+/* EVA-UI Logic Flow · relay banks and link packets, tinted by the card. */
 [data-status='Locked'] .matrix-flow {
   --brightness: 0.76;
 }
@@ -15,9 +15,7 @@
   height: 160px;
   isolation: isolate;
   color: var(--line);
-  font:
-    700 11px/1 var(--eva-type, 'Courier New'),
-    monospace;
+  font: 11px/1 var(--mono);
   pointer-events: none;
 }
 .matrix-flow .drawing {
@@ -99,12 +97,14 @@
 }
 .matrix-flow text {
   fill: var(--signal);
+  text-anchor: middle;
 }
-.matrix-flow .reg {
-  font-size: 10px;
+.matrix-flow .isolator {
+  stroke: var(--signal);
+  stroke-width: 1.5;
 }
-.matrix-flow .chip {
-  stroke-width: 0.85;
+.matrix-flow .relay-plate {
+  stroke-width: 1;
 }
 .matrix-flow .eu-flow-edge.live {
   stroke: var(--wire);

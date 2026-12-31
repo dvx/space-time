@@ -6,29 +6,29 @@ A Berkeley physicist accepts a post at Gammatomics. Voss trained you. Fuller has
 
 ## Required route
 
-Read the required rows of each chapter in table order. IDs are references. The **Position** column below counts required experiments, including the Synth lesson. It excludes side work and scenes. Main completion is **9.09**.
+Read the required rows of each chapter in table order. IDs are references. The **Position** column below counts required experiments, including both tours and the Synth lesson. It excludes side work and scenes. Main completion is **9.09**.
 
 | Chapter | Position | What the player can do by the end | Required | Practice | Challenges |
 | --- | ---: | --- | ---: | ---: | ---: |
-| [0 · Tutorial](#0--tutorial) | 1–3 | Make a draft, run solo and extract a collision product. | 3 | 4 | 0 |
-| [1 · Inference rules](#1--inference-rules) | 4–8 | Match a rule to its inputs and combine MP and MT without prompts. | 5 | 1 | 1 |
-| [2 · Conjunction](#2--conjunction) | 9–12 | Separate, reverse and duplicate parts. Build a complete input for MP. | 4 | 4 | 3 |
-| [3 · Disjunction](#3--disjunction) | 13–18 | Add either arm, allow both to hold and eliminate an arm with evidence. | 6 | 3 | 3 |
-| [4 · Implication](#4--implication) | 19–22 | Match compound inputs and follow a relay forward or reason backward from a negation. | 4 | 4 | 2 |
-| [5 · Conditional derivation](#5--conditional-derivation) | 23–28 | Open a branch, return a conditional, use a star and close nested branches. | 6 | 13 | 5 |
-| [6 · Indirect derivation](#6--indirect-derivation) | 29–33 | Discharge an assumption by contradiction, practice double negation on the parent track and use ID inside CD. | 5 | 6 | 4 |
-| [7 · Biconditional derivation](#7--biconditional-derivation) | 34–39 | Extract one direction and prove both directions on sibling branches. | 6 | 3 | 5 |
-| [8 · Proof by cases and equivalences](#8--proof-by-cases-and-equivalences) | 40–46 | Construct two cases with a common conclusion and prove De Morgan I. | 7 | 7 | 7 |
-| [9 · Classical implication](#9--classical-implication) | 47–52 | Convert material implication both ways and derive Peirce’s Law. | 6 | 3 | 3 |
-| **Total** | **1–52** | **133 experiments. Nine required stars, one practice star and five challenge stars.** | **52** | **48** | **33** |
+| [0 · Welcome](#0--tutorial) | 1–3 | Navigate the map, make a draft and load and unload a sample. | 3 | 4 | 0 |
+| [1 · Physical Science](#1--inference-rules) | 4–10 | Run solo, extract a collision product and combine MP and MT without prompts. | 7 | 1 | 1 |
+| [2 · Bonds](#2--conjunction) | 11–14 | Separate, reverse and duplicate parts. Build a complete input for MP. | 4 | 4 | 3 |
+| [3 · Superpositions](#3--disjunction) | 15–20 | Add either arm, allow both to hold and eliminate an arm with evidence. | 6 | 3 | 3 |
+| [4 · Resonances](#4--implication) | 21–24 | Match compound inputs and follow a relay forward or reason backward from a negation. | 4 | 4 | 2 |
+| [5 · Virtual Particles](#5--conditional-derivation) | 25–30 | Open a branch, return a conditional, use a star and close nested branches. | 6 | 13 | 5 |
+| [6 · Annihilation](#6--indirect-derivation) | 31–35 | Discharge an assumption by contradiction, practice double negation on the parent track and use ID inside CD. | 5 | 6 | 4 |
+| [7 · Symmetries](#7--biconditional-derivation) | 36–41 | Extract one direction and prove both directions on sibling branches. | 6 | 3 | 5 |
+| [8 · The observing posts](#8--proof-by-cases-and-equivalences) | 42–48 | Construct two cases with a common conclusion and prove De Morgan I. | 7 | 7 | 7 |
+| [9 · The night watch](#9--classical-implication) | 49–54 | Convert material implication both ways and derive Peirce’s Law. | 6 | 3 | 3 |
+| **Total** | **1–54** | **135 experiments. Nine required stars, one practice star and five challenge stars.** | **54** | **48** | **33** |
 
-**Pacing.** Get to the accelerator on the second assignment. Go straight from 0.03 to 1.01. Keep the interlude between 4.06 and 5.01 short enough to hold the relay in mind. Echo is the 24th required experiment. The Singularity becomes available in the 25th. Keep those two together. Review the time to both discoveries during playtesting.
+**Pacing.** Move straight from The Collider (0.02) to the first run in Recirculation (1.01). Keep the interlude between 4.06 and 5.01 short enough to hold the relay in mind. Echo symmetry is the 26th required experiment. The Singularity becomes available in the 27th. Keep those two together. Review the time to both discoveries during playtesting.
 
 ## Editing experiments
 
 Open the chapter’s text file in [campaign](../src/nucleus/campaign/), from [chapter-0.txt](../src/nucleus/campaign/chapter-0.txt) through [chapter-9.txt](../src/nucleus/campaign/chapter-9.txt). Add one row under `# Required`, `# Practice` or `# Challenges`. Keep required rows in play order. Use the same ID in the [story files](story.md#campaign-numbering).
 
-Each row has three semicolon-separated fields for the ID, starting samples and target. Separate samples with commas. Leave the middle field empty for an empty start. Append each optional setting in its own field. These rows come from [Chapter 5](../src/nucleus/campaign/chapter-5.txt).
+Each row has three semicolon-separated fields for the ID, starting samples and target. Separate samples with commas. Leave the middle field empty for an empty start. For a map tour, also leave the target empty. Append each optional setting in its own field. These rows come from [Chapter 5](../src/nucleus/campaign/chapter-5.txt).
 
 ```text
 5.01 ; A -> B, B -> C ; A -> C ; teaches=cd
@@ -40,28 +40,30 @@ Each row has three semicolon-separated fields for the ID, starting samples and t
 | `teaches=cd` | Enables a basic reaction or track control during the lesson. Here it opens the white cloud and wormhole. |
 | `star=t1` | Awards a Singularity star on completion. Here the player earns Echo symmetry. |
 | `shortcut=reverseBond` | Awards a BOOM shortcut on completion. Here the player earns solo Bond reversal. |
-| `workshop=place` | Opens the Synth and completes the lesson when the player places the target. |
-| `workshop=save` | Opens the Synth and requires the player to save the target. |
+| `lesson=map` | Open the station map. Starting the next required assignment completes the lesson. |
+| `lesson=place` | Let the player open the Synth and place the target on the workbench. |
+| `lesson=unload` | Keep Run disabled. Complete the safety check when the player unloads the target sample. |
+| `lesson=save` | Open the Synth and require the player to save the target. |
 | `capacity=1` | Limits the accelerator to one sample until first completion. The usual capacity is two. |
 | `exclude=cd,id,stars` | Removes named tools for a challenge. Use `stars` for the entire Singularity catalogue. |
 | `only=mp,t2,t4,t23` | Keeps only the listed tools from the player’s available set. Use either `only` or `exclude` on a challenge. |
 | `after=5.01` | Opens practice after the named required experiment in this chapter. Otherwise practice opens at chapter completion. |
 | `requires=8.08, 8.09` | Adds prerequisites to practice or a challenge. The player must complete every listed experiment as well as meet the opening condition. |
 
-The [reader](../src/nucleus/campaign/levels.ts) loads the rows. [Progress](../src/nucleus/campaign/progress.ts) tracks saves and earned tools. The [challenge filter](../src/nucleus/campaign/restrictions.ts) applies limits on every visit, including replays and development unlocks. Put the matching explanation in [restrictions.md](../src/nucleus/story/shared/en/restrictions.md).
+The [reader](../src/nucleus/campaign/levels.ts) loads the rows. [Lesson rules](../src/nucleus/campaign/tour.ts) define what completes each tutorial. [Progress](../src/nucleus/campaign/progress.ts) tracks saves and earned tools. The [challenge filter](../src/nucleus/campaign/restrictions.ts) applies limits on every visit, including replays and development unlocks. Put the matching explanation in [restrictions.md](../src/nucleus/story/shared/en/restrictions.md).
 
 For each new row, create `story/chapter-N/en/ID.md` for the [experiment title and prose](story.md#experiment-titles). Leave it empty to use the law name for a silent puzzle. Keep [lesson cues](story.md#contextual-guidance) and author notes in the chapter’s Ink files.
 
 ## Campaign map
 
-Open the map from **Experiments** on the title screen or the chapter selector in the chamber. **Next** follows the required route directly. A player can finish the story without opening the map.
+**Orientation** opens the station map. In **Welcome**, select **Enter** on The Synth to finish Orientation. Inspecting its card alone leaves the tour in progress. After that, **Next** follows the required route. Reopen the map from **Experiments** on the title screen or the **Map** key in the chamber.
 
 - **Station.** Numbered sectors follow the ring clockwise. Long sections can split into inner and outer lanes. Red hazard bays are sealed scenery. Chapter completion counts required work only.
 - **Entry.** The title opens the overview. The chamber opens the active experiment's chapter and track. The projected display keeps showing the active experiment while you browse. Press the Map key again to close from either the overview or inspection. **Return** closes the overview.
 - **Tracks.** All experiments in the selected track appear together around the chapter name. Main follows the required route clockwise. Research and Challenge show optional work. The chapter files use `# Practice` for Research.
 - **Connections.** Each terminal shows the experiment name and ID. Solid amber leads indicate playable experiments. Broken red leads indicate missing prerequisites. Completed experiments stay green with particles moving along their leads, including during unfinished replays.
 - **Inspection.** Click a terminal to expand it on its wire. Keep the surrounding station aligned. Show the experiment ID, title, progress, best run count, rewards, missing prerequisites and [challenge limits](unlocks.md#restricted-challenges) where applicable. Keep the target and starting samples in the chamber. Use the wheel or left/right arrows to cycle through the current track. **Zoom Out** returns to the inspected terminal. Selecting a prerequisite opens its location on the map.
-- **Attempts.** Offer **Continue** for an unfinished attempt. **Start fresh** asks before replacing unfinished work. Keep the best run count and all unlocks.
+- **Attempts.** Offer **Continue** for an unfinished attempt. **Restart** asks before replacing unfinished work. Keep the best run count and all unlocks.
 
 ## Story and interludes
 
@@ -185,7 +187,7 @@ Use the same form in the Synth, target preview, chamber and BOOM. Drafting opens
 
 ## Progression
 
-**Main route.** Start with 0.01. Open one new required experiment at a time, following table order even where IDs run backward (5.05 precedes 5.03). Completing all required experiments in a chapter opens the next chapter and makes the finished chapter’s challenges available. Apply [additional prerequisites](#side-experiment-prerequisites) only to side work.
+**Main route.** Start with 0.00. Keep 0.01 playable during Orientation. From 0.01 onward, open one new required experiment at a time, following table order even where IDs run backward (5.05 precedes 5.03). Completing all required experiments in a chapter opens the next chapter and makes the finished chapter’s challenges available. Apply [additional prerequisites](#side-experiment-prerequisites) only to side work.
 
 **Side trips.** Offer unlocked practice on request or after a stall. Save each experiment’s work separately, including open tracks. Keep the active required assignment separate from the last experiment visited. **Continue** resumes the last unfinished activity. Finishing side work offers a direct return to the main route, including any pending interlude. Keep replays and unfinished side work accessible in their own chapters.
 
@@ -201,8 +203,8 @@ The following practice opens immediately after its listed required experiment. A
 
 | After | Practice | Purpose |
 | --- | --- | --- |
-| 0.01 | 0.04–0.07 | Explore the full drafting table without delaying First light. |
-| 1.04 | 1.05 | Add two shells for MT. |
+| 0.01 | 0.04–0.07 | Explore the full drafting table after placing Rho. |
+| 1.06 | 1.07 | Add two shells for MT. |
 | 2.01 | 2.03 | Extract a nested component. |
 | 2.02 | 2.06, 2.04 | Transform one component or regroup the Bond. |
 | 3.03a | 3.B4 | Remove both shells, eliminate an arm and add a new one. |
@@ -241,15 +243,15 @@ The first solution to 2.02 takes three runs with Separation and Bond formation. 
 
 ## 0 · Tutorial
 
-All four connectors and Invert are available in the Synth from the start. Keep the first assignment short. In proof experiments, saving a draft never adds a live sample.
+Start with the map, then introduce the Synth and the lab controls. All four connectors and Invert are available in the Synth. In proof experiments, saving a draft never adds a live sample.
 
 ### Required experiments
 
 | ID | Task | Action | Story cue |
 | --- | --- | --- | --- |
-| 0.01 | Place Rho | Open the Synth and drag Rho onto the workbench. Complete on placement. | **REUSE** Fuller welcomes the player and introduces the workbench. |
-| 0.02 | `A ⊢ A` | Load Rho alone, run the chamber and extract Rho. Leave a second, double-shelled reading to inspect. | **REUSE** Voss takes over at the accelerator. Keep the Rho-2 exchange only on inspection. |
-| 0.03 | `A, B ⊢ A ∧ B` | Collide Rho and Delta. Choose the Bond with Rho first. | **REUSE** Start with the target. Let the two beams motivate the comparison of Bond orders. |
+| 0.00 | Orientation | Find Welcome on the map and select **Enter** on The Synth. | Fuller alone welcomes the player and gives directions. |
+| 0.01 | The Synth | Open the Synth and drag Rho onto the workbench. Complete on placement. | **REUSE** Fuller meets the player in person and introduces the workbench. |
+| 0.02 | The Collider | Load Rho onto the dotted track, then drag it off. Run stays disabled. | Voss introduces the inventory and target during the safety check. |
 
 ### Optional experiments
 
@@ -272,16 +274,18 @@ These four assignments take place entirely in the Synth. Show the target beside 
 
 ## 1 · Inference rules
 
-At 1.02 show the Pion label on `A → B` and let the player inspect Rho at the center and Delta in orbit before loading. At 1.03 supply positive evidence of an inversion. A missing reading would leave the input undecided.
+At 1.04 show the Pion label on `A → B` and let the player inspect Rho at the center and Delta in orbit before loading. At 1.05 supply positive evidence of an inversion. A missing reading would leave the input undecided.
 
 ### Required experiments
 
 | ID | Premises ⊢ target | Intended proof and unlock | Story cue |
 | --- | --- | --- | --- |
-| 1.01 | `A ∧ B ⊢ B` | **Separation.** Run `A ∧ B` solo and extract `B`. | **REUSE** Voss wants to break the Bond. Go straight to his invitation. |
-| 1.02 | `A → B, A ⊢ B` | **Modus ponens (MP).** Collide `A` with `A → B` to extract `B`. | **REUSE** Open with the Berkeley mnemonic. Save the nucleus comparison for Pion inspection. |
-| 1.03 | `A → B, ¬B ⊢ ¬A` | **Modus tollens (MT).** Collide `¬B` with `A → B` to extract `¬A`. | **MOCKUP COPY** A calibration report blames Rho. The inverted output rules Rho out. Leave the actual fault open. |
-| 1.04 | `¬¬A ⊢ A` | **Double negation (DN).** Run `¬¬A` solo to remove both shells. The reverse move adds two shells to `A`. | **MOCKUP COPY** On inspection, let the player count the two shells before running the sample. |
+| 1.01 | `A ⊢ A` | **Recirculation.** Load Rho alone, run the chamber and extract Rho. Leave a second, double-shelled reading to inspect. | **REUSE** Voss asks about low G and queasiness before the first run. Keep the Rho-2 exchange only on inspection. |
+| 1.02 | `A, B ⊢ A ∧ B` | **Bond.** Collide Rho and Delta. Choose the Bond with Rho first. | **REUSE** Start with the target. Let the two beams motivate the comparison of Bond orders. |
+| 1.03 | `A ∧ B ⊢ B` | **Separation.** Run `A ∧ B` solo and extract `B`. | **REUSE** Voss wants to break the Bond. Go straight to his invitation. |
+| 1.04 | `A → B, A ⊢ B` | **Modus ponens (MP).** Collide `A` with `A → B` to extract `B`. | **REUSE** Open with the Berkeley mnemonic. Save the nucleus comparison for Pion inspection. |
+| 1.05 | `A → B, ¬B ⊢ ¬A` | **Modus tollens (MT).** Collide `¬B` with `A → B` to extract `¬A`. | **MOCKUP COPY** A calibration report blames Rho. The inverted output rules Rho out. Leave the actual fault open. |
+| 1.06 | `¬¬A ⊢ A` | **Double negation (DN).** Run `¬¬A` solo to remove both shells. The reverse move adds two shells to `A`. | **MOCKUP COPY** On inspection, let the player count the two shells before running the sample. |
 | 1.08 | `A, A → (B → C), ¬C ⊢ ¬B` | Apply MP with `A` to get `B → C`. Apply MT with `¬C` to get `¬B`. | **SILENT** |
 
 **Chapter break** · [The keys](#interlude-i--the-keys)
@@ -290,7 +294,7 @@ At 1.02 show the Pion label on `A → B` and let the player inspect Rho at the c
 
 | ID | Samples ⊢ target or task | Solution and unlock |
 | --- | --- | --- |
-| 1.05 | `A → ¬B, B ⊢ ¬A` | Run Delta solo to extract `¬¬B`. Collide it with `A → ¬B` by MT. |
+| 1.07 | `A → ¬B, B ⊢ ¬A` | Run Delta solo to extract `¬¬B`. Collide it with `A → ¬B` by MT. |
 
 ### Challenging experiments
 
@@ -439,7 +443,7 @@ A Superposition means at least one arm holds. Both can hold. Drafting the other 
 
 ## 6 · Indirect derivation
 
-**Indirect derivation (ID).** Collide `Y` and `¬Y` on a branch and choose **Annihilation**. This closes the branch and returns the negation of its opening assumption to the parent. If you assumed `¬X`, you get `¬¬X`. Run it solo on the parent track to get `X` by double negation (1.04). Choosing a Bond instead keeps the branch open. Closing a track discharges a logical assumption. What happens to a physical universe remains an open question for the characters.
+**Indirect derivation (ID).** Collide `Y` and `¬Y` on a branch and choose **Annihilation**. This closes the branch and returns the negation of its opening assumption to the parent. If you assumed `¬X`, you get `¬¬X`. Run it solo on the parent track to get `X` by double negation (1.06). Choosing a Bond instead keeps the branch open. Closing a track discharges a logical assumption. What happens to a physical universe remains an open question for the characters.
 
 ### Required experiments
 
@@ -607,16 +611,16 @@ The first column preserves the original experiment IDs. Its links open the sourc
 
 | Original ID and source | Planned use | Passage and trigger notes |
 | --- | --- | --- |
-| [Intro](../src/nucleus/story/intro/en/intro.md), [0.01](../src/nucleus/story/chapter-0/en/0.01.md) | Opening, 0.01 | Keep the letter and camera sequence, Fuller’s welcome, `synth_opened` and `rho_placed`. Finish on the first drag. |
-| [0.02](../src/nucleus/story/chapter-0/en/0.02.md) | 0.02 | Keep Voss’s greeting, the calculation joke, the run and BOOM introduction. Preserve the optional `rho2` inspection. Avoid requiring that encounter later. |
-| [0.03](../src/nucleus/story/chapter-0/en/0.03.md) | 0.03 | At `sample_ready`, flag `introduce-delta` for its claim about Rho’s origin. Start at `look-at-target`. Keep `pair_loaded` and `bonds_ready`. Review `discovery` so self-collision remains possible. |
-| [0.04](../src/nucleus/story/chapter-1/en/1.01.md), [0.05](../src/nucleus/story/chapter-2/en/2.02.md) | 1.01, 2.02 | Flag `first-bond`. Keep `break-it` at entry. Use the rearrangement goal and hints for silent 2.02. |
-| [0.06](../src/nucleus/story/chapter-0/en/pion.md), [0.07](../src/nucleus/story/chapter-1/en/1.02.md) | 0.04, 1.02 | Use the nucleus and satellite distinction in the Guide with the actual orientation. Omit the return-downstairs premise. Keep `berkeley-rhyme` at 1.02 entry and `compare` on Pion inspection. |
+| [Intro](../src/nucleus/story/intro/en/intro.md), [0.01](../src/nucleus/story/chapter-0/en/0.01.md) | Opening, 0.00, 0.01 | Fuller gives directions in the map tour, then introduces the Synth. Keep `synth_opened` and `rho_placed`. |
+| [0.02](../src/nucleus/story/chapter-1/en/1.01.md) | [0.02](../src/nucleus/story/chapter-0/en/0.02.md), 1.01 | Voss greets the player at the safety check. The low-G line opens Recirculation, followed by the calculation joke, the run and BOOM. Keep `rho2` optional. |
+| [0.03](../src/nucleus/story/chapter-1/en/1.02.md) | 1.02 | At `sample_ready`, flag `introduce-delta` for its claim about Rho’s origin. Start at `look-at-target`. Keep `pair_loaded` and `bonds_ready`. Review `discovery` so self-collision remains possible. |
+| [0.04](../src/nucleus/story/chapter-1/en/1.03.md), [0.05](../src/nucleus/story/chapter-2/en/2.02.md) | 1.03, 2.02 | Flag `first-bond`. Keep `break-it` at entry. Use the rearrangement goal and hints for silent 2.02. |
+| [0.06](../src/nucleus/story/chapter-0/en/pion.md), [0.07](../src/nucleus/story/chapter-1/en/1.04.md) | 0.04, 1.04 | Use the nucleus and satellite distinction in the Guide with the actual orientation. Omit the return-downstairs premise. Keep `berkeley-rhyme` at 1.04 entry and `compare` on Pion inspection. |
 | [0.08](../src/nucleus/story/chapter-2/en/2.01.md) | 2.01 | Keep the lunch exchange at entry. Flag the comparative opening of `quest`. |
 | [0.09](../src/nucleus/story/chapter-5/en/5.02.md), [0.10](../src/nucleus/story/chapter-5/en/5.01.md) | 5.01, 5.02 | Move the dare, cloud reveal and `wormhole_selected` to 5.01. Use the relay walkthrough from 0.10. Omit `try-one` at first contact. Reserve `sidebar` and the Delta and Bond prompts for 5.02. Flag `home-nucleus` for recap and limit `side-experiment-rule` to CD. |
 | [0.11](../src/nucleus/story/chapter-5/en/5.03.md) | 5.03 | Keep the missing nucleus, working backward exchange and conditional `virtual_sigma` cue. |
 | [0.12](../src/nucleus/story/chapter-5/en/5.10.md) | 5.06, 5.10 | Move `run-deeper` and `find-out` to the outer track of 5.06, then `branch-in-branch` to `nested_opened`. Keep Sigma guidance for 5.10. |
-| [0.13](../src/nucleus/story/chapter-5/en/5.04.md), [0.14](../src/nucleus/story/chapter-5/en/5.05.md) | 5.04, 5.05 | Preserve Fuller’s `law` on return and the black-hole exchange at `boom_ready`. Flag `empty-lab`, `nothing-to-gamma` and `generalize` for inventory and result recaps. Keep inspection and injection cues. Update the discovery reference to 5.05 in a future copy pass. |
+| [0.13](../src/nucleus/story/chapter-5/en/5.04.md), [0.14](../src/nucleus/story/chapter-5/en/5.05.md) | 5.04, 5.05 | Preserve Fuller’s `law` on return and the black-hole exchange at `boom_ready`. Flag `empty-lab`, `nothing-to-gamma` and `generalize` for inventory and result recaps. Keep inspection and injection cues. |
 | [0.B1](../src/nucleus/story/chapter-5/en/5.B6.md), [0.B2](../src/nucleus/story/chapter-5/en/5.B3.md), [0.B3](../src/nucleus/story/chapter-5/en/5.B2.md) | 5.B6, 5.B3, 5.B2 | Reuse the goals and matching walkthroughs. No story prerequisites. |
 
 ## Curriculum sources
@@ -625,7 +629,7 @@ These are adaptations of teaching sequences and exercises. The proof rules are c
 
 | Source | Teaching choice in Spacetime |
 | --- | --- |
-| [Parsons, Logic 2010, Ch. 1 §§4–7](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=11) | Direct rules before conditional and indirect derivation. 6.04 follows the first ID example. 1.03 uses a negated consequent to exclude the antecedent. |
+| [Parsons, Logic 2010, Ch. 1 §§4–7](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=11) | Direct rules before conditional and indirect derivation. 6.04 follows the first ID example. 1.05 uses a negated consequent to exclude the antecedent. |
 | [Parsons, Ch. 1, p. 18](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=18) and [§7, exercise 2a](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%201%20Aug%202013.pdf#page=26) | 1.B1 adds conjunction to an MT exercise. 6.B1 uses MP, DN and MT inside ID. |
 | [Parsons, Ch. 2 §§4–5](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=12) and [Ch. 4 §5](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%204%20Aug%202013.pdf#page=15) | Teach Separation in Chapter 1. Introduce Addition and disjunctive syllogism in Chapter 3. Use the two-conditional construction of T24 for Mutual exchange. Distinguish CB from BD. |
 | [Parsons, Ch. 2, pp. 13–14](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=13) and [T31](https://logiclx.humnet.ucla.edu/Logic/Documents/CORE/LogicText%20Chap%202%20Aug%202013.pdf#page=18) | 3.B5 adapts the Addition, MP and DS sequence. 2.06 preserves one conjunct while transforming the other. |

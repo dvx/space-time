@@ -1,6 +1,6 @@
 # Interludes
 
-The [opening](../intro/en/intro.md) plays before 0.01. Chapter 0 leads straight into 1.01.
+The [opening](../intro/en/intro.md) plays before 0.00 · Orientation. Chapter 0 leads straight into 1.01 · Recirculation.
 
 The remaining scenes are **MOCKUP COPY** in the [campaign plan](../../../../docs/campaign.md#story-and-interludes). Keep each scene’s script, localized text and scene assets together here when the interlude player is ready. Leave experiment dialogue with its chapter.
 

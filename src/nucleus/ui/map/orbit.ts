@@ -29,10 +29,12 @@ const restricted = [
   { position: 0.9, degrees: 22, label: '立入禁止' },
 ]
 
+const sectorDelay = (angle: number) => `--delay:${(angle / 360) * 400}ms`
+
 function sealedBay(angle: number, width: number, label: string) {
   const edge = (Math.PI * width) / 360 - 0.01
   const door = width / 2 - 1.2
-  return `<g class="orbit-seal" transform="rotate(${angle})" aria-hidden="true">
+  return `<g class="orbit-seal" transform="rotate(${angle})" style="${sectorDelay(angle)}" aria-hidden="true">
     <path d="${band(365, 422, edge)}" fill="#0b0505" stroke="currentColor"/>
     <path d="M${arc(372, edge)} M${arc(415, edge)}" stroke="currentColor" stroke-dasharray="3 4"/>
     <path d="${band(380, 407, edge - 0.026)}" stroke="#661c13" fill="#1a0807"/>
@@ -233,7 +235,7 @@ export function createOrbit(host: HTMLElement, sectors: Sector[], select: (index
           : 'open'
     const number = String(index).padStart(2, '0')
     const placement = `transform="rotate(${angle})" data-status="${status}"
-        style="--delay:${((angle + offset) / 360) * 440}ms;--lift:${offset < 0 ? 1 : -1}"`
+        style="${sectorDelay(angle + offset)};--lift:${offset < 0 ? 1 : -1}"`
     racks.push(`<g class="orbit-rack" ${placement}>
       <g class="orbit-module">
         <g class="orbit-lift">

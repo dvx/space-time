@@ -2,17 +2,19 @@
 
 Spacetime is a 3D puzzle game about discovering natural deduction through particle experiments. Build particles in the Synth, run the accelerator and inspect the results in BOOM.
 
-The [campaign](docs/campaign.md#required-route) has **133 experiments in ten chapters**. The 52 required experiments lead to 9.09. There are also 48 practice assignments and 33 challenges, including 9.10.
+The [campaign](docs/campaign.md#required-route) has **135 experiments in ten chapters**. The 54 required experiments lead to 9.09. There are also 48 practice assignments and 33 challenges, including 9.10.
 
-Enter the chamber to read the letter from Gammatomics and start **0.01 · The Synth**. Press Space to advance dialogue or Esc to skip the exchange. Drag Rho onto the workbench to complete the lesson. Choose **Next** for **0.02 · First light** and recover Rho in the **Branching Outcome Observation Matrix (BOOM)**. Four optional Synth assignments (0.04–0.07) open after 0.01.
+After the opening letter and flight, Fuller guides you through **0.00 · Orientation** on the station map. Choose **Welcome** in Sector Zero, open **0.01 · The Synth** and select **Enter** to finish Orientation. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
+
+In **0.02 · The Collider**, Voss runs a safety check. Drag Rho onto the dotted track and back off with **Run** disabled. **1.01 · Recirculation** is the first run. Recover Rho unchanged in the **Branching Outcome Observation Matrix (BOOM)**. **1.02 · Bond** is the first two-sample collision. Press Space to advance dialogue or Esc to skip the exchange.
 
 In [Chapter 5](src/nucleus/campaign/chapter-5.txt), 5.01 introduces empty runs, the white cloud, branching tracks and wormhole returns. Complete 5.04 to earn **Echo symmetry**, then run empty in 5.05 to open the **Singularity**. Nested tracks become available in 5.06. See [unlocks](docs/unlocks.md) for the full sequence.
 
 **Continue** resumes the last unfinished experiment. Open **Experiments** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts.
 
-The [campaign map](docs/campaign.md#campaign-map) opens from **Experiments** on the title screen or the experiment number in the chamber. Pick a sector, then choose **Main**, **Research** or **Challenge**. Research uses the practice rows in the chapter files. In the overview, left/right select experiments and up/down switch tracks.
+The [campaign map](docs/campaign.md#campaign-map) opens from **Experiments** on the title screen or the **Map** key next to the experiment display in the chamber. Pick a sector, then choose **Main**, **Research** or **Challenge**. Research uses the practice rows in the chapter files. In the overview, left/right select experiments and up/down switch tracks.
 
-Click a puzzle or press Enter to inspect it. Use the mouse wheel, left/right arrows or the numbered strip to browse the track. **Continue** resumes unfinished work, including replays. **Start fresh** clears the attempt and keeps your best and unlocks. Click outside the instruments or press Esc to zoom out. Esc from the overview closes the map.
+Click a puzzle or press Enter to inspect it. Use the mouse wheel, left/right arrows or the numbered strip to browse the track. **Continue** resumes unfinished work, including replays. **Restart** clears the attempt and keeps your best and unlocks. Click outside the instruments or press Esc to zoom out. Esc from the overview closes the map.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
 
@@ -35,11 +37,11 @@ Open the address Vite prints. These links use the default development port.
 | [/?view=experiments](http://localhost:5173/?view=experiments) | Choose an experiment                        |
 | [/?view=discoveries](http://localhost:5173/?view=discoveries) | Review discoveries                          |
 
-The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The revised campaign starts a fresh `spacetime.campaign.v3` save. Earlier saves remain in local storage.
+The browser stores progress and drafts locally. Use the same browser profile, host and port to return to your save. The revised campaign starts a fresh `spacetime.campaign.v4` save. Earlier saves remain in local storage.
 
 ### Unrestricted play
 
-In development, [open all campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.02 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.02). All reactions and all 15 stars are available, subject to the limits in 8.B5 and 9.10. This mode uses a separate save. Remove the flag to return to normal progression.
+In development, [open all campaign experiments](http://localhost:5173/?view=experiments&unlock=all) with `?unlock=all`, or jump directly to [1.04 · Scatter](http://localhost:5173/?view=chamber&unlock=all&experiment=1.04). All reactions and all 15 stars are available, subject to the limits in 8.B5 and 9.10. This mode uses a separate save. Remove the flag to return to normal progression.
 
 The five [development previews](src/nucleus/dev/preview.ts) below each select a subset of the same campaign data and keep their own saves. The five [mock runs](src/nucleus/dev/mocks.txt) appear only in the unrestricted shortcut preview.
 
@@ -118,7 +120,7 @@ Once you fill a cloud or a law slot, switching results or zooming out asks **Dis
 | `src/audio/`, `src/ui/` | Audio playback and shared instrument controls                                          |
 | `public/`               | Models, textures, fonts, sound, original asset credits and license notices             |
 
-To change a puzzle, edit its [campaign row](docs/campaign.md#editing-experiments). To change the writing, open the matching chapter under [story](src/nucleus/story/). For example, 1.02 uses [chapter-1.txt](src/nucleus/campaign/chapter-1.txt) for its samples and target, [1.02.md](src/nucleus/story/chapter-1/en/1.02.md) for its lines and [triggers.ink](src/nucleus/story/chapter-1/triggers.ink) for speakers and timing. The [story guide](docs/story.md) covers titles, shared text and translation.
+To change a puzzle, edit its [campaign row](docs/campaign.md#editing-experiments). To change the writing, open the matching chapter under [story](src/nucleus/story/). For example, 1.04 uses [chapter-1.txt](src/nucleus/campaign/chapter-1.txt) for its samples and target, [1.04.md](src/nucleus/story/chapter-1/en/1.04.md) for its lines and [triggers.ink](src/nucleus/story/chapter-1/triggers.ink) for speakers and timing. The [story guide](docs/story.md) covers titles, shared text and translation.
 
 Start with [main.ts](src/nucleus/main.ts) for navigation and [controls.ts](src/nucleus/ui/controls.ts) for the game controls. The [action color guide](src/nucleus/ACTIONS.md) covers the console, footer keys and dialogs.
 

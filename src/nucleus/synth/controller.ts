@@ -5,6 +5,7 @@ import { clamp } from '@ui/wheel'
 import { materialize, type Material } from '../boom/boom'
 import type { BoomEvent } from '../boom/event'
 import { campaign, persist } from '../campaign/progress'
+import { completesLesson } from '../campaign/tour'
 import { setChamberCamera } from '../chamber/inspection'
 import type { Lens } from '../chamber/lens'
 import type { ChamberStage } from '../chamber/stage'
@@ -268,7 +269,7 @@ export function createSynthController(
     s.hooks.measure()
     if (s.level?.workshop && !s.state.solved) {
       const key = s.build.key()
-      if (key === s.level.goal && (!s.build.saveRequired || submit)) {
+      if (completesLesson(s.level, submit ? 'save' : 'place', key)) {
         if (s.build.address) s.build.focus('')
         delete s.state.draft
         s.state.model = key

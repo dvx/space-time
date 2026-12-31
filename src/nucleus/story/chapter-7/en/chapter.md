@@ -1,1 +1,1 @@
-# Symmetry
+# Symmetries

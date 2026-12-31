@@ -3,6 +3,7 @@ import { formulaOf, wrap } from '@game/reactions'
 import { pos, spacing, tint } from '@render/orbits'
 import { clamp } from '@ui/wheel'
 import { persist } from '../campaign/progress'
+import { completesLesson } from '../campaign/tour'
 import { bend, type Frame } from '../scopes'
 import type { Session } from '../session'
 import { activeModal } from '../ui/dom'
@@ -209,6 +210,10 @@ export function createChamberStage(s: Session, hud: Hud) {
 
   function unstage(item: Actor) {
     remove(item)
+    if (completesLesson(s.level, 'unload', item.key)) {
+      hud.dismiss()
+      return s.hooks.finish()
+    }
     saveStage()
     arrange(s.anchor)
     updateStagingHint()

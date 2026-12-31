@@ -24,13 +24,13 @@ The [hints](#guide) and [after-win explanations](#why) are separate from the sci
 
 ## Reuse
 
-**Live** is the current script. **Planned** is the proposed puzzle number. The full empty chamber stays together. There is no planned 0.04.
+This draft preserves the earlier numbering in both columns. The links point to the current scripts. See the [campaign ID map](campaign.md#live-to-planned-ids) for the current route.
 
 | Live | Planned | What happens to the existing script |
 | --- | --- | --- |
 | [Intro](../src/nucleus/story/intro/en/intro.md) and 0.01–0.03 | Intro and 0.01–0.03 | Keep the letter, Synth, first solo run and first collision. |
-| [0.04](../src/nucleus/story/chapter-1/en/1.01.md), [0.05](../src/nucleus/story/chapter-2/en/2.02.md) | 1.01, 1.03 | Reuse Separation and Rearrangement. The first Bond carries over from 0.03. |
-| [0.06](../src/nucleus/story/chapter-0/en/pion.md), [0.07](../src/nucleus/story/chapter-1/en/1.02.md), [0.08](../src/nucleus/story/chapter-2/en/2.01.md) | 2.01–2.03 | Keep the Resonance tutorial. The lunch break leads into independent practice. |
+| [0.04](../src/nucleus/story/chapter-1/en/1.03.md), [0.05](../src/nucleus/story/chapter-2/en/2.02.md) | 1.01, 1.03 | Reuse Separation and Rearrangement. The first Bond carries over from 0.03. |
+| [0.06](../src/nucleus/story/chapter-0/en/pion.md), [0.07](../src/nucleus/story/chapter-1/en/1.04.md), [0.08](../src/nucleus/story/chapter-2/en/2.01.md) | 2.01–2.03 | Keep the Resonance tutorial. The lunch break leads into independent practice. |
 | [0.09](../src/nucleus/story/chapter-5/en/5.02.md) | 3.01 | Keep the whole scene, from the offer letter through the empty run and wormhole return. Both scientists know what happens. |
 | [0.10](../src/nucleus/story/chapter-5/en/5.01.md) | 3.05 | Keep the solo challenge with a virtual Rho. |
 | [0.11](../src/nucleus/story/chapter-5/en/5.03.md) | 3.02 | Reuse the missing-nucleus scene and virtual Sigma hint. |
@@ -59,7 +59,7 @@ These lessons rely on inspection, the goal and optional hints. They are outside 
 
 **Proposed · The missing shell**
 
-*Put the old First light reading beside the workbench. Reuse the [Rho-2 inspection](../src/nucleus/story/chapter-0/en/0.02.md) if the player skipped it.*
+*Put the old First light reading beside the workbench. Reuse the [Rho-2 inspection](../src/nucleus/story/chapter-1/en/1.01.md) if the player skipped it.*
 
 **Voss** · “Remember that Rho-2 we passed up on your first run? Let’s see what a Rho-1 looks like.”
 

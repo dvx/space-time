@@ -6,12 +6,14 @@
 
 ## Unlock order
 
-Use the [campaign IDs](campaign.md#required-route). The 52 required experiments provide everything needed for 9.09. [Early practice](campaign.md#early-practice) lists exceptions to the chapter-end opening time. [Side prerequisites](campaign.md#side-experiment-prerequisites) are cumulative. Interludes and the coda change no availability.
+Use the [campaign IDs](campaign.md#required-route). The 54 required experiments provide everything needed for 9.09. [Early practice](campaign.md#early-practice) lists exceptions to the chapter-end opening time. [Side prerequisites](campaign.md#side-experiment-prerequisites) are cumulative. Interludes and the coda change no availability.
 
 | Timing | Availability |
 | --- | --- |
-| From 0.01 | The Synth can draft a Bond, Superposition, Resonance, Symmetry or inversion. The first lesson ends on placing Rho. A saved shape can fill a slot. Its presence in the drawer never proves it. |
-| During a lesson | Enable the basic reaction or branch control being taught. It stays available after that lesson. Keep a choice of Bond orders from 0.03 and both Addition positions from 3.01a. |
+| 0.00 | The Synth is available on the map from the start. Selecting **Enter** on its card completes Orientation. |
+| From 0.01 | The Synth can draft a Bond, Superposition, Resonance, Symmetry or inversion. The Synth lesson ends on placing Rho. A saved shape can fill a slot. Its presence in the drawer never proves it. |
+| 0.02 | Load and unload Rho with **Run** disabled. The first run opens in 1.01. |
+| During a lesson | Enable the basic reaction or branch control being taught. It stays available after that lesson. Keep a choice of Bond orders from 1.02 and both Addition positions from 3.01a. |
 | After a proof | Grant stars and derived BOOM shortcuts once, when the target is verified on EXP-0. In 2.04b, 5.R2, 7.R1 and 8.R1 one reward covers both directions or positions. Side rewards never gate story progress. |
 | Replay | Keep all learned tools available, including the reward earned from that experiment. Apply only the [listed challenge limits](#restricted-challenges). Preserve discoveries and the best run count. Synth assignments stay in the Synth. |
 
@@ -49,9 +51,9 @@ Apply each available rule once to the whole input. Show each distinct product on
 
 | Available from | Basic rule | Input ⊢ product |
 | --- | --- | --- |
-| 0.02 | Recirculation | `A ⊢ A`. In First light, Rho-2 is an inspection-only preview until double negation opens in 1.04. |
-| 1.01 | Separation | `A ∧ B ⊢ A` or `B` |
-| 1.04 | Double negation · DN | `¬¬A ⊢ A` and `A ⊢ ¬¬A` |
+| 1.01 | Recirculation | `A ⊢ A`. In Recirculation, Rho-2 is an inspection-only preview until double negation opens in 1.06. |
+| 1.03 | Separation | `A ∧ B ⊢ A` or `B` |
+| 1.06 | Double negation · DN | `¬¬A ⊢ A` and `A ⊢ ¬¬A` |
 | 3.01a | Addition | `A ⊢ A ∨ B` or `A ⊢ B ∨ A`. Run `A` alone and draft `B` in the Synth. |
 | 7.01 | Symmetry extraction | `A ↔ B ⊢ A → B` or `B → A` |
 
@@ -83,9 +85,9 @@ The two outer tracks accept either load order. Match each complete input, includ
 
 | Available from | Basic rule | Inputs ⊢ product |
 | --- | --- | --- |
-| 0.03 | Bond formation | `A, B ⊢ A ∧ B` or `B ∧ A`. Identical samples give one distinct Bond. |
-| 1.02 | Modus ponens · MP | `A, A → B ⊢ B` |
-| 1.03 | Modus tollens · MT | `A → B, ¬B ⊢ ¬A`. For `A → ¬B`, load `¬¬B`. |
+| 1.02 | Bond formation | `A, B ⊢ A ∧ B` or `B ∧ A`. Identical samples give one distinct Bond. |
+| 1.04 | Modus ponens · MP | `A, A → B ⊢ B` |
+| 1.05 | Modus tollens · MT | `A → B, ¬B ⊢ ¬A`. For `A → ¬B`, load `¬¬B`. |
 | 3.03a | Disjunctive syllogism · DS | `A ∨ B, ¬A ⊢ B` or `A ∨ B, ¬B ⊢ A`. To eliminate `¬A`, load `¬¬A`. |
 | 6.04 | Annihilation | Choose Annihilation for `Y` and `¬Y` to close the active branch by ID and return the negation of its opening assumption. |
 | 7.03 | Symmetry formation | `A → B, B → A ⊢ A ↔ B` or `B ↔ A`. Offer both distinct endpoint orders regardless of load order. |
@@ -109,7 +111,7 @@ Available samples and newly created products retain their proof dependencies. A 
 | 5.05 | Singularity | From the first empty run of 5.05, offer the sphere beside the white cloud on EXP-0. Keep it available on later visits and in earlier chamber experiments even if the player chose the cloud. Instantiate laws at home so every child track can use them. |
 | 5.06 | Nested cloud | Open another assumption inside a branch. Each return closes one track. |
 | 6.04 | Annihilation | For any opening assumption `X`, return `¬X` to the parent track. |
-| 6.06 | Practice with an inverted assumption | Annihilation under `¬X` returns `¬¬X`. Run it solo on the parent track to get `X` by DN (1.04). No new rule unlocks. |
+| 6.06 | Practice with an inverted assumption | Annihilation under `¬X` returns `¬¬X`. Run it solo on the parent track to get `X` by DN (1.06). No new rule unlocks. |
 | 6.08 | ID inside CD | Assume `C`, then `A`. Annihilation returns `¬A` one level up. The wormhole returns `C → ¬A` to EXP-0. |
 | 8.01b | ID inside CD | Assume `A ∨ B`, obtain `¬¬C` by ID as in 8.01, then use DN and return `(A ∨ B) → C` by CD. Common return unlocks after 8.02. |
 
@@ -178,13 +180,13 @@ Run `A → (B → C)` solo. The counts assume the player earns the side rewards 
 
 ## What ships today
 
-The campaign loads **133 experiments** from [ten chapter files](../src/nucleus/campaign/). Each [experiment row](campaign.md#editing-experiments) sets the samples, target and any prerequisites, lessons or rewards. The [chapter reader](../src/nucleus/campaign/levels.ts) preserves play order and [progress.ts](../src/nucleus/campaign/progress.ts) applies the player’s discoveries on each visit.
+The campaign loads **135 experiments** from [ten chapter files](../src/nucleus/campaign/). Each [experiment row](campaign.md#editing-experiments) sets the samples, target and any prerequisites, lessons or rewards. The [chapter reader](../src/nucleus/campaign/levels.ts) preserves play order and [progress.ts](../src/nucleus/campaign/progress.ts) applies the player’s discoveries on each visit.
 
-In 0.02, Rho with two inversions can be inspected in BOOM. Extraction opens in 1.04. In 5.04, proving `A → A` earns Echo symmetry. The first empty home run in 5.05 grants lasting access to the Singularity, even when the player chooses the white cloud. Nested tracks open in 5.06.
+In 1.01, Rho with two inversions can be inspected in BOOM. Extraction opens in 1.06. In 5.04, proving `A → A` earns Echo symmetry. The first empty home run in 5.05 grants lasting access to the Singularity, even when the player chooses the white cloud. Nested tracks open in 5.06.
 
 The [lab](../src/game/reactions.ts) offers both Bond orders for opposite particles on every track. From 6.04, the center also offers Annihilation inside an assumption. Extracting it sends the negation of the opening assumption to the parent track. Symmetry drafts are available from the start. Solo extraction opens in 7.01 and collision formation in 7.03.
 
-The [unrestricted picker](../README.md#unrestricted-play) opens the same 133 experiments in a separate development save. The five [previews](../src/nucleus/dev/preview.ts) select smaller sets from the same rows. The [Singularity preview](../README.md#singularity-preview) groups all 15 star rewards and two restricted challenges. The [shortcut preview](../README.md#shortcut-preview) includes the 21 [shortcuts](../src/logic/shortcuts.ts) plus 8.13 and 8.B2.
+The [unrestricted picker](../README.md#unrestricted-play) opens the same 135 experiments in a separate development save. The five [previews](../src/nucleus/dev/preview.ts) select smaller sets from the same rows. The [Singularity preview](../README.md#singularity-preview) groups all 15 star rewards and two restricted challenges. The [shortcut preview](../README.md#shortcut-preview) includes the 21 [shortcuts](../src/logic/shortcuts.ts) plus 8.13 and 8.B2.
 
 Use `?preview=shortcuts&unlock=all` for five [preloaded mock runs](../src/nucleus/dev/mocks.txt). In M.01, the input `(A ∧ B) → (A → C)` also qualifies for Exportation, giving nine finished products, two Addition positions and the return to EXP-0.
 

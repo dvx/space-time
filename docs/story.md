@@ -1,8 +1,8 @@
 # Editing the story
 
-**Start with the experiment ID.** For 1.02, open [story/chapter-1](../src/nucleus/story/chapter-1/). Show proposed dialogue changes for approval before editing.
+**Start with the experiment ID.** For 1.04, open [story/chapter-1](../src/nucleus/story/chapter-1/). Show proposed dialogue changes for approval before editing.
 
-1. Edit [en/1.02.md](../src/nucleus/story/chapter-1/en/1.02.md) for the words the player reads. Keep the passage heading when a line changes.
+1. Edit [en/1.04.md](../src/nucleus/story/chapter-1/en/1.04.md) for the words the player reads. Keep the passage heading when a line changes.
 2. Use [triggers.ink](../src/nucleus/story/chapter-1/triggers.ink) to change speakers and line order. Use [guidance.ink](../src/nucleus/story/chapter-1/guidance.ink) to change [when hints and scenes play](#contextual-guidance). All languages share the same Ink scripts.
 3. To change the starting samples, target or unlocks, edit [campaign/chapter-1.txt](../src/nucleus/campaign/chapter-1.txt). The [experiment format](campaign.md#editing-experiments) explains the row settings.
 
@@ -10,19 +10,21 @@
 
 Each experiment has one file at `chapter-N/en/ID.md`. The chapter name lives in [chapter.md](../src/nucleus/story/chapter-1/en/chapter.md). Campaign tracks and development previews use the same title lookup.
 
-- Use a single `# Title` to name an experiment. [2.02](../src/nucleus/story/chapter-2/en/2.02.md) displays **Rearrangement** and awards **Bond reversal**.
-- Omit the title to inherit the [law name](../src/nucleus/story/shared/en/laws.md) from the star, shortcut or taught reaction, in that order. The file can be empty, as in [8.10](../src/nucleus/story/chapter-8/en/8.10.md), or start with a passage such as `## quest`, as in [1.02](../src/nucleus/story/chapter-1/en/1.02.md).
+- Use a single `# Title` for a custom name, such as [2.01 · Extraction Maneuver](../src/nucleus/story/chapter-2/en/2.01.md).
+- Omit the title to inherit the [law name](../src/nucleus/story/shared/en/laws.md) from the star, shortcut or taught reaction, in that order. For example, [2.02](../src/nucleus/story/chapter-2/en/2.02.md) displays **Bond Reversal** from its shortcut. The file can be empty, as in [8.10](../src/nucleus/story/chapter-8/en/8.10.md), or start with a passage such as `## quest`, as in [1.04](../src/nucleus/story/chapter-1/en/1.04.md).
 - Supply a title when there is no law to inherit. The game reports the experiment ID at startup if it cannot resolve a title.
 
-Keep author notes in the chapter’s `triggers.ink` next to the experiment ID. Use `//` comments, including `// MOCKUP COPY` for planned scenes.
+Review proposed names in the [title worksheet](experiment-titles.md). Keep author notes in the chapter’s `triggers.ink` next to the experiment ID. Use `//` comments, including `// MOCKUP COPY` for planned scenes.
 
 | What you want to change | Where to edit |
 | --- | --- |
 | The offer, the narrator and the signatures | [intro.md](../src/nucleus/story/intro/en/intro.md). The opening and the Guide share the same letter. |
 | Planned chapter breaks and coda | [Interlude index](../src/nucleus/story/interludes/README.md) and [scene notes](campaign.md#story-and-interludes) |
-| The Synth — Fuller's welcome, the first drag and the lesson ending | [0.01.md](../src/nucleus/story/chapter-0/en/0.01.md) |
-| First light — Voss's live sample, the first run and BOOM | [0.02.md](../src/nucleus/story/chapter-0/en/0.02.md) |
-| Objectives, hints, walkthroughs and discoveries | The chapter’s `en/ID.md`, such as [0.03.md](../src/nucleus/story/chapter-0/en/0.03.md) |
+| Orientation — Fuller’s welcome and directions to The Synth | [0.00.md](../src/nucleus/story/chapter-0/en/0.00.md) |
+| The Synth — first meeting in person, first drag and lesson ending | [0.01.md](../src/nucleus/story/chapter-0/en/0.01.md) |
+| The Collider — Voss’s greeting and beam-off safety check | [0.02.md](../src/nucleus/story/chapter-0/en/0.02.md) |
+| Recirculation — low G, the first run and BOOM | [1.01.md](../src/nucleus/story/chapter-1/en/1.01.md) |
+| Objectives, hints, walkthroughs and discoveries | The chapter’s `en/ID.md`, such as [1.02.md](../src/nucleus/story/chapter-1/en/1.02.md) |
 | Relay, virtual Delta and first use of the returned Resonance | [5.01.md](../src/nucleus/story/chapter-5/en/5.01.md), [5.02.md](../src/nucleus/story/chapter-5/en/5.02.md), [5.03.md](../src/nucleus/story/chapter-5/en/5.03.md) |
 | Track labels, route checklist and final target label | [tracks.md](../src/nucleus/story/shared/en/tracks.md) |
 | Speaker names, extraction and return button labels and shared prompts | [common.md](../src/nucleus/story/shared/en/common.md) |
@@ -34,7 +36,7 @@ Keep author notes in the chapter’s `triggers.ink` next to the experiment ID. U
 
 ### Campaign numbering
 
-Use the ID from `campaign/chapter-N.txt` for the lesson filename and Ink knot. For example, experiment 1.02 uses `1.02.md` and `lesson_1_02`. The [historical ID map](campaign.md#live-to-planned-ids) helps locate passages mentioned in older dialogue notes. Voss’s Berkeley mnemonic moved from 0.07 to 1.02. The old [Pion lesson](../src/nucleus/story/chapter-0/en/pion.md) remains unassigned. It teaches `A -> B`, while the current 0.04 asks for `B -> A`.
+Use the ID from `campaign/chapter-N.txt` for the lesson filename and Ink knot. For example, experiment 1.04 uses `1.04.md` and `lesson_1_04`. See the [original ID map](campaign.md#live-to-planned-ids) and [Welcome renumbering](experiment-titles.md#welcome-renumbering) for older dialogue notes. Voss’s Berkeley mnemonic moved from 0.07 to 1.02 and then to 1.04. The old [Pion lesson](../src/nucleus/story/chapter-0/en/pion.md) remains unassigned. It teaches `A -> B`, while the current 0.04 asks for `B -> A`.
 
 ## Change one instruction
 
@@ -68,7 +70,7 @@ The six intro passages follow the camera shots in this order — `letter`, `sign
 
 ## Move or add a line
 
-Open [Chapter 0’s triggers.ink](../src/nucleus/story/chapter-0/triggers.ink). Ink calls a section for a lesson a *knot*. The *stitches* inside it are moments the game recognizes. Each numbered knot reads the matching Markdown file. The example shows the first lesson and the opening of the second.
+Ink calls a section for a lesson a *knot*. The *stitches* inside it are moments the game recognizes. Each numbered knot reads the matching Markdown file. These examples come from [The Synth in Welcome](../src/nucleus/story/chapter-0/triggers.ink) and [Recirculation in Physical Science](../src/nucleus/story/chapter-1/triggers.ink).
 
 ```ink
 === lesson_0_01 ===
@@ -87,7 +89,7 @@ place-rho # AI
 draft # Fuller
 -> DONE
 
-=== lesson_0_02 ===
+=== lesson_1_01 ===
 = sample_ready
 voss-intro # Voss
 live-sample # Voss
@@ -95,9 +97,9 @@ load # AI
 -> DONE
 ```
 
-When the Synth opens, Fuller gets two short panels. Then the AI gives the player a single action. When Rho lands, Fuller says the passage under `## draft` and **0.01 · The Synth** ends on the workbench. **Next** starts **0.02 · First light**. Voss introduces the live sample before the AI asks the player to load it.
+When the Synth opens, Fuller gets two short panels. Then the AI gives the player a single action. When Rho lands, Fuller says the passage under `## draft` and **0.01 · The Synth** ends on the workbench. **Next** starts **0.02 · The Collider**. Voss supervises loading and unloading Rho with Run disabled. His question about low G and queasiness opens **1.01 · Recirculation**.
 
-To add a reply from Voss before the first lesson ends, add `## reply` and his line to `0.01.md`, then insert `reply # Voss` below `draft # Fuller`. To move that line into the chamber, move the passage to `0.02.md` and its Ink line to `= sample_ready` in `lesson_0_02`.
+To add a reply from Voss before The Synth ends, add `## reply` and his line to `0.01.md`, then insert `reply # Voss` below `draft # Fuller`. To move that line into the chamber, move the passage to `1.01.md` and its Ink line to `= sample_ready` in `lesson_1_01`.
 
 - Use `# Fuller` and `# Voss` in the order they speak. Use at most one `# AI` instruction per scene. End each stitch with `-> DONE`.
 - Scientist dialogue plays once per experiment attempt. Skipping it leaves the instruction visible. Returning to an unfinished step restores the prompt.
@@ -105,18 +107,19 @@ To add a reply from Voss before the first lesson ends, add `## reply` and his li
 
 | Trigger | When it plays |
 | --- | --- |
-| `entry` | The lesson opens. In 0.01 only the Synth is available. |
+| `entry` | In 0.00, only Fuller speaks (`welcome`, `directions`). In 0.01 she introduces the Synth. In 0.02 Voss starts the safety check. |
 | `synth_opened` | The first workbench opens with just Rho in the drawer. |
 | `rho_placed` | Rho lands on the workbench. A missed drop keeps the current instruction. |
-| `sample_ready` | In 0.02 and 0.03 the track is empty and the samples are available. |
-| `sample_loaded` | The player loads Rho in 0.02 or either starting sample in 0.03. |
-| `pair_loaded` | In 0.03 Rho and Delta are both on the track, in either order. |
-| `wrong_sample` | In 0.02 or 0.03 the player loads an unexpected sample or a duplicate. |
-| `boom_ready` | BOOM finishes drawing the beams. In 0.02 the scientists introduce the detector. In 5.02 they explain the readings from the empty chamber. In 5.05 they notice the black sphere. |
-| `rho2` | The player inspects Rho-2 in BOOM in 0.02. |
-| `bonds_ready` | In 0.03 BOOM shows the two Bonds from the collision of Rho and Delta. |
-| `target_hovered` | In 0.03 the pointer is over Zeinnium in BOOM. Moving away restores the comparison prompt. |
-| `pion` | The player inspects Pion in the chamber in 1.02. |
+| `sample_ready` | In 1.01 and 1.02 the track is empty and the samples are available. |
+| `sample_loaded` | The player loads Rho in 0.02 or 1.01, or either starting sample in 1.02. |
+| `safety_complete` | The player unloads Rho in 0.02 and Voss closes the safety check. |
+| `pair_loaded` | In 1.02 Rho and Delta are both on the track, in either order. |
+| `wrong_sample` | In 1.01 or 1.02 the player loads an unexpected sample or a duplicate. |
+| `boom_ready` | BOOM finishes drawing the beams. In 1.01 the scientists introduce the detector. In 5.02 they explain the readings from the empty chamber. In 5.05 they notice the black sphere. |
+| `rho2` | The player inspects Rho-2 in BOOM in 1.01. |
+| `bonds_ready` | In 1.02 BOOM shows the two Bonds from the collision of Rho and Delta. |
+| `target_hovered` | In 1.02 the pointer is over Zeinnium in BOOM. Moving away restores the comparison prompt. |
+| `pion` | The player inspects Pion in the chamber in 1.04. |
 | `virtual_delta` | In 5.02 the player inspects the flickering Delta before extraction. |
 | `track_opened` | In 5.02 the player opens EXP-1 with a virtual Delta. |
 | `bond_ready` | In 5.02 Zeinnium is available beside the virtual Delta. |
@@ -134,7 +137,7 @@ Put conditions for hints and scenes in the chapter’s `guidance.ink`. Include e
 
 [lessons.ts](../src/nucleus/ui/lessons.ts) sends the current state to the matching stitch. Use `stage` for chamber prompts, `inspect` for particle inspection, `ready`, `hover` and `reading` for BOOM, `draft` for the Synth and `complete` for the ending. On a return, `move` describes the track that just closed. The following `stage` describes its parent. Omit stitches that need no guidance.
 
-- A plain line names a Markdown heading in the experiment. Add `# once` to show it once per playthrough. [0.02](../src/nucleus/story/chapter-0/guidance.ink) shows `boom-intro` once alongside `boom-inspect`.
+- A plain line names a Markdown heading in the experiment. Add `# once` to show it once per playthrough. [1.01](../src/nucleus/story/chapter-1/guidance.ink) shows `boom-intro` once alongside `boom-inspect`.
 - Add `# scene` to play a stitch from the lesson’s `triggers.ink`. Keep the spoken text in Markdown.
 - Query inventory with `holds(key)`, visible outcomes with `offers(key)` and a child track’s code with `child(key)`. These use the internal formula keys, such as `AB&` for a Bond.
 - The optional `preview` stitch supplies an inspectable solo result while a reaction is locked. Give the formula in campaign notation and tag it with the rule ID. A preview cannot be extracted or recorded as a proof step.
@@ -157,7 +160,7 @@ Edit the [campaign rows](campaign.md#editing-experiments) to change when existin
 4. With `npm run dev` running, open [the chamber in Mexican Spanish](http://localhost:5173/?view=chamber&lang=es-MX). The game looks for each passage in `es-MX`, then `es`, then `en`. Omit any untranslated passage.
 5. Switch back with [lang=en](http://localhost:5173/?view=chamber&lang=en). The tab remembers the override for the session. With no override the game uses the browser language.
 
-To see the opening again, open **Guide** in **The Synth** or **First light** and select **Read letter**. Use **Restart level** in **The Synth** to replay the first drag or in **First light** to replay the accelerator lesson. Each restarts only the selected assignment. A fresh browser profile lets you review the full introduction without changing your save.
+To reread the offer, open **Guide** in **The Synth**, **The Collider** or **Recirculation** and select **Read letter**. Use **Restart** in **The Synth** to replay the first drag or in **Recirculation** to replay the accelerator lesson. Each restarts only the selected assignment. A fresh browser profile lets you review the full introduction without changing your save.
 
 ## Voice and terminology
 

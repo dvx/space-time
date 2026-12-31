@@ -60,20 +60,15 @@
     </defs>
   </svg>
   <div class="map-frame">
-    <header class="map-brand">
+    <button type="button" class="map-brand" aria-label="Gammatomics station facts">
       <svg class="map-insignia" aria-hidden="true"><use href="#insignia" /></svg>
       <strong>GAMMATOMICS CORP.</strong>
-    </header>
-    <aside class="map-telemetry">
-      <div class="map-firmware" aria-hidden="true"></div>
-      <div class="map-clearance eu-alert">
-        <div class="eu-alert-hazard" aria-hidden="true"></div>
-        <p class="eu-alert-desc">
-          Do not enter collider sectors<br />
-          beyond your clearance.
-        </p>
-        <div class="eu-alert-hazard" aria-hidden="true"></div>
+    </button>
+    <aside class="map-console">
+      <div class="map-screen">
+        <div class="map-output" aria-hidden="true"></div>
       </div>
+      <div class="map-announcement" role="status"></div>
     </aside>
     <div class="map-field">
       <div class="map-effects"></div>
@@ -125,21 +120,30 @@
       </div>
     </section>
   </div>
-  <div class="map-projection deck-row" hidden>
-    <button class="map-key" data-intent="operate" type="button" aria-label="Close map">
+  <div class="map-projection deck-row">
+    <button
+      class="map-key"
+      data-intent="operate"
+      type="button"
+      aria-label="Close map"
+      aria-keyshortcuts="Escape"
+      title="Close map (Esc)"
+    >
       <svg aria-hidden="true"><use href="#mapKey" /></svg>
     </button>
-    <div class="level-display"><span class="map-number"></span><span class="map-name"></span></div>
+    <div class="level-display map-assignment" hidden>
+      <span class="map-number"></span><span class="map-name"></span>
+    </div>
   </div>
   <div class="deck-switch">
     <button
-      class="deck-exit map-return"
+      class="deck-exit map-zoom-out"
       data-intent="neutral"
       aria-keyshortcuts="Escape"
       type="button"
+      hidden
     >
-      <span>Return<b lang="ja">戻る</b><kbd>Esc</kbd></span>
-      <span hidden>Zoom Out<b lang="ja">縮小</b><kbd>Esc</kbd></span>
+      <span>Zoom Out<b lang="ja">縮小</b><kbd>Esc</kbd></span>
     </button>
   </div>
 </section>

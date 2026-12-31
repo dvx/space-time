@@ -22,8 +22,10 @@ import {
   prepareLevel,
   rememberTool,
   resumeEntry,
+  type Progress,
 } from './campaign/progress'
-import { byId, isExperiment, levels, preview } from './campaign/levels'
+import { byId, levels, preview, type Entry } from './campaign/levels'
+import { isExperiment, usesTrack } from './campaign/tour'
 import { makeGuides } from './chamber/guides'
 import { focusResult, type Point } from './chamber/inspection'
 import { createLens } from './chamber/lens'
@@ -143,7 +145,7 @@ function drawProof(change?: Change) {
   const mode = active.assumption ? 'cd' : 'normal'
   const hue = trackColor(active)
   document.body.style.setProperty('--track-color', hue)
-  const complete = s.state.solved && isExperiment(s.level)
+  const complete = s.state.solved && usesTrack(s.level)
   $('completion').hidden = !complete
   const shifting = s.vessel.setMode(complete ? 'complete' : mode, s.az, false, hue)
   // Loading a level restores the lights without a track transition.
@@ -199,7 +201,7 @@ function controls() {
   })
   if (s.level?.workshop) $('completion').hidden = !s.state.solved || s.victory.active
   s.tracks.root.visible = !!s.level?.virtuals && !s.look && !s.reading && !s.build
-  if (s.look || s.reading || !isExperiment(s.level)) s.cues.hide()
+  if (s.look || s.reading || !usesTrack(s.level)) s.cues.hide()
   else if (s.play) s.cues.launch()
   else s.cues.show(staged, staged.length ? s.anchor : null)
   measure()
@@ -253,15 +255,21 @@ function finish(change?: Change) {
   }
 }
 
+function standby() {
+  s.level = undefined
+  measure()
+  s.tracks.root.visible = false
+  s.cues.hide()
+  s.vessel.power('standby')
+  $('goal').hidden = true
+  $('completion').hidden = true
+}
+
 // The menu tools need a chamber and a palette, but don't start a lesson.
 function openTool() {
   s.index = resumeEntry()?.index ?? levels.length - 1
   s.state = fresh()
-  s.level = undefined
-  measure()
-  s.tracks.root.visible = false
-  s.vessel.power('standby')
-  $('goal').hidden = true
+  standby()
   if (s.view === 'synth') {
     $('title').textContent = 'Particle Synth'
     document.title = 'Spacetime · Particle Synth'
@@ -298,29 +306,14 @@ function browseExperiments() {
   openTool()
 }
 
-function enterLevel(i: number, restart: boolean) {
-  // Verify the whole attempt before replacing the active chamber or save.
-  const level = prepareLevel(levels[i])
-  const lab = makeLab(level)
-  const inventory: Collection = new Map()
-  const proof = experiment(level, lab, inventory)
-  const state = (!restart && campaign.states[level.id]) || fresh(level)
-  if (!Array.isArray(state.steps) || !state.steps.every((step) => proof.apply(step))) {
-    if (!s.proof) browseExperiments()
-    hud.modal('Could not resume').append(element('p', 'Restart this experiment or choose another.'))
-    hud.action('Experiments', hud.showLevels)
-    hud.action('Restart level', () => selectLevel(i, true), 'emergency')
-    return
-  }
+function switchAssignment(entry: Entry, state: Progress, restart: boolean) {
   s.victory.clear()
   reticle.clear()
-  if (s.view !== 'chamber') {
-    switchView('chamber')
-    $('rail').hidden = $('deck').hidden = false
-  }
+  if (s.view !== 'chamber') switchView('chamber')
+  $('rail').hidden = false
   if (requestedExperiment) {
     const url = new URL(location.href)
-    url.searchParams.set('experiment', level.id)
+    url.searchParams.set('experiment', entry.id)
     history.replaceState(null, '', url)
   }
   hud.markDiscovery()
@@ -347,12 +340,47 @@ function enterLevel(i: number, restart: boolean) {
   s.wheel.clear()
   s.az = 0
   s.tracks.reset()
-  s.index = i
+  s.index = entry.index
+  s.state = beginLevel(entry, state, restart)
+  document.title = 'Spacetime · ' + entry.title
+}
+
+function openOrientation() {
+  hud.showLevels()
+  hud.dialogue('entry')
+}
+
+function enterLevel(i: number, restart: boolean) {
+  const entry = levels[i]
+  const saved = !restart && campaign.states[entry.id]
+  const state = saved || fresh(entry)
+  if (entry.lesson === 'map') {
+    switchAssignment(entry, state, restart)
+    standby()
+    $('deck').hidden = $('rack').hidden = $('ignition').hidden = true
+    $('mainMenu').disabled = false
+    if (entry.id === intro.start && !saved) openLetter(openOrientation)
+    else openOrientation()
+    return
+  }
+  // Verify the whole attempt before replacing the active chamber or save.
+  const level = prepareLevel(entry)
+  const lab = makeLab(level)
+  const inventory: Collection = new Map()
+  const proof = experiment(level, lab, inventory)
+  if (!Array.isArray(state.steps) || !state.steps.every((step) => proof.apply(step))) {
+    if (!s.proof) browseExperiments()
+    hud.modal('Could not resume').append(element('p', 'Restart this experiment or choose another.'))
+    hud.action('Experiments', hud.showLevels)
+    hud.action('Restart level', () => selectLevel(i, true), 'emergency')
+    return
+  }
+  switchAssignment(entry, state, restart)
+  $('deck').hidden = false
   s.level = level
   s.lab = lab
   s.inventory = inventory
   s.proof = proof
-  s.state = beginLevel(levels[i], state, restart)
   document.body.classList.toggle('tips', !s.state.tipsOff)
   s.w = 0
   measure()
@@ -366,23 +394,18 @@ function enterLevel(i: number, restart: boolean) {
   drawProof()
   $('number').textContent = s.level.id
   $('title').textContent = s.level.title
-  document.title = 'Spacetime · ' + s.level.title
   s.time(FLIGHT_DURATION, s.state.solved ? 4 : -1)
   controls()
-  const firstLight = level.id === intro.start && (!campaign.chamberLit || restart)
-  function beginAssignment() {
-    s.vessel.power(firstLight ? 'start' : level.workshop === 'save' ? 'standby' : 'on')
-    if (firstLight) {
-      campaign.chamberLit = true
-      sound('spin-up', 0.195)
-      persist()
-    }
-    if (level.workshop === 'save' || (level.workshop && state.solved)) synth.openEditor('lesson')
-    else hud.teach('enter')
-    invalidate()
+  const firstLight = level.workshop === 'place' && (!campaign.chamberLit || restart)
+  s.vessel.power(firstLight ? 'start' : level.workshop === 'save' ? 'standby' : 'on')
+  if (firstLight) {
+    campaign.chamberLit = true
+    sound('spin-up', 0.195)
+    persist()
   }
-  if (firstLight) openLetter(beginAssignment)
-  else beginAssignment()
+  if (level.workshop === 'save' || (level.workshop && state.solved)) synth.openEditor('lesson')
+  else hud.teach('enter')
+  invalidate()
 }
 
 function submitFrame(gl: WebGL2RenderingContext, now: number) {
@@ -463,8 +486,7 @@ function paint(now: number) {
 // Dialog and footer button bindings.
 s.panels.onClose(() => {
   s.wheel.hold()
-  if (!s.panels.open && (s.view === 'experiments' || s.view === 'discoveries'))
-    location.replace('./')
+  if (!s.panels.open && !s.letter && !s.level && s.view !== 'synth') location.replace('./')
 })
 $('advance').onclick = hud.nextLevel
 $('retry').onclick = () => selectLevel(s.index, true)

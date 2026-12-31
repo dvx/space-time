@@ -7,7 +7,7 @@ import { discoveries } from './discoveries'
 import { renderGuide } from './guide'
 import { createLessons } from './lessons'
 import { intro } from '../story/intro/sequence'
-import { preview } from '../campaign/levels'
+import { levels, preview } from '../campaign/levels'
 import type { Point } from '../chamber/inspection'
 import { trackColor } from '../chamber/tracks'
 import type { Change } from '../scopes'
@@ -103,8 +103,8 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function dialogue(beat: string, onDone?: () => void, values?: Record<string, string>) {
-    if (!s.level || preview) return onDone?.()
-    const scene = dialogueScene(s.level.id, beat, values)
+    if (s.view !== 'chamber' || preview) return onDone?.()
+    const scene = dialogueScene(levels[s.index].id, beat, values)
     if (scene?.prompt) tip(beat, scene.prompt, true)
     if (!scene?.lines.length || s.state.dialogue?.includes(beat)) return onDone?.()
     ;(s.state.dialogue ??= []).push(beat)

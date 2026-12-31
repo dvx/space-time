@@ -19,10 +19,10 @@
     "distribution": ["ABC|&", "↔", "AB&AC&|"]
   },
   "passages": {
-    "r": { "discovery": ["0.02", "discovery"], "use": ["0.02", "discovery-use"] },
-    "adj": { "discovery": ["0.03", "discovery"], "use": ["0.03", "discovery-use"] },
-    "s": { "discovery": ["1.01", "discovery"], "use": ["1.01", "discovery-use"] },
-    "mp": { "discovery": ["1.02", "discovery"], "use": ["1.02", "discovery-use"] },
+    "r": { "discovery": ["1.01", "discovery"], "use": ["1.01", "discovery-use"] },
+    "adj": { "discovery": ["1.02", "discovery"], "use": ["1.02", "discovery-use"] },
+    "s": { "discovery": ["1.03", "discovery"], "use": ["1.03", "discovery-use"] },
+    "mp": { "discovery": ["1.04", "discovery"], "use": ["1.04", "discovery-use"] },
     "dn": { "discovery": ["common", "dn"], "use": ["common", "dn-use"] },
     "cd": { "discovery": ["5.02", "discovery"], "use": ["5.02", "discovery-use"] },
     "star": { "use": ["preview", "star-use"] },

@@ -12,6 +12,7 @@ const passages: Record<string, { discovery?: string[]; use: string[] }> = guide.
 const walkthroughs: Record<string, (string | string[])[]> = guide.walkthroughs
 
 function taskPattern({ givens, goal, shortcut }: Entry) {
+  if (!goal) return []
   if (shortcut && patterns[shortcut]) return patterns[shortcut]
   const inputs = givens.flatMap((f, i) => (i ? ['+', f] : [f]))
   return inputs.length ? [...inputs, '→', goal] : [goal]
@@ -58,8 +59,10 @@ interface Guide extends ReturnType<typeof illustrations> {
 
 export function renderGuide({ body, level, capacity, build, solved, diagram }: Guide) {
   if (level?.workshop === 'place') {
-    const key = solved ? 'lesson-complete' : build ? 'place-rho' : 'open-synth'
-    body.append(storyMarkup(storyText(level.id, key)))
+    const prompt = solved
+      ? storyText('tracks', 'lesson-complete')
+      : storyText(level.id, build ? 'place-rho' : 'open-synth')
+    body.append(storyMarkup(prompt))
     return
   }
   const section = (key: string, text = storyText('guide', key)) => {
@@ -87,6 +90,10 @@ export function renderGuide({ body, level, capacity, build, solved, diagram }: G
     body.append(storyMarkup(level.quest))
     section('hint', storyText(level.id, 'hint'))
     task = section('walkthrough', storyText(level.id, 'walkthrough'))
+  }
+  if (level.lesson === 'unload') {
+    section('inspection')
+    return
   }
   for (const step of walkthroughs[level.id] ?? [taskPattern(level)])
     diagram(task, typeof step === 'string' ? patterns[step] : step, true)

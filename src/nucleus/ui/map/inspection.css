@@ -23,17 +23,26 @@
 .map-field[data-zoomed] .map-planet {
   filter: url(#station-pixels) brightness(0.22);
 }
+/* Pixelate the ink first, then soften the whole tile, including its edges. */
+.map-field[data-zoomed] :is(.eu-sm-core, .eu-sm-slab[aria-pressed='false']) {
+  backdrop-filter: blur(1.1px);
+  filter: blur(0.9px);
+}
+.map-field[data-zoomed] :is(.eu-sm-core, .eu-sm-slab[aria-pressed='false']) > * {
+  filter: url(#station-pixels) brightness(0.08) opacity(0.68);
+}
 .map-field[data-zoomed] .eu-sm-core {
-  filter: url(#station-pixels) brightness(0.055);
+  background: #01030666;
+  border-color: #ffae670b;
+}
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='false'] polygon {
+  fill-opacity: 0.56;
+  stroke-opacity: 0.45;
 }
 .map-field .eu-sm-slab {
   transition:
     transform 210ms ease-in-out,
-    height 210ms ease-in-out,
-    filter 180ms ease;
-}
-.map-field[data-zoomed] .eu-sm-slab:not([aria-pressed='true']) {
-  filter: url(#station-pixels) brightness(0.04);
+    height 210ms ease-in-out;
 }
 .map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] {
   z-index: 5;
@@ -42,8 +51,7 @@
   transform: translate(-50%, -50%) scale(calc(var(--slab-zoom) / var(--field-zoom)));
   transition:
     transform 320ms cubic-bezier(0.2, 0.7, 0.17, 1),
-    height 320ms ease,
-    filter 100ms ease;
+    height 320ms ease;
 }
 .map-field[data-zoomed] .eu-sm-slab[aria-pressed='true'] polygon {
   stroke-width: 0.4;
@@ -111,21 +119,27 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   --bevel: calc(var(--slab-cut) * var(--slab-zoom));
   border: 1px solid var(--signal);
-  border-radius: var(--tl, 0) var(--tr, 0) var(--br, 0) var(--bl, 0);
-  corner-shape: bevel;
   overflow: clip;
   color: var(--signal);
 }
-.map-readout[data-cuts~='tl'] {
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='false'] {
+  --bevel: var(--slab-cut);
+}
+.map-readout,
+.map-field[data-zoomed] .eu-sm-slab[aria-pressed='false'] {
+  border-radius: var(--tl, 0) var(--tr, 0) var(--br, 0) var(--bl, 0);
+  corner-shape: bevel;
+}
+.map-frame [data-cuts~='tl'] {
   --tl: var(--bevel);
 }
-.map-readout[data-cuts~='tr'] {
+.map-frame [data-cuts~='tr'] {
   --tr: var(--bevel);
 }
-.map-readout[data-cuts~='bl'] {
+.map-frame [data-cuts~='bl'] {
   --bl: var(--bevel);
 }
-.map-readout[data-cuts~='br'] {
+.map-frame [data-cuts~='br'] {
   --br: var(--bevel);
 }
 .map-nav {

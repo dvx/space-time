@@ -6,6 +6,7 @@ import { theorems, type TheoremId } from '@logic/theorems'
 import { hasStoryText, lawName, storyText } from '../story'
 import { selectPreview } from '../dev/preview'
 import { readLimit, restrictionText, type Limit } from './restrictions'
+import { lessons, mapLessons, type Lesson } from './tour'
 
 export type Kind = 'required' | 'practice' | 'challenge'
 export type Tool = Rule | 'nested' | 'singularity'
@@ -15,7 +16,7 @@ export interface Assignment {
   after?: string
   givens?: string[]
   goal: string
-  workshop?: 'place' | 'save'
+  lesson?: Lesson
   capacity?: 1 | 2
   limit?: Limit
   requires?: string[]
@@ -24,7 +25,11 @@ export interface Assignment {
   unlock?: TheoremId
 }
 
-export function experimentLaw({ unlock, shortcut, teaches }: Assignment) {
+export function experimentLaw({
+  unlock,
+  shortcut,
+  teaches,
+}: Pick<Assignment, 'unlock' | 'shortcut' | 'teaches'>) {
   const rule = teaches === 'nested' || teaches === 'singularity' ? undefined : teaches
   return unlock ?? shortcut ?? rule
 }
@@ -36,7 +41,7 @@ export interface Chapter {
   challenges?: Assignment[]
 }
 
-export interface Entry extends Assignment {
+export interface Entry extends Omit<Assignment, 'goal'> {
   index: number
   kind: Kind
   chapter: number
@@ -46,22 +51,20 @@ export interface Entry extends Assignment {
   quest: string
   requires: string[]
   givens: Formula[]
-  goal: Formula
+  goal?: Formula
 }
 
 // An assignment is static. The chamber receives a snapshot of what the
 // player actually knows on this visit, including discoveries made on detours.
 export interface Level extends Entry {
+  goal: Formula
+  workshop?: 'place' | 'save'
   rules: ReadonlySet<Rule>
   laws: ReadonlySet<TheoremId>
   superposition: boolean
   virtuals: boolean
   cloud: boolean
   nested: boolean
-}
-
-export function isExperiment(level: Level | undefined) {
-  return !!level && !level.workshop
 }
 
 const files = import.meta.glob<string>('./chapter-*.txt', {
@@ -102,7 +105,7 @@ function readChapter(prefix: string, title: string, text: string): Chapter {
       else if (section) throw new Error('Unknown section in chapter ' + prefix + ' · ' + id)
       continue
     }
-    if (!section || !goal || !id.startsWith(prefix + '.'))
+    if (!section || goal === undefined || !id.startsWith(prefix + '.'))
       throw new Error('Invalid experiment in chapter ' + prefix + ' at ' + id)
     const spec: Assignment = { id, givens: inputs ? list(inputs) : [], goal }
     const seen = new Set<string>()
@@ -133,9 +136,9 @@ function readChapter(prefix: string, title: string, text: string): Chapter {
           if (!isShortcut(value)) throw invalid()
           spec.shortcut = value
           break
-        case 'workshop':
-          if (value !== 'place' && value !== 'save') throw invalid()
-          spec.workshop = value
+        case 'lesson':
+          spec.lesson = lessons.find((lesson) => lesson === value)
+          if (!spec.lesson || (value === 'map' && section !== 'required')) throw invalid()
           break
         case 'capacity':
           if (value !== '1' && value !== '2') throw invalid()
@@ -150,6 +153,8 @@ function readChapter(prefix: string, title: string, text: string): Chapter {
           throw invalid()
       }
     }
+    if (spec.lesson === 'map' ? goal || inputs : !goal)
+      throw new Error('Invalid samples or target for ' + id)
     chapter[section].push(spec)
   }
   if (!chapter.required.length) throw new Error('Missing required experiments in chapter ' + prefix)
@@ -173,7 +178,8 @@ export const activeChapters = preview ? [preview.chapter] : chapters
 function experimentTitle(spec: Assignment) {
   if (hasStoryText(spec.id, 'title')) return storyText(spec.id, 'title')
   const rule = experimentLaw(spec)
-  if (rule) return lawName(rule)
+  // Capitalize words in the title without changing the reaction label in BOOM.
+  if (rule) return lawName(rule).replace(/(^|\s)\p{Ll}/gu, (letter) => letter.toUpperCase())
   throw new Error('Missing experiment title for ' + spec.id)
 }
 
@@ -190,7 +196,7 @@ for (const [chapter, group] of activeChapters.entries()) {
       }
     }
     const givens = (spec.givens ?? []).map(formula)
-    const goal = formula(spec.goal)
+    const goal = spec.goal ? formula(spec.goal) : undefined
     const requires = new Set(spec.requires)
     if (after) requires.add(after)
     const entry: Entry = {
@@ -223,3 +229,5 @@ for (const [chapter, group] of activeChapters.entries()) {
 for (const level of levels)
   for (const id of level.requires)
     if (!byId.has(id)) throw new Error('Unknown prerequisite ' + id + ' for ' + level.id)
+
+export const orientation = mapLessons(route)

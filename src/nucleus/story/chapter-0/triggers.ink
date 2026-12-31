@@ -1,3 +1,9 @@
+=== lesson_0_00 ===
+= entry
+welcome # Fuller
+directions # Fuller
+-> DONE
+
 === lesson_0_01 ===
 = entry
 welcome # Fuller
@@ -15,65 +21,21 @@ draft # Fuller
 -> DONE
 
 === lesson_0_02 ===
-= sample_ready
-voss-intro # Voss
-live-sample # Voss
+= entry
+greeting # Voss
+safety # Voss
+chamber # Voss
+controls # Voss
 load # AI
 -> DONE
 
 = sample_loaded
-calculations # Voss
-alternative # Voss
-yellow-button # Voss
-run # AI
--> DONE
-
-= wrong_sample
+loaded # Voss
 unload # AI
 -> DONE
 
-= boom_ready
-impact # Voss
-debris # Voss
-possible-outcomes # Fuller
-choose-wisely # Voss
--> DONE
-
-= rho2
-count-shells # Fuller
-missing-shell # Voss
--> DONE
-
-=== lesson_0_03 ===
-= sample_ready
-introduce-delta # Fuller
-look-at-target # Fuller
-introduce-bond # Fuller
-something-to-hit # Voss
-load # AI
--> DONE
-
-= sample_loaded
-second # AI
--> DONE
-
-= pair_loaded
-collision-point # Voss
-run # AI
--> DONE
-
-= wrong_sample
-pair # AI
--> DONE
-
-= bonds_ready
-two-bonds # Voss
-bond-order # Fuller
-boom-compare-bonds # AI
--> DONE
-
-= target_hovered
-boom-inspect-bond # AI
+= safety_complete
+clear # Voss
 -> DONE
 
 === lesson_pion ===

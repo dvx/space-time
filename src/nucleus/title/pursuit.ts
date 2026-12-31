@@ -118,11 +118,11 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
   let frame = 0,
     elapsed = 0,
     previous = 0
-  const dialog = $('mapDialog')
+  const map = $('mapPanel')
   function animate(now: number) {
     const delta = previous ? (now - previous) / 1000 : 0
     previous = now
-    if (!dialog.open) {
+    if (map.hidden) {
       elapsed += delta
       draw(elapsed, delta)
     }

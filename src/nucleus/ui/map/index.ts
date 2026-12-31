@@ -1,14 +1,22 @@
 import '@ui-sdk/web/radio'
-import { sound } from '@audio/playback'
-import { activeChapters, byId, levels, route, type Entry, type Kind } from '../../campaign/levels'
+import { setBallast, sound } from '@audio/playback'
+import {
+  activeChapters,
+  byId,
+  levels,
+  orientation,
+  route,
+  type Entry,
+  type Kind,
+} from '../../campaign/levels'
 import { campaign, completed, currentMain, resumeEntry } from '../../campaign/progress'
 import { createInspection } from './inspection'
 import { $ } from '../dom'
-import { mountFirmware } from './telemetry'
 import { createOrbit } from './orbit'
 import { createPlanet } from './planet'
-import { createTransition } from './transition'
+import { bootConsole, createTransition } from './transition'
 import { available, drawCircuit, slabSize } from './circuit'
+import { createConsole } from './console'
 import template from './station.html?raw'
 import './station.css'
 
@@ -30,7 +38,9 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
   const panel = $('mapPanel')
   if (!panel.hidden) return
   const main = currentMain()
-  const initial = active ?? resumeEntry() ?? byId.get(campaign.selected ?? '') ?? route[0]
+  const destination = orientation.destination(active)
+  const initial =
+    destination ?? active ?? resumeEntry() ?? byId.get(campaign.selected ?? '') ?? route[0]
   panel.innerHTML = template
   const map = panel.querySelector<HTMLElement>('.base-map')!
   map.style.setProperty('--slab-w', slabSize.w + 'px')
@@ -40,15 +50,22 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     map.querySelector<E>('.map-' + key)!
   const btn = (key: string) => get<HTMLButtonElement>(key)
   const field = get('field')
+  const frame = get('frame')
+  const consolePanel = get('console')
   const events = new AbortController()
   const { signal } = events
+  const terminal = createConsole(consolePanel, signal, seek)
 
+  btn('brand').onclick = (event) => {
+    terminal.fact()
+    if (event.detail) map.focus({ preventScroll: true })
+  }
+  btn('key').onclick = () => dialog.api.close()
   // Project the current assignment once. Map selection is independent of the deck.
-  if (document.querySelector('#deck:not([hidden])')) {
-    get('projection').hidden = false
-    get('number').textContent = $('number').textContent
-    get('name').textContent = $('title').textContent
-    btn('key').onclick = () => dialog.api.close()
+  if (active) {
+    get('assignment').hidden = false
+    get('number').textContent = active.id
+    get('name').textContent = active.title
   }
 
   // A panel opened from the rail returns keyboard navigation to this map.
@@ -63,10 +80,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
   }
 
   const scale = () =>
-    get('frame').style.setProperty(
-      '--map-scale',
-      String(Math.min(innerWidth / 1920, innerHeight / 1080)),
-    )
+    frame.style.setProperty('--map-scale', String(Math.min(innerWidth / 1920, innerHeight / 1080)))
   scale()
   window.addEventListener('resize', scale, { signal })
   const planet = createPlanet(field)
@@ -117,11 +131,7 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     inspection.show(entry, group, direction)
   }
   function seek() {
-    if (dialog.open) sound('drive-seek', undefined, 0.86 + Math.random() * 0.22)
-  }
-  function seekOnReveal(selector: string) {
-    for (const item of map.querySelectorAll(selector))
-      item.addEventListener('animationstart', seek, { once: true })
+    if (dialog.open && !document.hidden) sound('drive-seek', undefined, 0.86 + Math.random() * 0.22)
   }
   function go(entry: Entry) {
     if (selection === entry) return
@@ -135,11 +145,11 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
       option.title = `${option.textContent} · ${pad(rows.filter(done).length)} / ${pad(rows.length)}`
     }
     tracks.value = kind
-    highlight = drawCircuit(get('circuit'), group, inspect, active)
+    const reveal = terminal.load(group)
+    highlight = drawCircuit(get('circuit'), group, inspect, active, reveal)
     if (selection && !inspection.visible) {
       transition ??= createTransition(get('effects'), get<HTMLCanvasElement>('planet'))
       transition.play()
-      seekOnReveal('.eu-sm-slab')
     }
     select(entry)
   }
@@ -153,14 +163,30 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     else select(next)
     map.focus({ preventScroll: true })
   }
+  let launch: (() => void) | undefined
   function open(e: Entry, restart: boolean) {
     if (!dialog.open || !available(e)) return
+    if (destination && e === active && !restart) {
+      inspection.dismiss()
+      go(initial)
+      return
+    }
+    if (e !== active || restart) {
+      map.dataset.launching = ''
+      launch = () => enter(e, restart)
+    }
     dialog.api.close()
-    if (e !== active || restart) enter(e, restart)
   }
-  btn('return').onclick = () => {
-    if (!inspection.dismiss()) dialog.api.close()
-  }
+  consolePanel.addEventListener(
+    'animationstart',
+    (event) => {
+      if (event.target !== consolePanel || event.animationName !== 'map-write' || !dialog.open)
+        return
+      if (!document.hidden) sound('station-neon')
+      setBallast(true)
+    },
+    { signal },
+  )
   dialog.addEventListener(
     'openchange',
     (e) => {
@@ -168,6 +194,23 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
       if (value) return
       if ((reason === 'escape-key' || reason === 'back') && inspection.dismiss())
         return e.preventDefault()
+      terminal.shutdown()
+      setBallast(false)
+      // Erase only what was revealed. A quick Escape can interrupt even the
+      // assembly of the ring, before the console starts writing.
+      const written = getComputedStyle(consolePanel).getPropertyValue('--map-sweep')
+      frame.style.setProperty('--written-fraction', written)
+      if (written === '0') {
+        for (const animation of map.getAnimations({ subtree: true })) {
+          const effect = animation.effect
+          if (!(effect instanceof KeyframeEffect) || effect.pseudoElement) continue
+          const { localTime, delay = 0, progress } = effect.getComputedTiming()
+          if (progress === 0 && Number(localTime) < delay) {
+            animation.commitStyles()
+            animation.cancel()
+          }
+        }
+      }
       sound('station-off')
     },
     { signal },
@@ -202,18 +245,22 @@ export function showMap(active: Entry | undefined, enter: (e: Entry, restart: bo
     (event) => {
       if (event.detail.value) return
       events.abort()
+      setBallast(false)
       inspection.dispose()
       transition?.dispose()
       orbit.dispose()
       planet()
       panel.replaceChildren()
+      // Enter before the shell handles a return to the title. It may reload the page.
+      launch?.()
     },
-    { signal },
+    { signal, capture: true },
   )
   go(initial)
   dialog.open = true
-  mountFirmware(get('firmware'))
+  void bootConsole(consolePanel, get('screen'), signal)
   sound('station-on')
-  seekOnReveal('.orbit-badge')
+  for (const badge of map.querySelectorAll('.orbit-badge'))
+    badge.addEventListener('animationstart', seek, { once: true })
   map.focus({ preventScroll: true })
 }

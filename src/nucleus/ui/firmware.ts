@@ -1,4 +1,4 @@
-// Shared by the Synth's CRT and the station readout. Instructions occupy four bytes.
+// The Synth's CRT lists four-byte instructions.
 export const secondsPerLine = 0.72
 export const firmwareFillMs = 246
 

@@ -1,6 +1,7 @@
 import { sound } from '@audio/playback'
 import { Wheel } from '@ui/wheel'
 import { byId, type Entry } from '../../campaign/levels'
+import { isExperiment } from '../../campaign/tour'
 import { campaign, missing } from '../../campaign/progress'
 import { element } from '../dom'
 import { addPickArrows } from '../pick-arrows'
@@ -26,7 +27,8 @@ export function createInspection(
   const get = (key: string) => map.querySelector<HTMLElement>('.map-' + key)!
   const panel = get('inspection')
   const matrix = createMatrix(map)
-  const [returnLabel, zoomLabel] = get('return').querySelectorAll('span')
+  const mapKey = get('key')
+  const zoomOut = get('zoom-out')
   const field = get('field')
   const readout = get('readout')
   const actions = get('actions')
@@ -53,8 +55,9 @@ export function createInspection(
     panel.hidden = !inside
     field.inert = inside
     field.toggleAttribute('data-zoomed', inside)
-    returnLabel.hidden = inside
-    zoomLabel.hidden = !inside
+    zoomOut.hidden = !inside
+    mapKey.ariaKeyShortcuts = inside ? null : 'Escape'
+    mapKey.title = inside ? 'Close map' : 'Close map (Esc)'
     sound(inside ? 'ui-step' : 'ui-close')
     map.focus({ preventScroll: true })
     wheel.hold()
@@ -109,7 +112,7 @@ export function createInspection(
       }),
     )
     stats.replaceChildren()
-    if (!entry.workshop)
+    if (isExperiment(entry))
       stats.append(
         runStat('Attempt', unfinished ? attempt.runs : undefined),
         ' - ',
@@ -127,7 +130,7 @@ export function createInspection(
     confirm.hidden = true
     actions.hidden = required.length > 0
     const restartOnly = !unfinished && best != null
-    play.textContent = unfinished ? 'Continue' : restartOnly ? 'Restart' : 'Play'
+    play.textContent = unfinished ? 'Continue' : restartOnly ? 'Restart' : 'Enter'
     play.toggleAttribute('data-hazard', restartOnly)
     play.onclick = () => launch(entry, !unfinished)
     restart.hidden = !unfinished
@@ -154,6 +157,7 @@ export function createInspection(
     const direction = wheel.step(e)
     if (direction) step(direction)
   }
+  zoomOut.onclick = dismiss
   map.onclick = (e) => {
     if (e.target === map || e.target === panel) dismiss()
   }

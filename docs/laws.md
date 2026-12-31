@@ -47,12 +47,12 @@ The 13 entries below cover the basic operations that can label an outcome. IDs r
 
 | First use · key | Formal rule | In-universe name | Status | What happens |
 | --- | --- | --- | --- | --- |
-| 0.02 · `r` | Reiteration | **Recirculation** | Approved | Run one sample and recover it unchanged. |
-| 0.03 · `adj` | Conjunction introduction, adjunction | **Bond** | Approved | Bind two samples in either order. Even opposite particles can form a Bond. |
-| 1.01 · `s` | Conjunction elimination, simplification | **Separation** | Approved | Run a Bond and recover either part. |
-| 1.02 · `mp` | Modus ponens, conditional elimination | **Scatter** | Approved | Match the whole nucleus to release the satellite. Pion and Rho give Delta. |
-| 1.03 · `mt` | Modus tollens | **Backscatter** | Approved | Hit the Resonance with the inverted satellite to recover the inverted nucleus. Pion and Delta-1 give Rho-1. |
-| 1.04 · `dn` | Double negation | **Double inversion** | Approved | Add or remove two outer shells in a solo run. The 0.02 preview is inspection only. |
+| 1.01 · `r` | Reiteration | **Recirculation** | Approved | Run one sample and recover it unchanged. |
+| 1.02 · `adj` | Conjunction introduction, adjunction | **Bond** | Approved | Bind two samples in either order. Even opposite particles can form a Bond. |
+| 1.03 · `s` | Conjunction elimination, simplification | **Separation** | Approved | Run a Bond and recover either part. |
+| 1.04 · `mp` | Modus ponens, conditional elimination | **Scatter** | Approved | Match the whole nucleus to release the satellite. Pion and Rho give Delta. |
+| 1.05 · `mt` | Modus tollens | **Backscatter** | Approved | Hit the Resonance with the inverted satellite to recover the inverted nucleus. Pion and Delta-1 give Rho-1. |
+| 1.06 · `dn` | Double negation | **Double inversion** | Approved | Add or remove two outer shells in a solo run. The 1.01 preview is inspection only. |
 | 3.01a · `add` | Addition, disjunction introduction | **Superposition influx** | Approved | Fill the cloud on either side of a known sample. Extract the whole fork. |
 | 3.03a · `mtp` | Disjunctive syllogism, DS | **Superposition collapse** | Approved | Match one arm with its inversion to release the other. |
 | 5.01 · `ass` | Assumption | **New track** | Approved | Shape the white cloud. Extract the virtual particle to open a branch. Nesting opens in 5.06. |
@@ -61,7 +61,7 @@ The 13 entries below cover the basic operations that can label an outcome. IDs r
 | 7.01 · `be` | Biconditional elimination | **Symmetry Separation** | Approved | Take either Resonance from the two loops. |
 | 7.03 · `cb` | Biconditional introduction, CB | **Symmetry Superposition** | Approved | Collide two reversed Resonances to form a two-loop Symmetry. The ordinary Bonds remain available. |
 
-**Keep Voss’s Berkeley mnemonic.** The [1.02 lesson](../src/nucleus/story/chapter-1/en/1.02.md#berkeley-rhyme) introduces Scatter. Voss keeps “Match the middle, solve the riddle” and asks the player to knock Delta out of orbit.
+**Keep Voss’s Berkeley mnemonic.** The [1.04 lesson](../src/nucleus/story/chapter-1/en/1.04.md#berkeley-rhyme) introduces Scatter. Voss keeps “Match the middle, solve the riddle” and asks the player to knock Delta out of orbit.
 
 **Use the full reaction names.** Superposition on its own names the fork. Symmetry Superposition names the reaction that produces the figure eight. In the empty chamber, New track names the action and virtual particle describes the sample that opens the branch.
 

@@ -13,7 +13,8 @@ import { zoomPlot } from '@ui/zoom-plot'
 import type { EventRow, Material, Outcome } from './boom/boom'
 import type { lawView } from './boom/law-view'
 import type { Progress } from './campaign/progress'
-import { isExperiment, type Level } from './campaign/levels'
+import type { Level } from './campaign/levels'
+import { isExperiment, usesTrack } from './campaign/tour'
 import type { Placement, makeGuides } from './chamber/guides'
 import { setChamberCamera, type Actor, type Inspection, type Point } from './chamber/inspection'
 import type { makeTracks } from './chamber/tracks'
@@ -113,7 +114,6 @@ export interface SessionHooks {
   openLetter(done: () => void): void
   bindTile(b: HTMLButtonElement, key: string, target: boolean): void
 }
-
 
 export function createSession(hooks: SessionHooks) {
   const canvas = $('chamber')
@@ -218,7 +218,7 @@ export function createSession(hooks: SessionHooks) {
     },
     canAdd() {
       return (
-        isExperiment(session.level) &&
+        usesTrack(session.level) &&
         !session.state.solved &&
         session.actors.length < session.capacity()
       )
@@ -243,9 +243,7 @@ export function createSession(hooks: SessionHooks) {
     },
     objectivesMet() {
       if (!session.level) return false
-      return session.level.workshop
-        ? session.state.model === session.level.goal
-        : session.proof.complete()
+      return session.level.lesson ? session.state.solved : session.proof.complete()
     },
     inLesson() {
       return !!session.level?.workshop && !!session.build

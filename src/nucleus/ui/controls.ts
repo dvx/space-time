@@ -5,7 +5,8 @@ import type { Actor } from '../chamber/inspection'
 import type { Flight, Reading } from '../session'
 import type { makePalette } from './palette'
 import type { Experiment, Change } from '../scopes'
-import { isExperiment, type Level } from '../campaign/levels'
+import type { Level } from '../campaign/levels'
+import { usesTrack } from '../campaign/tour'
 import { $, bindMagneticPull, element } from './dom'
 import { storyText } from '../story'
 
@@ -89,7 +90,7 @@ export function renderControls(view: Controls) {
   const freeze = busy || build,
     inChamber = !build && !look && !reading && !play
   const placement = level?.workshop === 'place'
-  const experiment = isExperiment(level)
+  const track = usesTrack(level)
   const done = state.solved
   document.body.classList.toggle('finished', done)
   document.body.classList.toggle('examining', look || !!reading)
@@ -111,11 +112,11 @@ export function renderControls(view: Controls) {
   $('mainMenu').disabled = $('guide').disabled = $('hint').disabled = busy || drag
   $('catalog').disabled = (freeze && !done) || drag
   $('levels').disabled = busy || drag || look
-  $('restart').hidden = !inChamber || !experiment || done
+  $('restart').hidden = !inChamber || !track || done
   $('restart').disabled = busy || drag
   // Esc backs out one layer at a time.
   const exit = $('exit')
-  $('ignition').hidden = build || (!look && (!experiment || done))
+  $('ignition').hidden = build || (!look && (!track || done))
   run.inert = look || !!reading
   exit.inert = !run.inert
   exit.disabled = exit.inert || !!reading?.returning || drag
@@ -134,8 +135,8 @@ export function renderControls(view: Controls) {
         : 'Run empty to find the Singularity.'
       : 'Run experiment · Space'
   if (run.disabled) label.style.removeProperty('translate')
-  $('resultTitle').textContent = placement
-    ? storyText(level.id, 'lesson-complete')
+  $('resultTitle').textContent = level?.lesson
+    ? storyText('tracks', 'lesson-complete')
     : storyText('common', 'experiment-complete')
   const next = nextAction(index)
   $('advance').setAttribute('aria-label', next.label)

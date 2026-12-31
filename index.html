@@ -393,7 +393,12 @@
         </ui-dialog-content>
       </ui-dialog>
     </template>
-    <ui-dialog id="mapDialog" persistent-elements="#rail" close-on-outside-press="false">
+    <div id="dialogueHost"></div>
+    <ui-dialog
+      id="mapDialog"
+      persistent-elements="#rail, #dialogueHost"
+      close-on-outside-press="false"
+    >
       <ui-dialog-content
         id="mapPanel"
         aria-label="Experiments"

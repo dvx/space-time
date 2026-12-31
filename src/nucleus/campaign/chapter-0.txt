@@ -1,12 +1,12 @@
 # ID ; samples ; target ; optional key=value settings
 
 # Required
-0.01 ;  ; A ; workshop=place
-0.02 ; A ; A ; teaches=r ; capacity=1
-0.03 ; A, B ; A & B ; teaches=adj
+0.00 ;  ;  ; lesson=map
+0.01 ;  ; A ; lesson=place
+0.02 ; A ; A ; lesson=unload ; capacity=1
 
 # Practice
-0.04 ;  ; B -> A ; after=0.01 ; workshop=save
-0.05 ;  ; A | ~(B & C) ; after=0.01 ; workshop=save
-0.06 ;  ; (A | B) -> (B & ~A) ; after=0.01 ; workshop=save
-0.07 ;  ; (A -> ~(B | C)) <-> (~A & (C -> B)) ; after=0.01 ; workshop=save
+0.04 ;  ; B -> A ; after=0.01 ; lesson=save
+0.05 ;  ; A | ~(B & C) ; after=0.01 ; lesson=save
+0.06 ;  ; (A | B) -> (B & ~A) ; after=0.01 ; lesson=save
+0.07 ;  ; (A -> ~(B | C)) <-> (~A & (C -> B)) ; after=0.01 ; lesson=save

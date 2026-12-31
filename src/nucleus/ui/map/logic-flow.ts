@@ -2,7 +2,6 @@
 // https://www.ff.bio/r/eva-flow.json
 import { MathUtils } from 'three'
 import type { Entry } from '../../campaign/levels'
-import { beamCycle } from '../firmware'
 import type { Pt } from './system-map'
 import { tubeRight } from './tube'
 import './logic-flow.css'
@@ -84,13 +83,19 @@ function drawColumn(column: Column, keys: string[], step: number) {
     }
 
     if (fill > 0.36 && random() < 0.47) {
-      const op = beamCycle[int(0, beamCycle.length - 1)][1].toLowerCase()
-      body.push(`<text class="op" x="${bank + 6}" y="${y + 3.5}">${op}</text>`)
+      const blade = random() < 0.5 ? 'L15 -4' : 'H16'
+      body.push(`<path class="isolator" transform="translate(${bank + 6} ${y})"
+        d="M0 0H6M6 -2V2M16 -2V2M16 0H22M6 0${blade}"/>`)
     }
     if ((relay || distance > 1) && random() < (relay ? 0.29 : 0.15)) {
-      const address = String.fromCharCode(int(65, 90)) + '-' + int(0, 9)
-      body.push(`<rect class="chip" x="${x + 3}" y="${y - pitch / 2 + 1.5}" width="${Math.min(30, gutter - 6)}" height="${pitch - 3}"/>
-        <text class="reg" x="${x + 6}" y="${y + 3}">${address}</text>`)
+      // One bank per column, two pairs of contacts per slot.
+      const contact = int(0, 1) * 2 + int(0, 1)
+      const address = (step + 1) * 100 + (row + above) * 4 + contact
+      const width = Math.min(30, gutter - 6)
+      const plateHeight = pitch - 3
+      body.push(`<path class="relay-plate" transform="translate(${x + 3} ${y - plateHeight / 2})"
+          d="M0 0H${width - 3}l3 3V${plateHeight}H3l-3 -3Z"/>
+        <text x="${x + 3 + width / 2}" y="${y + 3.5}">${address}</text>`)
     }
     if (!signals || random() < 0.55) idle.push({ x: end, y })
   }
@@ -133,7 +138,7 @@ export function logicFlow({ id, givens, goal }: Entry) {
   let idle = edge(-140)
   for (const [i, column] of columns(givens.length > 0).entries()) {
     const target = column.role === 'goal'
-    const next = drawColumn(column, target ? [goal] : givens, i)
+    const next = drawColumn(column, target && goal ? [goal] : givens, i)
     live.forEach((point, pin) =>
       links.push(wire(point, column.x, next.live[target ? 0 : pin].y, i - 1)),
     )

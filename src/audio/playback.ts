@@ -5,6 +5,8 @@ import '@ui-sdk/web/toggle'
 const clips: Record<string, number> = {
   'station-on': 0.28,
   'station-off': 0.25,
+  'station-neon': 0.25,
+  'ballast-hum': 0.095,
   'drive-seek': 0.085,
   'carry-low': 0.08,
   'cockpit-ambient': 0.22,
@@ -165,7 +167,10 @@ function prepare() {
       fetch(url(id))
         .then((r) => r.arrayBuffer())
         .then((b) => audio.decodeAudioData(b))
-        .then((b) => buffers.set(id, b))
+        .then((b) => {
+          buffers.set(id, b)
+          if (id === 'ballast-hum') syncBallast()
+        })
         .catch(() => {})
     }
   }
@@ -189,6 +194,7 @@ function setLevel() {
     if (muted) voice.stop()
     else voice.adjust?.()
   }
+  syncBallast()
 }
 function saveVolumes() {
   try {
@@ -229,7 +235,7 @@ export function sound(
   // Share one channel so only the latest movement is heard over the field.
   const inspection = /^(cloud|gate|law|wormhole)-(in|out)$/.test(id) || id === 'optical-shift'
   const orbit = id === 'orbit-hum'
-  const loop = id === 'carry-low' || id === 'cockpit-ambient' || orbit
+  const loop = id === 'carry-low' || id === 'cockpit-ambient' || id === 'ballast-hum' || orbit
   const channel =
     inspection || id === 'enter-low' || id === 'leave-low'
       ? 'edge'
@@ -320,6 +326,20 @@ export function sound(
   if (exclusive) channels.set(channel, voice)
   return voice
 }
+
+// The selector can open before the first gesture unlocks audio. Bring up
+// only the steady hum on unlock, unmute or return to the tab.
+let ballastPowered = false
+export function setBallast(powered: boolean) {
+  ballastPowered = powered
+  syncBallast()
+}
+function syncBallast() {
+  const hum = channels.get('ballast')
+  if (!ballastPowered || muted || !volume || document.hidden) hum?.stop()
+  else if (!hum && buffers.has('ballast-hum')) sound('ballast-hum', undefined, 1, 0.5)
+}
+document.addEventListener('visibilitychange', syncBallast)
 
 // Drag and keyboard orbit share one loop. Coast through short gaps in input,
 // then let the tone settle back to its original pitch as it fades.

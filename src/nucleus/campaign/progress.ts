@@ -3,6 +3,7 @@ import {
   byId,
   experimentLaw,
   levels,
+  orientation,
   preview,
   route,
   type Entry,
@@ -16,10 +17,11 @@ import type { Rule } from '@logic/inference'
 import { shortcuts } from '@logic/shortcuts'
 import { theorems, type TheoremId } from '@logic/theorems'
 import { restrictTools } from './restrictions'
+import { isExperiment, workshop } from './tour'
 
 // Revised experiments reuse IDs with different premises and targets.
 const profile = preview ? 'spacetime.preview.' + preview.id : 'spacetime.campaign'
-const saveName = profile + '.v3' + (unlockAll ? '.unlocked' : '')
+const saveName = profile + '.v4' + (unlockAll ? '.unlocked' : '')
 
 export interface Progress {
   runs: number
@@ -106,7 +108,8 @@ export function currentMain() {
 
 export function missing(entry: Entry) {
   if (unlockAll || preview?.open) return []
-  return entry.requires.filter((id) => !completed(id))
+  const tour = orientation.pending(entry, campaign.states)
+  return entry.requires.filter((id) => !completed(id) && id !== tour?.id)
 }
 
 export function resumeEntry() {
@@ -124,12 +127,13 @@ export function nextAction(index: number) {
     return { label: 'Return to campaign', short: 'Return' }
   if (campaign.pendingChapter === next.id)
     return { label: 'Begin ' + next.chapterTitle, short: 'Next' }
-  return { label: entry.workshop ? 'Next' : 'Next experiment', short: 'Next' }
+  return { label: entry.lesson ? 'Next' : 'Next experiment', short: 'Next' }
 }
 
 // Rebuild availability on each visit. An extracted reaction can precede
 // completion. Stars and shortcuts always require a completed assignment.
 export function prepareLevel(entry: Entry): Level {
+  if (!entry.goal) throw new Error('Missing chamber target for ' + entry.id)
   const rules = new Set<Rule>()
   const laws = new Set<TheoremId>()
   let nested = false
@@ -155,13 +159,16 @@ export function prepareLevel(entry: Entry): Level {
     singularity = true
     for (const { id } of theorems) laws.add(id)
   }
-  if (!singularity || entry.workshop) laws.clear()
+  const experiment = isExperiment(entry)
+  if (!singularity || !experiment) laws.clear()
   // Challenge limits apply even on replay and with the development unlock.
   restrictTools(entry.limit, rules, laws)
-  const cloud = !entry.workshop && rules.has('cd')
+  const cloud = experiment && rules.has('cd')
   return {
     ...entry,
-    capacity: unlockAll || completed(entry.id) ? undefined : entry.capacity,
+    goal: entry.goal,
+    workshop: workshop(entry.lesson),
+    capacity: experiment && (unlockAll || completed(entry.id)) ? undefined : entry.capacity,
     rules,
     laws,
     cloud,
@@ -172,6 +179,8 @@ export function prepareLevel(entry: Entry): Level {
 }
 
 export function beginLevel(entry: Entry, state: Progress, restart: boolean) {
+  const tour = orientation.pending(entry, campaign.states)
+  if (tour) completeLevel(tour.index)
   campaign.selected = entry.id
   if (campaign.pendingChapter === entry.id) delete campaign.pendingChapter
   campaign.states[entry.id] = state

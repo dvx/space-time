@@ -1,4 +1,5 @@
 .map-orbit {
+  --assembly: 215ms;
   position: absolute;
   inset: calc((100% - var(--orbit-size)) / 2);
   width: var(--orbit-size);
@@ -9,12 +10,12 @@
 
 .map-orbit .orbit-track {
   color: #ac5620;
-  animation: orbit-track-on 380ms var(--eu-ease-out) both;
+  animation: orbit-track-on 155ms 115ms var(--eu-ease-out) backwards;
 }
 
 .map-orbit .orbit-seal {
   color: #ad301c;
-  animation: orbit-track-on 380ms var(--eu-ease-out) both;
+  animation: orbit-track-on 110ms calc(var(--assembly) + var(--delay)) both;
 }
 
 .map-orbit .orbit-seal text {
@@ -52,7 +53,7 @@
 }
 
 .map-orbit .orbit-module {
-  animation: orbit-seat 300ms var(--delay) var(--eu-ease-out) both;
+  animation: orbit-seat 145ms calc(var(--assembly) + var(--delay)) var(--eu-ease-out) both;
 }
 
 .map-orbit .orbit-lift {
@@ -72,11 +73,12 @@
 
 .map-orbit .orbit-signal {
   color: var(--contact);
-  animation: orbit-track-on 180ms var(--delay) ease-out both;
+  animation: orbit-track-on 115ms calc(var(--assembly) + var(--delay)) ease-out both;
 }
 
 .map-orbit [data-status='current'] .orbit-signal {
-  animation: orbit-standby 1.6s calc(var(--delay) + 200ms) ease-in-out infinite alternate;
+  animation: orbit-standby 1.6s calc(var(--assembly) + var(--delay) + 115ms) ease-in-out infinite
+    alternate;
 }
 
 .map-orbit [data-status='locked'] .orbit-signal {
@@ -85,7 +87,7 @@
 
 .map-orbit .orbit-badge {
   scale: 0.78;
-  animation: orbit-tag-on 240ms calc(var(--delay) + 110ms) var(--eu-ease-out) both;
+  animation: orbit-tag-on 105ms calc(var(--assembly) + var(--delay) + 35ms) var(--eu-ease-out) both;
 }
 
 .map-orbit .orbit-plaque {
@@ -148,8 +150,23 @@
   stroke: #110700;
 }
 
+.map-orbit .orbit-beam {
+  animation: orbit-track-on 160ms 350ms backwards;
+}
+
 .map-orbit .orbit-beam > g {
   animation: orbit-turn 8s linear infinite;
+}
+
+/* Plaques, trusses and sealed bays use the same clockwise timing. */
+#mapPanel[data-ending-style] .map-orbit :is(.orbit-rack, .map-sector, .orbit-seal) {
+  animation: map-off 85ms calc(30ms + var(--delay)) steps(3) forwards;
+}
+#mapPanel[data-ending-style] .map-orbit .orbit-beam {
+  animation: map-off 90ms forwards;
+}
+#mapPanel[data-ending-style] .map-orbit .orbit-track {
+  animation: map-off 240ms 195ms forwards;
 }
 
 @keyframes orbit-turn {
