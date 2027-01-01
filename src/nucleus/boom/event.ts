@@ -251,7 +251,7 @@ export function createBoomEvent(
       s.play = {
         row: s.proof.react(method, a.id, b?.id),
         started,
-        pan: wrap(s.anchor - chamberStage.launchCenter(s.az)),
+        pan: wrap(s.anchor - s.az),
         from: s.az,
         motion: method,
         inputs: s.actors.map(({ key, angle, lane, node }) => ({

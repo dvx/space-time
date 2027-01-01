@@ -106,7 +106,7 @@ body.training.finished :is(#buildActions, #trayLabels) {
   padding: calc(18 * var(--ui)) calc(28 * var(--ui));
   border: none;
 }
-body:has(.dialogue[open]) #builder.firstDraft #emptyField {
+body:has(.dialogue[data-open]) #builder.firstDraft #emptyField {
   visibility: hidden;
 }
 #builder.firstDraft #emptyField {

@@ -45,8 +45,10 @@ const clips: Record<string, number> = {
   'kepler-approach': 0.85,
 }
 interface Voice {
+  cinematic: boolean
   detune?: AudioParam
   fadeTo?(gain: number, seconds: number): void
+  setPaused(paused: boolean): void
   stop(): void
   adjust?(): void
 }
@@ -207,7 +209,7 @@ function setLevel() {
   if (effects) effects.gain.setTargetAtTime(level(), audio.currentTime, 0.008)
   syncScore()
   for (const voice of voices) {
-    if (muted) voice.stop()
+    if (muted && !voice.cinematic) voice.stop()
     else voice.adjust?.()
   }
   syncBallast()
@@ -246,7 +248,9 @@ export function sound(
   rate = id === 'extract' ? 0.81 : 1,
   loopFade = 0.082,
 ) {
-  if (muted || !volume) return
+  // Keep the flight recordings in sync even when the player starts muted.
+  const cinematic = id === 'cockpit-ambient' || id === 'kepler-approach'
+  if (!cinematic && (muted || !volume)) return
   // A slide or an exit can interrupt entry into a different kind of result.
   // Share one channel so only the latest movement is heard over the field.
   const inspection = /^(cloud|gate|law|wormhole)-(in|out)$/.test(id) || id === 'optical-shift'
@@ -293,7 +297,15 @@ export function sound(
     } else player.connect(mix)
     mix.connect(effects)
     voice = {
+      cinematic,
       detune: player.detune,
+      setPaused(paused) {
+        if (!voices.has(voice)) return
+        // Freeze this source and silence the held sample without suspending the mixer.
+        player.playbackRate.value = paused ? 0 : rate
+        if (paused) mix.disconnect()
+        else mix.connect(effects)
+      },
       fadeTo(target, seconds) {
         const t = audio.currentTime
         const current = mix.gain.value
@@ -321,7 +333,19 @@ export function sound(
     clip.loop = loop
     clip.preservesPitch = false
     clip.playbackRate = rate
+    function play() {
+      clip.play().catch((error) => {
+        // Pausing during buffering interrupts the pending play request.
+        if (error.name !== 'AbortError') ended()
+      })
+    }
     voice = {
+      cinematic,
+      setPaused(paused) {
+        if (!voices.has(voice) || clip.ended || paused === clip.paused) return
+        if (paused) clip.pause()
+        else play()
+      },
       fadeTo(target) {
         gain = target
         voice.adjust!()
@@ -336,7 +360,7 @@ export function sound(
     }
     voice.adjust!()
     clip.onended = ended
-    clip.play().catch(ended)
+    play()
   }
   voices.add(voice)
   if (exclusive) channels.set(channel, voice)

@@ -50,6 +50,7 @@ body {
 body.eu-shell {
   /* Assign intent to the control that performs the action. See ACTIONS.md. */
   --neutral: #f2ede3;
+  --gammatomics-red: #ff4123;
   --operate: #ffac39;
   --synth: #57e6ff;
   --commit: var(--mint);
@@ -63,6 +64,7 @@ body.eu-shell {
   );
   /* The title screen uses the same reference scale as the WebGL workbench. */
   --ui: min(100vw / 1920, 100vh / 1080);
+  --rail-height: calc(64 * var(--ui));
   --deck-height: calc(62 * var(--ui));
   --target-size: calc(148 * var(--ui));
   --help-y: calc(72 * var(--ui));
@@ -152,7 +154,7 @@ button:disabled {
   place-content: center;
   justify-items: center;
   gap: calc(16 * var(--ui));
-  background: radial-gradient(ellipse 62% 68%, #16130e, #0b0a09 54%, #040405);
+  background: radial-gradient(ellipse 62% 68%, #0c0c0e, #050506 54%, #000);
   color: #e6c388;
   cursor: wait;
   font: calc(16 * var(--ui))/1.6 var(--mono);
@@ -167,15 +169,15 @@ button:disabled {
   inset: 0;
   pointer-events: none;
 }
-/* A faint band rolls up behind the text. The raster stays over the whole display. */
+/* A faint band rolls up behind the text. */
 #loading::before {
   top: 100%;
   height: 20vh;
   background: linear-gradient(
     transparent,
-    #ffbd5609 48%,
-    #ffdc841a 49%,
-    #ffbc5806 50%,
+    #ffffff06 48%,
+    #ffffff12 49%,
+    #ffffff04 50%,
     transparent
   );
   animation: loading-sweep 5s linear -2s infinite;
@@ -187,22 +189,28 @@ button:disabled {
   }
 }
 #loading::after {
-  background: repeating-linear-gradient(transparent 0 3px, #08000038 3px 4px);
+  background: repeating-linear-gradient(transparent 0 3px, #0003 3px 4px);
 }
-.loading-wordmark {
+#loading .wordmark {
+  z-index: 1;
   color: white;
-  font: 700 calc(42 * var(--ui))/1.05 Unbounded, sans-serif;
-  letter-spacing: -0.012em;
-  text-shadow: 0 0 0.35em #ffffff24;
+  font-size: calc(42 * var(--ui));
+  text-shadow: none;
+}
+#loading .wordmark span {
+  color: var(--gammatomics-red);
+  background: #000;
+  font-size: 0.38em;
 }
 #loading img {
-  width: calc(82 * var(--ui));
-  aspect-ratio: 1;
+  height: calc(82 * var(--ui));
   opacity: 0.78;
   filter: saturate(0.8) drop-shadow(0 0 0.7em #ffaf2240);
 }
 #loadingLog {
   display: grid;
+  align-content: center;
+  min-height: 5em;
   grid-template-rows: repeat(3, 1.6em);
   justify-items: center;
 }
@@ -231,16 +239,74 @@ button:disabled {
     opacity: 0;
   }
 }
-#loading button {
+#loading > button {
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   border: 1px solid;
   padding: 0.5em 1em;
 }
-#loading button:is(:hover, :focus-visible) {
+#loading > button:hover {
   background: #e6c388;
   color: #060506;
+}
+#loading:has(#displayChoice:not([hidden])) {
+  cursor: default;
+}
+#displayChoice {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25em 0.75em;
+}
+#displayPrompt {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--cream);
+  font:
+    500 1.25em/1.2 Space,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#displayChoice button {
+  width: calc(148 * var(--ui));
+  height: calc(36 * var(--ui));
+  font: 700 1em/1 var(--condensed);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+#fullScreen span,
+#windowed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  color: var(--action);
+  border: 1px solid var(--action);
+}
+#fullScreen {
+  justify-self: end;
+}
+#fullScreen span {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition:
+    translate 0.14s ease-out,
+    scale 90ms ease-out;
+}
+#displayChoice svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#fullScreen span,
+#windowed:hover {
+  background: var(--action);
+  color: var(--shade);
 }
 body.carrying,
 body.carrying *,

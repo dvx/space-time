@@ -13,6 +13,8 @@ import type { Placement } from './guides'
 import { ease, type Actor } from './inspection'
 import { stagedParticle } from './staged'
 
+const virtualReach = 0.085
+
 export function createChamberStage(s: Session, hud: Hud) {
   const v = new T.Vector3()
 
@@ -136,32 +138,28 @@ export function createChamberStage(s: Session, hud: Hud) {
   }
 
   function trackAngle(frame: Frame) {
+    // Aim at impact with the first input at the branch head, clear of the bend.
+    if (frame.parent !== null) return T.MathUtils.degToRad(frame.head) + virtualReach
     // Keep the last join and its approach in view on completion.
     const offset =
-      s.proof.complete() && frame.id === 0 && s.proof.tracks.length > 1
-        ? Math.min(frame.head / 2, 10)
-        : 0
+      s.proof.complete() && s.proof.tracks.length > 1 ? Math.min(frame.head / 2, 10) : 0
     return T.MathUtils.degToRad(frame.head - offset)
-  }
-
-  function launchCenter(view: number) {
-    return s.proof.frames.length > 1 ? view + 0.085 : view
   }
 
   function stagingCenter() {
     const frame = s.proof.current()
-    if (frame.parent === null) return launchCenter(s.az)
+    if (frame.parent === null) return s.az
     const view = s.turn ? s.turn.from + s.turn.by : s.az
-    const offset = T.MathUtils.radToDeg(wrap(view - T.MathUtils.degToRad(frame.start)))
-    if (offset >= bend && offset <= Math.max(140, frame.head - frame.start))
-      return launchCenter(view)
-    const head = trackAngle(frame)
-    face(head)
-    return launchCenter(head)
+    const first = view - virtualReach
+    const offset = T.MathUtils.radToDeg(wrap(first - T.MathUtils.degToRad(frame.start)))
+    if (offset >= bend && offset <= Math.max(140, frame.head - frame.start)) return view
+    const center = trackAngle(frame)
+    face(center)
+    return center
   }
 
   function plan(items: { key: string }[], center: number): Placement[] {
-    const reach = s.proof.frames.length > 1 ? 0.085 : 0.17
+    const reach = s.proof.current().parent === null ? 0.17 : virtualReach
     return items.map(({ key }, i) => ({
       key,
       angle: center + (i ? reach : -reach),
@@ -223,7 +221,7 @@ export function createChamberStage(s: Session, hud: Hud) {
     const active = s.proof.current()
     const keys = s.state.staged?.[active.id] ?? []
     for (const id of keys) if (s.inventory.has(id) && s.canAdd()) spawn(id, s.az)
-    if (s.actors.length) arrange(launchCenter(trackAngle(active)))
+    if (s.actors.length) arrange(trackAngle(active))
   }
 
   // Switching tracks changes which collection is active. The proof itself stays intact.
@@ -328,7 +326,6 @@ export function createChamberStage(s: Session, hud: Hud) {
     pickChamber,
     face,
     trackAngle,
-    launchCenter,
     stagingCenter,
     plan,
     arrange,

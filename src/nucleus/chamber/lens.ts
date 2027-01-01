@@ -1,7 +1,6 @@
 import { sound } from '@audio/playback'
 import * as T from 'three'
 import { particleName } from '@game/particle-names'
-import { wrap } from '@game/reactions'
 import { makeModel } from '@render/nucleus'
 import { opticalSlide, SlideChange } from '@render/optical-slide'
 import { clamp } from '@ui/wheel'
@@ -284,14 +283,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
         depth(0)
       })
     }
-    if (
-      s.look.source === 'staged' &&
-      goal < s.look.z &&
-      !s.look.returning &&
-      'angle' in s.look.item
-    ) {
-      s.look.returning = { start: s.look.z, angle: s.az, delta: wrap(s.look.item.angle - s.az) }
-    }
     const inspectionChanged = !goal || !s.look.goal
     if (s.look.approach) s.look.approach = { from: s.look.z, elapsed: 0 }
     s.look.goal = goal
@@ -332,12 +323,6 @@ export function createLens(s: Session, hud: Hud, chamberStage: ChamberStage) {
       const speed = f.goal === 0 ? 0.02 : 0.009
       f.z = mix(f.z, f.goal, 1 - Math.exp(-dt * speed))
       if (Math.abs(f.z - f.goal) < (f.goal === 0 ? 0.012 : 0.002)) f.z = f.goal
-    }
-    if (f.returning) {
-      const { start, angle, delta } = f.returning
-      const t = ease((start - f.z) / Math.min(start, 0.28))
-      f.returning.progress = Math.max(f.returning.progress || 0, t)
-      s.az = angle + delta * f.returning.progress
     }
     if (f.z !== f.goal) s.hooks.request()
     if (!f.z && !f.goal) leave()

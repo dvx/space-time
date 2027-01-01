@@ -1,15 +1,10 @@
 ﻿import { createTimeline, utils } from 'animejs'
-import type { Entry, Kind } from '../../campaign/levels'
+import type { Entry } from '../../campaign/levels'
 import { storyMarkup } from '../../story'
 import { element } from '../dom'
-import { iconOf, stateOf } from './circuit'
+import { iconOf, stateOf, trackName } from './circuit'
 import { nextFact, nextTransmission, type Transmission } from './station-feed'
 
-const bank: Record<Kind, string> = {
-  required: 'MAIN',
-  practice: 'RESEARCH',
-  challenge: 'CHALLENGE',
-}
 const result = { Ready: 'OK', 'In progress': 'RESUME', Complete: 'DONE', Locked: 'LOCKED' }
 
 const warning = [
@@ -97,7 +92,7 @@ export function createConsole(panel: HTMLElement, signal: AbortSignal, seek: () 
   function connect(sector: boolean) {
     const { chapter, kind } = group[0]
     const id = String(chapter).padStart(2, '0')
-    return command(`${sector ? 'SEEK' : 'MUX'} /S${id} /${bank[kind]}`, 85)
+    return command(`${sector ? 'SEEK' : 'MUX'} /S${id} /${trackName[kind]}`, 85)
   }
 
   function read(entry: Entry) {

@@ -1,8 +1,9 @@
 import { fadeMusicForFlight, loadCinematicAudio, sound } from '@audio/playback'
 import { approachMs, approachTime, beamMs, kepler, welcomeMs, type KeplerView } from '@render/kepler-flight'
-import { MathUtils, type WebGLRenderer } from 'three'
+import { MathUtils } from 'three'
 import type { Cinematic, CinematicFrame } from '../cinematic'
 import type { WorkbenchTextures } from '../synth/workbench'
+import { mountCinematic } from './cinematic-controls'
 import { element } from './dom'
 import { storyMarkup, storyText } from '../story'
 import { flightCalls, intro } from '../story/intro/sequence'
@@ -34,8 +35,8 @@ function showBerkeley(
   orbit: Awaited<ReturnType<typeof kepler>>,
   invalidate: () => void,
   onFinish: () => void,
-): CinematicFrame {
-  const scene = element('dialog', null, 'berkeley')
+) {
+  const scene = element('ui-dialog-content', null, 'berkeley')
   scene.setAttribute('aria-label', storyText('intro', 'title'))
   scene.innerHTML = `
     <div class="lens-smudges" aria-hidden="true"></div>
@@ -157,19 +158,17 @@ function showBerkeley(
     } else show(page + delta)
   }
   scene.onclick = (event) => {
+    if (view === 'flight') return controls.requestSkip()
     const key = (event.target as Element).closest('button')
-    if (key === skip || view === 'flight') finish()
+    if (key === skip) finish()
     else step(key === previous ? -1 : 1)
   }
-  scene.oncancel = (event) => {
-    event.preventDefault()
-    finish()
-  }
   scene.onkeydown = (event) => {
+    if (event.key === 'Escape') return
     event.stopPropagation()
     if (view === 'flight') {
       event.preventDefault()
-      if (!event.repeat && ['Escape', 'Enter', ' '].includes(event.key)) finish()
+      if (!event.repeat && ['Enter', ' '].includes(event.key)) finish()
       return
     }
     if (event.altKey || event.metaKey || event.ctrlKey) return
@@ -182,11 +181,15 @@ function showBerkeley(
     }
   }
   show(0)
-  document.body.append(scene)
-  scene.showModal()
+  const controls = mountCinematic(scene, finish, (paused) => {
+    engine?.setPaused(paused)
+    approach?.setPaused(paused)
+    if (!paused) invalidate()
+  })
 
-  return (renderer: WebGLRenderer, w: number, h: number, now: number) => {
-    if (view === 'flight' && !closing && takeoff == null) {
+  const draw: CinematicFrame = (renderer, w, h, timestamp) => {
+    const now = controls.time(timestamp)
+    if (view === 'flight' && !closing && !controls.paused && takeoff == null) {
       scene.dataset.shot = view
       takeoff = now
       engine?.fadeTo?.(engineGain.flight, 1.2)
@@ -195,18 +198,12 @@ function showBerkeley(
     const audioMs = takeoff == null ? 0 : Math.max(0, now - takeoff)
     const flightMs = approachTime(audioMs)
     // Return to the destination on this frame, including on Skip.
-    if (closing || flightMs >= approachMs.end) {
-      fadeMusicForFlight(false)
-      engine?.stop()
-      approach?.stop()
-      signal?.dispose()
-      scene.close()
-      scene.remove()
+    if (!controls.paused && (closing || flightMs >= approachMs.end)) {
       onFinish()
       return
     }
     if (!view) return 'idle'
-    if (!engine) engine = sound('cockpit-ambient', engineGain[view], 1, 1.2)
+    if (!engine && !controls.paused) engine = sound('cockpit-ambient', engineGain[view], 1, 1.2)
     const glare = orbit.draw(renderer, w, h, now, view, flightMs, audioMs)
     if (view === 'flight') {
       smudges.style.opacity = glare.toFixed(3)
@@ -217,6 +214,16 @@ function showBerkeley(
       const fade = MathUtils.smoothstep(flightMs, approachMs.fade, approachMs.end)
       scene.style.backgroundColor = 'rgb(0 0 0 / ' + fade + ')'
     }
-    return 'drawn'
+    return controls.paused ? 'idle' : 'drawn'
+  }
+  return {
+    draw,
+    stop() {
+      controls.dispose()
+      fadeMusicForFlight(false)
+      engine?.stop()
+      approach?.stop()
+      signal?.dispose()
+    },
   }
 }

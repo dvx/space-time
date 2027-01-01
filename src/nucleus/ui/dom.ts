@@ -16,6 +16,8 @@ type ButtonId =
   | 'retry'
   | 'collect'
   | 'mainMenu'
+  | 'fullScreen'
+  | 'toggleFullscreen'
   | 'guide'
   | 'restart'
   | 'levels'
@@ -40,7 +42,7 @@ export function activeModal() {
 }
 
 // Move only the button face so the hit area stays fixed.
-export function bindMagneticPull(button: HTMLButtonElement, face: HTMLElement) {
+export function bindMagneticPull(button: HTMLButtonElement, face: HTMLElement | SVGElement) {
   button.onpointermove = (event) => {
     if (button.disabled) return
     const box = button.getBoundingClientRect()

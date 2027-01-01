@@ -70,6 +70,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
   // Hints read the live experiment but never supply proof steps.
   const callout = $('lesson')
   const hint = $('hint')
+  let stopDialogue: (() => void) | undefined
 
   function markHintSeen() {
     const id = callout.dataset.hint
@@ -85,6 +86,8 @@ export function createHud(s: Session, cancelDrag: () => void) {
   }
 
   function dismiss() {
+    stopDialogue?.()
+    stopDialogue = undefined
     callout.hidden = true
     hint.setAttribute('aria-expanded', 'false')
   }
@@ -109,7 +112,10 @@ export function createHud(s: Session, cancelDrag: () => void) {
     if (!scene?.lines.length || s.state.dialogue?.includes(beat)) return onDone?.()
     ;(s.state.dialogue ??= []).push(beat)
     persist()
-    speak(scene.lines, onDone)
+    stopDialogue = speak(scene.lines, () => {
+      stopDialogue = undefined
+      onDone?.()
+    })
   }
 
   const { teach, previewReading } = createLessons(s, tip, dialogue)

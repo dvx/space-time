@@ -1,4 +1,5 @@
-import { $ } from './dom'
+import { $, bindMagneticPull } from './dom'
+import { setFullscreen } from './fullscreen'
 import type { WebGLRenderer } from 'three'
 import { probeAsync } from 'three/src/utils.js'
 
@@ -6,6 +7,8 @@ const overlay = $('loading')
 const log = $('loadingLog')
 const screen = $('screen')
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+overlay.onmousedown = (event) => event.preventDefault()
 
 export function loading() {
   return !overlay.hidden
@@ -27,6 +30,21 @@ export async function loadingStage(message: string) {
   showStage(message)
   await frame()
   await frame()
+}
+
+export async function chooseDisplayMode() {
+  const choice = $('displayChoice')
+  const fullScreen = $('fullScreen')
+  bindMagneticPull(fullScreen, fullScreen.querySelector('span')!)
+  log.hidden = true
+  choice.hidden = false
+  await new Promise<void>((resolve) => {
+    fullScreen.onclick = () => resolve(setFullscreen(true))
+    $('windowed').onclick = () => resolve(setFullscreen(false))
+  })
+  choice.remove()
+  log.replaceChildren()
+  log.hidden = false
 }
 
 // A render submits work. Let the GPU finish the warm draws before revealing the scene.
@@ -55,9 +73,9 @@ export async function loadScene(label: string, prepare: () => Promise<void | (()
     showStage('Loading failed')
     const retry = document.createElement('button')
     retry.textContent = 'Retry'
+    retry.tabIndex = -1
     retry.onclick = () => location.reload()
     overlay.append(retry)
-    retry.focus()
     return
   }
   screen.inert = false

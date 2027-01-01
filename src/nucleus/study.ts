@@ -272,7 +272,6 @@ function openTool() {
     }
   } else {
     $('deck').hidden = true
-    $('rail').hidden = s.view === 'discoveries'
     $('mainMenu').disabled = false
     if (s.view === 'experiments') hud.showLevels()
     else hud.showBook()
@@ -316,7 +315,7 @@ function browseExperiments() {
 function leaveAssignment() {
   s.victory.clear()
   reticle.clear()
-  $('rail').hidden = $('deck').hidden = false
+  $('deck').hidden = false
   hud.markDiscovery()
   if (s.suspended) {
     lens.releaseInspection(s.suspended.inspection, s.suspended.event)
@@ -362,7 +361,7 @@ function enterQuarters(entry?: Entry, restart = false) {
     campaign.location = 'quarters'
     persist()
   }
-  $('number').textContent = entry?.id ?? ''
+  $('number').textContent = entry?.id ?? '-.--'
   $('title').textContent = entry?.title ?? 'Quarters'
   document.title = 'Spacetime · ' + $('title').textContent
   document.body.classList.remove('tips')
@@ -440,7 +439,7 @@ function paint(now: number) {
     gl.deleteSync(submitted)
     submitted = null
   }
-  const cinematic = s.cinematic?.(s.renderer, s.w, s.h, now)
+  const cinematic = s.cinematic?.draw(s.renderer, s.w, s.h, now)
   if (cinematic === 'idle') return
   if (cinematic === 'drawn') {
     submitFrame(gl, now)
@@ -526,7 +525,9 @@ $('exit').onclick = () => {
 }
 $('collect').onclick = boomEvent.collect
 $('mainMenu').onclick = () => {
-  if (s.view === 'experiments') return $('mapDialog').api.close()
+  if ($('mixer').open) $('mixer').api.close()
+  if (s.view === 'discoveries' && $('reader').open) return $('reader').api.close()
+  if (s.view === 'experiments' && $('mapDialog').open) return $('mapDialog').api.close()
   confirmDiscard(synth.draftWarning() ? 'menuDraft' : 'menu', s.hooks.mainMenu)
 }
 
@@ -568,6 +569,7 @@ export async function initializeGame(showMenu: () => void) {
   s.hooks.mainMenu = () => {
     if (!s.ready) return
     s.ready = false
+    s.cinematic?.stop()
     requestedExperiment = null
     window.removeEventListener('beforeunload', synth.warnOnUnload)
     lens.leave('switch')

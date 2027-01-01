@@ -147,16 +147,23 @@ function packet(hub: Pt, vis: Seg, order: number) {
   </rect>`
 }
 
+// One reveal travels from the source to the destination, including across a break.
+function wireSegment(start: Pt, end: Pt, svg: string) {
+  const length = Math.hypot(end.x - start.x, end.y - start.y)
+  return `<g style="--wire-start:${f1(start.x)}px ${f1(start.y)}px;--wire-length:${f1(length)}px">${svg}</g>`
+}
+
 // Cut the visible portion between the plates, even on short, steep links.
 export function cable(a: Placed, b: Placed, state: 'severed' | 'idle' | 'live', order: number) {
   const hw = Math.min(4, b.h / 16)
   const vis = { a: exitPoint(a, b), b: exitPoint(b, a) }
   if (state !== 'severed') {
     const motion = state === 'live' ? packet(a, vis, order) : ''
-    return `<polygon points="${barPoints(a, b, hw)}"/>${motion}`
+    const svg = `<polygon points="${barPoints(a, b, hw)}"/>${motion}`
+    return wireSegment(vis.a, vis.b, svg)
   }
-  const dx = vis.b.x - vis.a.x,
-    dy = vis.b.y - vis.a.y
+  const dx = vis.b.x - vis.a.x
+  const dy = vis.b.y - vis.a.y
   const len = Math.hypot(dx, dy)
   const gap = Math.min(Math.max(18, len * 0.3), Math.max(6, len - 10)) / Math.max(len, 1)
   const g0 = lerp(vis, 0.5 - gap / 2)
@@ -164,6 +171,7 @@ export function cable(a: Placed, b: Placed, state: 'severed' | 'idle' | 'live', 
   const off = Math.min(3, hw * 0.5) / Math.max(len, 1)
   const shifted = (p: Pt) => ({ x: p.x - dy * off, y: p.y + dx * off })
   const slant = hw * 1.4
-  return `<polygon points="${barPoints(a, g0, hw, 0, slant)}"/>
-    <polygon points="${barPoints(shifted(g1), shifted(b), hw, slant, 0)}"/>`
+  const first = `<polygon points="${barPoints(a, g0, hw, 0, slant)}"/>`
+  const second = `<polygon points="${barPoints(shifted(g1), shifted(b), hw, slant, 0)}"/>`
+  return wireSegment(vis.a, vis.b, first + second)
 }

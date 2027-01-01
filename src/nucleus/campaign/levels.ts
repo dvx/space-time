@@ -6,7 +6,7 @@ import { theorems, type TheoremId } from '@logic/theorems'
 import { hasStoryText, lawName, storyText } from '../story'
 import { selectPreview } from '../dev/preview'
 import { readLimit, restrictionText, type Limit } from './restrictions'
-import { lessons, mapLessons, type Lesson } from './tour'
+import { lessons, type Lesson } from './tour'
 
 export type Kind = 'required' | 'practice' | 'challenge'
 export type Tool = Rule | 'nested' | 'singularity'
@@ -232,5 +232,3 @@ for (const [chapter, group] of activeChapters.entries()) {
 for (const level of levels)
   for (const id of level.requires)
     if (!byId.has(id)) throw new Error('Unknown prerequisite ' + id + ' for ' + level.id)
-
-export const orientation = mapLessons(route)

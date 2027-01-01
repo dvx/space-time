@@ -10,7 +10,7 @@ Use the [campaign IDs](campaign.md#required-route). The 54 required experiments 
 
 | Timing | Availability |
 | --- | --- |
-| 0.00 | The Synth is available on the map from the start. Selecting **Enter** on its card completes Orientation. |
+| 0.00 | Opening the Transponder completes Orientation and unlocks The Synth. |
 | From 0.01 | The Synth can draft a Bond, Superposition, Resonance, Symmetry or inversion. The Synth lesson ends on placing Rho. A saved shape can fill a slot. Its presence in the drawer never proves it. |
 | 0.02 | Load and unload Rho with **Run** disabled. The first run opens in 1.01. |
 | During a lesson | Enable the basic reaction or branch control being taught. It stays available after that lesson. Keep a choice of Bond orders from 1.02 and both Addition positions from 3.01a. |

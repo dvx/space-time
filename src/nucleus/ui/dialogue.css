@@ -1,17 +1,17 @@
-body:has(.dialogue[open]) #hint {
+body:has(.dialogue[data-open]) #hint {
   visibility: hidden;
 }
 body:not(.tips) #lesson,
-body:has(.dialogue[open]) #lesson {
+body:has(.dialogue[data-open]) #lesson {
   display: none;
 }
-.dialogue[data-speaker='Fuller'] {
+.dialogue-strip[data-speaker='Fuller'] {
   --accent: #c5a6ff;
 }
-.dialogue[data-speaker='Voss'] {
+.dialogue-strip[data-speaker='Voss'] {
   --accent: #ff806b;
 }
-.dialogue,
+.dialogue-strip,
 #lesson {
   --offset: calc(var(--deck-height) + var(--run-gap));
   position: fixed;
@@ -25,14 +25,13 @@ body:has(.dialogue[open]) #lesson {
   color: var(--neutral);
   box-shadow: 0 8px 24px #0006;
 }
-.dialogue {
+.dialogue-strip {
   inset-block: auto var(--offset);
-  cursor: pointer;
   background: #090909;
   overflow: hidden;
 }
 /* The drawer reveals its parts when the scientist finishes speaking. */
-body.building .dialogue {
+body.building .dialogue-strip {
   bottom: calc(var(--deck-height) + var(--tray-height) / 2);
   translate: 0 50%;
 }
@@ -40,22 +39,19 @@ body.building .dialogue {
   display: flex;
   height: calc(168 * var(--ui));
 }
-.dialogue::backdrop {
-  background: transparent;
-}
-:is(.dialogue, #lesson)::before,
-:is(.dialogue, #lesson)::after {
+:is(.dialogue-strip, #lesson)::before,
+:is(.dialogue-strip, #lesson)::after {
   content: '';
   position: absolute;
   width: calc(16 * var(--ui));
   height: calc(6 * var(--ui));
   border: solid var(--accent);
 }
-:is(.dialogue, #lesson)::before {
+:is(.dialogue-strip, #lesson)::before {
   inset: 0 auto auto 0;
   border-width: 1px 0 0 1px;
 }
-:is(.dialogue, #lesson)::after {
+:is(.dialogue-strip, #lesson)::after {
   inset: auto 0 0 auto;
   border-width: 0 1px 1px 0;
 }
@@ -114,7 +110,7 @@ body.building .dialogue {
   overflow: hidden;
   clip-path: inset(50%);
 }
-.dialogue.speaking nav {
+.dialogue-strip.speaking nav {
   visibility: hidden;
 }
 :is(.dialogue, #lesson) p {

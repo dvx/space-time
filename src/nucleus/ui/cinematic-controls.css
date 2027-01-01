@@ -1,0 +1,35 @@
+body:has(.cinematic[data-open]) #screen > :not(#stage, #rail, ui-alert-dialog),
+body:has(.cinematic[data-open]) #stage > :not(#chamber) {
+  visibility: hidden;
+}
+
+.cinematic {
+  --cinematic-inset-x: 6vw;
+  --cinematic-inset-y: 7vh;
+  --cinematic-control-height: calc(48 * var(--ui));
+}
+.cinematic-skip {
+  position: absolute;
+  z-index: 5;
+  top: var(--cinematic-inset-y);
+  right: var(--cinematic-inset-x);
+  height: var(--cinematic-control-height);
+  display: grid;
+  align-items: center;
+  color: var(--neutral);
+  opacity: 0.6;
+  font: 700 calc(15 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px #000, 0 0 12px #000;
+  pointer-events: none;
+}
+.cinematic-skip > div {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% + 14 * var(--ui));
+  height: calc(2 * var(--ui));
+  background: currentColor;
+  box-shadow: 0 1px 4px #000a;
+  transform-origin: right;
+}

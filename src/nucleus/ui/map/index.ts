@@ -1,15 +1,13 @@
 import '@ui-sdk/web/radio'
 import { setBallast, sound } from '@audio/playback'
+import { activeChapters, byId, levels, route, type Entry, type Kind } from '../../campaign/levels'
 import {
-  activeChapters,
-  byId,
-  levels,
-  orientation,
-  route,
-  type Entry,
-  type Kind,
-} from '../../campaign/levels'
-import { campaign, completed, currentMain, resumeEntry } from '../../campaign/progress'
+  campaign,
+  completed,
+  completeLevel,
+  currentMain,
+  resumeEntry,
+} from '../../campaign/progress'
 import { createInspection } from './inspection'
 import { $ } from '../dom'
 import { createOrbit } from './orbit'
@@ -24,7 +22,13 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const done = (e: Entry) => completed(e.id)
 const branches = activeChapters.map((chapter, i) => {
   const all = levels.filter((e) => e.chapter === i)
-  const get = (kind: Kind) => all.filter((e) => e.kind === kind)
+  const get = (kind: Kind) => {
+    const rows = all.filter((e) => e.kind === kind)
+    if (kind === 'required') return rows
+    // Keep side assignments beside their prerequisite so their wires don't cross the hub.
+    const anchor = (e: Entry) => rows.find((other) => e.requires.includes(other.id)) ?? e
+    return rows.sort((a, b) => anchor(a).index - anchor(b).index)
+  }
   return {
     name: chapter.title,
     required: get('required'),
@@ -42,10 +46,14 @@ export function showMap(
   const dialog = $('mapDialog')
   const panel = $('mapPanel')
   if (!panel.hidden) return
+  // Opening the Transponder finishes this attempt, even on a replay with a prior best.
+  const assignment = active ?? resumeEntry()
+  if (assignment?.lesson === 'map' && campaign.states[assignment.id]?.solved === false)
+    completeLevel(assignment.index)
   const main = currentMain()
-  const destination = orientation.destination(active)
-  const initial =
-    destination ?? active ?? resumeEntry() ?? byId.get(campaign.selected ?? '') ?? route[0]
+  // The lab can still be showing the assignment the player just finished.
+  const current = active && !done(active) ? active : resumeEntry()
+  const initial = current ?? active ?? byId.get(campaign.selected ?? '') ?? route[0]
   panel.innerHTML = template
   const map = panel.querySelector<HTMLElement>('.base-map')!
   map.style.setProperty('--slab-w', slabSize.w + 'px')
@@ -73,10 +81,10 @@ export function showMap(
   }
   btn('key').onclick = () => dialog.api.close()
   // Project the current assignment once. Map selection is independent of the deck.
-  if (active || inQuarters) {
+  if (current || inQuarters) {
     get('assignment').hidden = false
-    get('number').textContent = active?.id ?? ''
-    get('name').textContent = active?.title ?? 'Quarters'
+    get('number').textContent = current?.id ?? '-.--'
+    get('name').textContent = current?.title ?? 'Quarters'
   }
 
   // A panel opened from the rail returns keyboard navigation to this map.
@@ -99,9 +107,9 @@ export function showMap(
     field,
     branches.map((b, index) => ({
       name: b.name,
-      here: active?.chapter === index,
+      here: current?.chapter === index,
       complete: b.required.every(done),
-      current: main !== undefined && b.required.includes(main),
+      current: main?.chapter === index,
       locked: !available(b.required[0]),
     })),
     (index) => {
@@ -112,17 +120,19 @@ export function showMap(
   )
   let transition: ReturnType<typeof createTransition> | undefined
   let selection: Entry
-  let highlight: (e: Entry) => void
+  let highlight: (e?: Entry) => void
   let group: Entry[] = []
   const inspection = createInspection(
     map,
+    current,
     step,
-    (entry) => {
-      go(entry)
-      inspection.dismiss()
-    },
+    inspect,
     open,
     () => leave(inQuarters ? undefined : visitQuarters),
+    () => {
+      selection = preferred(group)
+      highlight()
+    },
   )
   const tracks = map.querySelector('ui-radio-group')!
   const options = [...tracks.querySelectorAll('ui-radio')]
@@ -130,15 +140,17 @@ export function showMap(
     go(preferred(branches[selection.chapter][detail.value as Kind]))
   })
   function preferred(rows: Entry[]) {
-    return rows.includes(initial)
-      ? initial
-      : (rows.find((e) => !done(e) && available(e)) ?? rows.find(available) ?? rows[0])
+    const here = rows.includes(initial) ? initial : undefined
+    if (here && !done(here)) return here
+    return rows.find((e) => !done(e) && available(e)) ?? here ?? rows.find(available) ?? rows[0]
   }
   function select(entry: Entry) {
     selection = entry
     highlight(entry)
   }
   function inspect(entry: Entry, direction?: -1 | 1) {
+    // Shortcuts and prerequisite links can point outside the visible track.
+    if (!group.includes(entry)) go(entry)
     select(entry)
     inspection.show(entry, group, direction)
   }
@@ -146,7 +158,11 @@ export function showMap(
     if (dialog.open && !document.hidden) sound('drive-seek', undefined, 0.86 + Math.random() * 0.22)
   }
   function go(entry: Entry) {
-    if (selection === entry) return
+    if (group.includes(entry)) {
+      selection = entry
+      highlight()
+      return
+    }
     const { kind, chapter } = entry
     const branch = branches[chapter]
     group = branch[kind]
@@ -158,17 +174,18 @@ export function showMap(
     }
     tracks.value = kind
     const reveal = terminal.load(group)
-    highlight = drawCircuit(get('circuit'), group, inspect, active, reveal)
+    highlight = drawCircuit(get('circuit'), group, inspect, current, reveal)
     if (selection && !inspection.visible) {
       transition ??= createTransition(get('effects'), get<HTMLCanvasElement>('planet'))
       transition.play()
     }
-    select(entry)
+    selection = entry
+    highlight()
   }
   function step(direction: number) {
     if (!inspection.canStep || group.length < 2 || direction === 0) return
     let index = group.indexOf(selection) + direction
-    if (inspection.visible) index = (index + group.length) % group.length
+    index = (index + group.length) % group.length
     const next = group[index]
     if (!next) return
     if (inspection.visible) inspect(next, direction > 0 ? 1 : -1)
@@ -184,11 +201,6 @@ export function showMap(
   }
   function open(e: Entry, restart: boolean) {
     if (!dialog.open || !available(e)) return
-    if (destination && e === active && !restart) {
-      inspection.dismiss()
-      go(initial)
-      return
-    }
     leave(e !== active || restart ? () => enter(e, restart) : undefined)
   }
   consolePanel.addEventListener(
@@ -266,11 +278,22 @@ export function showMap(
       planet()
       panel.replaceChildren()
       // Enter before the shell handles a return to the title. It may reload the page.
-      launch?.()
+      if (launch) launch()
+      // Closing the completed lesson returns to the room without its old assignment hint.
+      else if (inQuarters && active?.lesson === 'map') visitQuarters()
     },
     { signal, capture: true },
   )
-  go(initial)
+  const home = preferred(branches[initial.chapter][initial.kind])
+  btn('current').onclick = () => {
+    if (current) inspect(current)
+    else {
+      go(home)
+      inspection.dismiss('overview')
+    }
+    map.focus({ preventScroll: true })
+  }
+  go(home)
   dialog.open = true
   void bootConsole(consolePanel, get('screen'), signal)
   sound('station-on')

@@ -24,7 +24,7 @@ import type { SynthItem } from './synth/construction'
 import type { Builder } from './synth/synth-panel'
 import type { transfers } from './synth/transfers'
 import { consoleLayout, type WorkbenchTextures } from './synth/workbench'
-import type { CinematicFrame } from './cinematic'
+import type { ActiveCinematic } from './cinematic'
 import { clock } from './ui/dial'
 import { $ } from './ui/dom'
 import { createPanels } from './ui/panels'
@@ -163,7 +163,7 @@ export function createSession(hooks: SessionHooks) {
     fx: undefined as unknown as WorkbenchTextures,
     lights: [] as T.PointLight[],
     fill: undefined as unknown as T.PointLight,
-    cinematic: undefined as CinematicFrame | undefined,
+    cinematic: undefined as ActiveCinematic | undefined,
     tracks: undefined as unknown as ReturnType<typeof makeTracks>,
     victory: undefined as unknown as ReturnType<typeof makeVictory>,
     palette: undefined as unknown as ReturnType<typeof makePalette>,

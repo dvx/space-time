@@ -20,10 +20,12 @@ const statusJP = { Complete: '完了', Locked: '閉鎖', 'In progress': '進行�
 
 export function createInspection(
   map: HTMLElement,
+  active: Entry | undefined,
   step: (distance: number) => void,
   locate: (entry: Entry) => void,
   launch: (entry: Entry, restart: boolean) => void,
   visitQuarters: () => void,
+  onZoomOut: () => void,
 ) {
   const get = (key: string) => map.querySelector<HTMLElement>('.map-' + key)!
   const panel = get('inspection')
@@ -54,8 +56,9 @@ export function createInspection(
 
   function zoom(target: 'experiment' | 'quarters' | null) {
     const inside = !!target
-    if (!inside) matrix.clear()
+    if (target !== 'experiment') matrix.clear()
     panel.hidden = !inside
+    if (!inside) onZoomOut()
     field.inert = inside
     field.toggleAttribute('data-zoomed', inside)
     map.toggleAttribute('data-quarters', target === 'quarters')
@@ -73,11 +76,13 @@ export function createInspection(
   }
 
   // A room is always available and leaves the selected experiment undisturbed.
-  quarters.onclick = () => {
+  function showQuarters() {
     center(quarters.offsetLeft, quarters.offsetTop)
     delete readout.dataset.cuts
     delete panel.dataset.status
+    panel.ariaCurrent = null
     panel.setAttribute('aria-label', 'Quarters')
+    confirm.hidden = true
     actions.hidden = false
     restart.hidden = true
     play.textContent = 'Enter'
@@ -85,6 +90,8 @@ export function createInspection(
     play.onclick = visitQuarters
     zoom('quarters')
   }
+  quarters.onclick = showQuarters
+  get('quarters-shortcut').onclick = showQuarters
 
   // Keep the entire circuit in the same coordinate system. The selected slab
   // stays on its lead while the field moves under the fixed inspection controls.
@@ -113,6 +120,7 @@ export function createInspection(
     const required = missing(entry)
     focus(direction)
     panel.dataset.status = state
+    panel.ariaCurrent = entry === active ? 'location' : null
     panel.setAttribute('aria-label', entry.id + ' · ' + entry.title)
     updateArrows(group.length)
     get('id').textContent = entry.id
@@ -125,6 +133,7 @@ export function createInspection(
         const lamp = element('button', e.id, 'eu-cd-lamp')
         lamp.setAttribute('aria-label', e.id + ' ' + e.title)
         lamp.setAttribute('aria-pressed', String(entry === e))
+        if (e === active) lamp.ariaCurrent = 'location'
         lamp.onclick = () => step(i - index)
         lamp.dataset.status = stateOf(e)
         lamp.append(element('i', null, 'eu-cd-lamp-bar'))
@@ -143,7 +152,11 @@ export function createInspection(
       ...required.map((id) => {
         const target = byId.get(id)!
         const gate = element('button', id)
-        gate.onclick = () => locate(target)
+        gate.onclick = () => {
+          // Following a prerequisite replaces the focused button.
+          locate(target)
+          map.focus({ preventScroll: true })
+        }
         return gate
       }),
     )
@@ -168,22 +181,22 @@ export function createInspection(
       get('cancel').focus({ preventScroll: true })
     }
     get('discard').onclick = () => launch(entry, true)
-    if (panel.hidden) zoom('experiment')
+    if (panel.hidden || map.hasAttribute('data-quarters')) zoom('experiment')
   }
 
   map.onwheel = (e) => {
-    if (panel.hidden || e.ctrlKey || e.metaKey || !confirm.hidden) return
+    if (e.ctrlKey || e.metaKey || !confirm.hidden) return
     e.preventDefault()
     const direction = wheel.step(e)
     if (direction) step(direction)
   }
-  zoomOut.onclick = dismiss
+  zoomOut.onclick = () => dismiss()
   map.onclick = (e) => {
     if (e.target === map || e.target === panel) dismiss()
   }
-  function dismiss() {
+  function dismiss(target: 'back' | 'overview' = 'back') {
     if (panel.hidden) return false
-    if (!cancel()) zoom(null)
+    if (!cancel() || target === 'overview') zoom(null)
     return true
   }
   return {

@@ -1,14 +1,20 @@
 /* Top rail */
 #rail {
   position: fixed;
-  inset: calc(15 * var(--ui)) var(--side) auto;
-  z-index: 11;
-  display: none;
+  inset: 0 calc(16 * var(--ui)) auto;
+  width: auto;
+  height: var(--rail-height);
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow: visible;
+  display: flex;
   align-items: center;
   pointer-events: none;
 }
-body:has(#stage, #mapPanel:not([hidden])) #rail {
-  display: flex;
+#screen[inert] #rail {
+  visibility: hidden;
 }
 #rail button {
   pointer-events: auto;
@@ -27,8 +33,6 @@ body:has(#stage, #mapPanel:not([hidden])) #rail {
 }
 #rail #mainMenu {
   width: calc(42 * var(--ui));
-}
-#mainMenu:enabled {
   opacity: 1;
 }
 #mainMenu img {
@@ -38,13 +42,10 @@ body:has(#stage, #mapPanel:not([hidden])) #rail {
 #mainMenu:enabled:hover img {
   filter: brightness(1.2);
 }
-#mainMenu:disabled img {
-  filter: grayscale(1);
-}
 #settings {
   margin-left: auto;
 }
-#settings svg,
+#rail svg,
 #instruments svg {
   width: calc(20 * var(--ui));
   height: calc(20 * var(--ui));
@@ -57,6 +58,21 @@ body:has(#stage, #mapPanel:not([hidden])) #rail {
 }
 #settings:hover svg {
   rotate: 30deg;
+}
+#toggleFullscreen {
+  margin-left: calc(6 * var(--ui));
+}
+#toggleFullscreen svg {
+  pointer-events: none;
+  transition:
+    translate 0.14s ease-out,
+    scale 200ms;
+}
+#toggleFullscreen:hover svg {
+  scale: 1.15;
+}
+#toggleFullscreen[aria-pressed='true']:hover svg {
+  scale: 0.85;
 }
 
 /* Sample rack */

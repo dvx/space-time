@@ -29,7 +29,7 @@
 
 .map-orbit :is(.map-sector, .orbit-rack) {
   --contact: var(--amber);
-  color: #dd792c;
+  color: #80431e;
   transition: color 150ms;
 }
 
@@ -41,9 +41,13 @@
   --contact: var(--operate);
 }
 
-.map-orbit [data-status='locked'] {
-  color: #80431e;
-  --contact: #ab7a56;
+/* Desaturate the engraved metal as well as the strokes. Keep the rails and beams lit. */
+.map-orbit .orbit-rack[data-status='locked']:not(.selected) {
+  filter: grayscale(1) brightness(0.68);
+}
+
+.map-orbit .map-sector[data-status='locked'] {
+  --contact: #636363;
 }
 
 /* Keep hit areas stationary as the assembly lifts under the cursor. */
@@ -61,8 +65,13 @@
 }
 
 .map-orbit .orbit-seam {
+  fill: currentColor;
+  fill-opacity: 0;
   stroke: currentColor;
   stroke-width: 2;
+  transition:
+    fill-opacity 150ms,
+    stroke-width 150ms;
 }
 .map-orbit .orbit-truss {
   transition: opacity 150ms;
@@ -87,6 +96,7 @@
 
 .map-orbit .orbit-badge {
   scale: 0.78;
+  transition: scale 150ms var(--eu-ease-out);
   animation: orbit-tag-on 105ms calc(var(--assembly) + var(--delay) + 35ms) var(--eu-ease-out) both;
 }
 
@@ -108,38 +118,47 @@
 }
 
 .map-orbit .map-sector[data-status='locked'] text {
-  fill: #d5b49b;
+  fill: #a2a2a2;
+}
+
+.map-orbit .map-sector[data-status='locked'] .orbit-plaque {
+  fill: #090909;
 }
 
 .map-orbit .orbit-rack.selected {
-  color: #ffb147;
+  color: #ffbd56;
+}
+
+.map-orbit .orbit-rack.selected .orbit-seam {
+  fill-opacity: 0.18;
+  stroke-width: 3;
 }
 
 .map-orbit .orbit-rack.highlight:not(.selected) {
-  color: var(--muted);
+  color: #dd792c;
 }
 
 .map-orbit .orbit-rack.highlight .orbit-lift {
-  transform: translateY(calc(var(--lift) * 11px));
+  transform: translateY(calc(var(--lift) * 4px));
 }
 
 .map-orbit .orbit-rack.selected .orbit-lift {
-  transform: translateY(calc(var(--lift) * 6px));
+  transform: translateY(calc(var(--lift) * 10px));
 }
 
-.map-orbit .map-sector[aria-pressed='false']:hover .orbit-plaque {
+.map-orbit .map-sector[aria-pressed='false']:is(:hover, :focus-visible) .orbit-plaque {
   stroke: var(--muted);
   stroke-width: 2;
 }
 
-.map-orbit .map-sector[aria-pressed='true'] .orbit-plaque {
-  stroke: var(--operate);
-  fill: var(--operate);
+.map-orbit .map-sector[aria-pressed='true'] .orbit-badge {
+  scale: 0.94;
 }
 
-.map-orbit .map-sector[data-status='complete'][aria-pressed='true'] .orbit-plaque {
-  fill: var(--contact);
-  stroke: var(--contact);
+.map-orbit .map-sector[aria-pressed='true'] .orbit-plaque {
+  stroke: #110700;
+  stroke-width: 4;
+  fill: var(--operate);
 }
 
 .map-orbit .map-sector[aria-pressed='true'] text {

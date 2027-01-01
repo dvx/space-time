@@ -1,9 +1,10 @@
 import '@audio/playback'
 import '@ui-sdk/web/dialog'
+import { bindPersistentLayer } from '@ui-sdk/core'
 import { campaign } from './campaign/progress'
 import { unlockAll } from './dev/preview'
 import { $, activeModal } from './ui/dom'
-import { loadingStage, loadScene } from './ui/loading'
+import { chooseDisplayMode, loadingStage, loadScene } from './ui/loading'
 import type { GameView } from './session'
 
 // A restored document can hold an older campaign than the one we just left.
@@ -23,10 +24,15 @@ function isGameView(view: string | null): view is GameView {
 
 const view = new URLSearchParams(location.search).get('view') ?? (unlockAll ? 'experiments' : null)
 const screen = $('screen')
+const rail = $('rail')
+rail.showPopover()
+bindPersistentLayer(rail)
+
 // Keep mouse presses visible without leaving Enter bound to the last clicked control.
 screen.onmousedown = (event) => {
   if (event.button !== 0 || !(event.target instanceof Element)) return
-  if (event.target.closest('button, a[href]') && !activeModal()) event.preventDefault()
+  if (!event.target.closest('button, a[href]')) return
+  if (rail.contains(event.target) || !activeModal()) event.preventDefault()
 }
 screen.append($('gameScreen').content)
 await loadScene('Spacetime', async () => {
@@ -34,6 +40,7 @@ await loadScene('Spacetime', async () => {
   let title: { pause(): void; resume(): void } | undefined
 
   function showMenu() {
+    $('mainMenu').disabled = true
     document.title = 'Spacetime · Kepler-125b'
     if (Object.keys(campaign.states).length) {
       $('entry').textContent = 'Continue'
@@ -48,7 +55,6 @@ await loadScene('Spacetime', async () => {
     const menu = document.querySelector<HTMLElement>('.titleMenu')!
     const { followParticle } = await import('./title/pursuit')
     title = await followParticle($('pursuit'), menu)
-    showMenu()
     // A full navigation would discard every prepared scene and shader.
     menu.onclick = (event) => {
       if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -62,6 +68,7 @@ await loadScene('Spacetime', async () => {
       $('home').hidden = true
       openView(next)?.()
     }
+    return showMenu
   }
 
   window.addEventListener('popstate', () => location.reload())
@@ -72,8 +79,10 @@ await loadScene('Spacetime', async () => {
     if (title) showMenu()
     else void loadScene('main menu', prepareMenu)
   })
-  if (isGameView(view)) return openView(view)
 
-  await loadingStage('Loading main menu')
-  await prepareMenu()
+  const direct = isGameView(view)
+  if (!direct) await loadingStage('Loading main menu')
+  const start = direct ? () => openView(view) : await prepareMenu()
+  await chooseDisplayMode()
+  return start()
 })

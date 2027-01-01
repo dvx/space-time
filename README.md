@@ -4,7 +4,7 @@ Spacetime is a 3D puzzle game about discovering natural deduction through partic
 
 The [campaign](docs/campaign.md#required-route) has **135 experiments in ten chapters**. The 54 required experiments lead to 9.09. There are also 48 practice assignments and 33 challenges, including 9.10.
 
-After the opening letter and flight, Fuller welcomes you to **0.00 · Orientation** in Quarters. Open the station map, choose **Welcome** in Sector Zero, open **0.01 · The Synth** and select **Enter** to reach the Lab. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
+After the opening letter and flight, Fuller welcomes you to **0.00 · Orientation** in Quarters. Open the Transponder to complete Orientation. In **Welcome**, select the blue **0.01 · The Synth** card and press **Enter** to reach the Lab. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
 
 In **0.02 · The Collider**, Voss runs a safety check. Drag Rho onto the dotted track and back off with **Run** disabled. **1.01 · Recirculation** is the first run. Recover Rho unchanged in the **Branching Outcome Observation Matrix (BOOM)**. **1.02 · Bond** is the first two-sample collision. Press Space to advance dialogue or Esc to skip the exchange.
 
@@ -12,7 +12,7 @@ In [Chapter 5](src/nucleus/campaign/chapter-5.txt), 5.01 introduces empty runs, 
 
 **Continue** returns to your last location. Open the **Map** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts. Restarting **0.00** also replays the opening letter and flight.
 
-Use the **Map** key in Quarters or the Lab to open the [campaign map](docs/campaign.md#campaign-map). Pick a sector, then choose **Main**, **Research** or **Challenge**. Research uses the practice rows in the chapter files. In the overview, left/right select experiments and up/down switch tracks.
+Use the **Map** key in Quarters or the Lab to open the [Transponder](docs/campaign.md#campaign-map). Pick a sector, then choose **Main**, **Research** or **Challenge**. Use the mouse wheel or left/right arrows to browse experiments. Up/down switches tracks in the overview. **Enter** inspects a card and **Escape** zooms out. **Next Assignment** takes you straight to the blue card from any sector.
 
 **Particle Synth** on the title screen opens a standalone workbench. It shares saved drafts with the campaign. The Map key stays disabled here, and saving a draft leaves assignment progress untouched.
 
@@ -115,8 +115,9 @@ Use [playCinematic](src/nucleus/cinematic.ts) at the point where a scene begins.
 
 1. Export `loadCinematic(fx)` from the scene module. Await the scene's assets and audio, then return a `Cinematic`. Use `loadingStage` to name work under Pulse.
 2. For a 3D scene, implement `prepare` to compile shaders and draw representative passes at time zero. The loader waits for the GPU before revealing the scene.
-3. Open the scene and start its clock in `start`. The frame callback returns `'drawn'` for continuous playback or `'idle'` to wait for an event. Call `invalidate()` to request a new frame.
-4. Call `finish()` on completion or Skip. The loader calls `dispose()` before handing control to the destination. Release resources owned by the cinematic and keep shared textures intact.
+3. Return `{ draw, stop }` from `start`. The frame callback returns `'drawn'` for continuous playback or `'idle'` to wait for an event. Call `invalidate()` to request a new frame.
+4. Use [mountCinematic](src/nucleus/ui/cinematic-controls.ts) with a `ui-dialog-content` for the scene. Route clicks during playback to `controls.requestSkip()`. A second click within three seconds skips. Keep page navigation separate. Use `controls.time(timestamp)` for the playback clock and pause the scene's audio while a top bar popup is open.
+5. Call `finish()` on completion or Skip. Returning to the main menu bypasses the destination. Both paths call `stop()` to remove controls and stop playback, then `dispose()` to release loaded assets. Keep shared textures intact.
 
 See the [opening scene](src/nucleus/ui/berkeley.ts) and its [flight renderer](src/render/kepler-flight.ts).
 

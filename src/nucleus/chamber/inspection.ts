@@ -45,7 +45,6 @@ export interface Inspection {
   from?: T.Vector3
   to?: T.Vector3
   selection?: ParticleRegion | null
-  returning?: { start: number; angle: number; delta: number; progress?: number }
 }
 
 const mix = T.MathUtils.lerp
@@ -55,9 +54,7 @@ export const ease = (t: number) => {
   return t * t * (3 - 2 * t)
 }
 
-// Move down the selected sightline from the first frame. A staged particle
-// can be off-axis. Preserve the entry yaw, and rebase the return path behind
-// the defocused nucleus as the player starts to pull away.
+// Keep the entry yaw so pulling back from an off-axis particle restores the same view.
 const inward = new T.Vector3(),
   right = new T.Vector3()
 export function setChamberCamera(

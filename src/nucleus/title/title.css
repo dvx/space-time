@@ -32,11 +32,11 @@ a {
   color: var(--orange);
 }
 /* Keep the game canvas measurable while the menu owns the screen. */
-#screen:has(> #home:not([hidden])) > :not(#home) {
+#screen:has(> #home:not([hidden])) > :not(#home, #rail) {
   visibility: hidden;
 }
 #home {
-  --signal: #ff4123;
+  --signal: var(--gammatomics-red);
   --margin: 8vw;
   position: fixed;
   inset: 0;
@@ -59,9 +59,8 @@ a {
 #home::before {
   content: '';
   --stripe: repeating-linear-gradient(-62deg, #ff9629 0 9px, #511706 9px 18px);
-  --rail: 1.55vh;
   background-image: var(--stripe), var(--stripe);
-  background-size: 100% var(--rail);
+  background-size: 100% var(--rail-height);
   background-position: top, bottom;
   background-repeat: no-repeat;
   opacity: 0.32;
@@ -88,7 +87,7 @@ a {
   width: 6.45vw;
   filter: drop-shadow(0 2px 6px #020105);
 }
-#home h1 {
+.wordmark {
   margin: 0;
   display: flex;
   align-items: center;
@@ -96,16 +95,18 @@ a {
   font: 700 4.8vw/1.05 Unbounded, sans-serif;
   letter-spacing: -0.012em;
 }
-#home h1 span {
+.wordmark span {
   writing-mode: vertical-rl;
   font:
     800 0.325em/1 Shippori,
     serif;
   letter-spacing: 0.09em;
   padding: 0.15em 0.13em 0.07em;
+  text-shadow: none;
+}
+#home h1 span {
   color: #140302;
   background: var(--signal);
-  text-shadow: none;
 }
 .titleMenu {
   position: absolute;

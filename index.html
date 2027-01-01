@@ -35,6 +35,12 @@
         <symbol id="arrow" viewBox="0 0 24 24">
           <path d="M2 12h19m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.5" />
         </symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+        </symbol>
+        <symbol id="collapse" viewBox="0 0 24 24">
+          <path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6" />
+        </symbol>
         <polygon id="synthHex" points="10,2 2,6.5 2,15.5 10,20 18,15.5 18,6.5" />
         <symbol id="mapKey" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle
@@ -58,13 +64,29 @@
         </symbol>
       </defs>
     </svg>
-    <div id="loading" role="status">
-      <span class="loading-wordmark" aria-hidden="true">Spacetime</span>
-      <img src="/assets/spacetime-pulse.svg" alt="" />
-      <div id="loadingLog"><span>Loading Spacetime</span></div>
+    <div id="loading">
+      <span class="wordmark" aria-hidden="true">Spacetime<span lang="ja">時空</span></span>
+      <img src="/assets/spacetime-pulse.svg#long" alt="" />
+      <div id="loadingLog" role="status"><span>Loading Spacetime</span></div>
+      <div id="displayChoice" role="group" aria-labelledby="displayPrompt" hidden>
+        <p id="displayPrompt">Spacetime is best experienced in full screen mode.</p>
+        <button id="fullScreen" data-intent="operate" tabindex="-1">
+          <span>
+            <svg aria-hidden="true"><use href="#expand" /></svg>
+            Full screen
+          </span>
+        </button>
+        <button id="windowed" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 4h20v16H2zM2 9h20" />
+          </svg>
+          Windowed
+        </button>
+      </div>
     </div>
+    <div id="sceneHost"></div>
     <div id="screen" inert>
-      <header id="rail">
+      <header id="rail" popover="manual">
         <button
           id="mainMenu"
           title="Main menu"
@@ -84,14 +106,19 @@
             </svg>
           </button>
         </ui-dialog-trigger>
+        <button id="toggleFullscreen" aria-label="Full screen">
+          <svg stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <use href="#expand" />
+          </svg>
+        </button>
       </header>
     </div>
     <template id="titleScreen">
-      <main id="home">
+      <main id="home" hidden>
         <canvas id="pursuit" aria-hidden="true"></canvas>
         <header>
           <img src="/assets/spacetime-icon.svg" alt="" />
-          <h1>Spacetime<span lang="ja">時空</span></h1>
+          <h1 class="wordmark">Spacetime<span lang="ja">時空</span></h1>
         </header>
         <nav class="titleMenu" aria-label="Main menu">
           <a href="?view=chamber" data-reaction="accelerate">
@@ -393,10 +420,9 @@
         </ui-dialog-content>
       </ui-dialog>
     </template>
-    <div id="dialogueHost"></div>
     <ui-dialog
       id="mapDialog"
-      persistent-elements="#rail, #dialogueHost"
+      persistent-elements="#sceneHost"
       close-on-outside-press="false"
     >
       <ui-dialog-content

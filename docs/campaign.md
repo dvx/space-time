@@ -40,7 +40,7 @@ Each row has three semicolon-separated fields for the ID, starting samples and t
 | `teaches=cd` | Enables a basic reaction or track control during the lesson. Here it opens the white cloud and wormhole. |
 | `star=t1` | Awards a Singularity star on completion. Here the player earns Echo symmetry. |
 | `shortcut=reverseBond` | Awards a BOOM shortcut on completion. Here the player earns solo Bond reversal. |
-| `lesson=map` | Open the station map. Starting the next required assignment completes the lesson. |
+| `lesson=map` | Opening the Transponder completes the active lesson. |
 | `lesson=place` | Let the player open the Synth and place the target on the workbench. |
 | `lesson=unload` | Keep Run disabled. Complete the safety check when the player unloads the target sample. |
 | `lesson=save` | Open the Synth and require the player to save the target. |
@@ -56,15 +56,16 @@ For each new row, create `story/chapter-N/en/ID.md` for the [experiment title an
 
 ## Campaign map
 
-Starting or restarting **Orientation** plays the letter and flight, then opens Quarters with the Synth disabled. Continue skips the opening. Use the **Map** key to open the station map and enter The Synth in **Welcome** to reach the Lab and finish Orientation. Inspecting its card alone leaves the tour in progress. After that, **Next** follows the required route.
+Starting or restarting **Orientation** plays the letter and flight, then opens Quarters. Continue skips the opening. Opening the Transponder completes Orientation. On the first visit to **Welcome**, Orientation is green, The Synth is blue and The Collider is locked. Select **Enter** on The Synth to reach the Lab. Select **Restart** on Orientation to replay the opening.
 
 The unnumbered **Quarters** card beside Sector Zero stays available on every track. Select it to zoom in, then select **Enter** to go home. A visit preserves the current assignment and staged particles. Once the Lab has powered up, the Synth is also available in Quarters.
 
-- **Station.** Numbered sectors follow the ring clockwise. Long sections can split into inner and outer lanes. Red hazard bays are sealed scenery. Chapter completion counts required work only.
-- **Entry.** The Map key opens the station map from Quarters or the Lab. The projected display keeps showing the active assignment while you browse. Press the Map key again to close from either the overview or inspection. The title screen's standalone Particle Synth shares saved drafts with the campaign and keeps the Map key disabled.
-- **Tracks.** All experiments in the selected track appear together around the chapter name. Main follows the required route clockwise. Research and Challenge show optional work. The chapter files use `# Practice` for Research.
-- **Connections.** Each terminal shows the experiment name and ID. Solid amber leads indicate playable experiments. Broken red leads indicate missing prerequisites. Completed experiments stay green with particles moving along their leads, including during unfinished replays.
-- **Inspection.** Click a terminal to expand it on its wire. Keep the surrounding station aligned. Show the experiment ID, title, progress, best run count, rewards, missing prerequisites and [challenge limits](unlocks.md#restricted-challenges) where applicable. Keep the target and starting samples in the chamber. Use the wheel or left/right arrows to cycle through the current track. **Zoom Out** returns to the inspected terminal. Selecting a prerequisite opens its location on the map.
+- **Station.** Numbered sectors follow the ring clockwise. The selected sector lights up gold. Locked sectors appear dim gray until selected and can still be browsed. Red hazard bays are sealed scenery. Chapter completion counts required work only.
+- **Entry.** The Map key opens the Transponder from Quarters or the Lab. Press it again to close from either the overview or inspection. The title screen's standalone Particle Synth shares saved drafts with the campaign and keeps the Map key disabled.
+- **Control.** The blue card and bottom-left readout identify the current assignment while you browse. **Next Assignment** zooms into that card from any track. With the route complete and no unfinished assignment selected, it returns to the overview. **Quarters** opens the same card as the top of the ring.
+- **Tracks.** Main follows the required route clockwise from the chapter name. Research and Challenge branch from the center and group experiments beside their prerequisites. The chapter files use `# Practice` for Research.
+- **Connections.** Solid amber leads indicate playable experiments. Completed experiments have green cards and moving particles on their leads. Other available cards are amber. Broken red leads indicate missing prerequisites. A red dash beside a locked card marks each missing prerequisite outside the displayed track.
+- **Inspection.** Click a card or press Enter to inspect its progress, best run count, rewards, missing prerequisites and [challenge limits](unlocks.md#restricted-challenges) where applicable. Selecting a prerequisite opens its card, even on another track. The wheel or left/right arrows cycle through the displayed track. **Zoom Out** returns to that track's overview and clears the browsing highlight.
 - **Attempts.** Offer **Continue** for an unfinished attempt. **Restart** asks before replacing unfinished work. Keep the best run count and all unlocks.
 
 ## Story and interludes
@@ -189,7 +190,7 @@ Use the same form in the Synth, target preview, chamber and BOOM. Drafting opens
 
 ## Progression
 
-**Main route.** Start with 0.00. Keep 0.01 playable during Orientation. From 0.01 onward, open one new required experiment at a time, following table order even where IDs run backward (5.05 precedes 5.03). Completing all required experiments in a chapter opens the next chapter and makes the finished chapter’s challenges available. Apply [additional prerequisites](#side-experiment-prerequisites) only to side work.
+**Main route.** Start with 0.00. Opening the Transponder completes 0.00 and unlocks 0.01. From 0.01 onward, open one new required experiment at a time, following table order even where IDs run backward (5.05 precedes 5.03). Completing all required experiments in a chapter opens the next chapter and makes the finished chapter’s challenges available. Apply [additional prerequisites](#side-experiment-prerequisites) only to side work.
 
 **Side trips.** Offer unlocked practice on request or after a stall. Save each experiment’s work separately, including open tracks. Keep the active required assignment separate from the last experiment visited. **Continue** resumes the last unfinished activity. Finishing side work offers a direct return to the main route, including any pending interlude. Keep replays and unfinished side work accessible in their own chapters.
 
@@ -251,7 +252,7 @@ Start with the map, then introduce the Synth and the lab controls. All four conn
 
 | ID | Task | Action | Story cue |
 | --- | --- | --- | --- |
-| 0.00 | Orientation | Find Welcome on the map and select **Enter** on The Synth. | Fuller alone welcomes the player and gives directions. |
+| 0.00 | Orientation | Open the Transponder from Quarters. | Fuller alone welcomes the player and gives directions. |
 | 0.01 | The Synth | Open the Synth and drag Rho onto the workbench. Complete on placement. | **REUSE** Fuller meets the player in person and introduces the workbench. |
 | 0.02 | The Collider | Load Rho onto the dotted track, then drag it off. Run stays disabled. | Voss introduces the inventory and target during the safety check. |
 

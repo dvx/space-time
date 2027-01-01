@@ -10,6 +10,50 @@ import { holoPad } from './holo-pad'
 const coasterRadius = 0.062
 const coasterHeight = 0.005
 
+function vineLeaves(material: T.MeshStandardMaterial) {
+  material.roughness = 0.47
+  material.onBeforeCompile = (shader) => {
+    // Let the window light and the warm cabin strips illuminate the back
+    // of the leaf. Only the diffuse term passes through to the front.
+    const lighting = T.ShaderChunk.lights_physical_pars_fragment
+      .replace(
+        'reflectedLight.directDiffuse += irradiance',
+        /* glsl */ `
+          reflectedLight.directDiffuse += BRDF_Lambert(leafTransmission)
+            * directLight.color * saturate(-dot(geometryNormal, directLight.direction));
+          $&`,
+      )
+      .replace(
+        'reflectedLight.directSpecular += lightColor',
+        /* glsl */ `
+          reflectedLight.directDiffuse += lightColor * leafTransmission
+            * LTC_Evaluate(-normal, viewDir, position, mat3(1.0), rectCoords);
+          // Keep the amber strip highlights pale green on the leaf surface.
+          $& * vec3(0.44, 1.0, 1.2)`,
+      )
+    // A softer mip of the cutout estimates where the leaf thins toward its edge.
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', 'vec3 leafTransmission;\n' + lighting)
+      .replace(
+        '#include <lights_physical_fragment>',
+        /* glsl */ `
+          #include <lights_physical_fragment>
+          // A waxy leaf reflects more light along its curves.
+          material.specularColor *= 1.5;
+        `,
+      )
+      .replace(
+        '#include <alphatest_fragment>',
+        /* glsl */ `
+          float leafEdge = 1.0 - smoothstep(0.5, 1.0, texture2D(map, vMapUv, 1.5).a);
+          vec3 paleGreen = diffuseColor.g * vec3(0.15, 1.15, 0.42);
+          leafTransmission = mix(diffuseColor.rgb, paleGreen, 0.8) * mix(0.08, 0.75, leafEdge);
+          #include <alphatest_fragment>
+        `,
+      )
+  }
+}
+
 function glaze() {
   const wrap = document.createElement('canvas')
   wrap.width = 512
@@ -434,6 +478,11 @@ export function writingDesk(
           part.material.color.setHex(0xffffff)
         }
         if (part.material.name === 'edges') part.material.map = pageEdges(part.geometry)
+        if (name === 'vine') vineLeaves(part.material)
+        if (name === 'haworthia' && part.material.name === 'Backlit leaves') {
+          part.material.color.setRGB(0.27, 0.52, 0.59)
+          part.material.emissive.setRGB(0.028, 0.08, 0.072)
+        }
         if (name === 'projector') {
           part.material.emissiveMap = part.material.map
           part.material.emissive.setHex(0x356fbc)

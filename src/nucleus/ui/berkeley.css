@@ -1,19 +1,7 @@
 .berkeley {
   --ui: min(100vw / 1920, 100vh / 1080);
   --seal: var(--orange);
-  position: fixed;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  overflow: hidden;
   color: var(--neutral);
-  background: transparent;
-  cursor: pointer;
   isolation: isolate;
 }
 .berkeley .subtitles {
@@ -44,10 +32,6 @@
   background: linear-gradient(90deg, #03070c 4%, #03070cec 37%, transparent 66%);
   transition: opacity 900ms;
 }
-body:has(.berkeley[open]) #screen > :not(#stage),
-body:has(.berkeley[open]) #stage > :not(#chamber) {
-  visibility: hidden;
-}
 .berkeley :is(header, footer, section, aside),
 .berkeley::after {
   transition: opacity 550ms;
@@ -57,6 +41,9 @@ body:has(.berkeley[open]) #stage > :not(#chamber) {
 .berkeley[data-shot='flight']::after {
   opacity: 0;
   pointer-events: none;
+}
+.berkeley:has(.cinematic-skip:not([hidden])) header {
+  transition: none;
 }
 .berkeley::before,
 .berkeley::after {
@@ -76,23 +63,23 @@ body:has(.berkeley[open]) #stage > :not(#chamber) {
 }
 .berkeley :is(header, footer) {
   position: absolute;
-  inset-inline: 6vw;
+  inset-inline: var(--cinematic-inset-x);
   z-index: 2;
   display: flex;
   align-items: center;
 }
 .berkeley header {
-  top: 7vh;
+  top: var(--cinematic-inset-y);
 }
 .berkeley footer {
-  bottom: 7vh;
+  bottom: var(--cinematic-inset-y);
 }
 .berkeley button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: calc(12 * var(--ui));
-  height: calc(48 * var(--ui));
+  height: var(--cinematic-control-height);
   color: var(--action);
   font: 700 calc(20 * var(--ui))/1 var(--condensed);
   letter-spacing: 0.07em;

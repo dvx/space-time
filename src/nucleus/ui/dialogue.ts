@@ -1,6 +1,7 @@
 import { sound } from '@audio/playback'
 import { animate, splitText } from 'animejs'
-import { $, element } from './dom'
+import { element } from './dom'
+import { mountSceneDialog } from './scene-dialog'
 import { transmission } from './transmission'
 import { storyMarkup, storyText } from '../story'
 import { notationText } from '../story/notation'
@@ -126,11 +127,11 @@ function revealLine(
   }
 }
 
-export function speak(lines: Line[], onDone?: () => void): void {
-  if (!lines.length) return onDone?.()
-
-  const panel = element('dialog', null, 'dialogue')
-  panel.setAttribute('aria-label', storyText('common', 'dialogue'))
+export function speak(lines: Line[], onDone?: () => void) {
+  const surface = element('ui-dialog-content', null, 'dialogue')
+  surface.setAttribute('aria-label', storyText('common', 'dialogue'))
+  const panel = element('div', null, 'dialogue-strip')
+  surface.append(panel)
   panel.innerHTML = `
     <div class="transmission-body">
       <article>
@@ -172,20 +173,20 @@ export function speak(lines: Line[], onDone?: () => void): void {
     speech.replaceChildren(storyMarkup(text))
     speech.scrollTop = 0
     transcript.textContent = speakerName.textContent + '. ' + notationText(speech)
-    if (!panel.open) panel.showModal()
     signal.tune()
     reveal = revealLine(speech, speaker, finishLine)
   }
-  panel.onclick = (event) => {
+  surface.onclick = (event) => {
     event.stopPropagation()
-    if (skip.contains(event.target as Node)) return panel.close()
+    if (skip.contains(event.target as Node)) return finish()
     if (reveal) return finishLine()
     if (++index < lines.length) {
       sound('ui-step')
       show(lines[index])
-    } else panel.close()
+    } else finish()
   }
-  panel.onkeydown = (event) => {
+  surface.onkeydown = (event) => {
+    if (event.key === 'Escape') return
     event.stopPropagation()
     if (event.altKey || event.metaKey || event.ctrlKey) return
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -194,17 +195,21 @@ export function speak(lines: Line[], onDone?: () => void): void {
       speech.scrollBy({ top: event.key === 'ArrowUp' ? -line : line })
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      if (!event.repeat) panel.click()
+      if (!event.repeat) surface.click()
     }
   }
-  panel.onkeyup = panel.onwheel = panel.onpointermove = (event: Event) => event.stopPropagation()
-  panel.onclose = () => {
+  surface.onkeyup = surface.onwheel = surface.onpointermove = (event: Event) => event.stopPropagation()
+  function dispose() {
     reveal?.()
     signal.dispose()
-    panel.remove()
+    dialog.dispose()
+  }
+  function finish() {
+    dispose()
     sound('ui-close')
     onDone?.()
   }
-  $('dialogueHost').append(panel)
+  const dialog = mountSceneDialog(surface, finish)
   show(lines[0])
+  return dispose
 }

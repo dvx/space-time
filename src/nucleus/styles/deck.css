@@ -240,9 +240,11 @@ body.finished:not(.examining) #levels {
   border: 1px solid currentColor;
   padding: calc(4 * var(--ui)) calc(6 * var(--ui));
 }
+#fullScreen span,
 #ignition #run:enabled:not([inert]) span {
   animation: hotSwitch 3.8s linear infinite;
 }
+#fullScreen:hover span,
 #ignition #run:enabled:not([inert]):hover span {
   animation: none;
   background: color-mix(in srgb, var(--action) 78%, white);
@@ -251,6 +253,7 @@ body.finished:not(.examining) #levels {
     0 0 16px #ffb93899,
     0 0 44px #ff84054c;
 }
+#fullScreen:active span,
 .deck-switch :is(.deck-run, .deck-exit):active:enabled span {
   scale: 0.97;
 }

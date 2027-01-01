@@ -3,7 +3,6 @@ import {
   byId,
   experimentLaw,
   levels,
-  orientation,
   preview,
   route,
   type Entry,
@@ -109,8 +108,7 @@ export function currentMain() {
 
 export function missing(entry: Entry) {
   if (unlockAll || preview?.open) return []
-  const tour = orientation.pending(entry, campaign.states)
-  return entry.requires.filter((id) => !completed(id) && id !== tour?.id)
+  return entry.requires.filter((id) => !completed(id))
 }
 
 export function resumeEntry() {
@@ -181,8 +179,6 @@ export function prepareLevel(entry: Entry): Level {
 }
 
 export function beginLevel(entry: Entry, state: Progress, restart: boolean) {
-  const tour = orientation.pending(entry, campaign.states)
-  if (tour) completeLevel(tour.index)
   campaign.selected = entry.id
   campaign.location = entry.location
   if (campaign.pendingChapter === entry.id) delete campaign.pendingChapter

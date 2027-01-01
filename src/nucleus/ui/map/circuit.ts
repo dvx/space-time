@@ -1,4 +1,4 @@
-import type { Entry } from '../../campaign/levels'
+import { byId, type Entry, type Kind } from '../../campaign/levels'
 import { campaign, completed, missing } from '../../campaign/progress'
 import { element } from '../dom'
 import { cable, facing, ring, slabPoints } from './system-map'
@@ -16,6 +16,31 @@ type Pick = (entry: Entry) => void
 
 const hub = { x: 500, y: 500, w: 182, h: 52 }
 export const slabSize = { w: 158, h: 64, cut: 11 }
+const locationScale = 1.08
+export const trackName: Record<Kind, string> = {
+  required: 'MAIN',
+  practice: 'RESEARCH',
+  challenge: 'CHALLENGE',
+}
+
+function addPins(button: HTMLButtonElement, entry: Entry, group: Entry[], edge: 'left' | 'right') {
+  const external = missing(entry)
+    .map((id) => byId.get(id)!)
+    .filter((e) => !group.includes(e))
+  if (!external.length) return
+  // Put the Main gate first, keeping the same pin order as progress changes.
+  external.sort((a, b) => Number(b.kind === 'required') - Number(a.kind === 'required'))
+  const pins = element('span', null, 'map-pins')
+  pins.style[edge] = '100%'
+  pins.setAttribute('aria-hidden', 'true')
+  for (const source of external) {
+    const pin = element('span', null, 'map-pin')
+    pin.title = `${trackName[source.kind]} ${source.id} · ${source.title} · Disconnected`
+    button.ariaLabel += ' · ' + pin.title
+    pins.append(pin)
+  }
+  button.append(pins)
+}
 
 export function drawCircuit(
   host: HTMLElement,
@@ -25,6 +50,8 @@ export function drawCircuit(
   reveal?: () => void,
 ) {
   const layer = element('div', null, 'eu-sysmap')
+  layer.toggleAttribute('data-boot', !host.firstElementChild)
+  layer.style.setProperty('--location-scale', String(locationScale))
   const leads = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   leads.setAttribute('viewBox', '0 0 1000 1000')
   leads.setAttribute('aria-hidden', 'true')
@@ -38,12 +65,23 @@ export function drawCircuit(
   layer.toggleAttribute('data-compact', compact)
   // Aim at the inner bevel when a wire to the center would cross the next label.
   const inset = compact ? slabSize.w / 2 - slabSize.cut : 0
+  const sockets = points.map(({ x, y }, i) => {
+    // Keep both ends of a broken wire visible beside the larger current card.
+    const scale = entries[i] === active ? locationScale : 1
+    return {
+      x: x + Math.sign(hub.x - x) * inset * scale,
+      y,
+      w: (slabSize.w - 2 * inset) * scale,
+      h: height * scale,
+    }
+  })
   leads.innerHTML = entries
     .map((e, i) => {
       const { x, y } = points[i]
       const state = stateOf(e)
-      const locked = state === 'Locked'
-      const wire = locked ? 'severed' : state === 'Complete' ? 'live' : 'idle'
+      const parent = entries.findIndex((other) => e.requires.includes(other.id))
+      const from = sockets[parent] ?? hub
+      const wire = state === 'Locked' ? 'severed' : state === 'Complete' ? 'live' : 'idle'
       const cuts = facing(hub.x - x, hub.y - y)
       const shape = slabPoints({
         x: slabSize.w / 2,
@@ -66,34 +104,30 @@ export function drawCircuit(
       const face = element('span', null, 'eu-sm-face')
       face.append(element('span', e.title, 'eu-sm-slab-label'), id)
       button.append(face)
+      const edge = x < hub.x ? 'right' : 'left'
       const icon = iconOf(e)
       if (icon) {
         const mark = element('span', null, 'map-mark')
         mark.dataset.icon = icon
-        // Keep the reward on the outer edge, clear of the wire to the hub.
-        mark.style[x < hub.x ? 'right' : 'left'] = '100%'
+        mark.style[edge] = '100%'
         button.append(mark)
         button.ariaLabel += e.unlock ? ' · Singularity star' : ' · BOOM shortcut'
       }
+      if (state === 'Locked' && e.kind !== 'required') addPins(button, e, entries, edge)
       if (reveal) button.addEventListener('animationstart', reveal, { once: true })
       button.onclick = () => inspect(e)
       layer.append(button)
-      const socket = {
-        x: x + Math.sign(hub.x - x) * inset,
-        y,
-        w: slabSize.w - 2 * inset,
-        h: height,
-      }
-      return `<g class="eu-sm-bar" data-id="${e.id}" data-state="${wire}" style="--order:${i}">
-      ${cable(hub, socket, wire, i)}
+      const link = parent >= 0 ? 'ordered' : 'spoke'
+      return `<g class="eu-sm-bar ${link}" data-id="${e.id}" data-state="${wire}" style="--order:${i}">
+      ${cable(from, sockets[i], wire, i)}
     </g>`
     })
     .join('')
   host.replaceChildren(layer)
-  return (entry: Entry) => {
+  return (entry?: Entry) => {
     for (const el of layer.querySelectorAll<HTMLElement>('.eu-sm-slab'))
-      el.setAttribute('aria-pressed', String(el.dataset.id === entry.id))
+      el.setAttribute('aria-pressed', String(el.dataset.id === entry?.id))
     for (const wire of leads.querySelectorAll<SVGGElement>('.eu-sm-bar'))
-      wire.classList.toggle('linked', wire.dataset.id === entry.id)
+      wire.classList.toggle('linked', wire.dataset.id === entry?.id)
   }
 }
