@@ -1592,8 +1592,8 @@ export function createKeplerWorld(
 
   const mirrorNormal = new T.Vector3()
   const mirrorAxis = new T.Vector3(0, 0, 1)
-  // The hull enters the mirror much later than the chase camera. The mirror's
-  // layer excludes the overhead light and renders without shadows.
+  // The hull enters the mirror much later than the chase camera.
+  // Precompile it for the mirror's shadow-free render pass.
   function compileReflections(renderer: T.WebGLRenderer, ship: T.Group) {
     const target = renderer.getRenderTarget()
     const shadows = renderer.shadowMap.enabled
@@ -1719,7 +1719,6 @@ export function createKeplerWorld(
   function followShip(position: T.Vector3, dt: number) {
     track.worldToLocal(localShip.copy(position))
     pointDishes?.(localShip, dt)
-    return localShip
   }
 
   function dockLights(dock: number, cue: number) {

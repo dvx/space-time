@@ -163,21 +163,6 @@ export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
   const flightScale = 0.1
   const shipScale = 0.0017 * flightScale
 
-  // The glass reads getShadowMask() even at zero light power. Lean the
-  // projection toward daylight to keep the silhouette beside the reflected jets.
-  const overheadOffset = daylight.clone().setLength(0.4).add(panelUp).multiplyScalar(passHeight)
-  const overhead = new T.DirectionalLight(0xffffff, 0)
-  overhead.target = ship
-  overhead.castShadow = true
-  const halfSpan = 9 * shipScale
-  overhead.shadow.camera = new T.OrthographicCamera(-halfSpan, halfSpan, halfSpan, -halfSpan, 0, 5 * passHeight)
-  overhead.shadow.camera.up.copy(lane)
-  overhead.shadow.mapSize.set(128, 128)
-  overhead.shadow.radius = 3
-  overhead.shadow.intensity = 0
-  overhead.shadow.autoUpdate = false
-  scene.add(overhead)
-
   // Camera-space offsets at the opening, the two rolls and the final chase.
   const slide = new T.CatmullRomCurve3([
     new T.Vector3(),
@@ -812,7 +797,7 @@ export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
     if (ship.visible) {
       const time = flightMs / 1000
       deflect(time, burn, audioMs)
-      const localShip = keplerWorld.followShip(ship.position, dt)
+      keplerWorld.followShip(ship.position, dt)
 
       // Lead the turn with the right wing down, then roll through level
       // as the nose comes around and the chase camera catches up.
@@ -824,14 +809,6 @@ export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
       const skimBank = T.MathUtils.degToRad(7) * level * (1 - boost)
       ship.rotateZ(1.03 * (entryBank - rollOut) - 0.75 * left + 1.55 * right - 0.8 * level + skimBank)
       stabilize(audioMs, flightMs)
-
-      // Fade in on descent and stop updating the map as the ship pulls away.
-      const proximity = 1 - T.MathUtils.smoothstep(-localShip.z * ringScale, passHeight, 3 * passHeight)
-      overhead.shadow.intensity = 0.4 * proximity * (1 - T.MathUtils.smoothstep(burn, 0, 0.4))
-      if (overhead.shadow.intensity > 0) {
-        overhead.position.addVectors(ship.position, overheadOffset)
-        overhead.shadow.needsUpdate = true
-      }
 
       // Use the audio clock so the double flash stays short during the slow pass.
       const phase = audioMs % 1400
@@ -910,14 +887,12 @@ export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
     draw(renderer, w, h, 0, 'flight', impactTime * 1000, beamMs)
     motion.reset()
     flashStart = undefined
-    overhead.shadow.intensity = 0
     keplerWorld.reflectPanels(renderer, ship, 0)
     lead = pull = stops.offer
     draw(renderer, w, h, 0, 'offer', 0, 0)
   }
   function dispose() {
     motion.dispose()
-    overhead.shadow.dispose()
     release(engineFlares)
     keplerWorld.dispose()
   }
