@@ -53,7 +53,7 @@ function windowGlass(geometry: T.BufferGeometry, marks: T.Texture) {
           float wear = texture2D(marks, mat2(0.83, -0.55, 0.55, 0.83) * pane + 0.16).r;
           float haze = smoothstep(0.24, 0.64, length(pane - vec2(0.0, 0.38)));
           vec3 tint = vec3(0.005, 0.009, 0.016) * (1.0 + haze * (0.7 + 5.0 * wear));
-          gl_FragColor = vec4(desk + tint, 0.17 + 0.02 * haze);
+          gl_FragColor = vec4(desk + 0.5 * tint, 0.17 + 0.02 * haze);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }

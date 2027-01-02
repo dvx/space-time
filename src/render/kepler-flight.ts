@@ -60,6 +60,12 @@ export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
   const keplerWorld = createKeplerWorld(fx, steelMap, manager, camera, { onContact: motion.arcContact })
   const { scene, world, track, panelUp, sun, sky, fill, rim, daylight, studio, repair, release, bands } = keplerWorld
   const { sector, tube, pipeRadius, bankAngle, collarStation, count: stationCount } = keplerWorld.geometry
+  sky.color.setHex(0xbcc4d0)
+  sky.groundColor.setHex(0x5c5c62)
+  fill.intensity = 0
+  keplerWorld.surfaceColor.setHex(0x7894b7)
+  rim.uniforms.dayColor.value.setHex(0xbcd4ee)
+  rim.uniforms.twilightColor.value.setHex(0x8b8383)
   let elapsed = 0
   // Frame the sun just above the apparent edge of the unit sphere on slide 4.
   const limb = 1 / Math.sqrt(close.z ** 2 - 1)
@@ -768,8 +774,7 @@ export async function kepler(fx: Textures, steelMap: T.Texture | undefined) {
     const light = T.MathUtils.smootherstep(page, stops.offer, stops.beam)
     if (light !== exposure) {
       exposure = light
-      fill.intensity = 6 * exposure
-      sky.intensity = T.MathUtils.lerp(0.012, 0.2, exposure)
+      sky.intensity = T.MathUtils.lerp(0.012, 0.118, exposure)
       sun.position.lerpVectors(dawn, daylight, exposure)
       rim.uniforms.sunDirection.value.subVectors(sun.position, sun.target.position).normalize()
       sun.shadow.needsUpdate = true

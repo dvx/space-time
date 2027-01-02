@@ -313,9 +313,20 @@ export function makePalette(
       ]),
     )
     const current = proof.current()
-    let currentHeading: HTMLElement | undefined
+    let currentBody: HTMLElement | undefined
     let arrival: HTMLButtonElement | undefined
     strip.classList.toggle('byExperiment', grouped)
+
+    // Each open track starts a fresh row. Count the final layout so opening
+    // and closing tracks don't change the column count mid-transition.
+    const grids: number[] = []
+    function layoutInventory() {
+      strip.style.setProperty('--tracks', String(proof.tracks.length))
+      for (const columns of [2, 3, 4, 5]) {
+        const rows = grids.reduce((sum, count) => sum + Math.ceil(count / columns), 0)
+        strip.style.setProperty('--rows-' + columns, String(rows))
+      }
+    }
 
     function tileNodes(frame: Frame, samples: Iterable<[string, Particle]>, active: boolean) {
       const items: HTMLButtonElement[] = []
@@ -330,6 +341,7 @@ export function makePalette(
         if (receives) arrival = b
         items.push(b)
       }
+      if (active && items.length) grids.push(items.length)
       return items
     }
 
@@ -337,6 +349,7 @@ export function makePalette(
       lastProof = undefined
       const tiles = tileNodes(current, current.samples, true)
       syncChildren(strip, tiles)
+      layoutInventory()
       if (!change?.duplicate && (!change || change.focused || arrival))
         strip.scrollTop = strip.scrollHeight
       return arrival
@@ -382,6 +395,11 @@ export function makePalette(
         }
 
         body = element('div', null, 'scopeBody')
+        // The new rows can fall below the scrollport as the track opens.
+        body.ontransitionend = (event) => {
+          if (event.propertyName === 'grid-template-rows' && heading.hasAttribute('aria-current'))
+            body.scrollIntoView({ block: 'nearest' })
+        }
         grid = element('div', null, 'scopeSamples')
         body.append(grid)
         childrenBox = element('div', null, 'scopeChildren')
@@ -407,7 +425,7 @@ export function makePalette(
       heading.setAttribute('aria-label', name + ' · ' + action)
       if (isCurrent) {
         heading.setAttribute('aria-current', 'true')
-        currentHeading = heading
+        currentBody = body
       } else {
         heading.removeAttribute('aria-current')
       }
@@ -426,8 +444,9 @@ export function makePalette(
 
     const rootScope = renderScope(proof.tracks[0])
     syncChildren(strip, [rootScope])
+    layoutInventory()
     if (!change || change.focused || arrival)
-      (arrival ?? currentHeading)?.scrollIntoView({ block: 'nearest' })
+      (arrival ?? currentBody)?.scrollIntoView({ block: 'nearest' })
     return arrival
   }
   return { picker, icon, animate, populate, drawTray, releaseTray: () => trayIds.clear() }

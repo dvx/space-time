@@ -91,7 +91,7 @@ Tie each title to the [story](campaign.md#story-and-interludes) or the discovery
 
 | ID | Title | Logical form | Puzzle |
 | --- | --- | --- | --- |
-| [9.07] | Empty Orbit | `¬A ⊢ A → B` | Prove that a false antecedent makes the conditional hold regardless of `B`. |
+| [9.07] | Orbital Capture | `¬A ⊢ A → B` | Prove that a false antecedent makes the conditional hold regardless of `B`. |
 
 ## Research
 

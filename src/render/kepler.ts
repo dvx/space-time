@@ -234,7 +234,7 @@ export function createKeplerWorld(
   const terrain = loader.load('2k_mercury.jpg')
   const weather = loader.load('2k_earth_clouds.jpg')
   terrain.colorSpace = T.SRGBColorSpace
-  scene.background = new T.Color(0x02060d)
+  scene.background = new T.Color(0x000000)
   const noise = new ImprovedNoise()
   const dust = new T.WebGLRenderTarget(4096, 1024, {
     colorSpace: T.SRGBColorSpace,
@@ -242,7 +242,7 @@ export function createKeplerWorld(
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
-  const bandOffset = options.bandOffset ?? new T.Vector3(0, -15, -70)
+  const bandOffset = options.bandOffset ?? new T.Vector3(0, -30, -70)
   const band = new T.Mesh(
     new T.PlaneGeometry(124, 31),
     new T.MeshBasicMaterial({ map: dust.texture, depthWrite: false, toneMapped: false }),
@@ -271,7 +271,7 @@ export function createKeplerWorld(
   }
   const sky = new T.HemisphereLight(0xa6c5ff, 0x354f65, 0.21)
   scene.add(sky)
-  const sun = new T.DirectionalLight(0xdcfaff, 4.1)
+  const sun = new T.DirectionalLight(0xfffbf7, 3.65)
   sun.castShadow = true
   // Keep the shadow map tight around Kepler but deep enough to reach the ring.
   sun.shadow.camera = new T.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, 0.5, 2 * ringScale)
@@ -282,10 +282,10 @@ export function createKeplerWorld(
   const world = new T.Group()
   world.rotation.copy(options.orientation ?? new T.Euler(-0.31, 0, 0.445, 'ZXY'))
   const panelUp = new T.Vector3(0, 1, 0).applyQuaternion(world.quaternion)
-  // Light the station's front while keeping a crescent of Kepler in shadow.
-  const daylight = new T.Vector3(1, -0.02, 0.88).applyQuaternion(world.quaternion).setLength(5)
+  // Light the upper left of Kepler as the camera approaches the ring.
+  const daylight = new T.Vector3(-0.46, 1, -0.22).applyQuaternion(world.quaternion).setLength(5)
   scene.add(world)
-  // Local fill preserves the night-side weather without lighting the eclipsed rail.
+  // Local fill lifts the crescent in Quarters without lighting the distant rail.
   const fill = new T.PointLight(0x9ecbff, 18, 6)
   fill.position.set(1.8, 1.4, 3)
   scene.add(fill)
@@ -507,6 +507,21 @@ export function createKeplerWorld(
       `)
   }
   for (const material of [ground.material, shell, truss]) material.onBeforeCompile = shadeHull
+
+  // Fade terrain and clouds into the black sky along the same terminator as the atmosphere.
+  for (const material of [ground.material, clouds.material]) {
+    const shade = material.onBeforeCompile
+    material.onBeforeCompile = (shader, renderer) => {
+      shader.uniforms.sunDirection = rim.uniforms.sunDirection
+      shader.fragmentShader = 'uniform vec3 sunDirection;\n' + shader.fragmentShader
+        .replace('#include <opaque_fragment>', `
+          float sunlight = dot(nonPerturbedNormal, mat3(viewMatrix) * sunDirection);
+          outgoingLight *= smoothstep(-0.16, 0.0, sunlight);
+          $&
+        `)
+      shade.call(material, shader, renderer)
+    }
+  }
 
   const sideTiles = Math.round(radius / pipeRadius)
   const crownTiles = Math.round((radius + tube) / conduitRadius)
@@ -1732,6 +1747,7 @@ export function createKeplerWorld(
 
   return {
     scene, world, track, panelUp, sun, sky, fill, rim, daylight, studio, bands,
+    surfaceColor: ground.material.color,
     geometry: { radius, ringScale, sector, tube, pipeRadius, bankAngle, labAngle, labWindow, collarStation, count: stations.count },
     prepareSky, animate, createBeams: beamLights.createBeams, wireframe, chargeRail, workOnCage, dockLights,
     compileReflections, reflectPanels, followShip, repair, release, dispose,

@@ -78,35 +78,65 @@
 /* Sample rack */
 #rack {
   position: fixed;
-  --sample-gap: calc(8 * var(--ui));
-  --rack-width: calc(2 * var(--tray-pitch) + var(--sample-gap));
-  top: 50%;
-  translate: 0 -50%;
+  inset-block: var(--rail-height) var(--deck-height);
+  margin-block: auto;
+  height: fit-content;
   left: var(--side);
-  width: var(--rack-width);
-  max-height: calc(100vh - 2 * (var(--deck-height) + 18px));
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
   z-index: 2;
 }
-#rack:not(:has(.byExperiment)):not(:has(.tile ~ .tile)) {
-  --columns: 1;
-  width: var(--tray-pitch);
-}
 #palette {
-  min-height: 0;
-  max-height: calc(100vh - 122px);
+  --available: calc(100vh - var(--rail-height) - var(--deck-height));
+  --sample-gap: calc(8 * var(--ui));
+  /* Each row reserves 4 for the gap above the name, 16 for text and 6 below. */
+  --row-extra: calc(26 * var(--ui) + var(--sample-gap));
+  --row-height: calc(var(--pick-size) + var(--row-extra));
+  /* The last row of a plain grid has no trailing gap. */
+  --room: calc(var(--available) + var(--sample-gap));
+  /* Widen before scaling particles down. Keep all labels at full size. */
+  --columns: calc(
+    2 + max(0, sign(var(--rows-2) * var(--row-height) - var(--room))) +
+      max(0, sign(var(--rows-3) * var(--row-height) - var(--room))) +
+      max(0, sign(var(--rows-4) * var(--row-height) - var(--room)))
+  );
+  /* At five columns, reduce the space around the caption before the icon. */
+  --row-space: calc(var(--room) / max(1, var(--rows-5)));
+  --trim: clamp(0px, var(--row-height) - var(--row-space), 9 * var(--ui));
+  --icon-size: clamp(
+    56 * var(--ui),
+    var(--row-space) + var(--trim) - var(--row-extra),
+    var(--pick-size)
+  );
+  width: calc(var(--columns) * (var(--tray-pitch) + var(--sample-gap)) - var(--sample-gap));
+  max-width: calc(512 * var(--ui));
+  max-height: var(--available);
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
+  scroll-padding-block: var(--sample-gap);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 50%, transparent) transparent;
+}
+/* Keep the collection clear of the centered 976-unit guidance panels. */
+body.tips:has(#lesson:not([hidden])) #palette,
+body:has(.dialogue[data-open]) #palette {
+  max-width: min(512 * var(--ui), 50vw - 508 * var(--ui) - var(--side));
+}
+#palette:not(.byExperiment):has(> .tile:only-child) {
+  --columns: 1;
+}
+#rack #palette .tile {
+  --pick-size: var(--icon-size);
+  gap: calc(4 * var(--ui) - var(--trim) / 3);
+  padding-bottom: calc(6 * var(--ui) - 2 * var(--trim) / 3);
+  text-shadow:
+    0 0 2px #000,
+    0 1px 5px #000;
 }
 #palette:empty {
   display: none;
 }
 #rack #palette:not(:empty) {
   display: grid;
-  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-auto-rows: max-content;
   gap: var(--sample-gap);
   overscroll-behavior: contain;

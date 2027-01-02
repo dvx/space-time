@@ -1,15 +1,21 @@
 #rack #palette.byExperiment:not(:empty) {
+  --heading-height: calc(28 * var(--ui));
+  --track-height: calc(var(--heading-height) + var(--sample-gap));
+  --room: calc(var(--available) - var(--tracks) * var(--track-height));
   display: flex;
   flex-direction: column;
   gap: 0;
+  /* A collapsed track's icon extends below the heading. */
+  padding-bottom: var(--sample-gap);
   overflow-anchor: none;
 }
 #palette.byExperiment .experimentScope {
+  flex: none;
   display: flex;
   flex-direction: column;
 }
 #palette.byExperiment .experimentScope[data-depth]:not([data-depth='0']) {
-  margin-top: calc(10 * var(--ui));
+  margin-top: var(--sample-gap);
   margin-left: calc(4 * var(--ui));
   padding-left: calc(10 * var(--ui));
   border-left: calc(2 * var(--ui)) solid color-mix(in srgb, var(--scope-color) 42%, transparent);
@@ -20,6 +26,7 @@
 }
 #palette.byExperiment .scopeBody {
   display: grid;
+  scroll-margin-top: var(--track-height);
   grid-template-rows: 0fr;
   opacity: 0;
   margin-top: 0;
@@ -31,13 +38,13 @@
 #palette.byExperiment .scopeBody[data-open] {
   grid-template-rows: 1fr;
   opacity: 1;
-  margin-top: calc(6 * var(--ui));
+  margin-top: var(--sample-gap);
 }
 #palette.byExperiment .scopeSamples {
   overflow: hidden;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-auto-rows: max-content;
   gap: var(--sample-gap);
 }
@@ -50,6 +57,7 @@
   align-items: center;
   gap: calc(7 * var(--ui));
   width: 100%;
+  height: var(--heading-height);
   padding: calc(4 * var(--ui)) 0;
   font: 400 calc(20 * var(--ui))/1 var(--mono);
   letter-spacing: 0.06em;

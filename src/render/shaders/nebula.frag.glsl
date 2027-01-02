@@ -44,7 +44,7 @@ void main() {
   light += vec3(0.18, 0.19, 0.22) * sheet(y + 0.076 * dust + 0.13 * curl.y) * density;
   light += vec3(0.095, 0.09, 0.082) * sheet(ripple * 0.115 + 0.13 * curl.x + 0.022 * lace) * core;
   float stars = smoothstep(0.92, 1.0, snoise(412.0 * p)) * halo;
-  light *= 0.8 * transmission;
+  light *= 0.3 * transmission;
   light += vec3(0.53, 0.55, 0.6) * stars;
   float edge = 1.0 - smoothstep(0.32, 0.5, max(abs(p.x) * 0.25, abs(p.y)));
   gl_FragColor = sRGBTransferEOTF(vec4(sky + edge * light, 1.0));

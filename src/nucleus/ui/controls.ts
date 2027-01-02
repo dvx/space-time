@@ -159,7 +159,7 @@ export function renderControls(view: Controls) {
     heading.disabled = !inChamber || drag || busy
   for (const b of document.querySelectorAll<HTMLButtonElement>('#palette .tile,#target .tile')) {
     const id = b.dataset.key!
-    const collapsed = !!b.closest('[inert]')
+    const collapsed = !!b.closest('.scopeBody[inert]')
     b.disabled =
       collapsed || placement || busy || look || !!reading || (build && !!b.closest('#target'))
     const selected = reading ? reading.row.inputs.includes(id) : staged.some((o) => o.id === id)

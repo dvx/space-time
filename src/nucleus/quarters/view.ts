@@ -20,7 +20,7 @@ export async function createQuarters(
   const eye = new T.PerspectiveCamera(34, 16 / 9, 0.02, 120)
   const outside = createKeplerWorld(fx, fx.steel, manager, eye, {
     orientation: new T.Euler(),
-    bandOffset: new T.Vector3(0, -4, -70),
+    bandOffset: new T.Vector3(0, -12.5, -70),
     starDensity: 3,
   })
   const { sun, sky, fill, rim, track, geometry } = outside
