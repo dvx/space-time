@@ -15,8 +15,7 @@
 }
 
 /* EVA dialogs share the chamber scale. Only the reading pane scrolls. */
-ui-dialog-content.eu-dialog,
-ui-alert-dialog-content.eu-dialog {
+ui-dialog-content.eu-dialog {
   inset: 50% auto auto 50%;
   margin: 0;
   padding: 0;
@@ -51,28 +50,57 @@ ui-alert-dialog-content.eu-dialog {
 }
 
 /* Settings */
-.audioMix {
+.settingsGroup {
   display: grid;
   gap: 12px;
   margin: 20px 0 24px;
   font: 700 16px/1 var(--condensed);
   text-transform: uppercase;
 }
-.audioMix .eu-slider {
+.settingsGroup h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--eu-accent);
+  font: 14px/1 var(--mono);
+  letter-spacing: 0.08em;
+}
+.settingsGroup h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--eu-border);
+}
+.settingsGroup .eu-slider {
   display: grid;
-  grid-template-columns: 64px 1fr 44px;
+  grid-template-columns: 94px 1fr 44px;
   gap: 14px;
 }
 /* UI SDK already centers the thumb on the track. */
-.audioMix .eu-slider-thumb {
+.settingsGroup .eu-slider-thumb {
   transform: none;
 }
-.audioMix ui-slider-value {
+.settingsGroup .eu-slider-thumb:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--eu-surface),
+    0 0 0 3px var(--eu-ink);
+}
+/* Mark 100% on the 50–200% track. */
+#renderScale .eu-slider-track::before {
+  content: '';
+  position: absolute;
+  left: calc(100% / 3);
+  inset-block: -4px;
+  width: 1px;
+  background: var(--eu-muted);
+}
+.settingsGroup ui-slider-value {
   text-align: right;
   font: 16px/1 var(--mono);
   color: var(--eu-accent);
 }
-#mixer:has(#sound[aria-pressed='true']) .audioMix {
+#mixer:has(#sound[aria-pressed='true']) :is(#volume, #musicVolume) {
   opacity: 0.72;
 }
 #sound {
@@ -290,59 +318,209 @@ ui-alert-dialog-content.eu-dialog {
   color: var(--eu-ink);
 }
 
-/* Completion panel */
-#completion .eu-alert-body {
-  padding: calc(19 * var(--ui)) calc(21 * var(--ui)) calc(20 * var(--ui));
-}
-#completion .eu-alert-head {
-  justify-content: space-between;
-  align-items: center;
-  gap: calc(10 * var(--ui));
-}
-#completion .eu-alert-title {
-  font: 700 calc(33 * var(--ui))/1 var(--condensed);
+/* The choice panel stays fixed. Only its glass face follows the pointer. */
+.choicePanel {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: max-content;
   margin: 0;
-  letter-spacing: 0.035em;
+  padding: calc(14 * var(--ui));
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  --signal: var(--danger);
+  color: var(--signal);
+  --tint: 29 6 8;
+  --ink: #1b0404;
+}
+#completion {
+  z-index: 5;
+  --signal: var(--commit);
+  --tint: 1 22 17;
+  --ink: #05180e;
+}
+#completion::before {
+  content: '';
+  position: absolute;
+  inset: -100vh -50vw;
+  background: rgb(1 3 7 / 14%);
+  pointer-events: none;
+}
+body.training #completion {
+  top: calc(100% - var(--deck-height) - var(--tray-height) / 2);
+}
+body.examining #completion,
+body:has(ui-alert-dialog-content:not([hidden])) #completion {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+ui-alert-dialog-backdrop.eu-dialog-backdrop {
+  background: rgb(1 3 7 / 35%);
+}
+.choicePanel,
+ui-alert-dialog-backdrop {
+  transition:
+    opacity 140ms ease-out,
+    display 140ms allow-discrete;
+}
+.choicePanel:is([hidden], [data-ending-style]),
+ui-alert-dialog-backdrop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  pointer-events: none;
+}
+.choiceFace {
+  position: relative;
+  z-index: 1;
+  width: calc(500 * var(--ui));
+  padding: calc(29 * var(--ui)) calc(27 * var(--ui)) calc(27 * var(--ui)) calc(72 * var(--ui));
   text-transform: uppercase;
+  background:
+    linear-gradient(rgb(var(--tint) / 31%), #04070ba3),
+    rgb(3 8 12 / 23%);
+  backdrop-filter: blur(calc(5 * var(--ui))) saturate(128%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 26%, transparent),
+    0 10px 45px #0006;
+  --frame-color: currentColor;
+  --wash: 0%;
+  --arm: calc(25 * var(--ui));
+  --stroke: calc(3 * var(--ui));
+  transition: translate 140ms ease-out;
+  animation: choiceArrive 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-#completion .eu-alert-jp {
+@keyframes choiceArrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(7 * var(--ui)));
+  }
+}
+.choiceRail {
+  position: absolute;
+  inset: calc(26 * var(--ui)) auto calc(27 * var(--ui)) calc(23 * var(--ui));
+  width: calc(28 * var(--ui));
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--ui));
+}
+.choiceRail b {
+  writing-mode: vertical-rl;
+  display: grid;
+  place-content: center;
+  padding: calc(8 * var(--ui)) 0 calc(7 * var(--ui));
+  background: var(--signal);
+  color: var(--ink);
+  font: 800 calc(19 * var(--ui))/1 Shippori, serif;
+  letter-spacing: 0.08em;
   white-space: nowrap;
-  font:
-    800 calc(21 * var(--ui))/1 Shippori,
-    serif;
-  transform: none;
 }
-.resultChoices {
+.choiceRail::after {
+  content: '';
+  flex: 1;
+  background: repeating-linear-gradient(
+    -43deg,
+    currentColor 0 calc(6 * var(--ui)),
+    transparent calc(6 * var(--ui)) calc(11 * var(--ui))
+  );
+}
+.choiceTitle {
+  display: grid;
+  place-items: center;
+  min-height: calc(48 * var(--ui));
+  margin: 0;
+  font: 700 calc(37 * var(--ui))/1 var(--condensed);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.choiceActions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: calc(10 * var(--ui));
-  margin-top: calc(18 * var(--ui));
+  gap: calc(12 * var(--ui));
+  margin-top: calc(21 * var(--ui));
 }
-#completion button {
-  height: calc(36 * var(--ui));
+.choiceActions button {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: calc(9 * var(--ui));
+  height: calc(42 * var(--ui));
+  border: 1px solid color-mix(in srgb, var(--action) 60%, transparent);
+  background: #01040833;
   color: var(--action);
-  font: 700 calc(17 * var(--ui))/1 var(--condensed);
+  font: 700 calc(18 * var(--ui))/1 var(--condensed);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  gap: calc(8 * var(--ui));
-  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+  letter-spacing: 0.065em;
+  transition:
+    background-color 130ms,
+    border-color 130ms,
+    box-shadow 130ms,
+    translate 100ms ease-out;
 }
-#completion button svg {
-  width: calc(15 * var(--ui));
-  height: calc(15 * var(--ui));
-  flex: none;
-}
-#completion #advance {
-  background: var(--action);
-  color: #0d0908;
+.choiceActions button:is(:hover, :focus-visible) {
   border-color: var(--action);
+  background: #ffffff19;
 }
-#completion button:hover {
-  background: #ffffff17;
+.choiceActions button[data-intent] {
+  border-color: var(--action);
+  color: var(--ink);
+  background: var(--action);
 }
-#completion #advance:hover {
-  background: color-mix(in srgb, var(--action) 76%, white);
+.choiceActions button[data-intent]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--action) 74%, white);
+  box-shadow: 0 0 19px color-mix(in srgb, var(--action) 21%, transparent);
+}
+.choiceActions button:active {
+  translate: 0 var(--ui);
+}
+.choiceActions svg {
+  width: calc(16 * var(--ui));
+  height: calc(16 * var(--ui));
+}
+
+/* Each streak sits behind the glass, with its origin at the bright tip. */
+.choiceStreak {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: calc(-1 * var(--length)) 0 0 calc(-1 * var(--ui));
+  width: calc(2 * var(--ui));
+  height: var(--length);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, currentColor 15%, transparent) 38%,
+    currentColor 92%,
+    white
+  );
+}
+.choiceStreak::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: var(--outside);
+  width: var(--ui);
+  height: var(--trail);
+  background: linear-gradient(
+    to top,
+    currentColor,
+    color-mix(in srgb, currentColor 56%, transparent) 32%,
+    color-mix(in srgb, currentColor 15%, transparent) 73%,
+    transparent
+  );
+  filter: drop-shadow(0 0 3px currentColor);
+}
+.choiceStreak::after {
+  content: '';
+  position: absolute;
+  bottom: calc(-1 * var(--ui));
+  left: calc(-1 * var(--ui));
+  border-radius: 50%;
+  width: calc(4 * var(--ui));
+  height: calc(6 * var(--ui));
+  background: white;
+  box-shadow:
+    0 0 5px 1px currentColor,
+    0 0 14px 3px currentColor;
 }

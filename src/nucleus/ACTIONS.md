@@ -24,7 +24,7 @@ Choose the color from what happens **on this click**. The same action keeps its 
 ## Placement and type
 
 - Use the Spacetime icon alone for the main menu button at top left. Confirm before returning to the main menu. Keep Settings at top right.
-- Place the amber Map key beside the recessed Doto display at bottom left. The map projects both in place while the physical deck fades with the chamber. Only the key is clickable. Keep the main menu and Settings above the map.
+- Place the amber Map key beside the recessed Doto display at bottom left. The map projects both in place while the physical deck fades with the chamber. The key toggles the map. Both readouts are passive. Place the report above Gammatomics and the Archive below. In the report, only the puzzle row beneath **Next Assignment** is clickable. Keep the main menu and Settings above the map.
 - Center the Synth key in the footer. Keep the hex outline and label fixed. Fill six adjoining triangles counterclockwise on open and clear them clockwise on close. Use the normal matte key in the story. Reserve its glow for hovering over an external control that opens the Synth, such as an editable cloud or draft in BOOM. In BOOM enable the key only to close the Synth.
 - Put Hint, Guide and Discoveries at bottom right. Run and Leave BOOM float above them. Restart sits above Run and requires confirmation. Keep Replay and Next in the centered completion panel.
 - Only Synth drafts have Undo, including Ctrl/Cmd+Z. Place Undo above Reset to the right of the draft. Save draft, Inject and Lock in share the left position and Run’s pointer pull.

@@ -60,24 +60,35 @@
     </defs>
   </svg>
   <div class="map-frame">
-    <nav class="map-shortcuts" aria-label="Control">
-      <button type="button" class="map-current" aria-controls="experiment-inspection">
-        NEXT ASSIGNMENT
-      </button>
-      <span aria-hidden="true">CLASSIFIED</span>
-      <span aria-hidden="true" lang="ja">機密扱い</span>
-      <span aria-hidden="true">CLASSIFIED</span>
-      <button type="button" class="map-quarters-shortcut" aria-controls="experiment-inspection">
-        QUARTERS
-      </button>
-      <span aria-hidden="true">CLASSIFIED</span>
-    </nav>
+    <aside class="map-terminal map-progress" aria-label="Progress report">
+      <div class="map-next-assignment" hidden>
+        <header>
+          <span id="next-assignment-label">Next assignment</span>
+          <span class="map-route" lang="ja"></span>
+        </header>
+        <button
+          type="button"
+          class="map-dispatch"
+          aria-labelledby="next-assignment-label next-assignment-name"
+          aria-controls="experiment-inspection"
+        >
+          <span class="map-destination" id="next-assignment-name"></span>
+          <svg aria-hidden="true"><use href="#arrow" /></svg>
+        </button>
+      </div>
+      <div class="map-route-complete" hidden>Main complete</div>
+      <header>Progress Report <span lang="ja">進捗報告</span></header>
+      <div class="map-counts"></div>
+    </aside>
     <div class="map-brand">
       <button type="button" class="map-insignia" aria-label="Gammatomics station facts">
         <svg aria-hidden="true"><use href="#insignia" /></svg>
       </button>
       <strong>GAMMATOMICS</strong>
     </div>
+    <nav class="map-terminal map-archive" aria-label="Archive">
+      <div class="map-recordings"></div>
+    </nav>
     <aside class="map-console">
       <div class="map-screen">
         <div class="map-output" aria-hidden="true"></div>
@@ -144,16 +155,18 @@
     </section>
   </div>
   <div class="map-projection deck-row">
-    <button
-      class="map-key"
-      data-intent="operate"
-      type="button"
-      aria-label="Close map"
-      aria-keyshortcuts="Escape"
-      title="Close map (Esc)"
-    >
-      <svg aria-hidden="true"><use href="#mapKey" /></svg>
-    </button>
+    <div class="map-keys">
+      <button
+        class="map-key map-close"
+        data-intent="operate"
+        type="button"
+        aria-label="Close map"
+        aria-keyshortcuts="Escape"
+        title="Close map (Esc)"
+      >
+        <svg aria-hidden="true"><use href="#mapKey" /></svg>
+      </button>
+    </div>
     <div class="level-display map-assignment" hidden>
       <span class="map-number"></span><span class="map-name"></span>
     </div>

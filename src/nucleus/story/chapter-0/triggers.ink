@@ -2,7 +2,16 @@
 = entry
 welcome # Fuller
 transponder # Fuller
+-> DONE
+
+= map_opened
+sectors # Fuller
+next-assignment # Fuller
 directions # Fuller
+-> DONE
+
+= synth_selected
+enter # Fuller
 -> DONE
 
 === lesson_0_01 ===

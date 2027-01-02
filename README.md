@@ -4,21 +4,29 @@ Spacetime is a 3D puzzle game about discovering natural deduction through partic
 
 The [campaign](docs/campaign.md#required-route) has **135 experiments in ten chapters**. The 54 required experiments lead to 9.09. There are also 48 practice assignments and 33 challenges, including 9.10.
 
-After the opening letter and flight, Fuller welcomes you to **0.00 · Orientation** in Quarters. Open the Transponder to complete Orientation. In **Welcome**, select the blue **0.01 · The Synth** card and press **Enter** to reach the Lab. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
+After the opening letter and flight, Fuller welcomes you to **0.00 · Orientation** in Quarters. Open the Transponder to complete Orientation. In **Welcome**, select the orange **0.01 · The Synth** card with the white border and press **Enter** to reach the Lab. Drag Rho onto the workbench to complete The Synth. Four optional Synth assignments (0.04–0.07) open here.
 
 In **0.02 · The Collider**, Voss runs a safety check. Drag Rho onto the dotted track and back off with **Run** disabled. **1.01 · Recirculation** is the first run. Recover Rho unchanged in the **Branching Outcome Observation Matrix (BOOM)**. **1.02 · Bond** is the first two-sample collision. Press Space to advance dialogue or Esc to skip the exchange.
 
 In [Chapter 5](src/nucleus/campaign/chapter-5.txt), 5.01 introduces empty runs, the white cloud, branching tracks and wormhole returns. Complete 5.04 to earn **Echo symmetry**, then run empty in 5.05 to open the **Singularity**. Nested tracks become available in 5.06. See [unlocks](docs/unlocks.md) for the full sequence.
 
-**Continue** returns to your last location. Open the **Map** to change chapters, return to the required route or replay completed work. Each experiment keeps its own proof, open tracks and staged particles. Replaying preserves your discoveries and best run counts. Restarting **0.00** also replays the opening letter and flight.
+Choose **Continue** on the title screen or reload the campaign to open the first unfinished **Main** assignment. Once Main is complete, you return to Quarters if you left from there. Otherwise, the game resumes your last puzzle if it has unfinished work or opens the **Map**.
 
-Use the **Map** key in Quarters or the Lab to open the [Transponder](docs/campaign.md#campaign-map). Pick a sector, then choose **Main**, **Research** or **Challenge**. Use the mouse wheel or left/right arrows to browse experiments. Up/down switches tracks in the overview. **Enter** inspects a card and **Escape** zooms out. **Next Assignment** takes you straight to the blue card from any sector.
+Extract a new result in BOOM to put an experiment **In Progress**. You can then return to its particles, open tracks and run count. Replaying preserves your discoveries and best run counts. Restarting **0.00** also replays the opening letter and flight.
+
+Use the **Map** key in Quarters or the Lab to open the [Transponder](docs/campaign.md#campaign-map). Pick a sector, then choose **Main**, **Research** or **Challenge**. Use the mouse wheel or left/right arrows to browse experiments. Up/down switches tracks in the overview. **Enter** inspects a card and **Escape** zooms out.
+
+The bottom-left readout names the puzzle you're playing. Its card sends out a slow pulse. The **Progress Report** above Gammatomics shows how many puzzles you've completed on each track. Click the puzzle name under **Next Assignment** to zoom to the first unfinished Main puzzle. Its orange card has a white border.
+
+Choose **Archive → Arrival** below the Gammatomics logo to replay the opening letter and flight. Finishing or skipping the recording returns you to the same place on the Transponder without restarting Orientation.
 
 **Particle Synth** on the title screen opens a standalone workbench. It shares saved drafts with the campaign. The Map key stays disabled here, and saving a draft leaves assignment progress untouched.
 
-Click a puzzle or press Enter to inspect it. Use the mouse wheel, left/right arrows or the numbered strip to browse the track. **Continue** resumes unfinished work, including replays. **Restart** clears the attempt and keeps your best and unlocks. Click outside the instruments or press Esc to zoom out. Esc from the overview closes the map.
+Click a puzzle or press Enter to inspect it. Use the mouse wheel, left/right arrows or the numbered strip to browse the track. **Enter** starts a Ready puzzle from the beginning, including its dialogue and hints. **Continue** resumes unfinished work, including replays. **Restart** clears the attempt. Saved Synth drafts, best scores and unlocks carry over. Click outside the instruments or press Esc to zoom out. Esc from the overview closes the map.
 
 The minimum supported resolution is **1920 × 1080** in landscape. The game is designed for a mouse and keyboard.
+
+In **Settings → Visuals**, adjust **Render scale** from 50% to 200% in 5% steps. The default is 100%. Lower it for better performance or raise it for finer detail. At 200% the 3D scene renders up to four times as many pixels. Menus, text and the Transponder keep their original resolution. **Sound** controls effects and music separately. The browser saves these preferences locally.
 
 ## Local development
 
@@ -111,13 +119,13 @@ Once you fill a cloud or a law slot, switching results or zooming out asks **Dis
 
 Launch prepares the shared textures, Lab, Quarters, Particle Synth and transmissions. The game keeps the rooms ready while you switch views. A page reload creates a new graphics context and repeats that work.
 
-Use [playCinematic](src/nucleus/cinematic.ts) at the point where a scene begins. The intro uses `playCinematic(s, 'intro', () => import('./ui/berkeley'), done)` for both first play and replay. Keep the scene's imports inside that module so Continue can skip its downloads.
+Add a title and a lazy module import to [recordings](src/nucleus/cinematic.ts). The Archive lists entries in declaration order. Orientation, the Guide and the Archive all call `playCinematic(s, recordings.arrival, done)`. Each caller supplies its own return destination in `done`. Keep scene-specific imports inside the module so Continue can skip its downloads.
 
 1. Export `loadCinematic(fx)` from the scene module. Await the scene's assets and audio, then return a `Cinematic`. Use `loadingStage` to name work under Pulse.
 2. For a 3D scene, implement `prepare` to compile shaders and draw representative passes at time zero. The loader waits for the GPU before revealing the scene.
-3. Return `{ draw, stop }` from `start`. The frame callback returns `'drawn'` for continuous playback or `'idle'` to wait for an event. Call `invalidate()` to request a new frame.
-4. Use [mountCinematic](src/nucleus/ui/cinematic-controls.ts) with a `ui-dialog-content` for the scene. Route clicks during playback to `controls.requestSkip()`. A second click within three seconds skips. Keep page navigation separate. Use `controls.time(timestamp)` for the playback clock and pause the scene's audio while a top bar popup is open.
-5. Call `finish()` on completion or Skip. Returning to the main menu bypasses the destination. Both paths call `stop()` to remove controls and stop playback, then `dispose()` to release loaded assets. Keep shared textures intact.
+3. Build the scene in the supplied `surface` in `start({ surface, invalidate, finish })`. Return `{ draw, stop }` and, for audio, a `setPaused` callback. The player supplies a clock that stops while a top bar popup is open and passes the paused flag to `draw`.
+4. Return `'drawn'` from `draw` for continuous playback, `'idle'` to wait for `invalidate()`, or `'finished'` at the end. Event handlers can call `finish()` directly. The [shared controls](src/nucleus/ui/cinematic-controls.ts) handle Escape, Enter, Space and a second click within three seconds. Call `event.preventDefault()` on input the scene uses for its own actions, such as turning a page.
+5. Stop playback in `stop()` and release scene assets in `dispose()`. Both run on completion, skip and return to the main menu. Only completion and skip call `done`. Keep shared textures intact.
 
 See the [opening scene](src/nucleus/ui/berkeley.ts) and its [flight renderer](src/render/kepler-flight.ts).
 

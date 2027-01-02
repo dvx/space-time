@@ -19,7 +19,7 @@ export const approachMs = { enter: 650, pass: 3900, crossing: 6950, burn: 12460,
 
 // The chime starts as the hull clears the electrified rail. The Japanese
 // announcement starts 880 ms into the welcome recording.
-export const beamMs = 23520
+export const beamMs = 24528
 export const welcomeMs = beamMs + 5150
 
 // Ease down to a low pass over the glass. Only the launch effects switch

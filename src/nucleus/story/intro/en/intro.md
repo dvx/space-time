@@ -82,15 +82,19 @@ Over.
 
 ## tower-id
 
-Aegis-November 402.
+Aegis-November four-nought-two.
 
 ## tower-codes
 
-Codes confirmed.
+I see you, codes confirmed…
+
+## tower-clearance
+
+umm, you are clear to dock at
 
 ## tower-bay
 
-Clear to dock at Bay Six.
+Bay Six.
 
 ## ja-welcome
 

@@ -245,42 +245,6 @@ body.tips:not(.building):has(#lesson:not([hidden])) #notice {
   letter-spacing: 0.025em;
 }
 
-/* A compact green counterpart to the BOOM warning. */
-body.examining #completion {
-  visibility: hidden;
-}
-body.training #stage #completion {
-  top: calc(100% - var(--deck-height) - var(--tray-height) / 2);
-  z-index: 5;
-}
-#stage #completion {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  --eu-alert: var(--commit);
-  --eu-mint: var(--commit);
-  --eu-surface: #04100cd9;
-  width: calc(452 * var(--ui));
-  grid-template-columns: calc(15 * var(--ui)) 1fr;
-  pointer-events: auto;
-  border: 1px solid var(--mint);
-  box-shadow: 0 0 30px #41f99412;
-  backdrop-filter: blur(10px);
-  color: var(--mint);
-  animation: arrive 0.28s var(--eu-ease-out) both;
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 body.examining #rack,
 body:has(#phasePanel:not([hidden])) #goal {
   opacity: 0.43;

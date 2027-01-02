@@ -14,7 +14,9 @@ import {
   beginLevel,
   campaign,
   completeLevel,
+  currentMain,
   fresh,
+  hasUnfinishedWork,
   missing,
   persist,
   pendingDiscovery,
@@ -32,7 +34,7 @@ import { trackColor } from './chamber/tracks'
 import { makeVictory } from './chamber/victory'
 import { createInput } from './input'
 import { locations } from './locations'
-import { playCinematic } from './cinematic'
+import { playCinematic, recordings } from './cinematic'
 import { finishLoading, loading, loadingStage } from './ui/loading'
 import { experiment, type Change, type Collection, type Step } from './scopes'
 import { createSession, FLIGHT_DURATION, type GameView } from './session'
@@ -46,6 +48,7 @@ import { $, activeModal, element } from './ui/dom'
 import { createHud } from './ui/hud'
 import { makePalette } from './ui/palette'
 import { createResultNav } from './ui/pick-arrows'
+import { renderScale, sizeScene } from './ui/render-scale'
 import { reticle } from './ui/reticle'
 
 let requestedExperiment = new URLSearchParams(location.search).get('experiment')
@@ -90,7 +93,11 @@ function measure() {
     2 * Math.atan(Math.max(0.62, (s.level?.virtuals ? 1.08 : 0.79) / s.camera.aspect)),
   )
   s.camera.updateProjectionMatrix()
-  s.renderer.setDrawingBufferSize(s.w, s.h, Math.min(2, devicePixelRatio || 1))
+  resizeScene()
+}
+
+function resizeScene() {
+  sizeScene(s.renderer, s.w, s.h)
   invalidate()
 }
 
@@ -105,7 +112,6 @@ const s = createSession({
   selectLevel,
   visitQuarters,
   mainMenu: () => location.assign('./'),
-  openLetter,
   bindTile: (b, key, target) => input.bindTile(b, key, target),
 })
 
@@ -215,10 +221,6 @@ function controls() {
   invalidate()
 }
 
-function openLetter(done: () => void) {
-  playCinematic(s, 'intro', () => import('./ui/berkeley'), done)
-}
-
 function finish(change?: Change) {
   if (!s.level) return
   const discovery = pendingDiscovery(s.index)
@@ -287,9 +289,11 @@ function selectLevel(i: number, restart = false) {
 // Preloading never enters an assignment. Commit Orientation only after arrival or Skip.
 function assignmentScene(entry: Entry, restart = false) {
   if (entry.id === intro.start && (restart || !campaign.states[entry.id])) {
-    return () => openLetter(() => enterQuarters(entry, restart)?.())
+    return () => playCinematic(s, recordings.arrival, () => enterQuarters(entry, restart)?.())
   }
-  return entry.location === 'quarters' ? enterQuarters(entry, restart) : enterLab(entry, restart)
+  if (entry.location === 'quarters') return enterQuarters(entry, restart)
+  // Next, Discoveries and campaign reloads follow the same rule as the map.
+  return enterLab(entry, restart || !hasUnfinishedWork(entry.id))
 }
 
 function visitQuarters() {
@@ -593,6 +597,7 @@ export async function initializeGame(showMenu: () => void) {
       invalidate()
   })
   new ResizeObserver(measure).observe(s.stage)
+  renderScale.addEventListener('valuecommit', resizeScene)
 }
 
 export function openView(initial: GameView) {
@@ -605,6 +610,10 @@ export function openView(initial: GameView) {
   const requested = requestedExperiment && byId.get(requestedExperiment)
   if (requested && !missing(requested).length)
     return assignmentScene(requested, campaign.states[requested.id]?.solved)
+
+  // Continue and reload follow Next Assignment, even when leaving from Quarters.
+  const main = currentMain()
+  if (main) return assignmentScene(main)
 
   const entry = resumeEntry()
   // A visit home can resume an existing assignment there, never start a new one.

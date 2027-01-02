@@ -56,17 +56,20 @@ For each new row, create `story/chapter-N/en/ID.md` for the [experiment title an
 
 ## Campaign map
 
-Starting or restarting **Orientation** plays the letter and flight, then opens Quarters. Continue skips the opening. Opening the Transponder completes Orientation. On the first visit to **Welcome**, Orientation is green, The Synth is blue and The Collider is locked. Select **Enter** on The Synth to reach the Lab. Select **Restart** on Orientation to replay the opening.
+Starting or restarting **Orientation** plays the letter and flight, then opens Quarters. Continue skips the opening. Opening the Transponder completes Orientation. On the first visit to **Welcome**, Orientation is green, The Synth is orange with a white border and The Collider is locked. Select **Enter** on The Synth to reach the Lab.
 
 The unnumbered **Quarters** card beside Sector Zero stays available on every track. Select it to zoom in, then select **Enter** to go home. A visit preserves the current assignment and staged particles. Once the Lab has powered up, the Synth is also available in Quarters.
 
 - **Station.** Numbered sectors follow the ring clockwise. The selected sector lights up gold. Locked sectors appear dim gray until selected and can still be browsed. Red hazard bays are sealed scenery. Chapter completion counts required work only.
 - **Entry.** The Map key opens the Transponder from Quarters or the Lab. Press it again to close from either the overview or inspection. The title screen's standalone Particle Synth shares saved drafts with the campaign and keeps the Map key disabled.
-- **Control.** The blue card and bottom-left readout identify the current assignment while you browse. **Next Assignment** zooms into that card from any track. With the route complete and no unfinished assignment selected, it returns to the overview. **Quarters** opens the same card as the top of the ring.
+- **Location.** The readout names the loaded puzzle, including replays and side assignments, or shows `-.-- QUARTERS` at home. A copy of the loaded card expands and fades behind it. Browsing never moves this marker.
+- **Progress Report.** Above Gammatomics, show progress bars for Main, Research and Challenge across all sectors. Each finished puzzle counts once, including during replays. Reserve the window frame for the Archive.
+- **Next assignment.** The heading shows the assignment’s sector in Japanese on the right. Click the white puzzle row below it to inspect the first unfinished Main puzzle from any sector or track. Its card uses the same orange as other Ready cards, with a white border over the connectors. If you're playing that puzzle, the card also pulses. Replace the link with **Main complete** when the last Main puzzle is done.
+- **Archive.** Select **Arrival** below Gammatomics to replay the opening letter and flight. Finishing or skipping returns to the same sector, track and zoom without changing the active assignment. The two grey **Classified** rows are static decoration.
 - **Tracks.** Main follows the required route clockwise from the chapter name. Research and Challenge branch from the center and group experiments beside their prerequisites. The chapter files use `# Practice` for Research.
 - **Connections.** Solid amber leads indicate playable experiments. Completed experiments have green cards and moving particles on their leads. Other available cards are amber. Broken red leads indicate missing prerequisites. A red dash beside a locked card marks each missing prerequisite outside the displayed track.
 - **Inspection.** Click a card or press Enter to inspect its progress, best run count, rewards, missing prerequisites and [challenge limits](unlocks.md#restricted-challenges) where applicable. Selecting a prerequisite opens its card, even on another track. The wheel or left/right arrows cycle through the displayed track. **Zoom Out** returns to that track's overview and clears the browsing highlight.
-- **Attempts.** Offer **Continue** for an unfinished attempt. **Restart** asks before replacing unfinished work. Keep the best run count and all unlocks.
+- **Attempts.** Offer **Continue** only after the player finishes a run and extracts a new result in BOOM. Loading particles, making drafts, inspecting results and extracting duplicates all leave a fresh puzzle **Ready**. **Enter** starts a Ready puzzle from scratch, resetting dialogue, hints, run count, loaded particles and any unfinished lesson draft. **Restart** asks before replacing unfinished work. Both actions preserve saved Synth drafts, best run counts and unlocks. Browsing and closing the map leaves the loaded puzzle alone.
 
 ## Story and interludes
 
@@ -192,7 +195,9 @@ Use the same form in the Synth, target preview, chamber and BOOM. Drafting opens
 
 **Main route.** Start with 0.00. Opening the Transponder completes 0.00 and unlocks 0.01. From 0.01 onward, open one new required experiment at a time, following table order even where IDs run backward (5.05 precedes 5.03). Completing all required experiments in a chapter opens the next chapter and makes the finished chapter’s challenges available. Apply [additional prerequisites](#side-experiment-prerequisites) only to side work.
 
-**Side trips.** Offer unlocked practice on request or after a stall. Save each experiment’s work separately, including open tracks. Keep the active required assignment separate from the last experiment visited. **Continue** resumes the last unfinished activity. Finishing side work offers a direct return to the main route, including any pending interlude. Keep replays and unfinished side work accessible in their own chapters.
+**Resuming the campaign.** Title-screen **Continue** and campaign reloads open the same first unfinished Main assignment shown under **Next Assignment**. Ready labs start fresh. This takes priority over Quarters, Research, Challenge and replays. Once Main is complete, return to Quarters if the player left from there. Otherwise resume the last selected attempt if it has unfinished work, or open the Transponder.
+
+**Side trips.** Offer unlocked practice on request or after a stall. Save each experiment’s work separately, including open tracks. On the Transponder, **Continue** resumes the selected attempt, including replays. Finishing side work offers a direct return to the main route, including any pending interlude. Keep replays and unfinished side work accessible in their own chapters.
 
 **Reading the tables.** In `A, A → B ⊢ B`, the left side gives the premises and the right side the target on EXP-0. A bare `⊢` has no premises. Use at most three distinct roots per task. Repetition is allowed. A draft fills a slot. Only a premise or a verified result counts as evidence. An absent sample tells us nothing about its inversion.
 

@@ -2,8 +2,7 @@ import { $, element } from './dom'
 import { mountSceneDialog } from './scene-dialog'
 import './cinematic-controls.css'
 
-// Only clicks routed here by a playing scene count toward a skip. The animation
-// is also the three-second input window, so the line and the deadline agree.
+// The animation is also the three-second input window.
 function skipPrompt(scene: HTMLElement, skip: () => void) {
   const hint = element('div', 'Click again to skip', 'cinematic-skip')
   hint.setAttribute('role', 'status')
@@ -54,8 +53,18 @@ export function mountCinematic(
   })
   $('rail').addEventListener('click', prompt.reset, { signal: dialog.signal })
 
+  // A scene can consume a click or key for a page turn before these defaults run.
+  scene.addEventListener('click', (event) => {
+    if (!event.defaultPrevented) prompt.request()
+  })
+  scene.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    if (!event.repeat) skip()
+  })
+
   return {
-    requestSkip: prompt.request,
     get paused() {
       return pausedAt !== undefined
     },

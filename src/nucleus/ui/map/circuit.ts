@@ -1,5 +1,5 @@
 import { byId, type Entry, type Kind } from '../../campaign/levels'
-import { campaign, completed, missing } from '../../campaign/progress'
+import { completed, hasUnfinishedWork, missing } from '../../campaign/progress'
 import { element } from '../dom'
 import { cable, facing, ring, slabPoints } from './system-map'
 
@@ -7,16 +7,27 @@ export const available = (e: Entry) => !missing(e).length
 export function stateOf(e: Entry) {
   if (completed(e.id)) return 'Complete'
   if (!available(e)) return 'Locked'
-  return campaign.states[e.id]?.solved === false ? 'In progress' : 'Ready'
+  return hasUnfinishedWork(e.id) ? 'In progress' : 'Ready'
 }
 export function iconOf(e: Entry) {
   return e.unlock ? 'star' : e.shortcut ? 'bolt' : undefined
 }
 type Pick = (entry: Entry) => void
 
+export interface Assignments {
+  here?: Entry
+  objective?: Entry
+}
+
+// Location and campaign progress can point to the same card or different ones.
+export function markAssignment(node: HTMLElement, entry: Entry, { here, objective }: Assignments) {
+  node.ariaCurrent = entry === here ? 'location' : null
+  node.toggleAttribute('data-objective', entry === objective)
+}
+
 const hub = { x: 500, y: 500, w: 182, h: 52 }
 export const slabSize = { w: 158, h: 64, cut: 11 }
-const locationScale = 1.08
+const objectiveScale = 1.08
 export const trackName: Record<Kind, string> = {
   required: 'MAIN',
   practice: 'RESEARCH',
@@ -46,12 +57,12 @@ export function drawCircuit(
   host: HTMLElement,
   entries: Entry[],
   inspect: Pick,
-  active?: Entry,
+  assignments: Assignments,
   reveal?: () => void,
 ) {
   const layer = element('div', null, 'eu-sysmap')
   layer.toggleAttribute('data-boot', !host.firstElementChild)
-  layer.style.setProperty('--location-scale', String(locationScale))
+  layer.style.setProperty('--objective-scale', String(objectiveScale))
   const leads = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   leads.setAttribute('viewBox', '0 0 1000 1000')
   leads.setAttribute('aria-hidden', 'true')
@@ -66,8 +77,8 @@ export function drawCircuit(
   // Aim at the inner bevel when a wire to the center would cross the next label.
   const inset = compact ? slabSize.w / 2 - slabSize.cut : 0
   const sockets = points.map(({ x, y }, i) => {
-    // Keep both ends of a broken wire visible beside the larger current card.
-    const scale = entries[i] === active ? locationScale : 1
+    // The larger campaign card needs a little more room at the ends of its wires.
+    const scale = entries[i] === assignments.objective ? objectiveScale : 1
     return {
       x: x + Math.sign(hub.x - x) * inset * scale,
       y,
@@ -92,14 +103,15 @@ export function drawCircuit(
         cuts,
       })
       const button = element('button', null, 'eu-sm-slab')
-      if (e === active) button.setAttribute('aria-current', 'location')
+      markAssignment(button, e, assignments)
       button.dataset.id = e.id
       button.dataset.cuts = cuts.join(' ')
       button.dataset.status = state
       button.setAttribute('aria-label', `${e.id} · ${e.title} · ${state}`)
       button.setAttribute('aria-controls', 'experiment-inspection')
       button.style.cssText = `left:${x}px;top:${y}px;--order:${i}`
-      button.innerHTML = `<svg viewBox="0 0 ${slabSize.w} ${slabSize.h}" preserveAspectRatio="none" aria-hidden="true"><polygon class="eu-sm-slab-shape" points="${shape}"/></svg>`
+      const pulse = e === assignments.here ? `<path class="map-pulse" d="M${shape}Z"/>` : ''
+      button.innerHTML = `<svg viewBox="0 0 ${slabSize.w} ${slabSize.h}" preserveAspectRatio="none" aria-hidden="true">${pulse}<polygon class="eu-sm-slab-shape" points="${shape}"/></svg>`
       const id = element('span', e.id, 'eu-sm-slab-id')
       const face = element('span', null, 'eu-sm-face')
       face.append(element('span', e.title, 'eu-sm-slab-label'), id)

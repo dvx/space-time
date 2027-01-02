@@ -3,7 +3,10 @@ import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { toast } from '@ui-sdk/web/toast'
 import { identity as tag } from '@game/reactions'
 import { campaign, persist } from '../campaign/progress'
+import { playCinematic, recordings } from '../cinematic'
 import { discoveries } from './discoveries'
+import { showMap } from './map'
+// import { addBeaconTip } from './map/beacon'
 import { renderGuide } from './guide'
 import { createLessons } from './lessons'
 import { intro } from '../story/intro/sequence'
@@ -120,35 +123,48 @@ export function createHud(s: Session, cancelDrag: () => void) {
 
   const { teach, previewReading } = createLessons(s, tip, dialogue)
 
+  function showLevels() {
+    showMap({
+      active: s.assignment,
+      inQuarters: s.view === 'quarters',
+      orientation: s.assignment?.lesson === 'map' ? dialogue : undefined,
+      enter: (entry, restart) => s.hooks.selectLevel(entry.index, restart),
+      visitQuarters: s.hooks.visitQuarters,
+      replay: (recording, done) => playCinematic(s, recording, done),
+    })
+  }
+
   const catalog = discoveries({
     modal,
     action,
     selectLevel: s.hooks.selectLevel,
-    visitQuarters: s.hooks.visitQuarters,
+    showLevels,
     current: () => ({
       level: s.level,
-      assignment: s.assignment,
-      inQuarters: s.view === 'quarters',
       palette: s.palette,
       inspecting: !!s.look,
     }),
   })
 
   function showGuide() {
+    const body = modal(s.assignment?.title ?? 'Particle Synth')
     if (s.assignment?.lesson === 'map') {
-      modal(s.assignment.title).append(storyMarkup(s.assignment.quest))
-      return
+      body.append(storyMarkup(s.assignment.quest))
+    } else {
+      renderGuide({
+        body,
+        level: s.level,
+        capacity: s.capacity(),
+        build: !!s.build,
+        solved: s.state.solved,
+        diagram: catalog.diagram,
+      })
     }
-    renderGuide({
-      body: modal(s.level?.title ?? 'Particle Synth'),
-      level: s.level,
-      capacity: s.capacity(),
-      build: !!s.build,
-      solved: s.state.solved,
-      diagram: catalog.diagram,
-    })
+    // if (s.view !== 'synth') addBeaconTip(body)
     if (intro.letter.some((id) => id === s.level?.id))
-      action(storyText('common', 'guide-letter'), () => s.hooks.openLetter(showGuide))
+      action(storyText('common', 'guide-letter'), () =>
+        playCinematic(s, recordings.arrival, showGuide),
+      )
   }
 
   function center(node: Element) {
@@ -215,7 +231,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
   $('guide').onclick = showGuide
   $('levels').onclick = () => {
     if (s.drag) cancelDrag()
-    catalog.showLevels()
+    showLevels()
   }
   $('catalog').onclick = () => {
     if (!newDiscovery) return catalog.showBook()
@@ -235,7 +251,7 @@ export function createHud(s: Session, cancelDrag: () => void) {
     dialogue,
     previewReading,
     teach,
-    showLevels: catalog.showLevels,
+    showLevels,
     showBook: catalog.showBook,
     nextLevel: catalog.nextLevel,
     center,

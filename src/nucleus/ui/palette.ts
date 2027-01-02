@@ -94,7 +94,7 @@ export function makePalette(
     const item = createModelView(scene, fx, key)
     const clouds: Cloud[] = []
     if (/[XYZ]/.test(key)) markPlaceholders(item.model, key, clouds)
-    const fit = particleFit(key)
+    const fit = particleFit(item.model)
     const dust: T.PointsMaterial[] = []
     item.model.root.traverse((o) => {
       if ('material' in o && o.material instanceof T.Material) o.material.onBeforeCompile = previewColor

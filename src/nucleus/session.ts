@@ -113,7 +113,6 @@ export interface SessionHooks {
   selectLevel(i: number, restart?: boolean): void
   visitQuarters(): void
   mainMenu(): void
-  openLetter(done: () => void): void
   bindTile(b: HTMLButtonElement, key: string, target: boolean): void
 }
 

@@ -68,6 +68,19 @@ function load(): Campaign {
 export const campaign = load()
 export const completed = (id: string) => campaign.best[id] != null
 
+export function hasUnfinishedWork(id: string) {
+  const attempt = campaign.states[id]
+  if (!attempt || attempt.solved || attempt.runs === 0) return false
+  // Starting particles and duplicates add no steps. The first saved step grows the inventory.
+  if (!preview) return attempt.steps.length > 0
+
+  // A preview can start with a track already open, so ignore setup and navigation.
+  const initialSteps = fresh(byId.get(id)).steps.length
+  return attempt.steps.some(
+    ([kind], index) => index >= initialSteps && kind !== 'focus' && kind !== 'reopen',
+  )
+}
+
 // Only taught tools can be learned early. Shortcuts and stars are completion rewards.
 export function rememberTool(tool: Tool) {
   if (campaign.reactions?.[tool]) return
@@ -113,8 +126,7 @@ export function missing(entry: Entry) {
 
 export function resumeEntry() {
   const selected = campaign.selected && byId.get(campaign.selected)
-  if (selected && campaign.states[selected.id]?.solved === false && !missing(selected).length)
-    return selected
+  if (selected && hasUnfinishedWork(selected.id) && !missing(selected).length) return selected
   return currentMain()
 }
 

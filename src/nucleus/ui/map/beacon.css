@@ -1,0 +1,78 @@
+.map-keys .map-objective {
+  --beacon-delay: calc(2 * var(--sweep-time));
+  --mast-size: calc(24 * var(--ui));
+  --key-light: #cdcac0;
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + var(--key-gap));
+  color: #fff;
+  animation: beacon-on 440ms var(--beacon-delay) ease-out backwards;
+}
+.map-keys .map-objective svg {
+  width: var(--mast-size);
+  height: var(--mast-size);
+  filter: blur(0.4px) drop-shadow(0 0 calc(3 * var(--ui)) #ffffff9c);
+  mask-image: var(--scanlines);
+  mask-size: 100% 3px;
+  animation: beacon-shimmer 720ms steps(3) infinite;
+}
+/* The antenna tip sits at y=11 in the 32-unit symbol. */
+.map-objective::before,
+.map-objective::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: calc(50% - 5 / 32 * var(--mast-size));
+  left: 50%;
+  translate: -50% -50%;
+  width: calc(52 * var(--ui));
+  aspect-ratio: 1;
+  border: calc(1.5 * var(--ui)) solid currentColor;
+  border-radius: 50%;
+  animation: beacon-pulse 2.6s var(--beacon-delay) linear infinite backwards;
+}
+.map-objective::after {
+  animation-delay: calc(var(--beacon-delay) + 340ms);
+}
+@keyframes beacon-on {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@keyframes beacon-shimmer {
+  to {
+    mask-position: 0 3px;
+  }
+}
+@keyframes beacon-pulse {
+  0% {
+    scale: 0.16;
+    opacity: 0;
+  }
+  13% {
+    opacity: 0.82;
+  }
+  65%,
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+.map-keys .map-objective:is(:hover, :focus-visible) {
+  color: var(--objective);
+  --key-light: var(--objective);
+}
+
+#dialog .beacon-tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.beacon-tip svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: #fff;
+}

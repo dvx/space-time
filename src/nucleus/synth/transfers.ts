@@ -157,7 +157,7 @@ export function transfers(fx: WorkbenchTextures) {
       const y =
         T.MathUtils.lerp(from.y, to.y, k) + Math.min(74, Math.abs(to.x - from.x) * 0.1) * arc
       const { unit, pickSize } = consoleLayout(w, h)
-      const fit = particleFit(p.item.f)
+      const fit = particleFit(p.item.model)
       const radius = wake
         ? (3 + 112 * T.MathUtils.smoothstep(u, 0, 0.23)) * unit
         : (40 + 16 * arc) * unit

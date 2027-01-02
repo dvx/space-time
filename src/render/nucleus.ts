@@ -1,4 +1,4 @@
-import { layout, symmetry, type Shape } from './particle-layout'
+import { childScale, layout, symmetry, type Shape } from './particle-layout'
 import type { assets } from './orbits'
 import * as T from 'three'
 import { plasma, shellGold } from './plasma'
@@ -106,7 +106,7 @@ export function makeModel(key: string, tex: ReturnType<typeof assets>, wildcardP
     g = group(g)
     anchors.get(parent)!.push({ offset: g, x, y, r })
     const pivot = group(g, x, y, 0.004)
-    const scale = n.size / n.r
+    const scale = childScale(n)
     if (n.levels === 0) {
       pivot.scale.setScalar(scale)
       render(pivot, n, depth, path)

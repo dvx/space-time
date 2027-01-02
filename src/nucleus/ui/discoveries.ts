@@ -1,11 +1,5 @@
-import {
-  discovered,
-  discoveryEntries,
-  missing,
-  nextAction,
-} from '../campaign/progress'
-import type { Entry, Level } from '../campaign/levels'
-import { showMap } from './map'
+import { discovered, discoveryEntries, missing, nextAction } from '../campaign/progress'
+import type { Level } from '../campaign/levels'
 import { discoveryDetails, illustrations } from './guide'
 import type { makePalette } from './palette'
 import { $, element } from './dom'
@@ -18,22 +12,16 @@ const discoveryCount = () =>
 interface Discoveries {
   current(): {
     level?: Level
-    assignment?: Entry
-    inQuarters: boolean
     palette: ReturnType<typeof makePalette>
     inspecting: boolean
   }
   modal(title: string): HTMLElement
   action: Panels['action']
   selectLevel(index: number, restart?: boolean): void
-  visitQuarters(): void
+  showLevels(): void
 }
 
-export function discoveries({ current, modal, action, selectLevel, visitQuarters }: Discoveries) {
-  function showLevels() {
-    const { assignment, inQuarters } = current()
-    showMap(assignment, (entry, restart) => selectLevel(entry.index, restart), visitQuarters, inQuarters)
-  }
+export function discoveries({ current, modal, action, selectLevel, showLevels }: Discoveries) {
   function nextLevel() {
     const next = nextAction(current().level).target
     if (next) selectLevel(next.index)
@@ -98,5 +86,5 @@ export function discoveries({ current, modal, action, selectLevel, visitQuarters
     back.onclick = showBook
     $('modalActions').prepend(back)
   }
-  return { showLevels, showBook, showLaw, nextLevel, diagram }
+  return { showBook, showLaw, nextLevel, diagram }
 }

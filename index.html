@@ -54,6 +54,12 @@
           <circle cx="12" cy="12" r="5.6" stroke-width="1.2" />
           <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
         </symbol>
+        <symbol id="beacon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="11" r="2.6" fill="currentColor" stroke="none" />
+          <path d="M11.5 6.5a6.4 6.4 0 0 0 0 9m9-9a6.4 6.4 0 0 1 0 9" />
+          <path d="M8.4 3.4a10.75 10.75 0 0 0 0 15.2M23.6 3.4a10.75 10.75 0 0 1 0 15.2" />
+          <path d="m10 29 6-18 6 18m-10.5-4.5h9" stroke-linejoin="round" stroke-width="2.4" />
+        </symbol>
         <symbol id="repeat" viewBox="0 0 24 24">
           <path
             d="M4 4v7h7M4 11a8 8 0 1 1 2 7"
@@ -164,31 +170,6 @@
           </template>
         </ui-toast-region>
         <div id="reactionTip" class="eu-tooltip" role="tooltip" hidden></div>
-        <div
-          id="completion"
-          class="eu-alert"
-          data-variant="nominal"
-          role="region"
-          aria-live="polite"
-          aria-labelledby="resultTitle"
-          hidden
-        >
-          <div class="eu-alert-hazard"></div>
-          <div class="eu-alert-body">
-            <div class="eu-alert-head">
-              <h2 id="resultTitle" class="eu-alert-title">Experiment complete</h2>
-              <span class="eu-alert-jp" lang="ja">完了</span>
-            </div>
-            <div class="resultChoices">
-              <button id="retry">
-                <svg><use href="#repeat" /></svg>Replay
-              </button>
-              <button id="advance" data-intent="commit">
-                Next<svg><use href="#arrow" /></svg>
-              </button>
-            </div>
-          </div>
-        </div>
         <section id="warning" class="eu-alert" data-variant="emergency" role="alert" hidden>
           <div class="eu-alert-hazard"></div>
           <div class="eu-alert-body">
@@ -200,6 +181,27 @@
           </div>
         </section>
       </main>
+      <div
+        id="completion"
+        class="choicePanel"
+        role="region"
+        aria-live="polite"
+        aria-labelledby="resultTitle"
+        hidden
+      >
+        <div class="choiceFace">
+          <div class="choiceRail" lang="ja"><b>完了</b></div>
+          <h2 id="resultTitle" class="choiceTitle">Experiment complete</h2>
+          <div class="choiceActions">
+            <button id="retry">
+              <svg><use href="#repeat" /></svg>Replay
+            </button>
+            <button id="advance" data-intent="commit">
+              Next<svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
       <div id="goal">
         <span id="targetLabel">Target</span>
         <div id="target"></div>
@@ -385,20 +387,16 @@
       </div>
       <ui-alert-dialog>
         <ui-alert-dialog-backdrop class="eu-dialog-backdrop" hidden></ui-alert-dialog-backdrop>
-        <ui-alert-dialog-content class="eu-dialog" data-variant="emergency" hidden>
-          <div class="eu-dialog-hazard" aria-hidden="true"></div>
-          <div class="eu-dialog-inner">
-            <div class="eu-dialog-jp" id="discardMark" lang="ja" aria-hidden="true"></div>
-            <ui-alert-dialog-title
-              class="eu-dialog-title"
-              id="discardTitle"
-            ></ui-alert-dialog-title>
-            <div class="eu-dialog-actions">
+        <ui-alert-dialog-content class="choicePanel" hidden>
+          <div class="choiceFace">
+            <div class="choiceRail" lang="ja" aria-hidden="true"><b id="discardMark"></b></div>
+            <ui-alert-dialog-title class="choiceTitle" id="discardTitle"></ui-alert-dialog-title>
+            <div class="choiceActions">
               <ui-alert-dialog-close>
-                <button id="discardCancel" class="eu-btn" data-variant="secondary"></button>
+                <button id="discardCancel"></button>
               </ui-alert-dialog-close>
               <ui-alert-dialog-close value="confirm">
-                <button id="discardConfirm" class="eu-btn" data-variant="emergency"></button>
+                <button id="discardConfirm" data-intent="danger"></button>
               </ui-alert-dialog-close>
             </div>
           </div>
@@ -440,7 +438,32 @@
         <div class="eu-dialog-inner">
           <div class="eu-dialog-jp" lang="ja" aria-hidden="true">設定</div>
           <ui-dialog-title class="eu-dialog-title">Settings</ui-dialog-title>
-          <div class="audioMix">
+          <section class="settingsGroup" aria-labelledby="visualsHeading">
+            <h3 id="visualsHeading">Visuals</h3>
+            <ui-slider
+              class="eu-slider"
+              id="renderScale"
+              min="50"
+              max="200"
+              step="5"
+              large-step="25"
+              default-value="100"
+            >
+              <span id="renderScaleLabel">Render scale</span>
+              <ui-slider-control class="eu-slider-ctrl">
+                <ui-slider-track class="eu-slider-track">
+                  <ui-slider-indicator class="eu-slider-fill"></ui-slider-indicator>
+                  <ui-slider-thumb
+                    class="eu-slider-thumb"
+                    aria-labelledby="renderScaleLabel"
+                  ></ui-slider-thumb>
+                </ui-slider-track>
+              </ui-slider-control>
+              <ui-slider-value></ui-slider-value>
+            </ui-slider>
+          </section>
+          <section class="settingsGroup" aria-labelledby="soundHeading">
+            <h3 id="soundHeading">Sound</h3>
             <ui-slider class="eu-slider" id="volume" default-value="100">
               <span id="effectsLabel">Effects</span>
               <ui-slider-control class="eu-slider-ctrl">
@@ -467,7 +490,7 @@
               </ui-slider-control>
               <ui-slider-value></ui-slider-value>
             </ui-slider>
-          </div>
+          </section>
           <div class="eu-dialog-actions">
             <ui-toggle>
               <button

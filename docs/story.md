@@ -107,7 +107,9 @@ To add a reply from Voss before The Synth ends, add `## reply` and his line to `
 
 | Trigger | When it plays |
 | --- | --- |
-| `entry` | In 0.00, only Fuller speaks (`welcome`, `directions`). In 0.01 she introduces the Synth. In 0.02 Voss starts the safety check. |
+| `entry` | In 0.00, Fuller introduces herself and points out the Transponder. In 0.01 she introduces the Synth. In 0.02 Voss starts the safety check. |
+| `map_opened` | In 0.00, opening the Transponder completes Orientation. Fuller explains the sectors and **Next Assignment**, then directs the player to The Synth. |
+| `synth_selected` | Opening the **0.01 · The Synth** card during Orientation prompts Fuller’s final line before the player enters the Lab. |
 | `synth_opened` | The first workbench opens with just Rho in the drawer. |
 | `rho_placed` | Rho lands on the workbench. A missed drop keeps the current instruction. |
 | `sample_ready` | In 1.01 and 1.02 the track is empty and the samples are available. |
@@ -160,7 +162,7 @@ Edit the [campaign rows](campaign.md#editing-experiments) to change when existin
 4. With `npm run dev` running, open [the chamber in Mexican Spanish](http://localhost:5173/?view=chamber&lang=es-MX). The game looks for each passage in `es-MX`, then `es`, then `en`. Omit any untranslated passage.
 5. Switch back with [lang=en](http://localhost:5173/?view=chamber&lang=en). The tab remembers the override for the session. With no override the game uses the browser language.
 
-To reread the offer, open **Guide** in **The Synth**, **The Collider** or **Recirculation** and select **Read letter**. Use **Restart** in **The Synth** to replay the first drag or in **Recirculation** to replay the accelerator lesson. Each restarts only the selected assignment. A fresh browser profile lets you review the full introduction without changing your save.
+To replay the opening letter and flight, open the Transponder and select **Archive → Arrival**. Finishing or skipping returns you to the map and preserves your assignment. You can also select **Read letter** in the **Guide** during **The Synth**, **The Collider** or **Recirculation**. Use **Restart** in **The Synth** to replay the first drag or in **Recirculation** to replay the accelerator lesson. Each restarts only the selected assignment.
 
 ## Voice and terminology
 

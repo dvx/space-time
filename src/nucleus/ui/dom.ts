@@ -41,16 +41,16 @@ export function activeModal() {
   return document.querySelector<HTMLElement>('#loading:not([hidden]), dialog:modal, [aria-modal="true"][data-open]')
 }
 
-// Move only the button face so the hit area stays fixed.
-export function bindMagneticPull(button: HTMLButtonElement, face: HTMLElement | SVGElement) {
-  button.onpointermove = (event) => {
-    if (button.disabled) return
-    const box = button.getBoundingClientRect()
+// Move only the face so the hit area stays fixed.
+export function bindMagneticPull(host: HTMLElement, face: HTMLElement | SVGElement) {
+  host.onpointermove = (event) => {
+    if (host.matches(':disabled')) return
+    const box = host.getBoundingClientRect()
     const x = (event.clientX - box.left - box.width / 2) * 0.045
     const y = (event.clientY - box.top - box.height / 2) * 0.1
     face.style.translate = x + 'px ' + y + 'px'
   }
-  button.onpointerleave = () => face.style.removeProperty('translate')
+  host.onpointerleave = () => face.style.removeProperty('translate')
 }
 
 export function element<K extends keyof HTMLElementTagNameMap>(

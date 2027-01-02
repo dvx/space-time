@@ -3,6 +3,7 @@ import { assets, pos } from '@render/orbits'
 import { focusPass } from '@render/focus'
 import { assetBatch } from '@render/loading'
 import { installVessel } from '@render/vessel'
+import { renderScale, sizeScene } from '../ui/render-scale'
 import { menuReactions } from './reactions'
 
 const turn = Math.PI * 2
@@ -132,14 +133,14 @@ export async function followParticle(canvas: HTMLCanvasElement, menu: HTMLElemen
     const width = canvas.clientWidth,
       height = canvas.clientHeight
     if (!width || !height) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
-    renderer.setSize(width, height, false)
+    sizeScene(renderer, width, height, 1.5)
     camera.aspect = width / height
     frame = requestAnimationFrame(animate)
   }
   const events = new AbortController()
   const { signal } = events
   document.addEventListener('visibilitychange', resume, { signal })
+  renderScale.addEventListener('valuecommit', resume, { signal })
   window.addEventListener('resize', resume, { signal })
   window.addEventListener('pageshow', resume, { signal })
   function dispose() {

@@ -1,5 +1,9 @@
 # Guide
 
+## beacon
+
+To get back on track, open the Transponder and click the white radio mast above the amber dial.
+
 ## hint-title
 
 Hint

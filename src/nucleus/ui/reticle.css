@@ -22,6 +22,7 @@ body.movingBench .targetFrame {
   display: none;
 }
 .targetFrame::after,
+.choiceFace::after,
 [data-reticle]::after {
   content: '';
   position: absolute;

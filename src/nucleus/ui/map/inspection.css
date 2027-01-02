@@ -113,13 +113,6 @@
   --route: #baff43;
   --result: #ffbd34;
 }
-.map-frame :where([data-status])[aria-current='location'] {
-  --signal: var(--location-blue);
-  --card-signal: #31bcff;
-  --source: #41ffdb;
-  --route: #ff9c26;
-  --result: #ffe551;
-}
 .map-frame [data-status='Locked'] {
   --card-signal: #ff3526;
   --signal: var(--card-signal);
@@ -164,7 +157,7 @@
   --bevel: var(--slab-cut);
 }
 .map-readout,
-.eu-sm-slab[aria-current='location']::before,
+.eu-sm-slab[data-objective]::before,
 .map-field[data-zoomed] .eu-sm-slab[aria-pressed='false'] {
   border-radius: var(--tl, 0) var(--tr, 0) var(--br, 0) var(--bl, 0);
   corner-shape: bevel;

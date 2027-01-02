@@ -8,6 +8,8 @@ cockpit-ambient.ogg
 kepler-approach.mp3
   Aegis-November 402, station clearance and Japanese and English welcome recordings
   supplied by the creator, with radio processing.
+  Confirmation code transfer and handshake tones generated with OpenAI Sound,
+  edited and mixed in FFmpeg.
   End-of-transmission beep synthesized at 1020 Hz in FFmpeg.
   Station chime from "starburst1" by tix99, trimmed, filtered, faded and mixed.
   https://freesound.org/people/tix99/sounds/859848/

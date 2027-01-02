@@ -53,6 +53,7 @@ interface Voice {
   adjust?(): void
 }
 const buffers = new Map<string, AudioBuffer>(),
+  cinematicClips = new Set<string>(),
   channels = new Map<string, Voice>(),
   voices = new Set<Voice>()
 const url = (id: string) =>
@@ -177,8 +178,12 @@ export async function loadCinematicAudio(...ids: string[]) {
     const context = audio ?? new OfflineAudioContext(2, 1, 44100)
     await Promise.all(ids.map((id) => loadClip(context, id)))
   }
+  for (const id of ids) cinematicClips.add(id)
   return () => {
-    for (const id of ids) buffers.delete(id)
+    for (const id of ids) {
+      cinematicClips.delete(id)
+      buffers.delete(id)
+    }
   }
 }
 
@@ -248,8 +253,8 @@ export function sound(
   rate = id === 'extract' ? 0.81 : 1,
   loopFade = 0.082,
 ) {
-  // Keep the flight recordings in sync even when the player starts muted.
-  const cinematic = id === 'cockpit-ambient' || id === 'kepler-approach'
+  // Keep cinematic audio in sync even when the player starts muted.
+  const cinematic = cinematicClips.has(id)
   if (!cinematic && (muted || !volume)) return
   // A slide or an exit can interrupt entry into a different kind of result.
   // Share one channel so only the latest movement is heard over the field.

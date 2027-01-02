@@ -7,6 +7,7 @@ import type { makePalette } from './palette'
 import type { Experiment, Change } from '../scopes'
 import type { Level } from '../campaign/levels'
 import { usesTrack } from '../campaign/tour'
+import { bindChoicePanels } from './choice-panels'
 import { $, bindMagneticPull, element } from './dom'
 import { storyText } from '../story'
 
@@ -67,6 +68,7 @@ interface Controls {
 const run = $('run')
 const label = run.querySelector('span')!
 bindMagneticPull(run, label)
+bindChoicePanels()
 
 function chamberDescription({ level, build, look, reading }: Controls, canAnnihilate: boolean) {
   if (level?.workshop === 'place')

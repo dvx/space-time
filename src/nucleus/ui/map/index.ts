@@ -8,13 +8,15 @@ import {
   currentMain,
   resumeEntry,
 } from '../../campaign/progress'
+import { recordings, type Recording } from '../../cinematic'
+import { $, element } from '../dom'
 import { createInspection } from './inspection'
-import { $ } from '../dom'
 import { createOrbit } from './orbit'
 import { createPlanet } from './planet'
 import { bootConsole, createTransition } from './transition'
-import { available, drawCircuit, slabSize } from './circuit'
+import { available, drawCircuit, slabSize, trackName } from './circuit'
 import { createConsole } from './console'
+// import { mountBeacon } from './beacon'
 import template from './station.html?raw'
 import './station.css'
 
@@ -37,12 +39,53 @@ const branches = activeChapters.map((chapter, i) => {
   }
 })
 
-export function showMap(
-  active: Entry | undefined,
-  enter: (e: Entry, restart: boolean) => void,
-  visitQuarters: () => void,
-  inQuarters = false,
-) {
+interface MapContext {
+  active?: Entry
+  inQuarters: boolean
+  orientation?(beat: 'map_opened' | 'synth_selected', done: () => void): void
+  enter(entry: Entry, restart: boolean): void
+  visitQuarters(): void
+  replay(recording: Recording, done: () => void): void
+}
+
+interface MapPosition {
+  entry: Entry
+  view: 'overview' | 'highlight' | 'experiment' | 'quarters'
+}
+
+// Track counts cover the whole campaign, independent of the sector being inspected.
+function populateProgress(panel: HTMLElement) {
+  const counts = panel.querySelector('.map-counts')!
+  for (const kind of ['required', 'practice', 'challenge'] as const) {
+    const entries = levels.filter((e) => e.kind === kind)
+    const n = entries.filter(done).length
+    const row = element('div', trackName[kind])
+    const meter = element('span', null, 'map-meter')
+    const fill = element('span')
+    fill.style.width = (entries.length ? (100 * n) / entries.length : 0) + '%'
+    meter.append(fill)
+    row.append(meter, element('span', `${pad(n)} / ${pad(entries.length)}`))
+    counts.append(row)
+  }
+}
+
+function populateArchive(archive: HTMLElement, replay: (recording: Recording) => void) {
+  for (const recording of Object.values(recordings)) {
+    const button = element('button', recording.title)
+    button.type = 'button'
+    button.ariaLabel = 'Replay ' + recording.title
+    button.onclick = () => replay(recording)
+    archive.append(button)
+  }
+  while (archive.childElementCount < 3) {
+    const placeholder = element('span', 'Classified')
+    placeholder.setAttribute('aria-hidden', 'true')
+    archive.append(placeholder)
+  }
+}
+
+export function showMap(context: MapContext, restore?: MapPosition) {
+  const { active, enter, visitQuarters, inQuarters } = context
   const dialog = $('mapDialog')
   const panel = $('mapPanel')
   if (!panel.hidden) return
@@ -50,10 +93,12 @@ export function showMap(
   const assignment = active ?? resumeEntry()
   if (assignment?.lesson === 'map' && campaign.states[assignment.id]?.solved === false)
     completeLevel(assignment.index)
-  const main = currentMain()
-  // The lab can still be showing the assignment the player just finished.
-  const current = active && !done(active) ? active : resumeEntry()
-  const initial = current ?? active ?? byId.get(campaign.selected ?? '') ?? route[0]
+  const here = inQuarters ? undefined : active
+  const objective = currentMain()
+  const assignments = { here, objective }
+  // On a replay Fuller still directs the player to The Synth, even if Main has moved on.
+  const synth = context.orientation && route.find((entry) => entry.lesson === 'place')
+  const initial = here ?? synth ?? objective ?? byId.get(campaign.selected ?? '') ?? route[0]
   panel.innerHTML = template
   const map = panel.querySelector<HTMLElement>('.base-map')!
   map.style.setProperty('--slab-w', slabSize.w + 'px')
@@ -64,6 +109,19 @@ export function showMap(
   const btn = (key: string) => get<HTMLButtonElement>(key)
   const field = get('field')
   const frame = get('frame')
+  function focusMap() {
+    if (dialog.open) map.focus({ preventScroll: true })
+  }
+  populateProgress(get('progress'))
+  if (objective) {
+    get('route').textContent = `第${pad(objective.chapter)}区画`
+    get('destination').textContent = `${objective.id}  ${objective.title}`
+    get('next-assignment').hidden = false
+    btn('dispatch').onclick = () => {
+      inspect(objective)
+      focusMap()
+    }
+  } else get('route-complete').hidden = false
   if (inQuarters) btn('quarters').setAttribute('aria-current', 'location')
   const consolePanel = get('console')
   const events = new AbortController()
@@ -79,13 +137,14 @@ export function showMap(
     terminal.fact()
     if (event.detail) map.focus({ preventScroll: true })
   }
-  btn('key').onclick = () => dialog.api.close()
-  // Project the current assignment once. Map selection is independent of the deck.
-  if (current || inQuarters) {
+  btn('close').onclick = () => dialog.api.close()
+  // Keep the deck on the loaded puzzle, including replays and side trips.
+  if (here || inQuarters) {
     get('assignment').hidden = false
-    get('number').textContent = current?.id ?? '-.--'
-    get('name').textContent = current?.title ?? 'Quarters'
+    get('number').textContent = here?.id ?? '-.--'
+    get('name').textContent = here?.title ?? 'Quarters'
   }
+  // if (objective) mountBeacon(map, objective, inspect)
 
   // A panel opened from the rail returns keyboard navigation to this map.
   for (const popup of [$('mixer'), document.querySelector('ui-alert-dialog')]) {
@@ -107,9 +166,9 @@ export function showMap(
     field,
     branches.map((b, index) => ({
       name: b.name,
-      here: current?.chapter === index,
+      here: here?.chapter === index,
       complete: b.required.every(done),
-      current: main?.chapter === index,
+      current: objective?.chapter === index,
       locked: !available(b.required[0]),
     })),
     (index) => {
@@ -124,7 +183,7 @@ export function showMap(
   let group: Entry[] = []
   const inspection = createInspection(
     map,
-    current,
+    assignments,
     step,
     inspect,
     open,
@@ -140,9 +199,8 @@ export function showMap(
     go(preferred(branches[selection.chapter][detail.value as Kind]))
   })
   function preferred(rows: Entry[]) {
-    const here = rows.includes(initial) ? initial : undefined
-    if (here && !done(here)) return here
-    return rows.find((e) => !done(e) && available(e)) ?? here ?? rows.find(available) ?? rows[0]
+    if (rows.includes(initial)) return initial
+    return rows.find((e) => !done(e) && available(e)) ?? rows.find(available) ?? rows[0]
   }
   function select(entry: Entry) {
     selection = entry
@@ -153,6 +211,7 @@ export function showMap(
     if (!group.includes(entry)) go(entry)
     select(entry)
     inspection.show(entry, group, direction)
+    if (entry === synth) context.orientation?.('synth_selected', focusMap)
   }
   function seek() {
     if (dialog.open && !document.hidden) sound('drive-seek', undefined, 0.86 + Math.random() * 0.22)
@@ -174,7 +233,7 @@ export function showMap(
     }
     tracks.value = kind
     const reveal = terminal.load(group)
-    highlight = drawCircuit(get('circuit'), group, inspect, current, reveal)
+    highlight = drawCircuit(get('circuit'), group, inspect, assignments, reveal)
     if (selection && !inspection.visible) {
       transition ??= createTransition(get('effects'), get<HTMLCanvasElement>('planet'))
       transition.play()
@@ -203,6 +262,15 @@ export function showMap(
     if (!dialog.open || !available(e)) return
     leave(e !== active || restart ? () => enter(e, restart) : undefined)
   }
+  populateArchive(get('recordings'), (recording) => {
+    const position: MapPosition = {
+      entry: selection,
+      view:
+        inspection.target ??
+        (field.querySelector('.eu-sm-slab[aria-pressed="true"]') ? 'highlight' : 'overview'),
+    }
+    leave(() => context.replay(recording, () => showMap(context, position)))
+  })
   consolePanel.addEventListener(
     'animationstart',
     (event) => {
@@ -284,20 +352,15 @@ export function showMap(
     },
     { signal, capture: true },
   )
-  const home = preferred(branches[initial.chapter][initial.kind])
-  btn('current').onclick = () => {
-    if (current) inspect(current)
-    else {
-      go(home)
-      inspection.dismiss('overview')
-    }
-    map.focus({ preventScroll: true })
-  }
-  go(home)
+  go(restore?.entry ?? preferred(branches[initial.chapter][initial.kind]))
   dialog.open = true
+  if (restore?.view === 'quarters') inspection.showQuarters()
+  if (restore?.view === 'experiment') inspect(restore.entry)
+  if (restore?.view === 'highlight') select(restore.entry)
   void bootConsole(consolePanel, get('screen'), signal)
   sound('station-on')
   for (const badge of map.querySelectorAll('.orbit-badge'))
     badge.addEventListener('animationstart', seek, { once: true })
-  map.focus({ preventScroll: true })
+  focusMap()
+  if (!restore) context.orientation?.('map_opened', focusMap)
 }
